@@ -13,6 +13,7 @@
   // track simply has no brand and no badge. The fields below it (livery,
   // layout…) are its siblings in `SessionColumn`, never its children.
   import ModIdentity from "$lib/components/library/ModIdentity.svelte";
+  import ImageBackdrop from "$lib/components/ui/ImageBackdrop.svelte";
   import { t } from "$lib/i18n/index.svelte";
 
   interface Props {
@@ -91,7 +92,10 @@
     style:--mat-lo={mat?.lo}
   >
     {#if slot === "picked"}
-      {#if preview}<img src={preview} alt="" />{:else if !pending}<span class="thumb-ic">{isCar ? "🚗" : "🏁"}</span>{/if}
+      {#if preview}
+        <img src={preview} alt="" />
+        <div class="blurred"><ImageBackdrop src={preview} /></div>
+      {:else if !pending}<span class="thumb-ic">{isCar ? "🚗" : "🏁"}</span>{/if}
       {#if outline}<img class="outline" src={outline} alt="" />{/if}
       <!-- Le libellé n'est pas supprimé, il est différé (SPEC SESSION§1) : au
            survol et au focus clavier seulement, sur un voile PLEIN — au
@@ -186,6 +190,10 @@
     width: 100%;
     height: auto;
   }
+  /* The photo's double, for the low window below. */
+  .blurred {
+    display: none;
+  }
   /* The layout outline laid over the track photo (as on the detail page). It
      is an OVERLAY, not the photo: it keeps the whole box, whatever height the
      photo gave it. **This rule comes after `.thumb.photo img`, and that is
@@ -224,25 +232,21 @@
       border: none;
       pointer-events: none;
     }
-    .thumb.photo img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      /* The blur fades the edges of the image towards transparency: the
-         slight zoom pushes that fringe outside the box, which clips it. */
-      transform: scale(1.08);
-      filter: blur(3px) brightness(0.38);
-      transition: filter 0.13s;
+    .blurred {
+      display: block;
+      --backdrop-grow: 1.08;
+      --backdrop-blur: 3px;
+      --backdrop-dim: 0.38;
+      --backdrop-saturate: 1;
     }
-    .pick:hover .thumb.photo img,
-    .pick:focus-visible .thumb.photo img {
-      filter: blur(3px) brightness(0.55);
+    .pick:hover .blurred,
+    .pick:focus-visible .blurred {
+      --backdrop-dim: 0.55;
     }
     /* The layout outline is the thumbnail of the Layout field right below:
-       laid over a backdrop, behind the text, it would only blur the name. */
-    .thumb.photo img.outline,
+       laid over a backdrop, behind the text, it would only blur the name. The
+       photo itself gives way to its blurred double. */
+    .thumb.photo img,
     .thumb.photo .veil {
       display: none;
     }

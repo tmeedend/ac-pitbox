@@ -490,7 +490,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 ### 6.3 Coquille de fiche unique (REFONTE§6.1, §12)
 
-**Les cinq fiches — voiture/circuit, app, mod « autre », son, pack — partagent un seul en-tête** (`FicheHeader.svelte`) : retour, tuile, nom, sous-titre, état, favori, menu ⋮.
+**Les fiches — app, mod « autre », son, pack, couche, skin — partagent un seul en-tête** (`FicheHeader.svelte`) : retour, tuile, nom, sous-titre, état, favori, menu ⋮. La fiche voiture et circuit porte les mêmes éléments ailleurs : dans la barre d'onglets et dans la scène (§6.3bis).
 
 - **La tuile montre la chose réelle** quand elle existe (badge de marque, vignette), un **pictogramme de type** sinon — jamais deux lettres tirées du nom.
 - **Le nom d'affichage se reprend à la main sur tous les types** (§5bis.3), à côté du nom dérivé ; un nom repris fait passer l'identifiant technique en sous-titre.
@@ -503,7 +503,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 | Onglet | Contenu |
 |---|---|
-| **Aperçu** | scène, bande de sélection, chiffres clés, description, fiche technique, courbe, son |
+| **Aperçu** | scène (identité, description, grille des skins ou des layouts, 3D ou image), chiffres clés, fiche technique, courbe, son |
 | **Mes temps et notes** | meilleurs temps (RESULTAT§10) et note de l'utilisateur (REFONTE§7.4) |
 | **Page Wikipédia** | l'article, seulement quand il y en a un (WIKI§7.1) |
 | **Médias et documents** | Screenshots, Replays, Ressources, Backgrounds (§6.1) |
@@ -511,9 +511,9 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 **Les étiquettes vivent dans Installation** : on les ouvre quand la dérivation de la catégorie s'est trompée ; le premier onglet montre le résultat, la **catégorie**, en puce près du titre. Les **extensions CSP** sont dans Installation : elles décrivent l'installation, pas le contenu.
 
-**Le premier onglet est un cadre fixe, seul le bas grandit** (REFONTE§7.2, essai sur la branche `claude/essai-fiche-scene`) : la **scène** (l'aperçu en pleine largeur, haut d'une part de la fenêtre et non de sa largeur, l'image floutée derrière), la **bande de sélection** collée dessous (vignettes qui défilent, nom, « n / N », flèches ; absente à une seule livrée ou un seul tracé, REFONTE§7.3), les **chiffres clés** (voiture : puissance, couple, poids, vitesse de pointe ; circuit : longueur du tracé choisi, stands, odomètre, position, §6.5), puis **deux colonnes sans fond de carte** — la lecture à gauche, bornée à ~70 caractères, le reste des données à droite. **Une information n'apparaît qu'une fois sur l'onglet.** Sous ~1 100 px de largeur **disponible**, seules les deux colonnes s'empilent. **Tous les seuils de cette mise en page sont des requêtes de conteneur**, jamais de média. La molette au-dessus de la scène fait défiler la page ; Ctrl + molette zoome la 3D.
+**L'aperçu est une scène** (REFONTE§7.2, essai sur la branche `claude/essai-fiche-scene`) : la voiture en 3D, ou l'image entière sur sa propre copie floutée, occupe toute la hauteur laissée par les onglets et les chiffres clés ; le nom, l'origine, la classe et la description sont posés dessus à gauche, la **grille** des skins ou des layouts à droite (REFONTE§7.3). L'image est imposée quand il n'y a pas de modèle à montrer (circuit, vitrine, modèle protégé), et une phrase dit pourquoi. Il n'y a plus d'en-tête au-dessus des onglets sur ces deux fiches : `←`, l'état, le favori et le ⋮ sont dans la barre d'onglets. **Une information n'apparaît qu'une fois sur l'onglet.** **Tous les seuils de cette mise en page sont des requêtes de conteneur**, jamais de média. La molette au-dessus de la 3D fait défiler la page ; Ctrl + molette zoome.
 
-**La longueur d'un circuit porte son unité** : un entier est en mètres, une valeur sous 100 est lue en **kilomètres**, une valeur qui porte déjà une unité est rendue telle quelle (`trackLength.ts`). Le sous-titre de l'en-tête : marque et année pour une voiture ; pays, niveau et année pour un circuit.
+**La longueur d'un circuit porte son unité** : un entier est en mètres, une valeur sous 100 est lue en **kilomètres**, une valeur qui porte déjà une unité est rendue telle quelle (`trackLength.ts`).
 
 **L'onglet Wikipédia n'existe qu'avec un article** (WIKI§7.1). Sans article, le menu ⋮ propose « Associer un article Wikipédia… » : la fenêtre dit pourquoi il n'y en a pas (rien trouvé, ambiguïté, entité sans article lisible, enrichissement désactivé), sans ton d'erreur, et ouvre la recherche — choix enregistré en `manual`, que rien d'automatique n'écrase. L'article est cherché à l'ouverture de la fiche, jamais en masse, affiché **en entier, reconstruit depuis une liste blanche** (jamais le HTML de Wikipédia injecté tel quel), avec les seules images de Commons dont l'auteur et la licence sont connus, chacune créditée, ouvertes dans la visionneuse de l'app. **Le texte n'est jamais fondu dans la description ni reformulé ou traduit**, et l'attribution en pied (titre, lien, CC BY-SA) est obligatoire ; « Voir sur Wikipédia » ouvre le navigateur du système. Détail : `SPEC-wikipedia-fiche-detail.md`. L'enrichissement se coupe (`wiki_online`, §11) : coupé, aucune requête ne sort, le cache reste consultable.
 

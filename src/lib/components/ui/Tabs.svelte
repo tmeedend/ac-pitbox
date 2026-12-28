@@ -35,10 +35,12 @@
     tabs: TabItem[];
     active: string;
     onselect: (id: string) => void;
-    /** Bande pleine largeur posée sur le fond des cartes, pour un écran qui
-     * occupe tout le cadre (fiche détail). Par défaut la bande est
-     * transparente et suit la marge de l'écran qui la contient. */
+    /** Full-width band for a screen that fills the whole frame (the detail
+     * sheet): its content carries its own margins. By default the band follows
+     * the margin of the screen it is in. */
     flush?: boolean;
+    /** Before the first tab, on the same line: the sheet's way back. */
+    leading?: Snippet;
     /** Contenu poussé à droite de la bande, sur la même ligne que les onglets
      * (l'état du mod sur la fiche détail). Rendu ici plutôt que posé en
      * absolu par l'appelant : la bande garde son fond et son trait sur toute
@@ -46,7 +48,7 @@
      * construction. */
     trailing?: Snippet;
   }
-  let { tabs, active, onselect, flush = false, trailing }: Props = $props();
+  let { tabs, active, onselect, flush = false, leading, trailing }: Props = $props();
 
   // Boucle plutôt que butée : avec deux onglets, une butée rendrait l'un des
   // deux boutons de la manette inerte la moitié du temps. Les onglets
@@ -63,6 +65,7 @@
 </script>
 
 <nav class="tabs" class:flush>
+  {#if leading}<span class="leading">{@render leading()}</span>{/if}
   {#each tabs as tab (tab.id)}
     <button
       class:on={active === tab.id}
@@ -90,14 +93,9 @@
        une valeur de plus qui divergeait d'un écran à l'autre. */
     margin-bottom: 20px;
   }
-  /* Variante pleine largeur (fiche détail) : même fond que les cartes de
-     contenu en dessous — `--line` ou `--panel2` y créaient une bande
-     visiblement plus claire/plus sombre au-dessus du contenu (deux retours
-     utilisateur distincts, l'un sur le conteneur, l'autre sur les boutons).
-     Le contenu y porte déjà sa propre marge (`.tab-body`). */
+  /* The content below carries its own margin. */
   .tabs.flush {
-    background: var(--card);
-    padding: 0 18px;
+    padding: 0 32px 0 24px;
     margin-bottom: 0;
   }
   .tabs button {
@@ -140,6 +138,10 @@
   }
   .tabs button.on .marker {
     background: var(--rosso-bright);
+  }
+  .leading {
+    display: flex;
+    align-items: center;
   }
   .trailing {
     margin-left: auto;

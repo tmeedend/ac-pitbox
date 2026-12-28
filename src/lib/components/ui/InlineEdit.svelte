@@ -32,7 +32,8 @@
   let draft = $state("");
   let field = $state<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
-  function open() {
+  /** Exported: a caller whose own pencil leads here opens the field at once. */
+  export function open() {
     draft = value ?? "";
     editing = true;
   }

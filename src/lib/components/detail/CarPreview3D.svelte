@@ -57,7 +57,6 @@
   let {
     carId,
     skinId = null,
-    fallbackSrc = null,
     /** Classe de la voiture (`ui_car.json`), qui décide de laquelle des deux
      * tenues par défaut habille son pilote — course ou rue. La fiche la
      * connaît, l'aperçu non. */
@@ -75,14 +74,17 @@
     /** Follows the sheet's interior view (PREVIEW§15.1). Only the detail page
      * has the switch: the Settings preview stays outside, where it frames. */
     cockpit = false,
+    /** No model can be shown (PREVIEW§8.5), with why when it is known: the
+     * caller shows something else. Without it, the badge says it here. */
+    onunavailable,
   }: {
     carId: string;
     skinId?: string | null;
-    fallbackSrc?: string | null;
     carClass?: string | null;
     revision?: number;
     driverAlways?: boolean;
     cockpit?: boolean;
+    onunavailable?: (reason: string | null) => void;
   } = $props();
 
   type Phase = "loading" | "ready" | "unavailable";
@@ -214,6 +216,7 @@
       untrack(() => {
         phase = "unavailable";
         reason = null;
+        onunavailable?.(null);
       });
       return;
     }
@@ -275,6 +278,7 @@
         // la photo — le badge dit ce qui a échoué.
         if (untrack(() => scene)) return;
         phase = "unavailable";
+        onunavailable?.(failure);
       }
     })();
 
@@ -448,17 +452,6 @@
 </script>
 
 <div class="preview3d" class:ready={phase === "ready"}>
-  {#if fallbackSrc && phase === "unavailable"}
-    <!-- **La photo n'est plus qu'un recours**, et non plus le fond permanent
-         de l'aperçu 3D. Elle servait de patience pendant la préparation, mais
-         montrer une voiture pour en montrer une autre trois secondes plus tard
-         fait deux images là où on en attend une, et le fondu de l'une à
-         l'autre attirait l'œil sur le remplacement plutôt que sur le modèle.
-         Elle reste, entière, quand la 3D ne peut pas aboutir — modèle chiffré,
-         pas de WebGL, conversion en échec (PREVIEW§8.5). -->
-    <img class="fallback" src={fallbackSrc} alt="" />
-  {/if}
-
   <div class="host" bind:this={canvasHost}></div>
 
   {#if phase === "loading"}
@@ -488,13 +481,6 @@
   .preview3d {
     position: absolute;
     inset: 0;
-  }
-  .fallback {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
   /* Le témoin de préparation, au centre de la zone vide. Même serpent que
      partout ailleurs ; seule la place change. */

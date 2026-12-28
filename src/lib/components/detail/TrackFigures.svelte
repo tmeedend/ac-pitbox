@@ -1,11 +1,9 @@
 <script lang="ts">
   // A track's key figures under the scene (REFONTE§7.2): the length of the
-  // selected layout, its pit boxes, the odometer, and where the track is,
-  // with its map link (§6.5). Each appears once on the tab: the number of
-  // layouts is the strip's "n / N", the country is in the header's subtitle,
-  // the layout's name is the strip's.
+  // selected layout, its pit boxes, and where the track is, with its map link
+  // (§6.5). The number of layouts is the grid's, the country and the odometer
+  // are the identity's: each appears once on the tab.
   import type { LayoutItem, ModDetail } from "$lib/library/library";
-  import { odometerText } from "$lib/detail/odometer";
   import { trackLength } from "$lib/detail/trackLength";
   import { t } from "$lib/i18n/index.svelte";
   import { untrack } from "svelte";
@@ -74,16 +72,6 @@
     <div class="fig-v" class:absent={layout?.pit_boxes == null}>{layout?.pit_boxes ?? "—"}</div>
   </div>
   <div>
-    <div class="lbl-key">{t("detail.odometer")}</div>
-    <div
-      class="fig-v"
-      class:words={detail.distance_km == null}
-      class:absent={detail.distance_km == null && !detail.tried}
-    >
-      {odometerText(detail)}
-    </div>
-  </div>
-  <div>
     <div class="lbl-key pos-k">
       {t("detail.position.label")}
       {#if position}<Pencil label={t("detail.position.edit")} onclick={() => (editing = true)} />{/if}
@@ -120,9 +108,7 @@
     align-items: center;
     gap: 6px;
   }
-  /* A place, or an odometer without a distance ("Tried ✓", "Never tried"),
-     is words, not a figure: the size of the body, in the row's line. Faint
-     only when it says nothing: no place, never tried. */
+  /* A place is words, not a figure: the size of the body, in the row's line. */
   .fig-v.words {
     font-family: inherit;
     font-size: 13px;

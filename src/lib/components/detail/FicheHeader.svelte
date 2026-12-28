@@ -1,5 +1,7 @@
 <script lang="ts">
-  // En-tête de fiche, le même pour TOUS les types (REFONTE§6.1).
+  // En-tête de fiche, le même pour TOUS les types (REFONTE§6.1), sauf la voiture
+  // et le circuit, dont le nom est dans la scène (REFONTE§7.2) et l'état dans
+  // la barre d'onglets.
   //
   // Avant lui, cinq fiches, cinq anatomies : la fiche voiture avait une tuile,
   // un nom éditable, un sous-titre et un menu ⋮ ; celles d'app, de mod
@@ -24,10 +26,7 @@
   // largeur du titre pour des gestes qu'on fait une fois par mod.
   import type { Snippet } from "svelte";
   import InlineEdit from "$lib/components/ui/InlineEdit.svelte";
-  import IdentityEdit from "./IdentityEdit.svelte";
-  import type { FicheIdentity } from "$lib/detail/identityEdit";
   import FicheActions, { type FicheAction, type FicheDeployment } from "./FicheActions.svelte";
-  import ClassChip, { type FicheCategoryEdit } from "./ClassChip.svelte";
   import { t } from "$lib/i18n/index.svelte";
 
   export interface FicheRename {
@@ -46,33 +45,14 @@
     /** La chose réelle : badge de marque, tracé, vignette. */
     image?: string | null;
     imageAlt?: string;
-    /** The image goes on the light plate: a logo whose background is baked
-     * in (TAXO§5). */
-    imagePlaque?: boolean;
     /** Nom d'affichage. Jamais l'identifiant technique (§6.1). */
     name: string;
     /** Sous-titre lisible : marque · année · par auteur. */
     subtitle?: string;
-    /** A second line under the subtitle: the user's use of the object — the
-     * odometer of a car (FICHE§7.1). */
-    usage?: string;
-    /** Seul tag qui fait un travail — la composition de plateau (REFONTE§7.5). */
-    category?: string | null;
-    /** Makes `category` a list to choose from; cars only. */
-    categoryEdit?: FicheCategoryEdit;
     rename?: FicheRename;
-    /** Name, brand and year in one form, for a car or a track. Replaces
-     * `rename` when given: the pencil next to the name opens all three. */
-    identity?: FicheIdentity;
     deployment?: FicheDeployment;
     favorite?: { on: boolean; ontoggle: () => void };
     actions?: FicheAction[];
-    /** Bande pleine largeur posée sur le fond de la page (fiche voiture, qui
-     * déborde les marges de l'écran). Par défaut l'en-tête est transparent et
-     * suit la marge de la page qui le contient — même distinction que le
-     * `flush` de `Tabs.svelte`, et pour la même raison : l'anatomie est la
-     * même partout, le contenant ne l'est pas. */
-    flush?: boolean;
     /** Le **seul** contrôle qu'une fiche peut garder visible dans son en-tête,
      * quand il est la raison d'être de l'écran : la clé de contact d'un mod de
      * son. Tout le reste passe par le ⋮ — deux exceptions, et l'en-tête
@@ -86,39 +66,28 @@
     glyph,
     image,
     imageAlt,
-    imagePlaque = false,
     name,
     subtitle,
-    usage,
-    category,
-    categoryEdit,
     rename,
-    identity,
     deployment,
     favorite,
     actions,
-    flush = false,
     control,
   }: Props = $props();
 
-  /** The identity form is open: it is the title for the time it takes. */
-  let identityOpen = $state(false);
-
 </script>
 
-<header class="head" class:flush>
+<header class="head">
   <button class="back" type="button" onclick={onback} title={backLabel} aria-label={backLabel}>←</button>
   {#if image}
-    <img class="tile tile-img" class:plaque={imagePlaque} src={image} alt={imageAlt ?? ""} />
+    <img class="tile tile-img" src={image} alt={imageAlt ?? ""} />
   {:else}
     <span class="tile" aria-hidden="true">{glyph}</span>
   {/if}
   <div class="title">
     <div class="t-name">
-      {#if !identityOpen}<span class="t-name-txt">{name}</span>{/if}
-      {#if identity}
-        <IdentityEdit {identity} bind:editing={identityOpen} />
-      {:else if rename}
+      <span class="t-name-txt">{name}</span>
+      {#if rename}
         <!-- Le repère montré pendant l'édition est le nom du FICHIER : `name`
              porte déjà la surcharge quand il y en a une, il ne dirait donc pas
              à quoi on reviendrait. -->
@@ -130,12 +99,8 @@
           onsave={rename.onsave}
         />
       {/if}
-      {#if categoryEdit && !identityOpen}
-        <ClassChip {category} edit={categoryEdit} />
-      {:else if category && !identityOpen}<span class="cat">{category}</span>{/if}
     </div>
-    {#if subtitle && !identityOpen}<div class="t-meta mono">{subtitle}</div>{/if}
-    {#if usage && !identityOpen}<div class="t-meta">{usage}</div>{/if}
+    {#if subtitle}<div class="t-meta mono">{subtitle}</div>{/if}
   </div>
   <div class="actions">
     {#if control}{@render control()}{/if}
@@ -151,11 +116,6 @@
     padding-bottom: 12px;
     border-bottom: 1px solid var(--line);
     margin-bottom: 14px;
-  }
-  .head.flush {
-    padding: 12px 18px;
-    background: var(--panel2);
-    margin-bottom: 0;
   }
   .back {
     background: transparent;
@@ -185,10 +145,6 @@
     object-fit: contain;
     padding: 3px;
   }
-  /* The light plate of `ui/Emblem` (TAXO§5, §11), at the tile's size. */
-  .tile-img.plaque {
-    background: var(--txt);
-  }
   .title {
     min-width: 0;
     /* Prend la place disponible : en édition, le champ de saisie a besoin
@@ -214,14 +170,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .cat {
-    color: var(--rosso-bright);
-    font-family: var(--mono);
-    font-size: 10px;
-    font-weight: 400;
-    letter-spacing: 0.5px;
-    flex: none;
   }
   .t-meta {
     color: var(--muted);

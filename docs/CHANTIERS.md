@@ -66,37 +66,35 @@ et le détail plus bas) dès qu'elle est faite.
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
-| **Essai fiche en scène, branche `claude/essai-fiche-scene`** | essai jetable de mise en page de l'onglet principal des fiches voiture et circuit (scène, bande, chiffres clés, deux colonnes) ; **attend ton avis** avant toute fusion dans `main` | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
+| **Essai fiche en showroom, branche `claude/essai-fiche-scene`** | deuxième version de l'essai de mise en page des fiches voiture et circuit (la première est au tag local `essai-fiche-v1`) ; lots 1 et 2 sur 5 faits ; **attend ton avis sur les captures** avant les lots 3 à 5, et avant toute fusion dans `main` | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
 
-## Essai fiche en scène, branche `claude/essai-fiche-scene` (2026-12-19)
+## Essai fiche en showroom, branche `claude/essai-fiche-scene` (2026-12-28)
 
-- [ ] **Attend l'avis de l'utilisateur**, la branche n'est pas fusionnée. Si l'essai est
-      refusé : `git switch main`, puis supprimer la branche ; rien d'autre à défaire.
+- [ ] **La v2 attend l'avis de l'utilisateur** après le lot 2 ; la branche n'est pas
+      fusionnée. Revenir à la v1 : le tag local `essai-fiche-v1`. Tout refuser :
+      `git switch main`, puis supprimer la branche.
 
-**Fait** (REFONTE§7.2, REFONTE§7.3) : l'onglet principal sort de `DetailPage` dans
-`DetailMainTab` ; la scène pleine largeur, haute de 42 % de la fenêtre (240 à 620 px),
-l'image floutée derrière ; la bande `SelectionStrip` remplace `PickerCard`, `PickerBar`,
-la liste déroulante et la grille « Voir les N » ; les chiffres clés (`CarFigures`,
-`TrackFigures`, qui remplace la carte Track info) ; deux colonnes sans fond de carte ;
-la courbe de puissance en pleine largeur ; Ctrl + molette pour zoomer la 3D.
+**Fait** : lot 1 (onglets, « Mes temps et notes », « Page Wikipédia » et son recours dans le
+⋮), lot 2 (scène, identité, grille, mode Image). Reste :
 
-**Écarts assumés, à rediscuter si l'essai est retenu :**
+- [ ] **Lot 3** : caméra 3D décalée entre l'identité et la grille (aujourd'hui la voiture est
+      centrée, donc en partie sous le texte et les vignettes), bouton et panneau du son,
+      molette à trancher.
+- [ ] **Lot 4** : bandeau en trois groupes, pictogrammes (et le test qui vérifie que chaque
+      valeur a le sien), skins de circuit et serveurs. D'ici là, la fiche technique, le son,
+      les skins de circuit et les serveurs sont **sous le pli**, dans un bloc sans hauteur
+      (`.below` de `DetailMainTab`), pour que la scène ait déjà sa taille finale.
+- [ ] **Lot 5** : écran étroit, manette, nettoyage (`FigureRow`, `HEADLINE_FIGURES`), le reste
+      de la spec (`SPEC-fiche-technique.md` §7.1).
 
-- **Recherche d'une livrée par son nom** : la liste déroulante a disparu avec l'ancien
-  sélecteur. Sur 78 livrées, seules les vignettes et les flèches restent.
-- **Pastille `livery.png`** des vignettes : retirée, la vignette montre la photo.
-- **« dont N ajouté »** (tracés apportés par une couche) : plus de décompte, seule la
-  marque sur chaque vignette le dit.
-- **Niveau du circuit** gardé dans le sous-titre, avec pays, année et auteur.
-- **Fond flouté** : même recette que `SessionSlot` (cover, agrandi de 8 %, assombri à
-  0,38), pas un composant partagé — la photo de la colonne de session change de rôle par
-  requête de conteneur, et le flou est à l'échelle de la boîte (3 px là-bas, 14 px ici).
-
-**Reste** : le regard aux zooms 100, 125 et 150 % sur les quatre fiches du prompt ; les
-captures avant/après dans `Claude outputs/essai-fiche-scene/`.
+**Choix à rediscuter** : les flèches du clavier déplacent le curseur sans choisir la skin
+(Entrée choisit), parce que c'est la règle de toute la fiche (`library/sheetNav`) ; une image
+n'est pas agrandie au-delà de trois fois sa taille, ce qui ne touche que les aperçus de
+circuits (355 px de large) ; comme en v1, plus de recherche d'une skin par son nom, plus de
+pastille `livery.png` ni de « dont N ajouté ».
 
 ---
 

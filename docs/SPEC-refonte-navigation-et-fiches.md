@@ -205,13 +205,14 @@ La même image alimente la tuile d'en-tête de la fiche.
 
 ### 6.1 En-tête, identique pour tous les types
 
+Sauf la voiture et le circuit : leur nom est dans la scène, leur état dans la barre d'onglets (§7.2).
+
 ```
 ←  [tuile]  Nom d'affichage ✎  [Catégorie]              ● État   ♡   ⋮
             Sous-titre lisible : marque · année · par auteur
 ```
 
-- **La tuile montre la chose réelle** quand elle existe : badge de marque pour une voiture,
-  tracé pour un circuit, vignette du mannequin pour un modèle de pilote, aperçu rendu depuis
+- **La tuile montre la chose réelle** quand elle existe : vignette du mannequin pour un modèle de pilote, aperçu rendu depuis
   l'atlas pour une police. Pictogramme de type sinon. **Jamais deux lettres tirées du nom.**
 - Le **nom d'affichage** est éditable sur tous les types, pas seulement les voitures
   (extension de §5bis.3).
@@ -241,9 +242,7 @@ Grille à deux colonnes. **Les cartes absentes ne laissent pas de trou** : sans 
 technique ni courbe, la colonne droite se réduit et la gauche prend la place. La grille
 n'est plus dictée par le type le plus riche.
 
-Sur l'onglet principal d'une voiture et d'un circuit, ces deux colonnes viennent **sous un
-cadre fixe** (§7.2) et n'ont **pas de fond de carte** : elles peuvent finir à des hauteurs
-différentes, c'est voulu — le vide se voyait à cause des fonds, pas de la hauteur.
+Ne vaut pas pour l'aperçu d'une voiture et d'un circuit, qui est une scène (§7.2).
 
 ---
 
@@ -274,65 +273,67 @@ bloc. Les ajouts au jeu sont posés *dans* Assetto Corsa, hors du dossier du mod
 ressources sont exactement ce qui n'y entre pas : elles sont mises de côté. Elles rejoignent
 donc Médias et documents, pas Installation.
 
-### 7.2 Un cadre fixe, seul le bas grandit
+### 7.2 L'aperçu : une scène et un bandeau
 
 *Essai sur la branche `claude/essai-fiche-scene`, en attente d'avis.*
 
-De haut en bas, pour une voiture comme pour un circuit :
+La voiture ou le circuit est le fond de l'écran, ce qui l'identifie est posé dessus. De haut
+en bas : la barre d'onglets, la scène, le bandeau de chiffres. **L'en-tête commun (§6.1) ne
+vaut pas pour ces deux fiches** : `←`, l'état, le favori et le ⋮ sont dans la barre d'onglets,
+le nom est dans la scène. Les autres onglets le rappellent en une ligne (drapeau, nom, année,
+auteur).
 
-1. **En-tête** (§6.1). Sous-titre d'un circuit : pays, niveau, année, auteur — ni longueur
-   ni nombre de tracés.
-2. **La scène** : l'aperçu en pleine largeur de la fiche. **Sa hauteur suit celle de la
-   fenêtre, pas sa largeur** (42 %, bornée entre 240 et 620 px) ; la photo la remplit en
-   `cover`, la 3D s'y recadre. L'image, floutée et assombrie, se fond derrière la scène,
-   la bande et les chiffres (comme la colonne de session, SESSION§1).
-3. **La bande de sélection** (§7.3), collée sous la scène.
-4. **Les chiffres clés**, une ligne de valeurs sous leur libellé. Voiture : puissance,
-   couple, poids, vitesse de pointe — une valeur absente s'affiche en gris, sans trou ;
-   elles se corrigent avec la fiche technique. Circuit : longueur **du tracé choisi**,
-   stands, odomètre, position et lien carte.
-5. **Deux colonnes** (§6.3) : à gauche la lecture (bloc textuel, §7.4, largeur bornée à
-   environ 70 caractères) ; à droite le reste des données — voiture : mécanique et
-   électronique, courbe en pleine largeur de la colonne, son, « My times » ; circuit :
-   habillages, « My times », en ligne maintenant.
+**La scène prend toute la hauteur que laissent les onglets et le bandeau.** Sous sa hauteur
+minimale, la page défile. Les bandeaux d'information (mise à jour, corrections, vitrine,
+erreurs) lui prennent leur hauteur, ils ne la recouvrent pas.
 
-**Une information n'apparaît qu'une fois sur l'onglet.** Le nombre de tracés est le « N »
-de la bande, la longueur est dans les chiffres, le pays dans le sous-titre ; les quatre
-chiffres clés d'une voiture ne se répètent pas dans sa fiche technique.
+**L'identité, en haut à gauche** :
 
-**Les états vides ne prennent pas la hauteur d'un bloc** : sans habillage, une ligne grise
-« aucun » sous le titre ; sans description, l'état vide du bloc textuel, sans hauteur
-réservée.
+- drapeau, pays, année, puis la classe (voiture) ou le niveau (circuit) en rouge ;
+- **le nom, plus gros texte de l'app** : deux lignes au plus, puis le corps se réduit, puis le
+  nom se coupe, entier au survol. Il ne passe jamais sous la grille (§7.3) ;
+- l'auteur, puis la description : quatre lignes (deux si la place manque), puis « Lire la
+  suite » qui la déplie par-dessus la scène, avec son propre défilement, fermé par Échap.
 
-**Sous le seuil de largeur** (requête de conteneur sur la largeur laissée à la fiche),
-**seules les deux colonnes s'empilent** ; la scène, la bande et les chiffres ne bougent
-pas. Rien n'élargit la page : aucune barre de défilement horizontale, quel que soit le
-nombre de tracés.
+Ce qui est inconnu disparaît, sans séparateur ni trou. **Ce qui agit apparaît au survol et au
+focus**, sur la ligne concernée, à une place toujours réservée : « Pourquoi cette classe ? »
+près de la classe, le crayon d'identité près du nom, la marque et l'usage (odomètre, « jamais
+essayée ») près de l'auteur, le crayon de la description sous elle. Sans description, « Ajouter
+une description » est sur la ligne de l'auteur.
 
-**La molette au-dessus de la scène fait défiler la page.** Le zoom de la caméra 3D (et le
-champ de vision dans l'habitacle) passe à **Ctrl + molette**.
+**Deux modes, 3D et Image** ; la bascule ne déplace aucun bloc.
 
-La bande est un **contrôle**, pas de la documentation : elle agit sur l'image du dessus
-et sur ce qui partira en session. Elle ne doit jamais exiger de faire défiler.
+- **3D** : le modèle occupe toute la scène. La molette fait défiler la page, Ctrl + molette
+  zoome la caméra.
+- **Image** : l'image entière, jamais rognée, avec un filet, sur **sa propre copie floutée et
+  assombrie** (le même fond que la colonne de session en fenêtre basse, SESSION§1). Elle n'est
+  pas agrandie au-delà de trois fois sa taille. À gauche de l'image, la description ; au-dessus
+  quand la largeur manque.
+- **Image imposée, sans bascule** : un circuit (avec le tracé choisi dessiné dessus), un mod en
+  vitrine, un modèle protégé ou illisible ; dans ces deux derniers cas, une phrase dit pourquoi
+  à la place de la bascule. Sans image, le fond uni de la page, sans cadre.
 
-### 7.3 Bande de sélection
+**Le texte reste lisible sur une image blanche** : un voile sombre est posé derrière l'identité
+et derrière la grille.
 
-```
-[▣][▣][▣][▣][▣][▣][▣][▣] ⟶ (défile)        Deep Navy   3 / 7   ‹ ›
-```
+**Une information n'apparaît qu'une fois** : le nombre de tracés est au-dessus de la grille, le
+pays et l'odomètre dans l'identité, la longueur du tracé choisi dans le bandeau.
 
-- **Une rangée de vignettes qui défile en largeur**, dans sa propre boîte ; la vignette
-  active est encadrée. Chercher par apparence : beaucoup de livrées de mods s'appellent
-  `skin_01`.
-- **À droite, le nom, « n / N » et les flèches** : défiler d'une livrée à l'autre en gardant
-  l'œil sur l'aperçu ; elles bouclent. La vignette active revient dans la vue de la bande.
-- **Clic droit sur une livrée** : le menu « Utiliser pour les vignettes » ; la livrée des
-  vignettes de la grille porte sa marque.
-- **La bande disparaît** quand il n'y a qu'une livrée ou qu'un seul tracé.
-- Choisir change le choix de session, exactement comme avant (SESSION§1).
+### 7.3 Grille des skins et des layouts
 
-Identique pour le tracé d'un circuit (son tracé en vignette, la marque d'un tracé apporté
-par une couche, §7.7), qui change en outre la miniature et la longueur.
+En haut à droite de la scène, sur deux colonnes, une seule quand la largeur manque.
+
+- **Elle défile seule** et n'étire jamais la scène. La vignette active est encadrée et ramenée
+  en vue.
+- **Au-dessus** : le nom de l'élément survolé ou focalisé, sinon celui de l'actif, et leur
+  nombre. Un layout porte son nom sous sa vignette, **sans ce que tous ont en commun**
+  (« Nurburgring - 1967 - Betonschleife » s'y lit « Betonschleife »).
+- **Clavier et manette** : les flèches déplacent le curseur d'une vignette à l'autre, comme
+  dans toute la fiche ; Entrée choisit.
+- **Clic droit sur une skin** : « Utiliser pour les vignettes » ; la skin des vignettes de la
+  bibliothèque porte sa marque. Un layout apporté par une couche aussi (§7.7).
+- **Pas de grille** quand il n'y a qu'un élément.
+- Choisir change le choix de session (SESSION§1).
 
 ### 7.4 Onglet « Mes temps et notes »
 

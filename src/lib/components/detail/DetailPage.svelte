@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Full-page detail sheet of a car or a track (§6.3): header, tabs, and
-  // the sheets that open over it (a layer, an attached mod).
+  // Full-page detail sheet of a car or a track (§6.3): the tabs, which hold
+  // the way back, the state and the ⋮ menu, and the sheets that open over it
+  // (a layer, an attached mod).
   //
   // This component owns the data and the gestures — loading, reloading when
   // the library or the deployed content changes, what gets remembered and
@@ -8,10 +9,9 @@
   // history — activate, delete, reinstall, export — are `DetailActions`'s
   // (`$lib/detail/actions.svelte.ts`); the engine sounds and the track skins
   // are `SheetSounds`'s and `SheetTrackSkins`'s. The first tab is laid out by
-  // `DetailMainTab`, the other two here; the cards only draw what they are
+  // `DetailMainTab`, the others here; the cards only draw what they are
   // given: they are unmounted on every tab switch, and state kept there would
   // be reloaded, or lost, each time.
-  import { carEmblem } from "$lib/library/brandLogos.svelte";
   import {
     getModDetail,
     listLibrary,
@@ -36,12 +36,12 @@
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import { SheetWiki } from "$lib/wiki/sheetWiki.svelte";
   import { myTimes, onSessionEnded, type ComboTimes } from "$lib/results/results";
-  import FicheHeader from "./FicheHeader.svelte";
-  import { usageLine } from "$lib/detail/odometer";
+  import FicheActions from "./FicheActions.svelte";
+  import SheetNameLine from "./SheetNameLine.svelte";
   import { setEntityNote } from "$lib/detail/userMeta";
   import { saveTechSheet } from "$lib/detail/techSheet";
   import { applyCategoryOp, listCategoryChoices, type CategoryOp } from "$lib/library/categoryDecision";
-  import { className, shownClass, trackLevelLabel } from "$lib/library/carClasses.svelte";
+  import { className } from "$lib/library/carClasses.svelte";
   import { classIdOfName } from "$lib/library/carClasses";
   import type { FicheIdentity, IdentityPatch } from "$lib/detail/identityEdit";
   import LayerDetail from "./LayerDetail.svelte";
@@ -62,7 +62,7 @@
     getThumbnailSkin,
   } from "$lib/preferred";
   import { t } from "$lib/i18n/index.svelte";
-  import { countryLabel } from "$lib/flags.svelte";
+  import { loadFlags } from "$lib/flags.svelte";
   import LayersBlock from "./LayersBlock.svelte";
   import ResourcesBlock from "./ResourcesBlock.svelte";
   import DecisionsBlock from "./DecisionsBlock.svelte";
@@ -95,6 +95,9 @@
   const isCar = $derived(kind === "Car");
 
   let detail = $state<ModDetail | null>(null);
+  // The flag of the country, on every tab.
+  void loadFlags();
+
   /** The article of the Wikipedia tab: `$lib/wiki/sheetWiki`. */
   const wiki = new SheetWiki({
     get loadedId() {
@@ -257,12 +260,14 @@
     return known.reduce((a, b) => a + b, 0) + attachedDocs.length;
   });
 
+  /** A car driven without a valid lap has a line in the list, and no time. */
+  const timed = $derived(times.filter((r) => r.best_lap_ms != null).length);
   const tabItems = $derived.by(() => {
     const count = (n: number | null) => (n !== null ? ` (${n})` : "");
     return [
       { id: "overview", label: t("detail.tabOverview") },
       // The dot says a note is there (REFONTE§7.4).
-      { id: "times", label: t("detail.tabTimes") + count(times.length || null), marker: !!detail?.notes_user },
+      { id: "times", label: t("detail.tabTimes") + count(timed || null), marker: !!detail?.notes_user },
       ...(wiki.panel?.article ? [{ id: "wiki", label: t("wiki.tab") }] : []),
       { id: "media", label: t("detail.tabMedia") + count(mediaCount) },
       // Pas de décompte sur Installation : l'onglet n'est pas une collection
@@ -511,13 +516,6 @@
     }
   }
 
-
-  // The in-app 3D preview lives in `DetailHero`, next to the photo it replaces.
-  /** Panneau de réglages posé sur l'aperçu. Ouvert, il garde la barre d'outils
-   * visible même quand la souris s'en va — sinon régler un curseur la ferait
-   * disparaître sous les doigts. */
-  let preview3dPanel = $state(false);
-
   // Résolu une fois les skins de la fiche courante chargés (§skin sélectionné) —
   // le showroom l'attend pour ne jamais ouvrir avant de connaître le skin
   // sélectionné (sinon SKIN= part vide → voiture toute blanche au 1er affichage,
@@ -646,7 +644,7 @@
   // Curseur manette à l'ouverture de la fiche (§7.4bis). Sans point de départ
   // désigné, `moveFocus` part du premier élément focusable de la page — le
   // bouton « retour » — et rejoindre les skins demandait une dizaine d'appuis.
-  // La bande des livrées (ou des tracés) est ce qu'on vient régler ici, donc
+  // La grille des livrées (ou des tracés) est ce qu'on vient régler ici, donc
   // c'est là que le curseur se pose, sur la vignette **sélectionnée** : par
   // défaut la première, celle mémorisée sinon.
   //
@@ -663,7 +661,7 @@
     cursorPlacedFor = current;
     tick().then(() => {
       if (current !== id) return;
-      focusGamepadElement(document.querySelector<HTMLElement>(".sel-strip .cell.active"));
+      focusGamepadElement(document.querySelector<HTMLElement>(".sel-grid .cell.active"));
     });
   });
 
@@ -774,27 +772,6 @@
     onchange?.();
   }
 
-  /** Sous-titre de l'en-tête (§6.1) : ce qui identifie l'objet en une ligne,
-   * auteur compris — c'est une propriété du mod, elle n'a rien à faire en bas
-   * de colonne. Les parties absentes ne laissent pas de séparateur orphelin. */
-  const subtitle = $derived.by(() => {
-    const d = detail;
-    if (!d) return "";
-    // A track has neither brand nor class: its country, its level and its
-    // year say what it is. Not its length nor its number of layouts — the
-    // key figures and the selection strip say those, and each piece of
-    // information appears once on the tab (REFONTE§7.2).
-    const parts = isCar
-      ? [d.brand, d.year ? String(d.year) : null, d.car_class ? d.car_class.toUpperCase() : null]
-      : [
-          d.country ? countryLabel(d.country) : null,
-          d.track_level ? trackLevelLabel(d.track_level) : null,
-          d.year ? String(d.year) : null,
-        ];
-    parts.push(d.author ? t("detail.byAuthor", { author: d.author }) : null);
-    return parts.filter(Boolean).join(" · ");
-  });
-
 </script>
 
 <div class="page">
@@ -827,38 +804,24 @@
     <div class="empty">{t("common.loading")}</div>
   {:else}
     {@const d = detail}
-    {@const emblem = isCar ? carEmblem(d.badge, d.brand) : null}
-    <FicheHeader
-      flush
-      onback={onclose}
-      backLabel={t("detail.backTooltip")}
-      glyph={isCar ? "▤" : "◠"}
-      image={emblem ? previewSrc(emblem.path) : null}
-      imageAlt={d.brand ?? ""}
-      imagePlaque={emblem?.plaque ?? false}
-      name={d.display_name ?? d.id_interne}
-      {subtitle}
-      usage={isCar ? usageLine(d) : undefined}
-      category={shownClass(d)}
-      categoryEdit={isCar
-        ? {
-            choices: () => listCategoryChoices("Car"),
-            current: d.class_id,
-            labelOf: className,
-            parseNew: (draft, ids) => classIdOfName(draft, ids, t),
-            forced: d.category_source === "manual",
-            computed: d.class_auto ? className(d.class_auto) : null,
-            onpick: (tag) => void categoryOp({ op: "force", tag }),
-            onreset: () => void categoryOp({ op: "reset" }),
-          }
-        : undefined}
-      identity={identityOf(d)}
-      deployment={{ active: d.active, stock: d.is_stock, unmanaged: d.is_unmanaged, showcase: d.showcase }}
-      favorite={{ on: d.is_favorite, ontoggle: toggleFav }}
-      actions={menuItems}
-    />
-
-    <Tabs flush tabs={tabItems} active={activeTab} onselect={(v) => (wantedTab = v as DetailTab)} />
+    <Tabs flush tabs={tabItems} active={activeTab} onselect={(v) => (wantedTab = v as DetailTab)}>
+      {#snippet leading()}
+        <button
+          class="back"
+          type="button"
+          onclick={onclose}
+          title={t("detail.backTooltip")}
+          aria-label={t("detail.backTooltip")}>←</button
+        >
+      {/snippet}
+      {#snippet trailing()}
+        <FicheActions
+          deployment={{ active: d.active, stock: d.is_stock, unmanaged: d.is_unmanaged, showcase: d.showcase }}
+          favorite={{ on: d.is_favorite, ontoggle: toggleFav }}
+          actions={menuItems}
+        />
+      {/snippet}
+    </Tabs>
 
     <UpdateBanner kind={isCar ? "Car" : "Track"} id={d.id_interne} />
     <CorrectionsBlock id={d.id_interne} />
@@ -887,13 +850,13 @@
       </div>
     {/if}
 
+    {#if activeTab !== "overview"}<SheetNameLine detail={d} />{/if}
     {#if activeTab === "overview"}
       <DetailMainTab
         detail={d}
         {isCar}
         revision={contentRevision}
         showroomBusy={actions.showroomBusy}
-        bind:preview3dPanel
         {skins}
         skinIndex={previewSkin}
         {thumbSkinId}
@@ -903,6 +866,20 @@
         onpicklayout={selectLayout}
         {sounds}
         {trackSkins}
+        identity={identityOf(d)}
+        categoryEdit={isCar
+          ? {
+              choices: () => listCategoryChoices("Car"),
+              current: d.class_id,
+              labelOf: className,
+              parseNew: (draft, ids) => classIdOfName(draft, ids, t),
+              forced: d.category_source === "manual",
+              computed: d.class_auto ? className(d.class_auto) : null,
+              onpick: (tag) => void categoryOp({ op: "force", tag }),
+              onreset: () => void categoryOp({ op: "reset" }),
+            }
+          : undefined}
+        oncategory={(op) => void categoryOp(op)}
         ondescription={(v) => saveOverride("description_user", v)}
         ontechsaved={techSaved}
       />
@@ -1028,12 +1005,26 @@
 <style>
   .page {
     margin: -28px -32px;
-    min-height: 100%;
-    background: var(--card);
+    /* The whole frame, its margins included, so that the overview's scene can
+       take the height that is left. */
+    min-height: calc(100% + 56px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
     /* Conteneur de référence des requêtes ci-dessous : c'est cette largeur-là,
        celle qui reste à la fiche, qui décide de la mise en colonnes
        (`DetailMainTab`). */
     container: detail / inline-size;
+  }
+  .back {
+    background: transparent;
+    color: var(--txt2);
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 10px;
+  }
+  .back:hover {
+    color: var(--txt);
   }
   .empty {
     color: var(--muted);
