@@ -272,8 +272,8 @@ fait — en cas d'écart, la spec fait foi.
   mod › `ui_car.json` › tags), lit la physique déchiffrée au lieu de deviner
   (transmission, turbo, rapports, réservoir), affiche l'**électronique**
   (ABS, antipatinage, EDL, DRS, KERS, ERS) et devient **éditable**. Mesures
-  sur 104 voitures, refaites sur 397. Maquette :
-  `maquettes/pitbox-fiche-technique.html`. **Livrée.**
+  sur 104 voitures, refaites sur 397. Maquette
+  d'origine : `maquettes/archive/pitbox-fiche-technique.html`. **Livrée.**
 - **`SPEC-taxonomies.md`** (`TAXO§`) — marques, pays et familles de catégorie
   sont des **termes** (nom canonique, alias, emblème), curés dans les onglets
   Marques, Familles et Pays de Classement. **Livré** ; ce qui reste est dans

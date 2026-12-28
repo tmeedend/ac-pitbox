@@ -644,7 +644,8 @@ Les dix lots sont livrés ; le plan et ses mesures préalables sont dans `PLAN-r
 ## 16. Maquette de référence
 
 Un seul fichier HTML autonome, à joindre à cette spec : **`maquettes/pitbox-maquettes.html`**. Il
-illustre, il ne fait pas foi : en cas d'écart, le texte ci-dessus prime.
+illustre, il ne fait pas foi : en cas d'écart, le texte ci-dessus prime. **Ses écrans 5 et 7
+sont dépassés** : ils montrent l'aperçu d'avant la scène (§7.2).
 
 | Écran | §§ |
 |---|---|
@@ -652,9 +653,9 @@ illustre, il ne fait pas foi : en cas d'écart, le texte ci-dessus prime.
 | 2 · Écran des compléments, inventaire à facettes | 4 |
 | 3 · Apps, écran dédié | 3.2 |
 | 4 · Écran Pilote | 5 |
-| 5 · Fiche voiture — onglet « La voiture » | 7.1 à 7.4, 7.6 |
+| 5 · Fiche voiture — onglet « La voiture » (dépassé) | 7.1 à 7.4, 7.6 |
 | 6 · Fiche voiture — onglet « Installation » | 7.1, 7.5, 8.1 |
-| 7 · Fiche circuit | 7.3, 7.4, 7.7 |
+| 7 · Fiche circuit (dépassé) | 7.3, 7.4, 7.7 |
 | 8 · Fiche d'une couche | 8.3 |
 | 9 · Mod greffé simple, en panneau | 6.2, 9.1, 11 |
 | 10 · Fiche voiture — onglet « Médias et documents » | 7.8, 17.1, 17.3 à 17.5 |

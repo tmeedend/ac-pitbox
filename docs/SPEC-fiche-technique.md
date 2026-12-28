@@ -4,7 +4,7 @@
 
 *La fiche technique passe en base, avec une source par valeur ; la physique du mod remplace les devinettes quand elle sait répondre ; l'électronique embarquée apparaît ; l'utilisateur peut tout corriger ; et la fiche reste entière pour un mod en vitrine et dans un export.*
 
-> **Étiquette de renvoi : `FICHE§`.** Livrée (`src-tauri/src/techsheet/`). Maquette : `maquettes/pitbox-fiche-technique.html`, qui juge la disposition et les gestes, pas l'UI.
+> **Étiquette de renvoi : `FICHE§`.** Livrée (`src-tauri/src/techsheet/`). Maquette d'origine, dépassée pour la disposition : `maquettes/archive/pitbox-fiche-technique.html`.
 
 ---
 
@@ -183,7 +183,7 @@ La fiche technique est **le bandeau sous la scène** (`REFONTE§7.2`), en trois 
 
 ## 7.3 Mod en vitrine, export
 
-Rien de particulier : la fiche est en base (R1). Un mod en vitrine montre la même fiche, courbe comprise **si elle est stockée** (§9.1). C'est ce que la maquette montre avec sa bascule.
+Rien de particulier : la fiche est en base (R1). Un mod en vitrine montre la même fiche, courbe comprise **si elle est stockée** (§9.1).
 
 ---
 
