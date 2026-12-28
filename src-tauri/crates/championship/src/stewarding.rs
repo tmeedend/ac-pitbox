@@ -920,69 +920,44 @@ fn jump_start_seconds(distance_m: f64, heavy_m: f64) -> Option<u32> {
     }
 }
 
-/// The sanctions of one launch, from the facts its app noted. `sessions` maps
-/// the game's session index to the championship's (`LaunchDetail::sessions`):
-/// only a race is judged, and a session it does not hold (the race a lone
-/// qualifying ends on) is not. Only the player (car 0) is held to the
-/// compound rule: AC's AI makes no stop of its own in most races.
-pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &[Event]) -> Vec<Verdict> {
-    let wet: BTreeSet<usize> = events
-        .iter()
-        .filter(|e| e.fact == Fact::Wet)
-        .map(|e| e.session)
-        .collect();
-    // Per car and game session: what adds up.
-    #[derive(Default)]
-    struct Tally {
-        excursions: u32,
-        called: u32,
-        served: u32,
-        compounds: BTreeSet<i32>,
-        started: bool,
-        laps: u32,
-        jump: Option<f64>,
-        refuelled: bool,
-        changed_tyres: bool,
-        /// The stops under the mandatory-stop rule, in order.
-        stops: Vec<StopMade>,
-        stop_and_go_served: u32,
-        /// The stop-and-goes called for a rule other than the mandatory stop.
-        stop_and_go_called: Vec<(u32, Rule)>,
-        over_kmh: Vec<f64>,
-        black_flag: Option<Rule>,
-        places_kept: u32,
-        /// The stints, in order: driver and length.
-        stints: Vec<(usize, u64)>,
-    }
-    let closed: BTreeSet<usize> = events
-        .iter()
-        .filter(|e| e.fact == Fact::StopWindowClosed)
-        .map(|e| e.session)
-        .collect();
-    let modern: BTreeSet<usize> = events
-        .iter()
-        .filter(|e| e.fact == Fact::Penalties { modern: true })
-        .map(|e| e.session)
-        .collect();
-    let mut tally: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
-    for e in events {
-        let Some(&(kind, _)) = sessions.get(e.session) else {
-            continue;
-        };
-        if !kind.is_race() {
-            continue;
-        }
-        let t = tally.entry((e.car, e.session)).or_default();
-        t.laps = t.laps.max(e.lap);
+/// What adds up for one car in one game session of a race, from the facts the
+/// app noted.
+#[derive(Default)]
+struct Tally {
+    excursions: u32,
+    called: u32,
+    served: u32,
+    compounds: BTreeSet<i32>,
+    started: bool,
+    laps: u32,
+    jump: Option<f64>,
+    refuelled: bool,
+    changed_tyres: bool,
+    /// The stops under the mandatory-stop rule, in order.
+    stops: Vec<StopMade>,
+    stop_and_go_served: u32,
+    /// The stop-and-goes called for a rule other than the mandatory stop.
+    stop_and_go_called: Vec<(u32, Rule)>,
+    over_kmh: Vec<f64>,
+    black_flag: Option<Rule>,
+    places_kept: u32,
+    /// The stints, in order: driver and length.
+    stints: Vec<(usize, u64)>,
+}
+
+impl Tally {
+    /// Counts one fact noted by this car.
+    fn count(&mut self, sanctions: &Sanctions, e: &Event) {
+        self.laps = self.laps.max(e.lap);
         match &e.fact {
-            Fact::OffTrack { .. } => t.excursions += 1,
-            Fact::DriveThrough { .. } => t.called += 1,
-            Fact::DriveThroughServed => t.served += 1,
+            Fact::OffTrack { .. } => self.excursions += 1,
+            Fact::DriveThrough { .. } => self.called += 1,
+            Fact::DriveThroughServed => self.served += 1,
             Fact::RaceStart { compound } => {
-                t.started = true;
-                t.compounds.insert(*compound);
+                self.started = true;
+                self.compounds.insert(*compound);
             }
-            Fact::JumpStart { distance_m } => t.jump = Some(t.jump.unwrap_or(0.0).max(*distance_m)),
+            Fact::JumpStart { distance_m } => self.jump = Some(self.jump.unwrap_or(0.0).max(*distance_m)),
             Fact::PitStop {
                 fuel_before,
                 fuel_after,
@@ -990,9 +965,9 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 compound_after,
                 reverted,
             } => {
-                t.compounds.insert(*compound_after);
-                t.refuelled |= !reverted && fuel_after - fuel_before > REFUEL_LITRES;
-                t.changed_tyres |= compound_before != compound_after;
+                self.compounds.insert(*compound_after);
+                self.refuelled |= !reverted && fuel_after - fuel_before > REFUEL_LITRES;
+                self.changed_tyres |= compound_before != compound_after;
             }
             Fact::Stop {
                 from_start_ms,
@@ -1008,7 +983,7 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 // Tyres not counted are given the benefit of the doubt.
                 let tyres_short = rule.is_some_and(|r| tyres_changed.is_some_and(|n| n < r.min_tyres));
                 if (*driver_changed || !change_needed) && !tyres_short {
-                    t.stops.push(StopMade {
+                    self.stops.push(StopMade {
                         from_ms: *from_start_ms,
                         stationary_ms: *stationary_ms,
                         lane_ms: *lane_ms,
@@ -1016,163 +991,250 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                     });
                 }
             }
-            Fact::StopAndGoServed => t.stop_and_go_served += 1,
+            Fact::StopAndGoServed => self.stop_and_go_served += 1,
             Fact::StopAndGo {
                 seconds,
                 rule: Some(rule),
-            } => t.stop_and_go_called.push((*seconds, *rule)),
-            Fact::Speeding { over_kmh } => t.over_kmh.push(*over_kmh),
-            Fact::BlackFlag { rule } => t.black_flag = t.black_flag.or(Some(*rule)),
-            Fact::PlaceKept => t.places_kept += 1,
-            Fact::Stint { driver, ms } => t.stints.push((*driver, *ms)),
+            } => self.stop_and_go_called.push((*seconds, *rule)),
+            Fact::Speeding { over_kmh } => self.over_kmh.push(*over_kmh),
+            Fact::BlackFlag { rule } => self.black_flag = self.black_flag.or(Some(*rule)),
+            Fact::PlaceKept => self.places_kept += 1,
+            Fact::Stint { driver, ms } => self.stints.push((*driver, *ms)),
             _ => {}
         }
     }
-    let mut out = Vec::new();
-    for ((car, game_session), t) in tally {
-        let session = sessions[game_session].1;
-        let chosen = sanctions.chosen(modern.contains(&game_session));
-        let sanctions = &chosen;
-        // Out of the race at the black flag: no time to add to it.
-        if let Some(rule) = t.black_flag {
-            out.push(Verdict {
-                car,
-                session,
-                kind: PenaltyKind::Disqualified,
-                rule,
-            });
+}
+
+/// Per car and game session of a race: what adds up. A session `sessions`
+/// does not hold, or that is not a race, is not judged.
+fn tallies(
+    sanctions: &Sanctions,
+    sessions: &[(SessionKind, usize)],
+    events: &[Event],
+) -> BTreeMap<(usize, usize), Tally> {
+    let mut tally: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
+    for e in events {
+        let Some(&(kind, _)) = sessions.get(e.session) else {
             continue;
-        }
-        let mut verdict = |kind, rule| {
-            out.push(Verdict {
-                car,
-                session,
-                kind,
-                rule,
-            })
         };
-        if let Some(limits) = sanctions.track_limits {
-            let over = t.excursions.saturating_sub(limits.warnings);
-            if over > 0 {
-                verdict(
-                    PenaltyKind::TimeAdded {
-                        seconds: over * limits.seconds,
-                    },
-                    Rule::TrackLimits,
-                );
-            }
+        if kind.is_race() {
+            tally.entry((e.car, e.session)).or_default().count(sanctions, e);
         }
-        match (sanctions.jump_start, t.jump) {
-            (Some(JumpStart::Graduated), Some(d)) => {
-                if let Some(seconds) = jump_start_seconds(d, sanctions.jump_heavy_m.unwrap_or(JUMP_HEAVY_M)) {
-                    verdict(PenaltyKind::TimeAdded { seconds }, Rule::JumpStart)
-                }
-            }
-            (Some(JumpStart::MinuteAdded), Some(_)) => verdict(
+    }
+    tally
+}
+
+/// The game sessions where `fact` was noted.
+fn noted_in(events: &[Event], fact: &Fact) -> BTreeSet<usize> {
+    events.iter().filter(|e| &e.fact == fact).map(|e| e.session).collect()
+}
+
+/// One car's race, and where its verdicts go.
+struct Verdicts<'a> {
+    car: usize,
+    /// The game's session, then the championship's.
+    game_session: usize,
+    session: usize,
+    out: &'a mut Vec<Verdict>,
+}
+
+impl Verdicts<'_> {
+    fn add(&mut self, kind: PenaltyKind, rule: Rule) {
+        self.out.push(Verdict {
+            car: self.car,
+            session: self.session,
+            kind,
+            rule,
+        });
+    }
+}
+
+fn judge_track_limits(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) {
+    if let Some(limits) = sanctions.track_limits {
+        let over = t.excursions.saturating_sub(limits.warnings);
+        if over > 0 {
+            v.add(
                 PenaltyKind::TimeAdded {
-                    seconds: MINUTE_ADDED_SECONDS,
+                    seconds: over * limits.seconds,
                 },
-                Rule::JumpStart,
-            ),
-            _ => {}
+                Rule::TrackLimits,
+            );
         }
-        // A place kept costs its own time where excursions are counted, else
-        // the period's sanction, the jump start's: called in the race, but for
-        // the minute, added here.
-        let kept = match sanctions.track_gain_seconds {
-            Some(seconds) => Some(seconds),
-            None if sanctions.jump_start == Some(JumpStart::MinuteAdded) => Some(MINUTE_ADDED_SECONDS),
-            None => None,
-        };
-        if let Some(seconds) = kept.filter(|_| sanctions.track_gain) {
-            for _ in 0..t.places_kept {
-                verdict(PenaltyKind::TimeAdded { seconds }, Rule::TrackLimits);
+    }
+}
+
+fn judge_jump_start(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) {
+    match (sanctions.jump_start, t.jump) {
+        (Some(JumpStart::Graduated), Some(d)) => {
+            if let Some(seconds) = jump_start_seconds(d, sanctions.jump_heavy_m.unwrap_or(JUMP_HEAVY_M)) {
+                v.add(PenaltyKind::TimeAdded { seconds }, Rule::JumpStart)
             }
         }
-        // The 2025 scale's lightest step; the heavier ones were called.
-        if sanctions.pit_lane_speed && sanctions.pit_lane_penalty == PitLanePenalty::Graduated {
-            let light = t
-                .over_kmh
-                .iter()
-                .filter(|&&o| o > 0.0 && o < GRADUATED_DRIVE_THROUGH_KMH);
-            for _ in light {
-                verdict(
-                    PenaltyKind::TimeAdded {
-                        seconds: GRADUATED_PIT_LANE_SECONDS,
-                    },
-                    Rule::PitLaneSpeed,
-                );
-            }
+        (Some(JumpStart::MinuteAdded), Some(_)) => v.add(
+            PenaltyKind::TimeAdded {
+                seconds: MINUTE_ADDED_SECONDS,
+            },
+            Rule::JumpStart,
+        ),
+        _ => {}
+    }
+}
+
+/// A place kept costs its own time where excursions are counted, else the
+/// period's sanction, the jump start's: called in the race, but for the
+/// minute, added here.
+fn judge_places_kept(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) {
+    let kept = match sanctions.track_gain_seconds {
+        Some(seconds) => Some(seconds),
+        None if sanctions.jump_start == Some(JumpStart::MinuteAdded) => Some(MINUTE_ADDED_SECONDS),
+        None => None,
+    };
+    if let Some(seconds) = kept.filter(|_| sanctions.track_gain) {
+        for _ in 0..t.places_kept {
+            v.add(PenaltyKind::TimeAdded { seconds }, Rule::TrackLimits);
         }
-        // A penalty unserved three laps after its call is the black flag
-        // (above): one left at the finish fell too late to be served. It
-        // becomes time: a drive-through's 20 s, a stop-and-go's 20 s plus its
-        // length (DISC§6.6; sourced for the Grand Prix from 2014 only).
-        // shortcut: a stop-and-go served is counted against the ones called
-        // for a rule first, then the mandatory stop's; split by call order if
-        // a race ever owes both.
-        let served_for_rules = (t.stop_and_go_served as usize).min(t.stop_and_go_called.len());
-        for (seconds, rule) in t.stop_and_go_called.iter().skip(served_for_rules) {
-            verdict(
+    }
+}
+
+/// The 2025 scale's lightest step; the heavier ones were called.
+fn judge_light_pit_speeding(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) {
+    if sanctions.pit_lane_speed && sanctions.pit_lane_penalty == PitLanePenalty::Graduated {
+        let light = t
+            .over_kmh
+            .iter()
+            .filter(|&&o| o > 0.0 && o < GRADUATED_DRIVE_THROUGH_KMH);
+        for _ in light {
+            v.add(
+                PenaltyKind::TimeAdded {
+                    seconds: GRADUATED_PIT_LANE_SECONDS,
+                },
+                Rule::PitLaneSpeed,
+            );
+        }
+    }
+}
+
+/// A penalty unserved three laps after its call is the black flag (above):
+/// one left at the finish fell too late to be served. It becomes time: a
+/// drive-through's 20 s, a stop-and-go's 20 s plus its length (DISC§6.6;
+/// sourced for the Grand Prix from 2014 only). Returns the stop-and-goes
+/// served for a rule rather than the mandatory stop.
+// shortcut: a stop-and-go served is counted against the ones called for a
+// rule first, then the mandatory stop's; split by call order if a race ever
+// owes both.
+fn judge_unserved(v: &mut Verdicts, t: &Tally, events: &[Event]) -> usize {
+    let served_for_rules = (t.stop_and_go_served as usize).min(t.stop_and_go_called.len());
+    for (seconds, rule) in t.stop_and_go_called.iter().skip(served_for_rules) {
+        v.add(
+            PenaltyKind::TimeAdded {
+                seconds: DRIVE_THROUGH_SECONDS + seconds,
+            },
+            *rule,
+        );
+    }
+    let unserved = t.called.saturating_sub(t.served);
+    if unserved > 0 {
+        v.add(
+            PenaltyKind::TimeAdded {
+                seconds: unserved * DRIVE_THROUGH_SECONDS,
+            },
+            // The rule of the drive-through is in the journal; the time is
+            // the same whatever called it.
+            first_drive_through_rule(events, v.car, v.game_session),
+        );
+    }
+    served_for_rules
+}
+
+fn judge_fuel_and_tyres(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) {
+    if sanctions.refuelling_banned && t.refuelled {
+        v.add(PenaltyKind::Disqualified, Rule::Refuelling);
+    }
+    if sanctions.tyre_change_banned && t.changed_tyres {
+        v.add(
+            PenaltyKind::TimeAdded {
+                seconds: DRIVE_THROUGH_SECONDS,
+            },
+            Rule::TyreChange,
+        );
+    }
+}
+
+/// Only the player is held to the compound rule (see `judge`); in the wet,
+/// no one is.
+fn judge_two_compounds(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally, wet: bool) {
+    if sanctions.two_dry_compounds && v.car == 0 && t.started && t.laps > 0 && !wet && t.compounds.len() < 2 {
+        v.add(PenaltyKind::Disqualified, Rule::TwoDryCompounds);
+    }
+}
+
+fn judge_mandatory_stop(
+    v: &mut Verdicts,
+    sanctions: &Sanctions,
+    t: &Tally,
+    window_closed: bool,
+    served_for_rules: usize,
+) {
+    if let Some(rule) = sanctions.mandatory_stop.as_ref().filter(|_| t.started) {
+        let judged = judge_stops(rule, rule.min_of(v.car), &t.stops, window_closed);
+        for kind in judged.penalties {
+            v.add(kind, Rule::MandatoryStop);
+        }
+        // A stop-and-go not served by the finish: a drive-through's time
+        // plus its length (DISC§6.1), the last ones called first unserved.
+        let served = t.stop_and_go_served as usize - served_for_rules;
+        for seconds in judged.stop_and_go.iter().skip(served) {
+            v.add(
                 PenaltyKind::TimeAdded {
                     seconds: DRIVE_THROUGH_SECONDS + seconds,
                 },
-                *rule,
+                Rule::MandatoryStop,
             );
         }
-        let unserved = t.called.saturating_sub(t.served);
-        if unserved > 0 {
-            verdict(
-                PenaltyKind::TimeAdded {
-                    seconds: unserved * DRIVE_THROUGH_SECONDS,
-                },
-                // The rule of the drive-through is in the journal; the time
-                // is the same whatever called it.
-                first_drive_through_rule(events, car, game_session),
-            );
+    }
+}
+
+fn judge_driving_times(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) {
+    if let Some(rule) = sanctions.driving.filter(|_| t.started) {
+        for kind in judge_driving(&rule, sanctions.crew_size(v.car), &t.stints) {
+            v.add(kind, Rule::DrivingTimes);
         }
-        if sanctions.refuelling_banned && t.refuelled {
-            verdict(PenaltyKind::Disqualified, Rule::Refuelling);
+    }
+}
+
+/// The sanctions of one launch, from the facts its app noted. `sessions` maps
+/// the game's session index to the championship's (`LaunchDetail::sessions`):
+/// only a race is judged, and a session it does not hold (the race a lone
+/// qualifying ends on) is not. Only the player (car 0) is held to the
+/// compound rule: AC's AI makes no stop of its own in most races.
+pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &[Event]) -> Vec<Verdict> {
+    let wet = noted_in(events, &Fact::Wet);
+    let closed = noted_in(events, &Fact::StopWindowClosed);
+    let modern = noted_in(events, &Fact::Penalties { modern: true });
+    let mut out = Vec::new();
+    for ((car, game_session), t) in tallies(sanctions, sessions, events) {
+        let chosen = sanctions.chosen(modern.contains(&game_session));
+        let sanctions = &chosen;
+        let mut v = Verdicts {
+            car,
+            game_session,
+            session: sessions[game_session].1,
+            out: &mut out,
+        };
+        // Out of the race at the black flag: no time to add to it.
+        if let Some(rule) = t.black_flag {
+            v.add(PenaltyKind::Disqualified, rule);
+            continue;
         }
-        if sanctions.tyre_change_banned && t.changed_tyres {
-            verdict(
-                PenaltyKind::TimeAdded {
-                    seconds: DRIVE_THROUGH_SECONDS,
-                },
-                Rule::TyreChange,
-            );
-        }
-        if sanctions.two_dry_compounds
-            && car == 0
-            && t.started
-            && t.laps > 0
-            && !wet.contains(&game_session)
-            && t.compounds.len() < 2
-        {
-            verdict(PenaltyKind::Disqualified, Rule::TwoDryCompounds);
-        }
-        if let Some(rule) = sanctions.mandatory_stop.as_ref().filter(|_| t.started) {
-            let judged = judge_stops(rule, rule.min_of(car), &t.stops, closed.contains(&game_session));
-            for kind in judged.penalties {
-                verdict(kind, Rule::MandatoryStop);
-            }
-            // A stop-and-go not served by the finish: a drive-through's time
-            // plus its length (DISC§6.1), the last ones called first unserved.
-            let served = t.stop_and_go_served as usize - served_for_rules;
-            for seconds in judged.stop_and_go.iter().skip(served) {
-                verdict(
-                    PenaltyKind::TimeAdded {
-                        seconds: DRIVE_THROUGH_SECONDS + seconds,
-                    },
-                    Rule::MandatoryStop,
-                );
-            }
-        }
-        if let Some(rule) = sanctions.driving.filter(|_| t.started) {
-            for kind in judge_driving(&rule, sanctions.crew_size(car), &t.stints) {
-                verdict(kind, Rule::DrivingTimes);
-            }
-        }
+        judge_track_limits(&mut v, sanctions, &t);
+        judge_jump_start(&mut v, sanctions, &t);
+        judge_places_kept(&mut v, sanctions, &t);
+        judge_light_pit_speeding(&mut v, sanctions, &t);
+        let served_for_rules = judge_unserved(&mut v, &t, events);
+        judge_fuel_and_tyres(&mut v, sanctions, &t);
+        judge_two_compounds(&mut v, sanctions, &t, wet.contains(&game_session));
+        judge_mandatory_stop(&mut v, sanctions, &t, closed.contains(&game_session), served_for_rules);
+        judge_driving_times(&mut v, sanctions, &t);
     }
     out
 }
