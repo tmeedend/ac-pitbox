@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curvePath, niceMax } from "./curve";
+import { curvePath, niceMax, valueAt } from "./curve";
 
 describe("engine curve", () => {
   it("ends an axis on a round number, never below the maximum", () => {
@@ -11,5 +11,10 @@ describe("engine curve", () => {
   });
   it("draws nothing from a single point", () => {
     expect(curvePath([[1, 1]], { x: 1, y: 1 }, { left: 0, bottom: 1, width: 1, height: 1 })).toBe("");
+  });
+  it("reads between two points, and nothing past the ends", () => {
+    const curve: [number, number][] = [[1000, 100], [2000, 200], [4000, 100]];
+    expect([1000, 1500, 3000, 4000].map((x) => valueAt(curve, x))).toEqual([100, 150, 150, 100]);
+    expect([500, 4500].map((x) => valueAt(curve, x))).toEqual([null, null]);
   });
 });

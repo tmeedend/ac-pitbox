@@ -30,3 +30,15 @@ export function curvePath(
     })
     .join(" ");
 }
+
+/** What the curve reads at `x`, between its points; `null` past its ends,
+ * where nothing was measured. */
+export function valueAt(points: Curve, x: number): number | null {
+  const i = points.findIndex((p) => p[0] >= x);
+  if (i < 0) return null;
+  const [bx, by] = points[i];
+  if (bx === x) return by;
+  if (i === 0) return null;
+  const [ax, ay] = points[i - 1];
+  return ay + ((x - ax) / (bx - ax)) * (by - ay);
+}

@@ -165,7 +165,7 @@ Une seule fonction, `techsheet::effective(mod_id)`, applique R2 et rend la fiche
 
 La fiche technique est **le bandeau sous la scène** (`REFONTE§7.2`), en trois groupes côte à côte :
 
-1. **Performances** : puissance, couple et poids en grand ; dessous, plus petits, rapport poids/puissance, vitesse max, 0-100, autonomie. La **courbe** y est en petit, **toujours avec ses axes chiffrés** (couple à gauche, puissance à droite, régime en bas) et jamais aplatie : sa hauteur suit celle de la fenêtre, sa largeur suit sa hauteur ; un clic l'ouvre en grand.
+1. **Performances** : puissance, couple et poids en grand ; dessous, plus petits, rapport poids/puissance, vitesse max, 0-100, autonomie. La **courbe** y est en petit, **avec quelques seuils horizontaux discrets, sans chiffres** : au survol, une bulle donne le régime pointé, le couple et la puissance ; au clavier et à la manette, ceux du pic de puissance. Elle n'est jamais aplatie : sa hauteur suit celle de la fenêtre, sa largeur suit sa hauteur ; un clic l'ouvre en grand, avec ses axes chiffrés (couple à gauche, puissance à droite, régime en bas) et la même bulle.
 2. **Mécanique** : le **châssis vu de dessus**, avant à droite, roues motrices en rouge, moteur à sa place, et les mots dessous. Position du moteur inconnue : pas de moteur dessiné. À côté, une ligne par information : architecture, suralimentation, boîte et nombre de rapports, réservoir. Le régime maximal suit la première information connue sur le moteur.
 3. **Électronique** : un pictogramme et un libellé par aide ; une absence affichée (§5) est grisée, barrée **et dite en mots** (« Pas d'ABS »).
 
