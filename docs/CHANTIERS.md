@@ -77,8 +77,8 @@ et le détail plus bas) dès qu'elle est faite.
       fusionnée. Revenir à la v1 : le tag local `essai-fiche-v1`. Tout refuser :
       `git switch main`, puis supprimer la branche.
 
-**Fait** : lot 1 (onglets, « Mes temps et notes », « Page Wikipédia » et son recours dans le
-⋮), lot 2 (scène, identité, grille, mode Image), lot 3 (la voiture cadrée dans la place
+**Fait** : lot 1 (onglets, « Mes temps et notes », « Page Wikipédia »),
+lot 2 (scène, identité, grille, mode Image), lot 3 (la voiture cadrée dans la place
 libre : `detail/sceneLayout.ts` choisit la place, `preview3d/framing.ts` y cale la caméra par
 `setViewOffset` ; la molette zoome ; le panneau du son), lot 4 (le bandeau : fiche technique
 en trois groupes et ses pictogrammes, skins de circuit, serveurs), lot 5 (petites fenêtres,
@@ -3973,8 +3973,8 @@ pastille `livery.png` ni de « dont N ajouté ».
       **Quatre écarts assumés avec la spec, tous décidés avec l'utilisateur
       après l'avoir vu à l'écran** — ils sont écrits dans le SPEC de la
       fonctionnalité, pas seulement ici :
-      - **L'onglet était permanent** ; il ne l'est plus depuis l'essai « fiche en
-        showroom » : sans article, le recours est dans le menu ⋮ (WIKI§7.1).
+      - **L'onglet est permanent** : sans article, il propose d'en associer un
+        (WIKI§7.1).
       - **L'article entier et rendu** (contre la WIKI§7.3, qui n'en voulait que
         l'introduction en texte brut) : sections, sommaire, tableaux, infobox.
         Le HTML n'est jamais injecté tel quel — `wikiHtml.ts` **reconstruit**

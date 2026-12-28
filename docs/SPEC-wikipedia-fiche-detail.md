@@ -188,14 +188,13 @@ au-delà du backoff.
 ### 7.1 Structure
 
 L'article a **son onglet**, « Page Wikipédia », le même libellé pour une voiture et pour un
-circuit. **L'onglet n'existe que si un article est associé.**
+circuit. **L'onglet est toujours là**, avec ou sans article.
 
-Il était permanent, pour que l'utilisateur garde un recours quand l'appariement échoue. Ce
-recours est désormais dans le menu ⋮ : **« Associer un article Wikipédia… »**, présent tant
-qu'aucun article n'est associé. Il ouvre la même recherche (§7.6) dans une fenêtre qui dit
-d'abord pourquoi il n'y a pas d'article, en une phrase et jamais en alerte :
+**Sans article, il propose d'en associer un** : la recherche (§7.6) y est ouverte d'emblée,
+sous une phrase qui dit pourquoi il n'y en a pas, jamais en alerte. C'est la seule porte :
+le menu ⋮ n'en parle pas.
 
-| État | Ce que dit la fenêtre |
+| État | Ce que dit l'onglet |
 |---|---|
 | recherche en cours | qu'elle cherche — le seul état qui n'est pas un verdict |
 | rien trouvé | ce qui a été cherché |
@@ -204,15 +203,11 @@ d'abord pourquoi il n'y a pas d'article, en une phrase et jamais en alerte :
 | enrichissement désactivé | le réglage, sans reproche (§8) |
 | Wikipédia muet | qu'il n'a pas répondu |
 
-La raison du changement : la plupart des mods n'ont pas d'article, et un onglet qui ne dit
-que « rien » se rouvre à chaque fiche pour rien.
+### 7.2 Quand le contenu de l'onglet change
 
-### 7.2 Quand l'onglet change
-
-- **Un article qui arrive** pendant qu'on lit la fiche ajoute l'onglet sans changer celui qui
-  est ouvert.
-- **Associer un article à la main** fait apparaître l'onglet et l'ouvre.
-- **Détacher l'article** depuis l'onglet ramène à l'aperçu.
+- **Un article qui arrive** pendant qu'on lit la fiche ne change pas l'onglet ouvert.
+- **Associer ou détacher un article à la main** laisse sur l'onglet, qui montre l'article ou,
+  à nouveau, la recherche.
 - **Changer de langue** garde l'article à l'écran tant que l'autre n'est pas lu, et s'il ne
   peut pas l'être.
 - À l'ouverture d'une fiche, c'est toujours l'aperçu qui s'affiche.
@@ -252,12 +247,12 @@ dire (« extrait ») : n'afficher qu'un fragment est une modification.
 ### 7.5 Chargement
 
 La fiche s'affiche **complète et immédiatement** avec sa photo et ses caractéristiques.
-L'onglet Wikipédia apparaît lorsque le contenu arrive. Réserver l'espace ou utiliser une
+L'onglet Wikipédia se remplit lorsque le contenu arrive. Réserver l'espace ou utiliser une
 transition pour éviter tout décalage de mise en page à l'arrivée du contenu.
 
 ### 7.6 Correction manuelle
 
-**Deux portes** : « Ce n'est pas le bon article ? » en pied d'article, et l'entrée du menu ⋮
+**Deux portes** : « Ce n'est pas le bon article ? » en pied d'article, et l'onglet lui-même
 quand il n'y en a pas (§7.1). **Pas un
 assistant, pas de validation au premier affichage** : l'utilisateur vient corriger s'il le
 veut, on ne lui demande rien.

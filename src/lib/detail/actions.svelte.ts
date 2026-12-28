@@ -59,9 +59,6 @@ export interface ActionsHost {
   readonly isCar: boolean;
   /** The other mods of the same pack, counted in the uninstall confirmation. */
   readonly packSiblings: number;
-  /** No Wikipedia article is linked: the menu offers to link one (WIKI§7.1). */
-  readonly noArticle: boolean;
-  linkArticle(): void;
   /** The car's sound mod switched on, if any (§8.3): a version switch takes it
    * off the version left, so the sheet asks first. */
   activeSound(): { id: string; name: string } | null;
@@ -345,9 +342,6 @@ export class DetailActions {
     if (isCar && d.brand) {
       const brand = d.brand;
       items.push({ label: t("detail.editBrand", { brand }), onclick: () => void editBrand(brand) });
-    }
-    if (this.#host.noArticle) {
-      items.push({ label: t("wiki.linkArticle"), onclick: () => this.#host.linkArticle() });
     }
     items.push({ label: t("detail.openFolder"), onclick: () => void this.openFolder() });
     items.push({ label: t("detail.showInGameFolder"), onclick: () => this.showInGameFolder() });

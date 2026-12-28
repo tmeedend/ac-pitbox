@@ -505,7 +505,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 |---|---|
 | **Aperçu** | scène (identité, description, grille des skins ou des layouts, 3D ou image), chiffres clés, fiche technique, courbe, son |
 | **Mes temps et notes** | meilleurs temps (RESULTAT§10) et note de l'utilisateur (REFONTE§7.4) |
-| **Page Wikipédia** | l'article, seulement quand il y en a un (WIKI§7.1) |
+| **Page Wikipédia** | l'article, ou de quoi en associer un (WIKI§7.1) |
 | **Médias et documents** | Screenshots, Replays, Ressources, Backgrounds (§6.1) |
 | **Installation** | ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
 
@@ -515,7 +515,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 **La longueur d'un circuit porte son unité** : un entier est en mètres, une valeur sous 100 est lue en **kilomètres**, une valeur qui porte déjà une unité est rendue telle quelle (`trackLength.ts`).
 
-**L'onglet Wikipédia n'existe qu'avec un article** (WIKI§7.1). Sans article, le menu ⋮ propose « Associer un article Wikipédia… » : la fenêtre dit pourquoi il n'y en a pas (rien trouvé, ambiguïté, entité sans article lisible, enrichissement désactivé), sans ton d'erreur, et ouvre la recherche — choix enregistré en `manual`, que rien d'automatique n'écrase. L'article est cherché à l'ouverture de la fiche, jamais en masse, affiché **en entier, reconstruit depuis une liste blanche** (jamais le HTML de Wikipédia injecté tel quel), avec les seules images de Commons dont l'auteur et la licence sont connus, chacune créditée, ouvertes dans la visionneuse de l'app. **Le texte n'est jamais fondu dans la description ni reformulé ou traduit**, et l'attribution en pied (titre, lien, CC BY-SA) est obligatoire ; « Voir sur Wikipédia » ouvre le navigateur du système. Détail : `SPEC-wikipedia-fiche-detail.md`. L'enrichissement se coupe (`wiki_online`, §11) : coupé, aucune requête ne sort, le cache reste consultable.
+**L'onglet Wikipédia est toujours là** (WIKI§7.1). Sans article, il dit pourquoi il n'y en a pas (rien trouvé, ambiguïté, entité sans article lisible, enrichissement désactivé), sans ton d'erreur, et propose la recherche — choix enregistré en `manual`, que rien d'automatique n'écrase. L'article est cherché à l'ouverture de la fiche, jamais en masse, affiché **en entier, reconstruit depuis une liste blanche** (jamais le HTML de Wikipédia injecté tel quel), avec les seules images de Commons dont l'auteur et la licence sont connus, chacune créditée, ouvertes dans la visionneuse de l'app. **Le texte n'est jamais fondu dans la description ni reformulé ou traduit**, et l'attribution en pied (titre, lien, CC BY-SA) est obligatoire ; « Voir sur Wikipédia » ouvre le navigateur du système. Détail : `SPEC-wikipedia-fiche-detail.md`. L'enrichissement se coupe (`wiki_online`, §11) : coupé, aucune requête ne sort, le cache reste consultable.
 
 ### 6.3bis (suite) Tracés apportés par une couche (REFONTE§7.7)
 

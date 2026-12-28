@@ -2154,7 +2154,7 @@
     "stateNoArticle": "La entidad vinculada no tiene artículo en ninguno de los idiomas consultados.",
     "stateOffline": "El enriquecimiento online está desactivado.",
     "stateUnavailable": "Wikipedia no ha respondido.",
-    "linkArticle": "Asociar un artículo de Wikipedia…",
+    "linkArticle": "Asociar un artículo de Wikipedia",
     "wrongArticle": "¿No es el artículo correcto?",
     "detach": "Desvincular el artículo",
     "searchPlaceholder": "Nombre del artículo, o una URL de Wikipedia pegada",

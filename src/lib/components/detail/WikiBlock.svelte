@@ -1,8 +1,9 @@
 <script lang="ts">
   // L'onglet Wikipédia de la fiche (docs/SPEC-wikipedia-fiche-detail.md WIKI§7).
   //
-  // The tab exists only with an article (WIKI§7.1): what is said when there is
-  // none, and the way to link one, are `WikiLinkDialog`'s.
+  // The tab is always there (WIKI§7.1). Without an article it says why, in a
+  // sentence, and offers the search that links one by hand: none of these
+  // states is an error (WIKI§1), so no alert.
   //
   // **Contrainte juridique** (WIKI§2), elle non négociable : le texte n'est jamais
   // fondu dans la description du mod (deux onglets), il est
@@ -27,15 +28,18 @@
 
   interface Props {
     modKey: string;
-    panel: WikiPanel;
+    /** `null` while the article is being looked for. */
+    panel: WikiPanel | null;
+    /** Read again after a change of pairing. */
+    loading: boolean;
     /** The pairing changed: read again. */
     onreload: () => void;
     /** Another reading language. */
     onlang: (lang: string) => Promise<void>;
   }
-  const { modKey, panel, onreload, onlang }: Props = $props();
+  const { modKey, panel, loading, onreload, onlang }: Props = $props();
 
-  const article = $derived(panel.article);
+  const article = $derived(panel?.article);
   const shown = $derived(article ? articleLang(article) : null);
 
   // Repli en texte brut : utilisé seulement quand le rendu HTML n'a pas pu
@@ -208,6 +212,21 @@
     return all.sort((a, b) => (a === shown ? -1 : b === shown ? 1 : a.localeCompare(b)));
   });
 
+  const explanation = $derived.by(() => {
+    switch (panel?.state) {
+      case "ambiguous":
+        return t("wiki.stateAmbiguous");
+      case "noArticle":
+        return t("wiki.stateNoArticle");
+      case "offline":
+        return t("wiki.stateOffline");
+      case "unavailable":
+        return t("wiki.stateUnavailable");
+      default:
+        return panel?.query ? t("wiki.stateNoneFound", { query: panel.query }) : t("wiki.stateNoneFoundPlain");
+    }
+  });
+
   let searching = $state(false);
   /** The pairing changed: back to the article, read again. */
   function linked() {
@@ -217,7 +236,9 @@
 </script>
 
 <div class="wiki">
-  {#if searching}
+  {#if !panel || (loading && !article)}
+    <p class="muted">{t("wiki.searching")}</p>
+  {:else if searching}
     <WikiSearch {modKey} {panel} onlinked={linked}>
       {#snippet trailing()}
         <button class="btn" type="button" onclick={() => (searching = false)}>{t("common.cancel")}</button>
@@ -323,6 +344,10 @@
         }}>{t("wiki.license")}</a
       >
     </p>
+  {:else}
+    <h2 class="lbl">{t("wiki.linkArticle")}</h2>
+    <p class="muted">{explanation}</p>
+    <WikiSearch {modKey} {panel} onlinked={linked} />
   {/if}
 </div>
 
@@ -351,6 +376,9 @@
     width: 100%;
     max-width: 950px;
     margin-inline: auto;
+  }
+  h2 {
+    margin: 0;
   }
   .muted {
     margin: 0;

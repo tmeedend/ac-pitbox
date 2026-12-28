@@ -19,7 +19,7 @@ export class SheetWiki {
   /** `null` while the search is still running. */
   panel = $state<WikiPanel | null>(null);
   /** Read again after a change: the panel keeps the previous answer meanwhile,
-   * or the tab would vanish under its reader (WIKI§7.1). */
+   * or the article would vanish under its reader (WIKI§7.2). */
   loading = $state(false);
 
   /** Must be built while the page initialises: it registers the effect that

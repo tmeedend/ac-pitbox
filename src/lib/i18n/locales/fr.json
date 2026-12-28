@@ -2262,7 +2262,7 @@
     "stateNoArticle": "L'entité liée n'a d'article dans aucune des langues lues.",
     "stateOffline": "L'enrichissement en ligne est désactivé.",
     "stateUnavailable": "Wikipédia n'a pas répondu.",
-    "linkArticle": "Associer un article Wikipédia…",
+    "linkArticle": "Associer un article Wikipédia",
     "wrongArticle": "Ce n'est pas le bon article ?",
     "detach": "Détacher l'article",
     "searchPlaceholder": "Nom de l'article, ou URL Wikipédia collée",

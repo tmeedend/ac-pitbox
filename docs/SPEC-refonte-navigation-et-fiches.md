@@ -254,7 +254,7 @@ Ne vaut pas pour l'aperçu d'une voiture et d'un circuit, qui est une scène (§
 |---|---|---|
 | **Aperçu** | toujours | ce que le mod est (§7.2) |
 | **Mes temps et notes (n)** | toujours ; `n` = nombre de temps, omis à zéro ; une pastille quand une note existe | meilleurs temps (RESULTAT§10) et note (§7.4) |
-| **Page Wikipédia** | seulement quand un article est associé (WIKI§7.1) | l'article |
+| **Page Wikipédia** | toujours | l'article, ou de quoi en associer un (WIKI§7.1) |
 | **Médias et documents (n)** | toujours | Screenshots, Replays, Backgrounds, Ressources |
 | **Installation** | toujours | Origine, couches, décisions d'import, ajouts au jeu, étiquettes, extensions CSP |
 
