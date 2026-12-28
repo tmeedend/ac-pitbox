@@ -11,6 +11,7 @@
 local M = {}
 
 local alerts = require('alerts')
+local lex = require('lexicon')
 
 -- What the player was told (`alerts.lua`).
 M.said = alerts.said
@@ -192,7 +193,7 @@ local RELAY_SOON_MS = 3 * 60000
 -- messages, which scroll away (seen on the bench: a jump start's time gone).
 local function owedItems(s)
   local items = {}
-  local function add(t, color) items[#items + 1] = { t, color } end
+  local function add(t, color) items[#items + 1] = { lex.say(t), color } end
   -- Over the line, a penalty not served is what Pit Box makes of it: time.
   local car = ac.getCar(0)
   local over = car and car.isRaceFinished
@@ -235,6 +236,25 @@ end
 -- Race control (DISC§6.5): the stewards' last words, each with its level,
 -- the track limits counted against the warnings, what is still owed at its
 -- foot; as tall as what it says.
+-- Where a message of race control starts, past its time and its level's
+-- chip, and the width left to it in a window `w` wide.
+local function raceRoom(level, w)
+  local tx = G.side + 34 + width(levelOf(level).name, Z.chip, FIG) + 12 + 8
+  return tx, w - G.side - tx
+end
+
+-- Whether a message keeps to one line of race control at its default width
+-- and scale: the lines after the last are one each (the bench checks every
+-- message it sees, seen in the game: one cut short).
+function M.raceFits(text, level)
+  local k = P.K
+  P.K = 1
+  local _, room = raceRoom(level, byId.race.w)
+  local fits = width(text, Z.body, SANS) <= room
+  P.K = k
+  return fits
+end
+
 function windowRace()
   if not (app and app.job) then return end
   local W, y = begin('race', 'Race control')
@@ -263,8 +283,8 @@ function windowRace()
     if not m then break end
     local lv = levelOf(m.level)
     local size, font = k == 0 and Z.message or Z.body, k == 0 and STRONG or SANS
-    local tx = x + 34 + width(lv.name, Z.chip, FIG) + 12 + 8
-    local lines = wrap(m.text, size, W - G.side - tx, font, k == 0 and 2 or 1)
+    local tx, room = raceRoom(m.level, W)
+    local lines = wrap(m.text, size, room, font, k == 0 and 2 or 1)
     local step = size * 1.3
     local h = math.max(#lines * step, CHIP_H) + 8
     if k == 0 and now - m.t < FRESH_MS then
@@ -502,11 +522,8 @@ function windowPitboard()
   if not car or not board.at or app.sim.currentSessionTime - board.at > BOARD_MS then return end
   local W, y = begin('pitboard', 'Pit board')
   local x = G.side
-  local left = app.lapsLeft(car)
-  if left then
-    local laps = car.lapCount + left
-    aside(string.format('LAP %d / %d', math.min(car.lapCount + 1, laps), laps), W)
-  end
+  local lap, laps = app.racing(car)
+  if laps then aside(string.format('LAP %d / %d', lap, laps), W) end
   local function cell(name, value, right, size, color, unit)
     if right then
       labelRight(name, W - G.side, y)
@@ -518,7 +535,7 @@ function windowPitboard()
     end
   end
   cell('Position', 'P' .. car.racePosition, false, Z.board, nil, ' / ' .. app.sim.carsCount)
-  if left then cell('Laps left', tostring(left), true, Z.board) end
+  if laps then cell('Laps left', tostring(laps - lap + 1), true, Z.board) end
   y = y + 12 + Z.board * 1.05 + 6
   local front, back = board.front, board.back
   if front then
@@ -533,6 +550,14 @@ function windowPitboard()
     local bw = run('BOX', Z.boardSmall, 0, 0, nil, FIG, 0.2)
     run('BOX', Z.boardSmall, (W - bw) / 2, y + 19 - Z.boardSmall * 0.62, C.onWarn, FIG, 0.2)
     y = y + 38
+    -- A penalty says what it is for and how long the car has.
+    local why = app.dueText(car)
+    if why then
+      for _, l in ipairs(wrap(lex.say(why), Z.body, W - 2 * G.side, SANS, 2)) do
+        text(l, Z.body, x, y, C.badText)
+        y = y + Z.body * 1.3
+      end
+    end
   end
   fit('pitboard', y + G.gap + 4)
 end
@@ -565,8 +590,8 @@ function windowStop()
   local at, from, to = app.stopAt(car)
   local made = s and s.inside or 0
   -- The race in laps, when the window is a share of it.
-  local left = app.lapsLeft(car)
-  local laps = stop.from_percent and left and car.lapCount + left or nil
+  local lap, laps = app.racing(car)
+  if not stop.from_percent then laps = nil end
   local function lapOf(v) return math.floor(v * laps / 1000) + 1 end
   local state, fill, ink
   local big = Z.big * 0.8
@@ -591,7 +616,7 @@ function windowStop()
     end
   else
     state, fill, ink = 'NOT YET', C.idle, C.onIdle
-    local n = laps and lapOf(from) - car.lapCount - 1
+    local n = laps and lapOf(from) - lap
     local opens = not n and ('Opens at ' .. clock(from)) or n <= 0 and 'Opens this lap' or n == 1 and 'Opens next lap'
       or string.format('Opens in %d laps', n)
     figure(opens, big, x, y, C.txt)
@@ -635,7 +660,7 @@ function windowStop()
     text(m[1], Z.note, l, y, m[3], m[4])
   end
   if at then
-    local you = laps and ('You · lap ' .. (car.lapCount + 1)) or ('You · ' .. clock(at))
+    local you = laps and ('You · lap ' .. lap) or ('You · ' .. clock(at))
     local l, r = span(you, at, STRONG)
     local row = 0
     for _, m in ipairs(marks) do
@@ -687,13 +712,14 @@ local function nameOf(i)
 end
 
 -- What the player should do now, and how urgent: the pace window's last line.
-local function paceHint(p)
+local function hintOf(p)
+  local unit, target = lex.unit(), lex.speed(p.target)
   if p.kind == 'pit' then
     -- The sanction the alert says, the period's (DISC§6.6).
     local what = app.pitPenalty() or 'penalty'
     if p.over then return 'Too fast: ' .. what, C.badText end
     if p.called then return 'Speeding noted: ' .. what, C.badText end
-    return string.format('Pit lane: %d km/h at most', p.target), C.muted
+    return string.format('Pit lane: %d %s at most', target, unit), C.muted
   end
   local formation = p.kind == 'formation'
   if p.ahead then
@@ -705,14 +731,19 @@ local function paceHint(p)
       return 'Too close: passing ' .. name .. (formation and ' is a jump start' or ' is a drive-through'), C.warnText
     end
     if p.gap > 30 then return 'Close up: 15 m behind ' .. name, C.warnText end
-    return string.format('Hold %d km/h, 15 m behind %s', p.target, name), C.muted
+    return string.format('Hold %d %s, 15 m behind %s', target, unit, name), C.muted
   end
   if formation and p.behind and p.gap > p.most then return 'Too far ahead: this is a jump start', C.badText end
   if formation and p.behind and p.gap > p.most - 15 then return 'Wait for the field', C.warnText end
   if p.kind == 'safety_car' and not p.leads then
-    return string.format('Nobody to follow on the track: hold %d km/h', p.target), C.muted
+    return string.format('Nobody to follow on the track: hold %d %s', target, unit), C.muted
   end
-  return string.format('You lead: hold %d km/h', p.target), C.muted
+  return string.format('You lead: hold %d %s', target, unit), C.muted
+end
+
+local function paceHint(p)
+  local text, color = hintOf(p)
+  return lex.say(text), color
 end
 
 -- The pace (DISC§6.5): the speed against the one to hold — the pit lane's
@@ -724,11 +755,11 @@ function windowPace()
   local p = app.pace()
   if not p then return end
   local pit = p.kind == 'pit'
-  local name = pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap'
+  local name = lex.say(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap')
   local fast = pit and p.over
   local W, y = begin('pace', fast and (name .. ' · too fast') or name, fast and C.mark or nil)
   local x = G.side
-  local said = string.format(pit and 'LIMIT %d KM/H' or 'TARGET %d KM/H', p.target)
+  local said = string.format(pit and 'LIMIT %d %s' or 'TARGET %d %s', lex.speed(p.target), lex.unit():upper())
   if p.line and p.line > 0 and p.line < 500 then
     said = string.format('LINE IN %d M · ', math.floor(p.line / 10) * 10) .. said
   end
@@ -741,9 +772,9 @@ function windowPace()
     color, fill = C.warnText, C.warn
   end
   if pit then color, fill = p.over and C.badText or C.goodText, p.over and C.bad or C.good end
-  local speed = string.format('%d', math.floor(p.speed + 0.5))
+  local speed = string.format('%d', lex.speed(p.speed))
   local sw = figure(speed, Z.huge, x, y - 4, color)
-  text('km/h', Z.body, x + sw + 6, y + Z.huge - Z.body * 1.9, C.txt2)
+  text(lex.unit(), Z.body, x + sw + 6, y + Z.huge - Z.body * 1.9, C.txt2)
   -- The gap, on the right of the speed.
   if p.ahead then
     labelRight('Behind ' .. nameOf(p.ahead), W - G.side, y + 4)

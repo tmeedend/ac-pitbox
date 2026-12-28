@@ -4,6 +4,7 @@
 -- broadcast's band (`tv.lua`). The windows show it (`windows.lua`).
 
 local tv = require('tv')
+local lex = require('lexicon')
 
 local A = {}
 
@@ -121,6 +122,8 @@ end
 -- (`A.advance`). With a `band`, `{ said, all }`, it cannot wait for the end of
 -- a TV moment and shows there in the broadcast's band.
 function A.tell(text, level, band)
+  text = lex.say(text)
+  if band then band = { said = lex.say(band.said), all = band.all } end
   A.said[#A.said + 1] = { t = now(), text = text, level = level }
   if level then
     waiting[#waiting + 1] = { text = text, level = level, band = band }

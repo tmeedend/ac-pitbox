@@ -389,8 +389,12 @@ fn award_stages(cars: &mut [Classified], lines: &[&ResultLine], ruleset: &Rulese
     };
     let laps = leader.lap_ends_ms.len() as u32;
     let mut winners = Vec::new();
-    for stage in &ruleset.stages {
-        let lap = stage_lap(stage.at_share, laps);
+    for (k, stage) in ruleset.stages.iter().enumerate() {
+        let lap = leader
+            .stage_laps
+            .get(k)
+            .copied()
+            .unwrap_or_else(|| stage_lap(stage.at_share, laps));
         if lap >= laps {
             continue;
         }

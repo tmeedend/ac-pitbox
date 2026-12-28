@@ -670,6 +670,7 @@ mod tests {
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
+                stage_laps: Vec::new(),
             })
             .collect();
         let rules = builtin_by_id("builtin-german-touring-1996").unwrap();
@@ -720,6 +721,7 @@ mod tests {
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
+                stage_laps: Vec::new(),
             })
             .collect();
         let (setup, detail) = build_setup(&c, &results, &[], &f1(), 0, 3, json!({}), &no_plans).unwrap();
@@ -751,6 +753,7 @@ mod tests {
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
+                stage_laps: Vec::new(),
             })
             .collect();
         c.rounds[0].sessions[6].grid = Some(GridRule::Knockout { last: 1 });

@@ -6,6 +6,10 @@
       "https://d2ipamgw7obzgz.cloudfront.net/uploads/uploaded_files/2f805591-dbca-4576-a8ab-a2695d75325b/2025_Scottish_Legends_Cars_Championship_Regulations_-_PUBLISHED_COPY.pdf"
     ],
     "all": [
+      "https://www.nascar.com/news-media/2015/06/24/tech-talk-news-and-notes-from-around-the-garage-2/",
+      "https://www.nbcsports.com/nascar/news/daniel-suarez-tyler-reddick-jose-blasco-figueroa-dr-diandra-pit-road-speeding-from-the-driver-and-engineer-perspective",
+      "https://www.nbcsports.com/nascar/news/nascar-explains-decision-to-open-pit-road-quickly-after-end-of-stage-1",
+      "https://www.nascar.com/news-media/2026/08/06/nascar-to-implement-new-stage-break-procedure-beginning-at-iowa-speedway/",
       "https://en.wikipedia.org/wiki/List_of_NASCAR_points_scoring_systems",
       "https://promo.espn.com/news/pages/story/_/page/NASCAR-Points-System",
       "https://en.wikipedia.org/wiki/NASCAR_playoffs"
@@ -54,7 +58,8 @@
         "jump_start": true,
         "rolling_start": true,
         "pit_lane_speed": true
-      },
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "neutralised", "late_penalty"] }},
       "unjudged": []
     },
     {
@@ -75,8 +80,9 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "safety_car": true,
-        "params": { "safety_car_pits_closed": true }
-      },
+        "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true }
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
       "unjudged": [],
       "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
       "reach": "repeat_last",
@@ -101,8 +107,9 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "safety_car": true,
-        "params": { "safety_car_pits_closed": true, "safety_car_lapped": "lucky_dog" }
-      },
+        "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
       "unjudged": [],
       "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
       "reach": "repeat_last",
@@ -138,8 +145,9 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "safety_car": true,
-        "params": { "safety_car_pits_closed": true, "safety_car_lapped": "lucky_dog" }
-      },
+        "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
       "unjudged": [],
       "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
       "reach": "repeat_last",
@@ -174,8 +182,9 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "safety_car": true,
-        "params": { "safety_car_pits_closed": true, "safety_car_lapped": "lucky_dog" }
-      },
+        "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
       "unjudged": [],
       "reach": "field_size",
       "win_points": 3,
@@ -223,8 +232,9 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "safety_car": true,
-        "params": { "safety_car_pits_closed": true, "safety_car_lapped": "lucky_dog" }
-      },
+        "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty"] }},
       "unjudged": [],
       "reach": "field_size",
       "win_points": 3,
@@ -293,8 +303,9 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "safety_car": true,
-        "params": { "safety_car_pits_closed": true, "safety_car_lapped": "lucky_dog" }
-      },
+        "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog", "stage_pits_closed_laps": 2 }
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty"] }},
       "unjudged": [],
       "points": [40, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
       "reach": "repeat_last",
@@ -379,8 +390,9 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "safety_car": true,
-        "params": { "safety_car_pits_closed": true, "safety_car_lapped": "lucky_dog" }
-      },
+        "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog", "stage_pits_closed_laps": 2, "stage_ends_at_caution_laps": 10 }
+      ,
+        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty"] }},
       "unjudged": [],
       "points": [55, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
       "reach": "repeat_last",

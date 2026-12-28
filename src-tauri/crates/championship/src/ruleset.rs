@@ -109,6 +109,10 @@ pub struct Judged {
     pub two_dry_compounds: bool,
     pub drs_one_second: bool,
     pub pit_lane_speed: bool,
+    /// The series says pass-through, pit road and mph (DISC§6.5): set from
+    /// the ruleset's discipline by `Ruleset::judged_for`, never stored.
+    #[serde(skip)]
+    pub american: bool,
     /// Stops in a window of the race, of a minimum length (DISC§6.1).
     pub mandatory_stop: bool,
     /// The relays of a crew and its drivers' times at the wheel (DISC§6.2).
@@ -176,6 +180,12 @@ pub struct JudgedParams {
     pub safety_car_pits_closed: Option<bool>,
     /// Safety car: what becomes of the lapped cars; they stay when unset.
     pub safety_car_lapped: Option<crate::stewarding::Lapped>,
+    /// Safety car: the lapped cars use the pit road after the lead lap's.
+    pub safety_car_lapped_wait: Option<bool>,
+    /// Stages: the pit road closes this many laps before the end of each.
+    pub stage_pits_closed_laps: Option<u32>,
+    /// Stages: a caution within this many laps of the end of one ends it.
+    pub stage_ends_at_caution_laps: Option<u32>,
 }
 
 impl JudgedParams {
@@ -208,7 +218,10 @@ impl JudgedParams {
             min_driver_minutes,
             max_driver_minutes,
             safety_car_pits_closed,
-            safety_car_lapped
+            safety_car_lapped,
+            safety_car_lapped_wait,
+            stage_pits_closed_laps,
+            stage_ends_at_caution_laps
         )
     }
 }
@@ -730,6 +743,10 @@ impl Ruleset {
     /// event's own parameters over them (DISC§4.5).
     pub fn judged_for(&self, event: Option<&str>) -> Judged {
         let mut judged = self.judged.clone();
+        judged.american = matches!(
+            self.discipline.as_deref(),
+            Some(crate::discipline::STOCK_CAR | crate::discipline::AMERICAN_OPENWHEEL)
+        );
         if let Some(e) = self.event(event) {
             judged.mandatory_stop = e.mandatory_stop.unwrap_or(judged.mandatory_stop);
             judged.params = e.params.over(&self.judged.params);

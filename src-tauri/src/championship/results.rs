@@ -125,6 +125,7 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
                 laps_led: s.laps_led,
                 lap_ends_ms: s.lap_ends_ms.clone(),
                 second_best_lap_ms: s.second_best_lap_ms,
+                stage_laps: Vec::new(),
             });
         }
     }
@@ -305,6 +306,32 @@ pub fn complete_one_lap(conn: &Connection, data_dir: &Path, launch: &Launch) -> 
     }
     let ranks: Vec<usize> = laps.keys().copied().collect();
     keep(conn, &champ, &detail.round_id, &ranks, &stored, &now)
+}
+
+/// DISC§4.8: the laps the stages of a launch's races ended on, from the
+/// referee's journal once the game's lines are saved: a caution within the
+/// last laps of a stage ends it early, and its points go by that lap. Without a
+/// journal the stages stay on their scheduled laps.
+pub fn complete_stages(conn: &Connection, data_dir: &Path, launch: &Launch) -> Result<(), String> {
+    if launch.kind != crate::sessionlog::LaunchKind::Championship.as_str() {
+        return Ok(());
+    }
+    let detail: LaunchDetail = serde_json::from_str(launch.detail.as_deref().unwrap_or_default())
+        .map_err(|e| format!("championship launch {}: detail unreadable ({e})", launch.id))?;
+    let first = detail.session_ranks().first().copied().unwrap_or(0);
+    let laps = super::referee::stage_laps(
+        data_dir,
+        &detail.championship_id,
+        &detail.round_id,
+        first,
+        launch.started_at,
+    )
+    .unwrap_or_default();
+    for (rank, laps) in laps {
+        overlay::set_stage_laps(conn, &detail.championship_id, &detail.round_id, rank, &laps)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 /// Saves `stored` in place of the round's `sessions`, then the season follows:
@@ -661,6 +688,7 @@ mod tests {
             laps_led: 0,
             lap_ends_ms: ends,
             second_best_lap_ms: None,
+            stage_laps: Vec::new(),
         };
         let mut lines = vec![
             line(1, SessionKind::Qualifying, "a", vec![90_000, 180_000]),
@@ -781,6 +809,7 @@ mod tests {
                     laps_led: 0,
                     lap_ends_ms: Vec::new(),
                     second_best_lap_ms: None,
+                    stage_laps: Vec::new(),
                 },
                 session_id: Some(7),
                 launch_seed: None,
@@ -850,6 +879,106 @@ mod tests {
         assert!(a.simulated, "an AI's time is drawn");
         assert_ne!(a.line.best_lap_ms, Some(85_001), "not the lap the game made up");
         assert_eq!(a.session_id, Some(7), "still the session the game wrote");
+    }
+
+    /// DISC§4.8: the laps the journal says the stages ended on go to the
+    /// race's lines; an older result without them reads as the scheduled laps.
+    #[test]
+    fn the_stage_laps_come_from_the_journal_onto_the_races_lines() {
+        let dir = crate::testutil::temp_dir("champ-stage-laps");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.entries = vec![entry("me", true, "", "car", "1"), entry("a", false, "A", "car", "2")];
+        champ.rounds = vec![round_of(pitbox_championship::format::Template::GrandPrix)];
+        overlay::save_championship(&conn, &champ, "t").unwrap();
+        let game: Vec<StoredResult> = ["me", "a"]
+            .iter()
+            .enumerate()
+            .map(|(i, id)| StoredResult {
+                id: format!("g{i}"),
+                line: ResultLine {
+                    round_id: "rd".into(),
+                    session: 2,
+                    kind: pitbox_championship::format::SessionKind::Race,
+                    entry_id: (*id).into(),
+                    position: i as u32 + 1,
+                    laps: 12,
+                    best_lap_ms: None,
+                    total_ms: 1,
+                    dnf: false,
+                    laps_led: 0,
+                    lap_ends_ms: Vec::new(),
+                    second_best_lap_ms: None,
+                    stage_laps: Vec::new(),
+                },
+                session_id: Some(7),
+                launch_seed: None,
+                recorded_at: "t".into(),
+                simulated: false,
+            })
+            .collect();
+        overlay::replace_launch_results(&conn, &champ.id, "rd", &[2], &game).unwrap();
+        let stages = |conn: &Connection| -> Vec<Vec<u32>> {
+            overlay::list_championship_results(conn, &champ.id)
+                .unwrap()
+                .into_iter()
+                .map(|s| s.line.stage_laps)
+                .collect()
+        };
+        assert_eq!(
+            stages(&conn),
+            [Vec::<u32>::new(), Vec::new()],
+            "a result without them: the scheduled laps"
+        );
+        let detail = LaunchDetail {
+            championship_id: champ.id.clone(),
+            round_id: "rd".into(),
+            entries: vec!["me".into(), "a".into()],
+            sessions: vec![(pitbox_championship::format::SessionKind::Race, 2)],
+            in_round: true,
+            player_not_starting: false,
+            formation_laps: 0,
+        };
+        let launch = Launch {
+            id: 1,
+            kind: crate::sessionlog::LaunchKind::Championship.as_str().into(),
+            started_at: 0,
+            ended_at: None,
+            car_id: None,
+            track_id: None,
+            track_layout: None,
+            cars: Vec::new(),
+            setup: None,
+            preset: None,
+            detail: Some(serde_json::to_string(&detail).unwrap()),
+        };
+        complete_stages(&conn, &dir, &launch).unwrap();
+        assert_eq!(
+            stages(&conn),
+            [Vec::<u32>::new(), Vec::new()],
+            "no journal: nothing changes"
+        );
+
+        let journals = dir.join("referee").join("journals").join(&champ.id);
+        std::fs::create_dir_all(&journals).unwrap();
+        std::fs::write(
+            journals.join("rd-s2-20261210-120000.json"),
+            format!(
+                r#"{{"job":{{"championship_id":"{}","round_id":"rd","first":2,"entries":["me","a"],
+                "sessions":[["race",2]],"sanctions":{{}}}},
+                "events":[{{"kind":"safety_car","car":0,"session":0,"lap":3,"reason":"stage","stage":1,"stage_lap":3}},
+                          {{"kind":"safety_car","car":0,"session":0,"lap":5,"reason":"incident"}},
+                          {{"kind":"safety_car","car":0,"session":0,"lap":8,"reason":"stage","stage":2,"stage_lap":7}}]}}"#,
+                champ.id
+            ),
+        )
+        .unwrap();
+        complete_stages(&conn, &dir, &launch).unwrap();
+        assert_eq!(
+            stages(&conn),
+            [vec![3, 7], vec![3, 7]],
+            "the leader's lap each stage ended on, an ordinary caution not one of them"
+        );
     }
 
     /// CHAMP§14.4ter: a race left without a lap, simulated on the player's
@@ -937,6 +1066,7 @@ mod tests {
                         laps_led: 0,
                         lap_ends_ms: Vec::new(),
                         second_best_lap_ms: None,
+                        stage_laps: Vec::new(),
                     },
                     session_id: Some(1),
                     launch_seed: None,

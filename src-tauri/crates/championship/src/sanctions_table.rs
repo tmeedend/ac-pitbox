@@ -76,25 +76,45 @@ fn track_limits(s: &Sanctions, u: Unsourced, gain_sourced: bool) -> String {
 }
 
 fn neutralised(s: &Sanctions, u: Unsourced) -> String {
-    let base = if s.restart_disqualifies {
-        "voiture de sécurité ; un départ anticipé à la relance disqualifie"
-    } else if s.safety_car.is_some() {
-        "voiture de sécurité"
+    let mut base = if s.restart_disqualifies {
+        "voiture de sécurité ; un départ anticipé à la relance disqualifie".to_string()
+    } else if let Some(car) = s.safety_car {
+        let mut out = "voiture de sécurité".to_string();
+        if car.pits_closed {
+            out.push_str(", voie des stands fermée jusqu'au regroupement");
+        }
+        if car.lapped_wait {
+            out.push_str(", puis ouverte au tour du leader d'abord");
+        }
+        out
     } else if s.yellow_flags {
-        "drapeaux jaunes"
+        "drapeaux jaunes".into()
     } else {
-        "aucune"
+        "aucune".into()
     };
-    let base = star(base.into(), u, Cell::Neutralised);
-    if s.safety_car.is_none() {
-        return base;
+    base = star(base, u, Cell::Neutralised);
+    if s.safety_car.is_some() {
+        let pass = if s.safety_car_stop_and_go {
+            "stop-go de 10 s"
+        } else {
+            "drive-through"
+        };
+        base.push_str(&format!(
+            " ; dépassement : {}",
+            star(pass.into(), u, Cell::SafetyCarPass)
+        ));
     }
-    let pass = if s.safety_car_stop_and_go {
-        "stop-go de 10 s"
-    } else {
-        "drive-through"
-    };
-    format!("{base} ; dépassement : {}", star(pass.into(), u, Cell::SafetyCarPass))
+    if let Some(n) = s.stage_pits_closed_laps {
+        base.push_str(&format!(
+            " ; voie fermée {n} tours avant la fin d'une étape, ouverte à la pause"
+        ));
+    }
+    if let Some(n) = s.stage_ends_at_caution_laps {
+        base.push_str(&format!(
+            " ; une neutralisation à {n} tours ou moins de la fin d'une étape la termine"
+        ));
+    }
+    base
 }
 
 fn seconds_of(s: StopSanction) -> String {
@@ -133,14 +153,14 @@ fn star(value: String, u: Unsourced, cell: Cell) -> String {
 /// One line of a season, its name apart: the same line for consecutive
 /// seasons groups them.
 fn line(r: &crate::ruleset::Ruleset) -> String {
-    let s = sanctions(&r.judged, r.season);
+    let s = sanctions(&r.judged_for(None), r.season);
     let u = r.judged.period.map(|p| p.unsourced).unwrap_or_default();
     let exception = r
         .judged
         .period
         .and_then(|p| p.pit_lane_from_round)
         .map_or(String::new(), |n| format!(" (limite dès la manche {n})"));
-    format!(
+    let row = format!(
         "{} | {}{exception} | {} | {} | {} | {} | {}",
         star(jump_start(&s), u, Cell::JumpStart),
         star(pit_lane(&s).into(), u, Cell::PitLane),
@@ -149,43 +169,87 @@ fn line(r: &crate::ruleset::Ruleset) -> String {
         neutralised(&s, u),
         star("20 s ; 30 s pour un stop-go de 10 s".into(), u, Cell::LatePenalty),
         mandatory_stop(&s, r.judged.params.stop_sanctions.is_some()),
-    )
+    );
+    // The series' own word for a drive-through (DISC§16).
+    if s.american {
+        row.replace("drive-through", "pass-through")
+    } else {
+        row
+    }
 }
 
-fn table(title: &str, prefix: &str) -> String {
-    let mut seasons: Vec<_> = crate::discipline::rulesets()
-        .iter()
-        .filter(|r| r.id.starts_with(prefix) && r.season.is_some())
-        .collect();
-    seasons.sort_by_key(|r| r.season);
-    let mut rows: Vec<(u16, u16, String)> = Vec::new();
-    for r in seasons {
-        let (year, l) = (r.season.unwrap_or_default(), line(r));
+/// A row's seasons: the years it covers, or the name of a ruleset that covers
+/// no year in particular (the short oval, the 500 miles).
+fn span(r: &crate::ruleset::Ruleset) -> (u16, u16, Option<String>) {
+    match (r.season, r.years) {
+        (Some(y), _) => (y, y, None),
+        (None, Some([from, to])) => (from, to, None),
+        _ => (0, 0, Some(r.name.clone())),
+    }
+}
+
+fn table(title: &str, keep: impl Fn(&crate::ruleset::Ruleset) -> bool) -> String {
+    let mut rulesets: Vec<_> = crate::discipline::rulesets().iter().filter(|r| keep(r)).collect();
+    rulesets.sort_by_key(|r| span(r).0);
+    let mut rows: Vec<(u16, u16, Option<String>, String)> = Vec::new();
+    for r in rulesets {
+        let (from, to, name) = span(r);
+        let l = line(r);
         match rows.last_mut() {
-            Some((_, to, last)) if *last == l && *to + 1 == year => *to = year,
-            _ => rows.push((year, year, l)),
+            Some((_, last_to, None, last)) if name.is_none() && *last == l && from <= *last_to + 1 => {
+                *last_to = to.max(*last_to)
+            }
+            _ => rows.push((from, to, name, l)),
         }
     }
     let mut out = format!(
         "### {title}\n\n| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | \
          Limites de piste, en course | Neutralisation | Pénalité tombée trop tard | Arrêt obligatoire |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
     );
-    for (from, to, l) in rows {
-        let years = if from == to {
-            from.to_string()
-        } else {
-            format!("{from}–{to}")
+    for (from, to, name, l) in rows {
+        let years = match name {
+            Some(name) => name,
+            None if from == to => from.to_string(),
+            None => format!("{from}–{to}"),
         };
         out.push_str(&format!("| {years} | {l} |\n"));
     }
     out
 }
 
+fn by_prefix(prefix: &'static str) -> impl Fn(&crate::ruleset::Ruleset) -> bool {
+    move |r| r.id.starts_with(prefix) && r.season.is_some()
+}
+
 fn generated() -> String {
     [
-        table("Grand Prix", "builtin-gp-"),
-        table("Super Touring", "builtin-touring-"),
-        table("Série allemande", "builtin-german-touring-"),
+        table("Grand Prix", by_prefix("builtin-gp-")),
+        table("Super Touring", by_prefix("builtin-touring-")),
+        table("Série allemande", by_prefix("builtin-german-touring-")),
+        table("GT mondial", by_prefix("builtin-gt-world-")),
+        // The periods, not the 2021 season that inherits one.
+        table("American open-wheel", |r| {
+            r.id.starts_with("builtin-american-") && r.season.is_none()
+        }),
+        table("Stock car", |r| {
+            r.id.starts_with("builtin-stock-car-") && r.season.is_none()
+        }),
+        // The FIA series with no sanctions sourced of their own: the Grand
+        // Prix's period of the year, each value starred.
+        table("GT européen", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::GT)
+                && !r.id.starts_with("builtin-gt-world-")
+                && r.judged.period.is_some()
+        }),
+        table("Prototypes d'endurance", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::PROTOTYPES) && r.judged.period.is_some()
+        }),
+        table("Sport-prototypes historiques", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::SPORT_PROTOTYPES) && r.judged.period.is_some()
+        }),
+        table("Formules de promotion", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::FORMULA) && r.judged.period.is_some()
+        }),
     ]
     .join("\n")
 }

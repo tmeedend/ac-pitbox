@@ -271,6 +271,9 @@ des étapes ; le vainqueur d'une étape est compté pour la phase finale (§4.9)
 réelle les fixe tour par tour, circuit par circuit, et une part suit une
 course raccourcie.
 
+**Une étape que la neutralisation termine plus tôt** (§6.6, stock-car 2026)
+compte à ce tour-là, pas au tour prévu.
+
 ### 4.9 La phase finale
 
 **Après une saison régulière, une phase finale décide du titre** (Stock-car
@@ -853,6 +856,13 @@ astérisque chaque valeur non sourcée.
 Le détail saison par saison, généré depuis les données :
 `docs/rules/sanctions-par-saison.md`.
 
+**Une série de la FIA sans sanctions sourcées** (GT européen, prototypes
+d'endurance, sport-prototypes historiques, formules de promotion) prend la
+période du Grand Prix de son année, chaque valeur marquée d'un astérisque
+(voiture de sécurité ou drapeaux jaunes exceptés : ils viennent du règlement
+de la série). Une série qui a sa propre période la garde. Une série qui
+couvre plusieurs années prend celle de la première.
+
 **En jeu**, l'app applique la période de la saison :
 
 - **Une pénalité à purger** se dit avec son délai : « Stop-go 10 s: box
@@ -886,6 +896,36 @@ Le détail saison par saison, généré depuis les données :
   ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
   façon fiable. Pas de drapeau rouge, ni en option : avant l'époque de la
   voiture de sécurité, la neutralisation reste les drapeaux jaunes.
+- **Le vocabulaire et les unités des séries américaines** (stock-car et
+  monoplaces américaines) : l'app dit *Caution*, *Pace car*, *Pass-through*,
+  *Pit road closed / open*, *Free pass* et *Stage 1 over* à la place de
+  *Safety car*, *Drive-through* et *Pit lane*, et affiche les vitesses en
+  mph, avec la limite de la voie des stands du circuit (celle du jeu, 80 km/h
+  sans elle). Une fenêtre ne donne jamais plus qu'une ligne à Race control :
+  un message plus long est un défaut, et le banc le vérifie.
+- **La voie des stands sous neutralisation, à l'américaine** : fermée d'abord
+  (au moins un tour, le temps de ranger le peloton), puis ouverte aux
+  voitures du tour du premier, puis aux voitures à un tour ou plus. Elle
+  s'ouvre dès que le peloton est regroupé derrière la voiture de sécurité, au
+  plus tard au deuxième tour. Une fin d'étape l'ouvre tout de suite : on peut
+  s'y arrêter. Sous le drapeau vert, elle ferme deux tours avant la fin d'une
+  étape (stock-car 2017–2026). Y entrer fermée, comme y rouler trop vite, est
+  une faute de la voie des stands : pass-through sous le drapeau vert ; sous
+  le jaune, le départ en queue de peloton. L'app ne peut pas déplacer la
+  voiture : elle dit au joueur combien de voitures laisser passer (« Go to the
+  tail of the field: let 5 cars by », celles qui le suivent dans son tour, en
+  piste, ni arrêtées ni dans la voie des stands), puis, au drapeau vert, s'il
+  en reste une derrière lui, lui donne le pass-through. Un joueur déjà en
+  queue, ou en retard d'un tour, n'a rien à rendre. **Les IA ne sont jamais
+  sanctionnées** pour cette faute : l'app les appelle elle-même au stand.
+- **Une étape qui finit tôt** (stock-car 2026) : une neutralisation à dix
+  tours ou moins de la fin d'une étape la termine, et l'app l'annonce comme
+  telle. Les points d'étape (§4.8) se prennent à ce tour-là, celui du premier
+  quand la caution sort, que le journal de l'app donne ; sans journal, au tour
+  prévu.
+- **Le tableau de bord ne compte pas le tour de formation** d'un départ
+  lancé : « LAP 2 / 12 » pour 12 tours de course. La pénalité à purger dit sa
+  raison (« Pass-through: pit road speeding, within 3 laps »).
 - **« Penalties: period / modern »**, dans les réglages de l'app,
   `period` par défaut, ne paraît que là où la période sanctionne autrement
   qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans

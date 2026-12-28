@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use pitbox_championship::format::SessionKind;
-use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine};
+use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine, Round};
 use pitbox_championship::ruleset::{Judged, Ruleset};
 use pitbox_championship::scoring::{session_pay, SessionPay};
 use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, Sanctions, Seat};
@@ -56,6 +56,10 @@ const APP: LuaApp = LuaApp {
         (
             "layout.lua",
             include_bytes!("../../resources/csp/pitbox_referee/layout.lua"),
+        ),
+        (
+            "lexicon.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/lexicon.lua"),
         ),
         (
             "theme.lua",
@@ -292,53 +296,80 @@ fn sanctions_of(
         stop.only_for(only, &categories);
     }
     if judged.fuel_allocation {
-        let scale = ruleset.event(event);
-        let fuel: Vec<_> = by_car
-            .iter()
-            .map(|e| CarFuel::of(ruleset, (*e)?.car_class.as_deref(), scale, played))
-            .collect();
-        sanctions.fuel = fuel.iter().any(Option::is_some).then_some(fuel);
+        sanctions.fuel = fuel_of(ruleset, event, played, &by_car);
     }
     // DISC§4.8: the app neutralises the race at the end of each stage.
     if detail.sessions.iter().any(|(k, _)| *k == SessionKind::Race) {
         sanctions.stages = ruleset.stages.iter().map(|s| s.at_share).collect();
     }
     sanctions.crews = crews_of(&by_car);
-    // DISC§9.2: the round's first race on the best of its qualifyings — the
-    // round's, launched with these sessions or not.
-    sanctions.best_of_qualifying = round.is_some_and(|round| {
-        round
-            .sessions
-            .iter()
-            .position(|s| s.kind.is_race())
-            .is_some_and(|rank| {
-                pitbox_championship::grid::effective_rule(&champ.settings, round, rank)
-                    == pitbox_championship::grid::GridRule::BestOfQualifying
-            })
-    });
-    let by_driver = ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(ruleset);
-    if let Some(round) = round.filter(|_| by_driver && !sanctions.crews.is_empty()) {
-        let season = champ.settings.ai_level;
-        sanctions.qualifying = Some(ByDriver {
-            drivers: by_car
-                .iter()
-                .map(
-                    |e| match e.and_then(|e| pitbox_championship::crew::imposed_driver(ruleset, e, season)) {
-                        Some(d) => d as i32,
-                        None if ruleset.qualifying_by_driver => -1,
-                        None => 0,
-                    },
-                )
-                .collect(),
-            index_by_session: detail
-                .sessions
-                .iter()
-                .map(|(_, rank)| pitbox_championship::crew::qualifying_index(round, *rank))
-                .collect(),
-            teammate: round.teammate_qualifying.unwrap_or(champ.settings.teammate_qualifying),
-        });
+    sanctions.best_of_qualifying = round.is_some_and(|round| best_of_qualifying(champ, round));
+    if let Some(round) = round.filter(|_| !sanctions.crews.is_empty()) {
+        sanctions.qualifying = qualifying_by_driver(ruleset, champ, round, detail, &by_car);
     }
     sanctions
+}
+
+/// Each entry's fuel allowance (DISC§12.3), none when no class has one.
+fn fuel_of(
+    ruleset: &Ruleset,
+    event: Option<&str>,
+    played: Option<f64>,
+    by_car: &[Option<&Entry>],
+) -> Option<Vec<Option<CarFuel>>> {
+    let scale = ruleset.event(event);
+    let fuel: Vec<_> = by_car
+        .iter()
+        .map(|e| CarFuel::of(ruleset, (*e)?.car_class.as_deref(), scale, played))
+        .collect();
+    fuel.iter().any(Option::is_some).then_some(fuel)
+}
+
+/// DISC§9.2: the round's first race on the best of its qualifyings — the
+/// round's, launched with these sessions or not.
+fn best_of_qualifying(champ: &Championship, round: &Round) -> bool {
+    round
+        .sessions
+        .iter()
+        .position(|s| s.kind.is_race())
+        .is_some_and(|rank| {
+            pitbox_championship::grid::effective_rule(&champ.settings, round, rank)
+                == pitbox_championship::grid::GridRule::BestOfQualifying
+        })
+}
+
+/// DISC§11.3, DISC§12.2: who drives each qualifying session of the launch;
+/// none for a ruleset that does not qualify by driver or impose a qualifier.
+fn qualifying_by_driver(
+    ruleset: &Ruleset,
+    champ: &Championship,
+    round: &Round,
+    detail: &super::launch::LaunchDetail,
+    by_car: &[Option<&Entry>],
+) -> Option<ByDriver> {
+    let by_driver = ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(ruleset);
+    if !by_driver {
+        return None;
+    }
+    let season = champ.settings.ai_level;
+    Some(ByDriver {
+        drivers: by_car
+            .iter()
+            .map(
+                |e| match e.and_then(|e| pitbox_championship::crew::imposed_driver(ruleset, e, season)) {
+                    Some(d) => d as i32,
+                    None if ruleset.qualifying_by_driver => -1,
+                    None => 0,
+                },
+            )
+            .collect(),
+        index_by_session: detail
+            .sessions
+            .iter()
+            .map(|(_, rank)| pitbox_championship::crew::qualifying_index(round, *rank))
+            .collect(),
+        teammate: round.teammate_qualifying.unwrap_or(champ.settings.teammate_qualifying),
+    })
 }
 
 /// The season's results before a launch: a launch run again leaves out its
@@ -526,6 +557,35 @@ pub fn one_laps(
 ) -> Option<BTreeMap<usize, Option<u32>>> {
     let journal = latest_journal(data_dir, championship_id, round_id, first, since_ms)?;
     Some(player_one_laps(&journal))
+}
+
+/// The leader's lap each stage of a launch's races ended on, by the session's
+/// rank in the round (DISC§4.8): a caution near the end of a stage ends it
+/// where it comes out. `None` without a journal.
+pub fn stage_laps(
+    data_dir: &Path,
+    championship_id: &str,
+    round_id: &str,
+    first: usize,
+    since_ms: i64,
+) -> Option<BTreeMap<usize, Vec<u32>>> {
+    let journal = latest_journal(data_dir, championship_id, round_id, first, since_ms)?;
+    let sessions = &journal.job.sessions;
+    let mut out: BTreeMap<usize, Vec<u32>> = BTreeMap::new();
+    // Events come in the order they happened, and the app notes a stage once.
+    for e in journal.events.iter().filter(|e| e.car == 0) {
+        if let (
+            Fact::SafetyCar {
+                stage: Some(_),
+                stage_lap: Some(lap),
+            },
+            Some((_, rank)),
+        ) = (&e.fact, sessions.get(e.session))
+        {
+            out.entry(*rank).or_default().push(*lap);
+        }
+    }
+    Some(out)
 }
 
 fn player_one_laps(journal: &Journal) -> BTreeMap<usize, Option<u32>> {
@@ -854,6 +914,7 @@ mod tests {
                 laps_led: 10,
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
+                stage_laps: Vec::new(),
             },
             session_id: None,
             launch_seed: None,

@@ -293,6 +293,19 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Sur la feuille TV et le duel : numéros de voiture, nationalités et noms corrects pour le mod de voitures utilisé.
 - [ ] Un nom long ou finissant par un chiffre s’affiche sans déborder.
 
+### B8ter — Séries américaines sur le banc (8 min)
+
+Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**), session **Race**, **12** tours, départ lancé, **You drive car 0**.
+
+- [ ] Tout est dit en vocabulaire américain : « Caution », « Pace car », « Pass-through », « Pit road » ; jamais « Safety car » ni « Pit lane ». Les vitesses sont en mph (« LIMIT 50 MPH » pour 80 km/h).
+- [ ] Le tableau de bord dit « LAP 1 / 12 » au premier tour de course, pas « LAP 2 / 13 » : le tour de formation ne compte pas.
+- [ ] Appeler une caution : « Caution », puis « Pit road closed ». Entrer dans la voie des stands : « Pass-through: pit road closed », la raison est écrite sous le BOX du tableau de bord, sans coupure.
+- [ ] La voie ouvre quand le peloton est regroupé (« Pit road open »), d'abord aux voitures du tour du premier, puis aux voitures à un tour.
+- [ ] Sous caution, entrer dans la voie fermée ou y rouler trop vite, avec des voitures derrière soi dans le tour : « Go to the tail of the field: let N cars by », pas de pass-through. Les laisser passer avant le vert : rien. Les garder derrière soi au vert : « Pass-through: tail of field ».
+- [ ] Une fin d'étape : « Stage 1 over, pit road open », et on peut s'arrêter. Deux tours avant la fin d'une étape sous le drapeau vert, la voie ferme.
+- [ ] Stock-car 2026 : une caution à dix tours ou moins de la fin de l'étape 1 la termine (« Stage 1 over »), et les points d'étape se prennent à ce tour-là dans le classement de la manche.
+- [ ] Monoplaces américaines : « Two dry compounds: fit the other one » tient sur une ligne de Race control à 100 %.
+
 ### J6 — Pénalités vues par le vrai jeu (10 min)
 
 - [ ] Faux départ : « Stop-go 10 s: box within 3 laps » ; le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
