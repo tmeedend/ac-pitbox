@@ -748,6 +748,7 @@
     "sceneImage": "Bild",
     "skinsTotal": "{count} Skins",
     "layoutsTotal": "{count} Layouts",
+    "seeAll": "Alle anzeigen ({count})",
     "readMore": "Weiterlesen",
     "addDescription": "Beschreibung hinzufügen",
     "preview3dReplace": "Ansicht zurücksetzen und Drehteller starten",

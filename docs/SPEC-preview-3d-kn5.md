@@ -691,8 +691,7 @@ avait quitté.
 - **Dedans, la souris est au pilote, plus à l'orbite** : clic gauche glissé,
   la tête tourne (jusqu'à 140° de chaque côté, 40° vers le haut, 55° vers le
   bas) ; clic droit glissé, elle se déplace (20 cm de côté, 12 cm en hauteur) ;
-  la molette règle le champ (30° à 85°, 56° au départ, le défaut du jeu ; Ctrl +
-  molette sur la fiche, où la molette seule fait défiler la page, REFONTE§7.2) ; un
+  la molette règle le champ (30° à 85°, 56° au départ, le défaut du jeu) ; un
   double-clic, ou « replacer », regarde à nouveau droit devant.
 - **La tête du pilote est masquée**, comme dans le jeu : casque, visière et
   visage, c'est-à-dire ce qui pend de l'os de la tête du mannequin. Le corps et

@@ -759,6 +759,7 @@
     "sceneImage": "Image",
     "skinsTotal": "{count} skins",
     "layoutsTotal": "{count} layouts",
+    "seeAll": "Tout voir ({count})",
     "readMore": "Lire la suite",
     "addDescription": "Ajouter une description",
     "preview3dReplace": "Replacer la voiture et la faire tourner",

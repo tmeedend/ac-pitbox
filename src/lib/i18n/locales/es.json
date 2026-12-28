@@ -748,6 +748,7 @@
     "sceneImage": "Imagen",
     "skinsTotal": "{count} skins",
     "layoutsTotal": "{count} layouts",
+    "seeAll": "Ver todo ({count})",
     "readMore": "Leer más",
     "addDescription": "Añadir una descripción",
     "preview3dReplace": "Restablecer la vista e iniciar el giro",

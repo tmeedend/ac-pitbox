@@ -292,8 +292,7 @@ erreurs) lui prennent leur hauteur, ils ne la recouvrent pas.
 - drapeau, pays, année, puis la classe (voiture) ou le niveau (circuit) en rouge ;
 - **le nom, plus gros texte de l'app** : deux lignes au plus, puis le corps se réduit, puis le
   nom se coupe, entier au survol. Il ne passe jamais sous la grille (§7.3) ;
-- l'auteur, puis la description : quatre lignes (deux si la place manque), puis « Lire la
-  suite » qui la déplie par-dessus la scène, avec son propre défilement, fermé par Échap.
+- l'auteur.
 
 Ce qui est inconnu disparaît, sans séparateur ni trou. **Ce qui agit apparaît au survol et au
 focus**, sur la ligne concernée, à une place toujours réservée : « Pourquoi cette classe ? »
@@ -301,32 +300,45 @@ près de la classe, le crayon d'identité près du nom, la marque et l'usage (od
 essayée ») près de l'auteur, le crayon de la description sous elle. Sans description, « Ajouter
 une description » est sur la ligne de l'auteur.
 
-**Deux modes, 3D et Image** ; la bascule ne déplace aucun bloc.
+**La voiture ou l'image prend la plus grande place que laissent l'identité, la grille et les
+commandes**, et ne passe jamais dessous. À taille presque égale (moins de 10 % d'écart), elle
+se met à mi-hauteur, à côté du nom, plutôt que plus grande et tombée sous lui.
 
-- **3D** : le modèle occupe toute la scène. La molette fait défiler la page, Ctrl + molette
-  zoome la caméra.
+**La description, centrée** : sous l'image, ou en bas de la vue 3D. Trois lignes (deux si la
+place manque), puis « Lire la suite » qui la déplie par-dessus la scène, avec son propre
+défilement, fermé par Échap. Elle s'efface dans la vue intérieure.
+
+**Deux modes, 3D et Image** ; la bascule ne déplace ni l'identité, ni la grille, ni elle-même.
+
+- **3D** : le décor occupe toute la scène, **la voiture est cadrée dans la place libre** et
+  rapetisse quand elle manque : au cadrage des réglages, elle n'est jamais coupée, même en
+  tournant. L'utilisateur reste libre de s'approcher au-delà. **La molette au-dessus de la
+  voiture zoome** ; ailleurs elle fait défiler la page. La vue intérieure prend toute la scène.
 - **Image** : l'image entière, jamais rognée, avec un filet, sur **sa propre copie floutée et
   assombrie** (le même fond que la colonne de session en fenêtre basse, SESSION§1). Elle n'est
-  pas agrandie au-delà de trois fois sa taille. À gauche de l'image, la description ; au-dessus
-  quand la largeur manque.
+  pas agrandie au-delà de trois fois sa taille.
 - **Image imposée, sans bascule** : un circuit (avec le tracé choisi dessiné dessus), un mod en
   vitrine, un modèle protégé ou illisible ; dans ces deux derniers cas, une phrase dit pourquoi
   à la place de la bascule. Sans image, le fond uni de la page, sans cadre.
 
-**Le texte reste lisible sur une image blanche** : un voile sombre est posé derrière l'identité
-et derrière la grille.
+**Le texte reste lisible sur une image blanche** : un voile sombre est posé derrière l'identité,
+la grille et la description.
 
 **Une information n'apparaît qu'une fois** : le nombre de tracés est au-dessus de la grille, le
 pays et l'odomètre dans l'identité, la longueur du tracé choisi dans le bandeau.
 
 ### 7.3 Grille des skins et des layouts
 
-En haut à droite de la scène, sur deux colonnes, une seule quand la largeur manque.
+En haut à droite de la scène, sur deux colonnes ; une seule quand la fiche est vraiment étroite.
 
-- **Elle défile seule** et n'étire jamais la scène. La vignette active est encadrée et ramenée
-  en vue.
+- **Elle défile seule** et n'étire jamais la scène. Large, elle prend toute la hauteur ; plus
+  étroite, quelques rangées, et la voiture peut passer dessous. La vignette active est encadrée
+  et ramenée en vue.
+- **« Tout voir (N) »**, sous la grille, dès que des éléments sont hors de vue : elle s'ouvre
+  par-dessus la scène avec tous ses éléments. Choisir la referme et montre le résultat ; Échap
+  aussi, sans rien choisir.
 - **Au-dessus** : le nom de l'élément survolé ou focalisé, sinon celui de l'actif, et leur
-  nombre. Un layout porte son nom sous sa vignette, **sans ce que tous ont en commun**
+  nombre quand « Tout voir » ne le dit pas. Un layout porte son nom sous sa vignette, **sans ce que tous ont en commun**
   (« Nurburgring - 1967 - Betonschleife » s'y lit « Betonschleife »).
 - **Clavier et manette** : les flèches déplacent le curseur d'une vignette à l'autre, comme
   dans toute la fiche ; Entrée choisit.

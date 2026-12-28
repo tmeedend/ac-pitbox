@@ -759,6 +759,7 @@
     "sceneImage": "Image",
     "skinsTotal": "{count} skins",
     "layoutsTotal": "{count} layouts",
+    "seeAll": "See all ({count})",
     "readMore": "Read more",
     "addDescription": "Add a description",
     "preview3dReplace": "Reset the view and start the turntable",

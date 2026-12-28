@@ -98,6 +98,7 @@
 
 <style>
   .teaser {
+    text-align: center;
     text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
   }
   p {
@@ -108,14 +109,15 @@
   }
   .teaser p {
     display: -webkit-box;
-    line-clamp: var(--lines, 4);
-    -webkit-line-clamp: var(--lines, 4);
+    line-clamp: var(--lines, 3);
+    -webkit-line-clamp: var(--lines, 3);
     -webkit-box-orient: vertical;
     overflow: hidden;
     max-width: 80ch;
   }
   .acts {
     display: flex;
+    justify-content: center;
     align-items: center;
     gap: 8px;
     min-height: 22px;
@@ -134,14 +136,16 @@
   .teaser:focus-within .pen {
     opacity: 1;
   }
-  /* Placed against the scene, the nearest positioned ancestor. */
+  /* Unfolded upwards from where the first lines are, over the picture or the
+     car: placed against the area of the scene they share. */
   .panel {
     position: absolute;
     z-index: 6;
-    top: 20px;
-    left: 20px;
-    width: min(680px, calc(100% - 40px));
-    max-height: calc(100% - 40px);
+    bottom: 0;
+    left: 50%;
+    width: min(680px, 100%);
+    max-height: 100%;
+    transform: translateX(-50%);
     overflow-y: auto;
     padding: 0 16px 16px;
     background: var(--panel);

@@ -7,7 +7,8 @@
   // each time, shows when the block is pointed at or focused, on the line it
   // belongs to: "Why this class?" after the class, the pencil after the name,
   // the brand and the use made of the car after its author. Their room is
-  // always kept, so nothing moves.
+  // always kept, so nothing moves — but the car or the picture may stand in it:
+  // only what is marked `data-takes` pushes it aside (`DetailMainTab`).
   import type { ModDetail } from "$lib/library/library";
   import type { CategoryOp } from "$lib/library/categoryDecision";
   import type { FicheIdentity } from "$lib/detail/identityEdit";
@@ -67,25 +68,25 @@
   {#if !editing}
     <div class="line">
       {#if flag}<img class="flag" src={flag} alt="" />{/if}
-      {#if d.country}<span>{countryLabel(d.country)}</span>{/if}
-      {#if d.year}<span class="mono">{d.year}</span>{/if}
+      {#if d.country}<span data-takes>{countryLabel(d.country)}</span>{/if}
+      {#if d.year}<span class="mono" data-takes>{d.year}</span>{/if}
       {#if categoryEdit}
-        <span class="class"><ClassChip category={shownClass(d)} edit={categoryEdit} /></span>
+        <span class="class" data-takes><ClassChip category={shownClass(d)} edit={categoryEdit} /></span>
         <div class="more why"><ClassWhyLine detail={d} {oncategory} /></div>
       {:else if d.track_level}
-        <span class="class level mono">{trackLevelLabel(d.track_level)}</span>
+        <span class="class level mono" data-takes>{trackLevelLabel(d.track_level)}</span>
       {/if}
     </div>
   {/if}
   <!-- One form, never moved: it holds what is being typed. Open, it takes the
        place of the whole block. -->
-  <div class="name">
-    {#if !editing}<h1 bind:this={title} title={name}>{name}</h1>{/if}
+  <div class="name" data-takes={editing ? "" : undefined}>
+    {#if !editing}<h1 data-takes bind:this={title} title={name}>{name}</h1>{/if}
     <span class="pen" class:more={!editing}><IdentityEdit {identity} bind:editing /></span>
   </div>
   {#if !editing}
     <div class="line by">
-      {#if d.author}<span>{t("detail.byAuthor", { author: d.author })}</span>{/if}
+      {#if d.author}<span data-takes>{t("detail.byAuthor", { author: d.author })}</span>{/if}
       <div class="more facts">
         {#if d.brand}
           <span class="brand">
@@ -158,6 +159,11 @@
   .more {
     opacity: 0;
     transition: opacity 0.15s;
+  }
+  /* Read over whatever they reach, a white picture included. */
+  .line .more {
+    padding: 2px 8px;
+    background: rgb(8 8 12 / 78%);
   }
   .id:hover .more,
   .id:focus-within .more {

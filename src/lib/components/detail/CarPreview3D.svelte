@@ -40,6 +40,7 @@
   import {
     applyQuality,
     applyScene,
+    applyView,
     armIntro,
     build,
     disposeScene,
@@ -53,6 +54,7 @@
   } from "$lib/preview3d/scene";
   import { attachMirror } from "$lib/preview3d/floor";
   import { applySteer } from "$lib/preview3d/rig";
+  import type { CanvasShare } from "$lib/preview3d/framing";
 
   let {
     carId,
@@ -74,6 +76,8 @@
     /** Follows the sheet's interior view (PREVIEW§15.1). Only the detail page
      * has the switch: the Settings preview stays outside, where it frames. */
     cockpit = false,
+    /** The part of the panel nothing is laid over: the car is framed in it. */
+    free = null,
     /** No model can be shown (PREVIEW§8.5), with why when it is known: the
      * caller shows something else. Without it, the badge says it here. */
     onunavailable,
@@ -84,6 +88,7 @@
     revision?: number;
     driverAlways?: boolean;
     cockpit?: boolean;
+    free?: CanvasShare | null;
     onunavailable?: (reason: string | null) => void;
   } = $props();
 
@@ -154,7 +159,17 @@
 
   /** What the scenes read and write of this component: one for all of them,
    * so that a stand the user stopped stays stopped across a skin swap. */
-  const stageHost: StageHost = { spinning: !REDUCED_MOTION, onScreen: true, driverWanted };
+  const stageHost: StageHost = { spinning: !REDUCED_MOTION, onScreen: true, free: null, driverWanted };
+
+  // The panel resized, or a block laid over it that grew: the car follows.
+  $effect(() => {
+    stageHost.free = free;
+    untrack(() => {
+      if (!scene || scene.disposed) return;
+      applyView(scene);
+      requestRender(scene);
+    });
+  });
 
   // Chargement, et rechargement complet à chaque changement de voiture, de
   // skin ou de pilote — les trois décident du `.glb` demandé. `untrack` sur tout le reste : un effet Svelte 5 suit **toute** valeur
@@ -454,33 +469,46 @@
 <div class="preview3d" class:ready={phase === "ready"}>
   <div class="host" bind:this={canvasHost}></div>
 
-  {#if phase === "loading"}
-    <!-- Au centre, et non dans le coin : sans la photo dessous, il n'y a plus
-         rien d'autre à regarder, et un témoin réfugié en haut à droite d'une
-         zone vide se cherche. -->
-    <div class="preparing">
-      <span class="spinner"></span>
-      <span class="mono">{stage ? t(`detail.preview3dStage.${stage}`) : t("detail.preview3dLoading")}</span>
-    </div>
-  {:else if swapping}
-    <!-- Le changement de skin garde le badge de coin : le modèle précédent est
-         toujours à l'écran, et c'est lui qu'on regarde — un témoin centré le
-         recouvrirait. -->
-    <div class="badge">
-      <span class="spinner"></span>
-      <span class="mono">{stage ? t(`detail.preview3dStage.${stage}`) : t("detail.preview3dLoading")}</span>
-    </div>
-  {:else if reason}
-    <div class="badge quiet" title={errorText(reason)}>
-      <span class="mono">{t("detail.preview3dUnavailable")}</span>
-    </div>
-  {/if}
+  <!-- What the panel says goes where the car goes, not under the skins. -->
+  <div
+    class="said"
+    style:left="{(free?.left ?? 0) * 100}%"
+    style:top="{(free?.top ?? 0) * 100}%"
+    style:right="{(1 - (free?.right ?? 1)) * 100}%"
+    style:bottom="{(1 - (free?.bottom ?? 1)) * 100}%"
+  >
+    {#if phase === "loading"}
+      <!-- Au centre, et non dans le coin : sans la photo dessous, il n'y a plus
+           rien d'autre à regarder, et un témoin réfugié en haut à droite d'une
+           zone vide se cherche. -->
+      <div class="preparing">
+        <span class="spinner"></span>
+        <span class="mono">{stage ? t(`detail.preview3dStage.${stage}`) : t("detail.preview3dLoading")}</span>
+      </div>
+    {:else if swapping}
+      <!-- Le changement de skin garde le badge de coin : le modèle précédent est
+           toujours à l'écran, et c'est lui qu'on regarde — un témoin centré le
+           recouvrirait. -->
+      <div class="badge">
+        <span class="spinner"></span>
+        <span class="mono">{stage ? t(`detail.preview3dStage.${stage}`) : t("detail.preview3dLoading")}</span>
+      </div>
+    {:else if reason}
+      <div class="badge quiet" title={errorText(reason)}>
+        <span class="mono">{t("detail.preview3dUnavailable")}</span>
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
   .preview3d {
     position: absolute;
     inset: 0;
+  }
+  .said {
+    position: absolute;
+    pointer-events: none;
   }
   /* Le témoin de préparation, au centre de la zone vide. Même serpent que
      partout ailleurs ; seule la place change. */
@@ -517,6 +545,7 @@
   }
   .badge {
     position: absolute;
+    pointer-events: auto;
     top: 10px;
     right: 10px;
     display: flex;

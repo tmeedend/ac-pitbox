@@ -284,6 +284,16 @@ export function disposeCockpit(current: ThreeScene) {
   current.cockpit = null;
 }
 
+/** How far the camera is from the seat, 1 on its orbit and 0 inside: the seat
+ * has the whole canvas, the orbit only what the sheet leaves of it. */
+export function outside(current: ThreeScene, now: number): number {
+  const cockpit = current.cockpit;
+  if (!cockpit) return 1;
+  if (cockpit.phase === "inside") return 0;
+  const k = ease(Math.min((now - cockpit.flightAt) / COCKPIT_FLIGHT_MS, 1));
+  return cockpit.phase === "entering" ? 1 - k : k;
+}
+
 /**
  * One frame of the interior view: the flight, or the seat following the
  * mouse. Returns `true` while a flight is still under way, which keeps the

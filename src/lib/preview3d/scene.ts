@@ -20,9 +20,9 @@ import { reflectChrome, reflectGlass } from "./reflections";
 import { setPreviewGrade } from "./grade";
 import { preview3dPrefs } from "./preview3dPrefs.svelte";
 import { applyDriverOpacity, applySteer, findRig, stepDriverFade, type Rig } from "./rig";
-import { disposeCockpit, reportCockpitEar, stepCockpit, type Cockpit } from "./cockpit";
+import { disposeCockpit, outside, reportCockpitEar, stepCockpit, type Cockpit } from "./cockpit";
+import { framingDistance, neededRatio, viewIn, type CanvasShare } from "./framing";
 import {
-  FRAMING_DISTANCE,
   FRAMING_FOV,
   INTRO_LAUNCH_BOOST,
   INTRO_LAUNCH_MS,
@@ -42,6 +42,8 @@ export interface StageHost {
   spinning: boolean;
   /** The panel is in view: scrolled out, there is nothing to draw. */
   onScreen: boolean;
+  /** The part of the canvas the car is framed in; `null` for all of it. */
+  free: CanvasShare | null;
   /** Should the driver show **now** (a mode, and the ignition key). */
   driverWanted(): boolean;
 }
@@ -344,7 +346,9 @@ export function requestRender(current: ThreeScene) {
     const fading = stepDriverFade(current, elapsed);
     // In the seat the orbit is switched off and the interior view places the
     // camera; `controls.update()` would pull it back towards its target.
+    const seated = current.cockpit !== null;
     const flying = stepCockpit(current, now);
+    if (seated) applyView(current, now);
     const moving = current.cockpit ? flying : current.controls.update();
     reportEar(current);
     current.renderer.render(current.scene, current.camera);
@@ -356,6 +360,25 @@ export function requestRender(current: ThreeScene) {
     if (moving || turning(current) || fading) requestRender(current);
     else current.lastFrameAt = 0;
   });
+}
+
+/**
+ * Makes the camera look through the free part of the canvas as if it were all
+ * of it: the canvas shows that frame **and** what surrounds it. The car is
+ * therefore centred in the part left free and as large as it allows, while the
+ * orbit, the settings and the user's zoom know nothing of it.
+ */
+export function applyView(current: ThreeScene, now = performance.now()) {
+  const width = current.host.clientWidth;
+  const height = current.host.clientHeight;
+  if (width === 0 || height === 0) return;
+  const { zoom, fov } = preview3dPrefs();
+  const view = viewIn(width, height, current.stage.free, neededRatio(framingDistance(zoom, fov), fov));
+  const k = outside(current, now);
+  const w = width + (view.width - width) * k;
+  const h = height + (view.height - height) * k;
+  // Also sets the aspect ratio and the projection matrix.
+  current.camera.setViewOffset(w, h, -view.x * k, -view.y * k, width, height);
 }
 
 /**
@@ -372,17 +395,9 @@ export function placeCamera(current: ThreeScene) {
   // when the camera comes out, which returns to the orbit it left.
   if (current.cockpit) return;
   const prefs = preview3dPrefs();
-  // La focale change la perspective **sans** changer la taille de la voiture
-  // dans le cadre : la distance est recalculée pour compenser. Sans ça, les
-  // curseurs de focale et de zoom se marcheraient dessus, et le premier
-  // servirait surtout à recadrer — alors que c'est le second qui recadre.
-  const compensation =
-    Math.tan((FRAMING_FOV * Math.PI) / 360) / Math.tan((prefs.fov * Math.PI) / 360);
-  const distance = (current.radius * FRAMING_DISTANCE * 100 * compensation) / prefs.zoom;
-  if (current.camera.fov !== prefs.fov) {
-    current.camera.fov = prefs.fov;
-    current.camera.updateProjectionMatrix();
-  }
+  const distance = current.radius * framingDistance(prefs.zoom, prefs.fov);
+  current.camera.fov = prefs.fov;
+  applyView(current);
   const azimuth = (prefs.azimuth * Math.PI) / 180;
   const elevation = (prefs.elevation * Math.PI) / 180;
   // Le point visé monte ou descend avec la hauteur : c'est lui qui décide de
@@ -535,8 +550,7 @@ export async function build(
     // sauter le plafond mémoire au lieu de le respecter.
     applyPixelRatio(renderer, host);
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    applyView(built);
     // Après `setSize` : le miroir se cale sur le tampon, qui vient seulement
     // d'être redimensionné. C'est aussi ce qui le fait suivre quand le niveau
     // de qualité change — `applyQuality` rejoue `resize`.
