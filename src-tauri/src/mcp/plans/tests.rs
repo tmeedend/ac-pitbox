@@ -67,6 +67,7 @@ fn run<T>(base: &Path, conn: &Connection, ac: Option<&Path>, f: impl FnOnce(&Con
         saved_grids: &grids,
         saved_sessions: &[],
         sessions_dir: Path::new("."),
+        shown_language: "en",
     };
     f(&ctx)
 }

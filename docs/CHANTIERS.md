@@ -61,7 +61,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
 | **Saison à week-ends de formats différents** | à faire ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
-| **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
+| **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; lot 7 fait (traduire les descriptions des mods, 2026-12-28), à essayer avec un vrai assistant ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
@@ -1616,6 +1616,16 @@ pastille `livery.png` ni de « dont N ajouté ».
         conversation, ou rien. À rouvrir avec ce choix ; piège à garder en
         tête : `launch_state.json` est opaque côté Rust, son schéma est au
         front ;
+      - **lot 7 fait** (2026-12-28) : traduire les descriptions
+        (`mcp/descriptions.rs`, table `description_translations`, cas 14 du
+        banc d'essai). La base garde le texte d'origine entier à côté de
+        chaque traduction, pas une empreinte : c'est lui qui dit si elle vaut
+        encore. La langue affichée est rapportée par la fenêtre, parce que
+        Rust lit le format régional de Windows et la webview sa langue : les
+        deux peuvent différer. Mesuré sur la bibliothèque de référence :
+        640 descriptions distinctes, 374 000 caractères, presque toutes en
+        anglais. **Reste** : l'essai avec un vrai assistant, sur toute la
+        bibliothèque ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas
         aujourd'hui).
@@ -4690,6 +4700,21 @@ abandonné le même jour : en qualification, le jeu juge seul.
   avant 1998 (le stop-go de 1998 repris), la vitesse dans la voie et les limites de piste
   de la série allemande, son faux départ en 1992–1993, le nombre de sorties
   tolérées en 1998, et l'arrêt incomplet du BTCC 1998 (10 s, à confirmer).
+- [ ] **Séries américaines, vocabulaire et voie des stands** (fait le
+  2026-12-19, vu sur le banc seulement : `scripts/referee-bench-us.lua`).
+  Restent : le ralentissement insuffisant sous jaune d'IndyCar (« warning and a lap
+  removed ») n'est pas jugé ; la limite de vitesse par circuit vient du jeu,
+  pas des données.
+- [ ] **Séries de la FIA sans sanctions sourcées** : prototypes, sport-prototypes,
+  formules de promotion et GT européen prennent la période du Grand Prix de leur
+  première année (`grand_prix_default`, `discipline.rs`), tout en astérisque ;
+  une saison qui enjambe un changement du Grand Prix (formules 2005–2016,
+  Groupe C 1991) devrait avoir sa recherche.
+- [ ] **GT 1997–1998 et séries américaines** : périodes avec
+  la valeur du Grand Prix et un astérisque. Le règlement sportif 1998 archivé
+  de la FIA GT n'a pas pu être lu (page d'archive refusée) : à reprendre
+  sur son texte. Les autres disciplines FIA (prototypes, formules de
+  promotion) sanctionnent encore comme aujourd'hui.
 - [ ] **Chicane coupée** : une coupe comptée par le jeu seulement après le
   retour sur la piste serait punie deux fois (stop-go et limites de piste) ;
   à observer en jeu.

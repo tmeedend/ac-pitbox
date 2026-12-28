@@ -9,15 +9,26 @@
   import Field from "$lib/components/ui/Field.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
-  import { installInClaude, mcpStatus, setMcpEnabled, type McpStatus } from "$lib/mcp/connector";
+  import { confirm } from "@tauri-apps/plugin-dialog";
+  import {
+    clearDescriptionTranslations,
+    countDescriptionTranslations,
+    installInClaude,
+    mcpStatus,
+    setMcpEnabled,
+    type McpStatus,
+  } from "$lib/mcp/connector";
+  import { bumpLibraryVersion } from "$lib/library/libraryVersion.svelte";
 
   let status = $state<McpStatus | null>(null);
   let message = $state<string | null>(null);
+  /** Mods whose description has been translated (MCP§9, lot 7). */
+  let translations = $state(0);
   let copied = $state<string | null>(null);
 
   async function refresh() {
     try {
-      status = await mcpStatus();
+      [status, translations] = await Promise.all([mcpStatus(), countDescriptionTranslations()]);
     } catch (e) {
       message = errorText(e);
     }
@@ -34,6 +45,19 @@
     message = null;
     try {
       await setMcpEnabled(enabled);
+    } catch (e) {
+      message = errorText(e);
+    }
+    await refresh();
+  }
+
+  async function onClearTranslations() {
+    const ok = await confirm(t("mcp.translationsConfirm"), { title: t("mcp.translations"), kind: "warning" });
+    if (!ok) return;
+    message = null;
+    try {
+      await clearDescriptionTranslations();
+      bumpLibraryVersion();
     } catch (e) {
       message = errorText(e);
     }
@@ -105,6 +129,15 @@
   <p class="text">{t("mcp.sent")}</p>
   <p class="text">{t("mcp.neverSent")}</p>
 
+  {#if translations}
+    <Field label={t("mcp.translations")}>
+      <div class="row">
+        <span class="state mono">{translations}</span>
+        <button class="btn" type="button" onclick={onClearTranslations}>{t("mcp.translationsClear")}</button>
+      </div>
+    </Field>
+  {/if}
+
   <div class="lbl-sub section">{t("mcp.clientsTitle")}</div>
 
   <Field label={t("mcp.claude")} hint={t("mcp.claudeHint")}>
@@ -174,6 +207,7 @@
   }
   .row {
     display: flex;
+    align-items: center;
     gap: 8px;
   }
   .snippet {

@@ -102,6 +102,25 @@ impl SeasonSanctions {
         self.row(year).is_some_and(|r| r.safety_car)
     }
 
+    /// What a series with no sanctions sourced of its own takes for `year`
+    /// (DISC§6.6): the Grand Prix's period, every value marked as not sourced
+    /// for that series. The Monaco exception is the Grand Prix's alone.
+    fn default_of(&self, year: u16) -> Option<crate::stewarding::Period> {
+        use crate::stewarding::Cell;
+        let mut period = self.row(year)?.period;
+        let mut unsourced: Vec<Cell> = period.unsourced.into();
+        unsourced.extend([
+            Cell::JumpStart,
+            Cell::PitLane,
+            Cell::PitLaneFine,
+            Cell::TrackLimits,
+            Cell::LatePenalty,
+            Cell::SafetyCarPass,
+        ]);
+        period.unsourced = unsourced.into();
+        Some(period)
+    }
+
     fn of(&self, year: u16) -> Option<crate::stewarding::Period> {
         let mut period = self.row(year)?.period;
         if let Some(e) = self.exceptions.iter().find(|e| e.season == year) {
@@ -1020,7 +1039,23 @@ fn shipped() -> Vec<Ruleset> {
             "sport-prototypes",
         ))
         .chain(plain_rulesets(KARTING_DATA, KARTING, "karting"))
+        .map(|r| grand_prix_default(r, &data.sanctions))
         .collect()
+}
+
+/// The FIA series whose season has no sanctions of its own yet sanction by
+/// the Grand Prix's period of its year, with an asterisk on each value
+/// (DISC§6.6); a ruleset that carries a period of its own keeps it.
+// shortcut: a ruleset over several years takes its first year's period, when
+// the Grand Prix's changed within them (Group C 1982–1993 at 1991): research
+// the series' own sanctions then.
+fn grand_prix_default(mut r: Ruleset, sanctions: &SeasonSanctions) -> Ruleset {
+    let fia = [GT, PROTOTYPES, GROUP_C, SPORT_PROTOTYPES, FORMULA];
+    let year = r.season.or(r.years.map(|y| y[0]));
+    if r.judged.period.is_none() && r.discipline.as_deref().is_some_and(|d| fia.contains(&d)) {
+        r.judged.period = year.and_then(|y| sanctions.default_of(y));
+    }
+    r
 }
 
 #[cfg(test)]
@@ -1499,6 +1534,49 @@ mod tests {
         assert!(
             !cars.contains(&"lotus_evora_gte") && !cars.contains(&"ks_porsche_911_rsr_2017"),
             "a road car and a 2017 car are not of the period"
+        );
+    }
+
+    /// DISC§6.6: an FIA series with no sanctions sourced of its own sanctions by
+    /// the Grand Prix's period of its year, every value starred; a ruleset
+    /// with a period of its own, and a series that is not the FIA's, keep theirs.
+    #[test]
+    fn a_series_with_no_sanctions_of_its_own_takes_the_grand_prixs_period_starred() {
+        use crate::stewarding::{Cell, JumpStart};
+        let of = |d: &'static str| rulesets().iter().filter(move |r| r.discipline.as_deref() == Some(d));
+        let early = of(SPORT_PROTOTYPES)
+            .next()
+            .expect("a historic sports prototype")
+            .judged
+            .period;
+        let early = early.expect("a period by default");
+        assert_eq!(
+            early.jump_start,
+            Some(JumpStart::MinuteAdded),
+            "a minute added before 1991, as the Grand Prix"
+        );
+        assert!(
+            early.unsourced.has(Cell::JumpStart) && early.unsourced.has(Cell::PitLane),
+            "starred"
+        );
+        assert!(
+            !early.unsourced.has(Cell::Neutralised),
+            "the safety car or flags are the ruleset's, sourced"
+        );
+        let sprint = of(GT).find(|r| r.season == Some(2016)).expect("GT 2016");
+        assert!(
+            sprint.judged.period.is_some_and(|p| p.track_limits_counted),
+            "2016: the Grand Prix counts excursions"
+        );
+        let world = builtin_by_id("builtin-gt-world-1997")
+            .expect("GT 1997")
+            .judged
+            .period
+            .unwrap();
+        assert_eq!(world.jump_start, Some(JumpStart::StopAndGo), "its own period is kept");
+        assert!(
+            of(KARTING).all(|r| r.judged.period.is_none()),
+            "karting is not the FIA's: no period"
         );
     }
 

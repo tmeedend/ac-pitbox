@@ -114,7 +114,12 @@ Pit Box also checks what you cannot know, such as a track without an AI line: re
 the user every warning a tool returns, in plain words, never leave one out. The \
 championship tools return a `summary` of the season: say it to the user in one sentence \
 (rounds, playing time — a floor when `play_minutes_complete` is false —, rounds at night, \
-in the wet, or whose weather is only known later); add nothing it does not say.";
+in the wet, or whose weather is only known later); add nothing it does not say.\n\n\
+To translate the mods' descriptions, call get_display_language, tell the user which \
+language Pit Box is in (and that it follows Windows, when it does) and wait for them to \
+confirm the target. If they choose another one, say that those translations only show once \
+Pit Box is in that language (English also stands in for a missing one). Then go batch \
+after batch until none remains.";
 
 fn to_tool(t: ToolSpec) -> Tool {
     let schema = match t.schema {

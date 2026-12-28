@@ -173,3 +173,19 @@ describe("a track's level in the screens", () => {
     expect(sorted.map((c) => c.id_interne)).toEqual(["intl", "club", "stage"]);
   });
 });
+
+describe("the description filter", () => {
+  it("finds a mod by its own text and by a translation of it (§5bis.3)", () => {
+    const cars = [
+      card({ id_interne: "translated", description: "A <b>fast</b> car", translations: { en: null, fr: "Une voiture rapide" } }),
+      card({ id_interne: "mute" }),
+    ];
+    const defs = filterDefs("Car");
+    const index = buildCardIndex(cars, defs, true, () => false);
+    const found = (text: string) =>
+      cars.filter(buildPredicate(defs, { description: { type: "text", text } }, index.ctx)).map((c) => c.id_interne);
+    expect(found("fast")).toEqual(["translated"]);
+    expect(found("rapide")).toEqual(["translated"]);
+    expect(found("null")).toEqual([]);
+  });
+});

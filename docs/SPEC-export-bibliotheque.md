@@ -262,6 +262,7 @@ Ce qui ne demande pas de choix, parce qu'aucun côté ne perd rien :
 
 - **Les notes** : deux notes différentes sont **gardées toutes les deux**, celle de ce PC d'abord, celle de l'export dessous, séparées par une ligne `---`. Une note de l'export déjà contenue dans celle d'ici n'est pas recopiée : réimporter le même fichier ne la double pas.
 - **Les tags posés à la main** se réunissent ; **un favori** d'un côté l'est à l'arrivée.
+- **Les traductions de descriptions** (§5bis.3 du `SPEC.md`) : celle de ce PC reste, celles qu'il n'a pas arrivent.
 - **L'usage** : « déjà essayé » d'un côté l'est à l'arrivée, les lancements s'additionnent, la date la plus récente reste. Les kilomètres venus d'ailleurs gardent **le plus grand des deux côtés**, sans s'additionner : un export compte déjà ce que les imports précédents avaient apporté, si bien que réimporter le même fichier, ou un export plus récent de la même machine, ne compte jamais deux fois un kilomètre. Copier en plus à la main le dossier `Progress` de Content Manager les compterait, lui, deux fois.
 - **L'historique et le journal des décisions d'import** d'un mod ne sont repris que s'il n'en a pas ici : sinon chaque événement d'import serait en double.
 

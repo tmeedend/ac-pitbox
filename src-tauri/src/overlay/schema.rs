@@ -202,6 +202,8 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // (DISC§4.5); none for the rows written before.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN event TEXT", []);
     let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN lap_ends TEXT", []);
+    // The lap each stage of a race ended on (DISC§4.8); the scheduled one for the rows before.
+    let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN stage_laps TEXT", []);
     // How the player's AI teammate qualifies at a round (DISC§11.3); the
     // season's choice for the rows before.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN teammate_qualifying TEXT", []);
@@ -685,6 +687,20 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
             user   TEXT NOT NULL,
             seen   TEXT NOT NULL,
             PRIMARY KEY (mod_id, field)
+        );
+
+        -- The mods' own descriptions in other languages (section 5bis.3),
+        -- written by the AI connector. `source`: the mod's text each was made
+        -- from, kept whole - when the mod says something else, the row no
+        -- longer stands. `text` NULL: the mod's text already is in `lang`.
+        -- No foreign key, deliberately: `source` makes a row safe to find
+        -- again after a deletion followed by a reimport.
+        CREATE TABLE IF NOT EXISTS description_translations (
+            mod_id TEXT NOT NULL,
+            lang   TEXT NOT NULL,
+            source TEXT NOT NULL,
+            text   TEXT,
+            PRIMARY KEY (mod_id, lang)
         );
 
         CREATE TABLE IF NOT EXISTS wiki_no_match (

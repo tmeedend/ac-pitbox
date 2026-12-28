@@ -10,8 +10,14 @@
   import { t } from "$lib/i18n/index.svelte";
 
   interface Props {
-    /** Description shown: the user's own when there is one, else the mod's. */
+    /** Description shown: the user's own when there is one, else a translation
+     * of the mod's or its original, else the mod's (`shownDescription`). */
     text: string | null;
+    /** Whether `text` is a translation, or the original of one; `null` when
+     * there is no translation. */
+    translated: boolean | null;
+    /** From the translation to the original, and back. */
+    onswap: () => void;
     /** The description is the user's, not the mod's. */
     overridden: boolean;
     /** In a column at the left, rather than centred under the picture. */
@@ -22,7 +28,7 @@
     lines: number;
     onsave: (value: string | null) => void;
   }
-  let { text, overridden, beside, whole, lines, onsave }: Props = $props();
+  let { text, translated, onswap, overridden, beside, whole, lines, onsave }: Props = $props();
 
   const plain = $derived(text ? descriptionText(text) : "");
   let open = $state(false);
@@ -64,11 +70,23 @@
 <!-- On the document: that is where the gamepad's Cancel sends its Escape. -->
 <svelte:document onkeydown={(e) => open && e.key === "Escape" && close()} />
 
+{#snippet origin()}
+  {#if translated !== null}
+    <span class="origin">
+      {#if translated}{t("detail.translated")} ·{/if}
+      <button type="button" onclick={onswap}>
+        {translated ? t("detail.showOriginal") : t("detail.showTranslation")}
+      </button>
+    </span>
+  {/if}
+{/snippet}
+
 {#if plain}
   <div class="teaser" class:beside>
     <p bind:this={teaser} style:--lines={cut ? lines : whole}>{plain}</p>
     <div class="acts">
       {#if cut}<button class="read" type="button" onclick={show}>{t("detail.readMore")}</button>{/if}
+      {@render origin()}
       <span class="pen"><Pencil label={t("detail.editDescriptionLabel")} onclick={write} /></span>
     </div>
   </div>
@@ -100,6 +118,7 @@
       >
     </header>
     {#if plain}<p>{plain}</p>{/if}
+    {@render origin()}
   </div>
 {/if}
 
@@ -147,6 +166,21 @@
     color: var(--txt);
     font-size: 13px;
     text-decoration: underline;
+  }
+  .origin {
+    white-space: nowrap;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .origin button {
+    padding: 0;
+    background: none;
+    font: inherit;
+    color: var(--txt2);
+    text-decoration: underline;
+  }
+  .origin button:hover {
+    color: var(--txt);
   }
   .pen {
     opacity: 0;

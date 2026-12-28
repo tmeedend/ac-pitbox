@@ -496,6 +496,11 @@ pub struct ResultLine {
     /// be set on it.
     #[serde(default)]
     pub second_best_lap_ms: Option<u32>,
+    /// The leader's lap each stage of a race ended on, in order, as the
+    /// referee saw it (DISC§4.8): a caution near the end of a stage ends it
+    /// early. Empty, or short: the stage's scheduled lap.
+    #[serde(default)]
+    pub stage_laps: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

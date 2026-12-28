@@ -188,6 +188,7 @@ mod tests {
             laps_led: 0,
             lap_ends_ms: Vec::new(),
             second_best_lap_ms: None,
+            stage_laps: Vec::new(),
         }
     }
 

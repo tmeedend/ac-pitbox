@@ -44,6 +44,11 @@ pub struct ModCard {
     /// carried by the card so the library's description filter (§6.1) stays
     /// purely client-side, with no backend round-trip per keystroke.
     pub description: Option<String>,
+    /// The mod's own description in other languages (§5bis.3), `null` for the
+    /// one it already is in. Empty under a text of the user's, which is the
+    /// one shown whatever the language. The screen picks: it knows its language.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, Option<String>>,
     /// Badge/logo de la marque (`ui/badge.png`, voitures), à la place des initiales.
     pub badge: Option<String>,
     /// Mod cassé (fichiers de la version active manquants/invalides, §6.4) —
@@ -147,7 +152,7 @@ fn description_in(m: &ModRow, stack: &[PathBuf], native: Option<&NativeSpecs>) -
     }
     match ModKind::from_column(&m.kind) {
         ModKind::Car => native.and_then(|s| s.description.clone()),
-        ModKind::Track => layered(stack, uijson::read_track_description),
+        ModKind::Track => uijson::read_track_description(stack),
     }
 }
 
@@ -157,7 +162,7 @@ pub fn native_description(conn: &Connection, cfg: &AppConfig, m: &ModRow) -> Opt
     let dirs = entity_dirs(conn, cfg, m);
     match ModKind::from_column(&m.kind) {
         ModKind::Car => layered(&dirs, uijson::read_car_specs).and_then(|s| s.description),
-        ModKind::Track => layered(&dirs, uijson::read_track_description),
+        ModKind::Track => uijson::read_track_description(&dirs),
     }
 }
 
@@ -243,18 +248,36 @@ struct CardBase {
     /// Read on the base side: `broken_reason` asks the base for the version's
     /// path, and its few file checks cost little.
     broken: bool,
+    translations: Vec<overlay::DescriptionTranslation>,
 }
 
-fn card_base(conn: &Connection, cfg: &AppConfig, m: ModRow) -> CardBase {
+fn card_base(
+    conn: &Connection,
+    cfg: &AppConfig,
+    m: ModRow,
+    translations: Vec<overlay::DescriptionTranslation>,
+) -> CardBase {
     let own = entity_dir(conn, cfg, &m);
     let mut stack = layer_dirs(conn, cfg, &m);
     stack.extend(own.clone());
     let broken = crate::maintenance::broken_reason(conn, cfg, &m).is_some();
-    CardBase { m, stack, own, broken }
+    CardBase {
+        m,
+        stack,
+        own,
+        broken,
+        translations,
+    }
 }
 
 fn card_from_disk(cfg: &AppConfig, base: CardBase) -> ModCard {
-    let CardBase { m, stack, own, broken } = base;
+    let CardBase {
+        m,
+        stack,
+        own,
+        broken,
+        translations,
+    } = base;
     let preview = if m.showcase {
         showcase_image(own.as_deref())
     } else {
@@ -266,6 +289,10 @@ fn card_from_disk(cfg: &AppConfig, base: CardBase) -> ModCard {
     let weight = native.as_ref().and_then(|s| s.weight.clone());
     let bhp = native.as_ref().and_then(|s| s.bhp.clone());
     let description = description_in(&m, &stack, native.as_ref());
+    let translations = match m.description_user {
+        Some(_) => BTreeMap::new(),
+        None => overlay::standing_translations(&translations, description.as_deref()),
+    };
     let badge = badge_in(&m, &stack);
     ModCard {
         base: m,
@@ -277,13 +304,15 @@ fn card_from_disk(cfg: &AppConfig, base: CardBase) -> ModCard {
         weight,
         bhp,
         description,
+        translations,
         badge,
         broken,
     }
 }
 
-fn to_card(conn: &Connection, cfg: &AppConfig, m: ModRow) -> ModCard {
-    card_from_disk(cfg, card_base(conn, cfg, m))
+fn to_card(conn: &Connection, cfg: &AppConfig, m: ModRow) -> rusqlite::Result<ModCard> {
+    let translations = overlay::description_translations(conn, &m.id_interne)?;
+    Ok(card_from_disk(cfg, card_base(conn, cfg, m, translations)))
 }
 
 /// Sets a card's distance and its "tried" mark (§6).
@@ -328,9 +357,13 @@ pub fn list_cards_shared(db: &overlay::Db, cfg: &AppConfig) -> Result<Vec<ModCar
 /// Every mod's `CardBase`, and what the base knows of their use (§6).
 fn card_bases(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<(Vec<CardBase>, overlay::UsageMarks)> {
     let usage = overlay::usage_marks(conn)?;
+    let mut translations = overlay::list_description_translations(conn)?;
     let bases = overlay::list_mods(conn)?
         .into_iter()
-        .map(|m| card_base(conn, cfg, m))
+        .map(|m| {
+            let mine = translations.remove(&m.id_interne).unwrap_or_default();
+            card_base(conn, cfg, m, mine)
+        })
         .collect();
     Ok((bases, usage))
 }
@@ -687,7 +720,7 @@ pub fn detail(conn: &Connection, cfg: &AppConfig, id: &str) -> rusqlite::Result<
     } else {
         None
     };
-    let mut card = to_card(conn, cfg, m);
+    let mut card = to_card(conn, cfg, m)?;
     fill_usage(&mut card, &cm_stats::read(), &overlay::usage_marks(conn)?);
     let stock_pack = card
         .base
@@ -916,7 +949,7 @@ mod tests {
         };
         let described = |id: &str| {
             let m = overlay::get_mod(&conn, id).unwrap().unwrap();
-            to_card(&conn, &cfg, m).description
+            to_card(&conn, &cfg, m).unwrap().description
         };
 
         assert_eq!(
@@ -942,6 +975,30 @@ mod tests {
             described("spa").as_deref(),
             Some("My favourite track"),
             "same for a track"
+        );
+    }
+
+    /// Bug (review of MCP§9, lot 7): the card and the detail of a track read
+    /// its description by two rules. With a layer that only adds a layout, the
+    /// card took the layer's text and the page the track's.
+    #[test]
+    fn a_layer_adding_a_layout_does_not_speak_for_the_track() {
+        let base = crate::testutil::temp_dir("desc-layer");
+        let (track, layer) = (base.join("spa"), base.join("layer"));
+        for (dir, text) in [
+            (track.join("ui"), "Ardennes."),
+            (layer.join("ui").join("drift"), "Drift."),
+        ] {
+            std::fs::create_dir_all(&dir).unwrap();
+            let json = serde_json::json!({ "name": "Spa", "description": text }).to_string();
+            std::fs::write(dir.join("ui_track.json"), json).unwrap();
+        }
+        let stack = [layer, track];
+        assert_eq!(uijson::read_track_description(&stack).as_deref(), Some("Ardennes."));
+        assert_eq!(
+            uijson::read_track_description(&stack),
+            uijson::read_track_detail(&stack).description,
+            "the card and the page say the same"
         );
     }
 

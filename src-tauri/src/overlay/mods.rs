@@ -1020,6 +1020,8 @@ pub fn get_version_path(conn: &Connection, version_id: &str) -> rusqlite::Result
 ///
 /// - `wiki_link` — the Wikipedia pairing, without a foreign key for this
 ///   very reason (see the schema).
+/// - `description_translations` — each row carries the text it was made from,
+///   so it only shows again if the mod comes back saying the same thing.
 ///
 /// Ces tables sont donc absentes de ce `DELETE` **par choix**, pas par
 /// oubli — c'est ce que ce commentaire est là pour dire au prochain lecteur.

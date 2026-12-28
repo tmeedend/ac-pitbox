@@ -22,6 +22,7 @@ fn run<T>(conn: &Connection, f: impl FnOnce(&Context) -> T) -> T {
         saved_grids: &grids,
         saved_sessions: &[],
         sessions_dir: std::path::Path::new("."),
+        shown_language: "en",
     };
     f(&ctx)
 }

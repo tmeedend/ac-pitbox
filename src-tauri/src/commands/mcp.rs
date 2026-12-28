@@ -12,7 +12,7 @@ use tauri::{Emitter, Manager};
 
 use super::prelude::*;
 use crate::mcp::server::{self, CancellationToken, Provider};
-use crate::mcp::{setup, tools, winsec, Context, ToolError};
+use crate::mcp::{descriptions, setup, tools, winsec, Context, ToolError};
 
 /// The running server and the clients seen since Pit Box started.
 #[derive(Default)]
@@ -23,6 +23,8 @@ pub struct Connector {
     /// Bridges seen since Pit Box started that are not the one it ships
     /// (MCP§3): Claude Desktop's copy, from a package made by an older Pit Box.
     stale_bridges: Mutex<std::collections::BTreeSet<PathBuf>>,
+    /// The language the window says it is in; `None` until it has loaded.
+    shown_language: Mutex<Option<String>>,
 }
 
 /// Whether two files hold the same bytes. A bridge is a few megabytes, read
@@ -85,6 +87,12 @@ impl Provider for AppProvider {
         // weigh more than the wait. To revisit if a call is ever felt.
         let sessions_dir =
             crate::sessionpreset::own_dir(app).ok_or_else(|| ToolError::about("Internal", "no preset folder"))?;
+        let reported = app
+            .state::<Connector>()
+            .shown_language
+            .lock()
+            .ok()
+            .and_then(|l| l.clone());
         let db = app.state::<Db>();
         let conn = db.0.lock().map_err(ToolError::internal)?;
         let ctx = Context {
@@ -94,6 +102,7 @@ impl Provider for AppProvider {
             saved_grids: &grids,
             saved_sessions: &sessions,
             sessions_dir: &sessions_dir,
+            shown_language: descriptions::shown_language(reported.as_deref(), cfg.prefs.language.as_deref()),
         };
         let out = tools::dispatch(&ctx, client, tool, args);
         drop(conn);
@@ -115,6 +124,18 @@ impl Provider for AppProvider {
         ) {
             if let Err(e) = app.emit("mcp://saved", json!({ "what": what, "name": name, "client": client })) {
                 log::warn!("mcp: the interface was not told of {what} {name} ({e})");
+            }
+        }
+        // Descriptions translated: the library on screen reads them again.
+        let translated = out
+            .as_ref()
+            .ok()
+            .filter(|_| tool == "save_description_translations")
+            .and_then(|v| v.get("translated")?.as_u64())
+            .unwrap_or(0);
+        if translated > 0 {
+            if let Err(e) = app.emit("mcp://translated", json!({ "count": translated })) {
+                log::warn!("mcp: the interface was not told of {translated} translations ({e})");
             }
         }
         // A draft written: the notification stack says so (MCP§5).
@@ -206,6 +227,33 @@ pub fn mcp_set_enabled(app: AppHandle, enabled: bool) -> Result<(), String> {
         stop(&app);
     }
     Ok(())
+}
+
+/// The window says which language it is in, at start and at each change: when
+/// Pit Box follows Windows, only the webview knows (MCP§9, lot 7).
+#[tauri::command]
+pub fn mcp_report_language(app: AppHandle, lang: String) -> Result<(), String> {
+    *app.state::<Connector>()
+        .shown_language
+        .lock()
+        .map_err(|e| e.to_string())? = Some(lang);
+    Ok(())
+}
+
+/// How many mods show a translated description.
+#[tauri::command]
+pub fn count_description_translations(db: State<Db>) -> Result<usize, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    crate::overlay::count_translated_mods(&conn).map_err(|e| e.to_string())
+}
+
+/// Deletes every translation: the mods' own texts come back (§5bis.3).
+#[tauri::command]
+pub fn clear_description_translations(db: State<Db>) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    crate::overlay::clear_description_translations(&conn)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// The bridge and the Pit Box it is to trust: both beside the running app.

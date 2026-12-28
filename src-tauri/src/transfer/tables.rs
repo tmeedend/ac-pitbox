@@ -81,6 +81,9 @@ pub(super) const TABLES: &[(&str, Out, In)] = &[
     // Where the user placed a track (§6.5), by track id: a decision of the
     // user's, as above.
     ("track_position_user", Out::Keep, In::Decide),
+    // Translations of the mods' own descriptions (§5bis.3): each names the text
+    // it was made from, so one that does not fit this machine's file is not shown.
+    ("description_translations", Out::Keep, In::Ignore),
     // What the mods said when the corrections were made (§6.6): read on this
     // machine's files, stamped again on arrival.
     ("override_seen", Out::Exclude, In::Skip),

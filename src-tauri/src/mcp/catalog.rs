@@ -771,6 +771,7 @@ mod tests {
             saved_grids: &grids,
             saved_sessions: &[],
             sessions_dir: std::path::Path::new("."),
+            shown_language: "en",
         };
         f(&ctx)
     }
@@ -900,6 +901,7 @@ mod tests {
             saved_grids: &grids,
             saved_sessions: &[],
             sessions_dir: std::path::Path::new("."),
+            shown_language: "en",
         };
         let list = list_saved_grids(&ctx);
         assert_eq!(list[0].name, "GT3", "newest first");

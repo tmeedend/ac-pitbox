@@ -227,6 +227,10 @@ end
 
 -- A stand-in game: its session, its cars, and what the script asked of it.
 -- `cars` are 0-based by index, as the game's.
+-- What the module gives the benches; `everSaid`: each message of the games
+-- before the current one, with its level.
+local M = { everSaid = {} }
+
 local function game(path, job, opts)
   local w = {
     sessions = opts.sessions,
@@ -369,7 +373,12 @@ local function game(path, job, opts)
   fontDir = folderOf(path) .. 'fonts/'
   local modules = folderOf(path) .. '?.lua'
   if not package.path:find(modules, 1, true) then package.path = modules .. ';' .. package.path end
-  for _, name in ipairs({ 'windows', 'alerts', 'layout', 'onelap', 'theme', 'paint', 'tv' }) do package.loaded[name] = nil end
+  -- What the game before said is kept for the checks over every message
+  -- (`M.everSaid`) before its modules go.
+  for _, m in ipairs(package.loaded.windows and package.loaded.windows.said or {}) do M.everSaid[m.text] = m.level end
+  for _, name in ipairs({ 'windows', 'alerts', 'layout', 'onelap', 'theme', 'paint', 'tv', 'lexicon' }) do
+    package.loaded[name] = nil
+  end
   dofile(path)
 
   -- One frame of the game, after `change` set what moved in it.
@@ -451,4 +460,6 @@ local function textWidth(text, size, name, weight)
   return w
 end
 
-return { game = game, SessionType = SessionType, draw = draw, manifestWindows = manifestWindows, textWidth = textWidth }
+M.game, M.SessionType, M.draw = game, SessionType, draw
+M.manifestWindows, M.textWidth = manifestWindows, textWidth
+return M

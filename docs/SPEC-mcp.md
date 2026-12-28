@@ -10,8 +10,8 @@ modèle d'un championnat est au `CHAMP§`, dont ce document est le premier
 consommateur extérieur ; la météo au `METEO§` ; les téléchargements au §4.7 et
 au §4.8. Les mesures et les pistes écartées sont dans `mcp-research.md`.
 
-**Construit** : les lots 1 à 5 (5.1, 5.2 et 5.3). Reste à faire : les essais
-en vrai du lot 5 avec un assistant (§9).
+**Construit** : les lots 1 à 5 (5.1, 5.2 et 5.3) et le lot 7. Reste à faire :
+les essais en vrai des lots 5 et 7 avec un assistant (§9).
 
 ## 1. Le principe
 
@@ -20,7 +20,9 @@ en vrai du lot 5 avec un assistant (§9).
   (`CHAMP§3`) au lot 1, une session, une grille ou un plan météo enregistrés
   aux lots suivants (§9). Elle ne remplace jamais ce qui existe : **la
   classification existante** (marques, pays, familles, catégories, règles) **ne
-  change que par un clic de l'utilisateur**, jamais par un appel de l'IA. L'activer, le
+  change que par un clic de l'utilisateur**, jamais par un appel de l'IA. Une
+  traduction de description (lot 7) s'affiche sans attendre, parce qu'elle ne
+  remplace rien : le texte du mod reste à un clic. L'activer, le
   lancer, le modifier ou le supprimer restent des gestes de l'utilisateur,
   dans Pit Box.
 - **La bibliothèque est la vérité.** L'IA ne connaît pas l'installation de
@@ -140,6 +142,8 @@ d'un modèle, et l'IA n'a besoin que de ce qui répond à la demande.
 | `list_unresolved` | ce que le classement n'a pas su ranger (lot 5, §9) |
 | `explain_classification` | d'où vient le rangement d'une voiture ou d'un circuit (lot 5, §9) |
 | `list_rules` | les règles de classement, avec le nombre de mods que chacune touche (lot 5, §9) |
+| `get_display_language` | la langue affichée par Pit Box, et si elle suit Windows (lot 7, §9) |
+| `list_descriptions_to_translate` | les prochaines descriptions sans texte dans une langue (lot 7, §9) |
 
 Les identifiants rendus sont ceux de la bibliothèque (`ks_nordschleife`,
 `rss_gtm_lanzo_v8`) : ce sont eux que le brouillon référence.
@@ -293,8 +297,11 @@ qu'il a choisi d'ignorer).
 
 **Ne part jamais** : un chemin de la machine, le nom du joueur, son
 identifiant Steam, les notes de l'utilisateur sur un mod, l'historique des
-sessions et les résultats, les réglages. Les descriptions longues des mods
-(`ui_*.json`) non plus : elles sont écrites par des tiers (§7).
+sessions et les résultats, les réglages — sauf la langue affichée (lot 7).
+
+**Les descriptions des mods** (`ui_*.json`) ne partent que pour être
+traduites, à la demande de l'utilisateur, par le seul outil fait pour ça
+(lot 7, §9) ; aucune autre lecture ne les rend.
 
 ## 7. Sécurité
 
@@ -310,7 +317,9 @@ sessions et les résultats, les réglages. Les descriptions longues des mods
 - **Les données de la bibliothèque sont écrites par des inconnus.** Un nom de
   mod ou une livrée peut contenir une instruction déguisée, que le modèle
   lirait. D'où trois règles : les champs envoyés sont courts et tronqués, les
-  textes libres des auteurs ne partent pas, et surtout aucun outil n'a d'effet
+  textes libres des auteurs ne partent que pour être traduits (§6) — décidé
+  avec l'utilisateur le 2026-12-28 : il a choisi d'installer ces mods, et un
+  assistant qui lit une page web s'expose bien davantage —, et surtout aucun outil n'a d'effet
   qu'on ne puisse pas défaire d'un clic — le pire qu'une injection obtienne
   est un brouillon de trop, et, au lot 5, **une mauvaise ligne dans un lot en
   attente** (§9, 5.2) : rien ne change tant que l'utilisateur ne l'a pas
@@ -614,6 +623,37 @@ juste pour 1991 par chance, faux pour 1988 (11 meilleurs résultats sur 16).
   suivant ; appliquer les réglages conseillés et dire ceux qu'elle change, et
   pourquoi ; signaler les prérequis manquants ; s'appuyer sur la fiche pour
   répondre aux questions sur le règlement.
+
+**Lot 7 : traduire les descriptions des mods.** L'utilisateur demande à son
+assistant de traduire les descriptions ; elles arrivent sur les fiches
+(§5bis.3) sans validation, puisqu'elles ne remplacent rien.
+
+- **La langue cible se confirme.** L'IA lit d'abord la langue de Pit Box
+  (`get_display_language`), la dit à l'utilisateur et attend son accord. Elle
+  reçoit une vraie langue, jamais « système » : **celle que la fenêtre
+  affiche**, avec le fait qu'elle suit Windows ou qu'elle a été choisie. Une
+  langue de Windows que Pit Box ne parle pas donne l'anglais, comme à l'écran.
+  Que l'IA pose vraiment la question dépend d'elle : le serveur exige
+  seulement une langue explicite, parmi celles de l'interface.
+- **Les descriptions viennent par lots**
+  (`list_descriptions_to_translate`), entières, avec le nombre qui reste. Ce
+  qui est enregistré quitte la liste : une traduction interrompue reprend où
+  elle en était. N'y figurent ni un mod sans description, ni un mod que
+  l'utilisateur a décrit lui-même.
+- **L'IA dit la langue d'origine** de chaque texte
+  (`save_description_translations`). Un texte déjà dans la langue cible, ou
+  sans rien à traduire, est noté comme tel et n'est plus proposé. Un texte qui
+  n'est pas en anglais reçoit aussi une version anglaise, qui sert de repli
+  aux autres langues.
+- **Une traduction ne s'enregistre que sur le texte lu** : un mod mis à jour
+  entre la lecture et l'enregistrement refuse la ligne, et revient dans la
+  liste.
+- **Une ligne refusée revient avec son code**, ses voisines sont gardées ; au
+  plus 50 mods par appel, et le plafond d'écritures du §5.
+- **Aucune traduction ne porte le nom de l'assistant.** Une seule notification
+  compte celles qui arrivent. Réglages › Connecteur IA dit combien de mods sont
+  traduits et les supprime toutes, après confirmation : les textes des mods et
+  ceux de l'utilisateur restent.
 
 ## 10. Décisions arrêtées
 

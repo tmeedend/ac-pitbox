@@ -386,7 +386,7 @@ dans un commentaire de code.
   serveur MCP sur un PC Windows : le stdio des applis de bureau, l'adresse
   publique en HTTPS et OAuth des versions web, l'appli Gemini réservée aux
   États-Unis ; et pourquoi ni serveur HTTP local ni tunnel fourni par Pit Box.
-- **`mcp-banc-essai.md`** — douze demandes types à passer à la main dans Claude
+- **`mcp-banc-essai.md`** — quatorze demandes types à passer à la main dans Claude
   Desktop après chaque changement des consignes du connecteur, avec le
   comportement attendu de chacune et le relevé des passages.
 - **`essais-championnats/`** — **les essais en jeu des règlements** : l'app Pit

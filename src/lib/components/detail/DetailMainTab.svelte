@@ -18,14 +18,14 @@
   import type { SheetSounds } from "$lib/detail/sheetSounds.svelte";
   import type { SheetTrackSkins } from "$lib/detail/sheetTrackSkins.svelte";
   import { preview3dPrefs } from "$lib/preview3d/preview3dPrefs.svelte";
-  import { descriptionText } from "$lib/detail/description";
+  import { descriptionText, shownDescription } from "$lib/detail/description";
   import { sceneLayout, type Layout, type Rect } from "$lib/detail/sceneLayout";
   import { cockpitSeatAvailable, interiorView } from "$lib/detail/interiorView.svelte";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
   import { shortLayoutNames } from "$lib/detail/layoutNames";
   import { setThumbnailSkin } from "$lib/preferred";
   import { errorText } from "$lib/errors";
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import ImageBackdrop from "$lib/components/ui/ImageBackdrop.svelte";
   import TrackOnline from "$lib/components/online/TrackOnline.svelte";
@@ -132,7 +132,12 @@
   const LEAST = 380;
   /** The controls at their widest, in 3D. */
   const CONTROLS = 260;
-  const description = $derived((isCar ? d.specs?.description : d.track?.description) ?? null);
+  const readable = $derived(shownDescription(d, i18n.locale));
+  /** The mod whose original is shown instead of its translation: another mod
+   * opens on its translation again. */
+  let originalOf = $state<string | null>(null);
+  const showOriginal = $derived(readable.original !== null && originalOf === d.id_interne);
+  const description = $derived(showOriginal ? readable.original : readable.text);
   const words = $derived(description ? descriptionText(description) : "");
   $effect(() => {
     const picture = in3d ? CAR : { ...shown, framed: true };
@@ -289,6 +294,8 @@
         <SheetDescription
           bind:this={describe}
           text={description}
+          translated={readable.original === null ? null : !showOriginal}
+          onswap={() => (originalOf = showOriginal ? null : d.id_interne)}
           overridden={!!d.description_user}
           beside={layout.beside}
           whole={layout.whole}

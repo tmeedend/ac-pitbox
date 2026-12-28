@@ -592,7 +592,7 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
     let mut stmt = conn.prepare(
         "SELECT id, round_id, round_session, kind, entry_id, position, laps, best_lap_ms,
                 total_ms, dnf, session_id, launch_seed, recorded_at, laps_led, lap_ends, simulated,
-                second_best_lap_ms
+                second_best_lap_ms, stage_laps
          FROM championship_result WHERE championship_id = ?1
          ORDER BY round_id, round_session, position",
     )?;
@@ -616,6 +616,10 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
                     .map(|raw| parse(&raw, "result lap ends"))
                     .unwrap_or_default(),
                 second_best_lap_ms: r.get::<_, Option<i64>>(16)?.map(|v| v as u32),
+                stage_laps: r
+                    .get::<_, Option<String>>(17)?
+                    .map(|raw| parse(&raw, "result stage laps"))
+                    .unwrap_or_default(),
             },
             session_id: r.get(10)?,
             launch_seed: r.get(11)?,
@@ -654,8 +658,8 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
     conn.execute(
         "INSERT OR REPLACE INTO championship_result (id, championship_id, round_id, launch_rank, session_rank,
              round_session, kind, entry_id, position, laps, best_lap_ms, total_ms, dnf, session_id, launch_seed,
-             recorded_at, laps_led, lap_ends, simulated, second_best_lap_ms)
-         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
+             recorded_at, laps_led, lap_ends, simulated, second_best_lap_ms, stage_laps)
+         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
         params![
             s.id,
             championship,
@@ -675,7 +679,25 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
             (!s.line.lap_ends_ms.is_empty()).then(|| json(&s.line.lap_ends_ms)),
             s.simulated,
             s.line.second_best_lap_ms,
+            (!s.line.stage_laps.is_empty()).then(|| json(&s.line.stage_laps)),
         ],
+    )?;
+    Ok(())
+}
+
+/// The laps the stages of a race ended on (DISC§4.8), once the referee's
+/// journal says them: set on every line of the session.
+pub fn set_stage_laps(
+    conn: &Connection,
+    championship: &str,
+    round_id: &str,
+    session: usize,
+    laps: &[u32],
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE championship_result SET stage_laps = ?4
+         WHERE championship_id = ?1 AND round_id = ?2 AND round_session = ?3",
+        params![championship, round_id, session as i64, json(&laps)],
     )?;
     Ok(())
 }
@@ -1180,6 +1202,7 @@ mod tests {
                 laps_led: pos + 3,
                 lap_ends_ms: vec![100_000, 200_000, 300_000],
                 second_best_lap_ms: Some(80_500),
+                stage_laps: Vec::new(),
             },
             session_id: Some(4),
             launch_seed: Some("18446744073709551000".into()),

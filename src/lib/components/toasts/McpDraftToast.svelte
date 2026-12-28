@@ -11,6 +11,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
   import { openInSection, requestSection } from "$lib/shell/nav.svelte";
+  import { bumpLibraryVersion } from "$lib/library/libraryVersion.svelte";
   import type { DraftArrived } from "$lib/mcp/connector";
 
   const ARRIVED = {
@@ -26,7 +27,15 @@
    * the session screen. */
   let saved = $state<{ what: "grid" | "session" | "plan" | "classification"; name: string; client: string }[]>([]);
 
+  /** Descriptions translated since the toast was last closed: an assistant
+   * sends them batch after batch, one notification counts them all. */
+  let translated = $state(0);
+
   onMount(() => {
+    const stopTranslated = listen<{ count: number }>("mcp://translated", (e) => {
+      translated += e.payload.count;
+      bumpLibraryVersion();
+    });
     const stop = listen<DraftArrived>("mcp://draft", (e) => {
       arrivals = [...arrivals.filter((a) => a.id !== e.payload.id), e.payload];
       void refreshChampionships();
@@ -37,6 +46,7 @@
     return () => {
       void stop.then((unlisten) => unlisten());
       void stopSaved.then((unlisten) => unlisten());
+      void stopTranslated.then((unlisten) => unlisten());
     };
   });
 
@@ -82,6 +92,10 @@
       <p class="more">{saved.map((s) => s.name).join(", ")}</p>
     {/if}
   </Toast>
+{/if}
+
+{#if translated}
+  <Toast title={t("mcp.translationsArrived", { count: translated })} onclose={() => (translated = 0)} />
 {/if}
 
 <style>

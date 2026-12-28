@@ -610,7 +610,22 @@ case('the pits closed under the safety car until the leader crosses the line', f
   w.frame(function() w.cars[0].lapCount = 3 end)
   w.frame(function() w.cars[0].isInPitlane = true end)
   w.frame(function() w.cars[0].isInPitlane = false end)
-  check(#w.events('drive_through', 0) == 1, 'open again once the leader crossed the line')
+  check(#w.events('drive_through', 0) == 2, 'the leader over the line, the field still strung out: closed')
+  -- The field in order behind it: open (DISC§6.4, a stand-in for the laps the pace takes to close it up).
+  w.frame(function() w.cars[1].splinePosition, w.cars[2].splinePosition = 0.4995, 0.499 end)
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(#w.events('drive_through', 0) == 2, 'open again once the leader crossed the line and the field is bunched')
+  check(w.said('Pits open'), 'the player told')
+end)
+
+case('the pits open anyway on the second lap behind the safety car', function()
+  local w = underway({ pits_closed = true }, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
+  w.call()
+  w.frame(function() w.cars[0].lapCount = 4 end)
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(#w.events('drive_through', 0) == 0, 'a field that never bunches does not keep them closed for ever')
 end)
 
 case('the player who passes under the safety car gets a drive-through', function()
@@ -1085,7 +1100,7 @@ case('the race over is said with the place on the road and the time to add', fun
   w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
   w.frame(function() car.isInPitlane = false end)
   w.frame(function() car.isRaceFinished, car.racePosition = true, 2 end)
-  check(w.said('Race over: P2 on the road, %+25 s to add %(%+20 s for penalties not served%)'),
+  check(w.said('Race over: P2 on the road, %+25 s %(%+20 s unserved%)'),
     'five for the limits, twenty for the drive-through not served, said as such')
   w.frame()
   local n = 0
@@ -1100,7 +1115,7 @@ case('a race finished on one dry compound is said disqualified', function()
     { sessions = race, cars = { {}, {} }, windows = true })
   w.start()
   w.frame(function() w.cars[0].isRaceFinished = true end)
-  check(w.said('disqualified: one dry compound raced'), 'the sanction said at the line')
+  check(w.said('DQ: one dry compound'), 'the sanction said at the line')
   check(window(windowRace):find('2ND COMPOUND MISSED', 1, true) ~= nil, 'and shown')
 end)
 
@@ -1341,6 +1356,18 @@ case('the pit board shows as the player passes the pits, ten seconds', function(
   check(board:find('BOX', 1, true) ~= nil, 'in the stop window: come in')
   w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 11000 end)
   check(window(windowPitboard) == '', 'gone after ten seconds')
+end)
+
+case('the pit board does not count the formation lap in the race\'s laps', function()
+  -- Ten laps in the game, one of them the formation lap: a race of nine.
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { rolling_start = true } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].lapCount, w.cars[1].lapCount = 1, 1 end)
+  w.frame(function() w.cars[0].lapCount = 2 end)
+  local board = window(windowPitboard)
+  check(board:find('LAP 2 / 9', 1, true) ~= nil, 'the second racing lap of nine: ' .. board)
+  check(board:find('LAPS LEFT\n8', 1, true) ~= nil, 'eight laps to go, this one counted: ' .. board)
 end)
 
 case('the stop window says when the stop is due and when it is made', function()
@@ -1589,7 +1616,7 @@ case('two dry compounds: reminded at each stop until the second is on', function
   local w = game({ sanctions = { two_dry_compounds = true } }, { sessions = race, cars = { {} } })
   w.start()
   compoundStop(w, 0)
-  check(w.said('Two dry compounds: fit the other compound'), 'reminded on entering the pit lane')
+  check(w.said('Two dry compounds: fit the other one'), 'reminded on entering the pit lane')
   compoundStop(w, 2)
   check(w.said('Two dry compounds: done'), 'the second on: said done')
   local n = #w.messages
@@ -1623,11 +1650,29 @@ assert(loadfile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-bench-period.lua'
   underway = underway,
 })
 
+-- Stock car and American open-wheel (DISC§16).
+assert(loadfile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-bench-us.lua'))({
+  case = case, check = check, game = game, race = race, window = window, underway = underway, cautions = cautions,
+})
+
 -- What the windows show of the season and of the period's TV.
 assert(loadfile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-bench-tv.lua'))({
   CONTEXT = CONTEXT, STOP_1998 = STOP_1998, case = case, check = check,
   game = game, race = race, stand_in = stand_in, window = window,
 })
+
+-- Every message the bench saw keeps to one line of Race control at 100 %:
+-- a longer one was cut short in the game (« Two dry compounds: fit the other
+-- compound at this st... »), the lines after the last holding one each.
+current = 'every message fits Race control'
+local last = package.loaded.windows
+for _, m in ipairs(last and last.said or {}) do stand_in.everSaid[m.text] = m.level end
+local counted = 0
+for text, level in pairs(stand_in.everSaid) do
+  counted = counted + 1
+  check(last.raceFits(text, level), ('too long for Race control at 100 %%: %s'):format(text))
+end
+check(counted > 50, 'the bench said enough to be a check: ' .. counted)
 
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

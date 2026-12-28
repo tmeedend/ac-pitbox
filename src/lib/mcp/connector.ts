@@ -45,3 +45,19 @@ export function mcpStatus(): Promise<McpStatus> {
 export function installInClaude(): Promise<void> {
   return invoke<void>("mcp_install_claude");
 }
+
+/** Says which language the window is in: when Pit Box follows Windows, only
+ * the webview knows, and the assistant asks before translating (MCP§9). */
+export function reportLanguage(lang: string): void {
+  invoke<void>("mcp_report_language", { lang }).catch((e) => console.error("report the language to the connector", e));
+}
+
+/** How many mods have a translated description. */
+export function countDescriptionTranslations(): Promise<number> {
+  return invoke<number>("count_description_translations");
+}
+
+/** Back to the mods' own descriptions, all of them. */
+export function clearDescriptionTranslations(): Promise<void> {
+  return invoke<void>("clear_description_translations");
+}
