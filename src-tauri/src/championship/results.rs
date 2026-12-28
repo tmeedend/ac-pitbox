@@ -319,10 +319,17 @@ pub fn complete_stages(conn: &Connection, data_dir: &Path, launch: &Launch) -> R
     let detail: LaunchDetail = serde_json::from_str(launch.detail.as_deref().unwrap_or_default())
         .map_err(|e| format!("championship launch {}: detail unreadable ({e})", launch.id))?;
     let first = detail.session_ranks().first().copied().unwrap_or(0);
-    let laps = super::referee::stage_laps(data_dir, &detail.championship_id, &detail.round_id, first, launch.started_at)
-        .unwrap_or_default();
+    let laps = super::referee::stage_laps(
+        data_dir,
+        &detail.championship_id,
+        &detail.round_id,
+        first,
+        launch.started_at,
+    )
+    .unwrap_or_default();
     for (rank, laps) in laps {
-        overlay::set_stage_laps(conn, &detail.championship_id, &detail.round_id, rank, &laps).map_err(|e| e.to_string())?;
+        overlay::set_stage_laps(conn, &detail.championship_id, &detail.round_id, rank, &laps)
+            .map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -918,7 +925,11 @@ mod tests {
                 .map(|s| s.line.stage_laps)
                 .collect()
         };
-        assert_eq!(stages(&conn), [Vec::<u32>::new(), Vec::new()], "a result without them: the scheduled laps");
+        assert_eq!(
+            stages(&conn),
+            [Vec::<u32>::new(), Vec::new()],
+            "a result without them: the scheduled laps"
+        );
         let detail = LaunchDetail {
             championship_id: champ.id.clone(),
             round_id: "rd".into(),
@@ -942,7 +953,11 @@ mod tests {
             detail: Some(serde_json::to_string(&detail).unwrap()),
         };
         complete_stages(&conn, &dir, &launch).unwrap();
-        assert_eq!(stages(&conn), [Vec::<u32>::new(), Vec::new()], "no journal: nothing changes");
+        assert_eq!(
+            stages(&conn),
+            [Vec::<u32>::new(), Vec::new()],
+            "no journal: nothing changes"
+        );
 
         let journals = dir.join("referee").join("journals").join(&champ.id);
         std::fs::create_dir_all(&journals).unwrap();

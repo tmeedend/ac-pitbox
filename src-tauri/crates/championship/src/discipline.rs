@@ -109,7 +109,13 @@ impl SeasonSanctions {
         use crate::stewarding::Cell;
         let mut period = self.row(year)?.period;
         let mut unsourced: Vec<Cell> = period.unsourced.into();
-        unsourced.extend([Cell::JumpStart, Cell::PitLane, Cell::PitLaneFine, Cell::TrackLimits, Cell::LatePenalty]);
+        unsourced.extend([
+            Cell::JumpStart,
+            Cell::PitLane,
+            Cell::PitLaneFine,
+            Cell::TrackLimits,
+            Cell::LatePenalty,
+        ]);
         period.unsourced = unsourced.into();
         Some(period)
     }
@@ -1537,17 +1543,35 @@ mod tests {
     fn a_series_with_no_sanctions_of_its_own_takes_the_grand_prixs_period_starred() {
         use crate::stewarding::{Cell, JumpStart};
         let of = |d: &'static str| rulesets().iter().filter(move |r| r.discipline.as_deref() == Some(d));
-        let early = of(SPORT_PROTOTYPES).next().expect("a historic sports prototype").judged.period;
+        let early = of(SPORT_PROTOTYPES)
+            .next()
+            .expect("a historic sports prototype")
+            .judged
+            .period;
         let early = early.expect("a period by default");
-        assert_eq!(early.jump_start, Some(JumpStart::MinuteAdded), "a minute added before 1991, as the Grand Prix");
-        assert!(early.unsourced.has(Cell::JumpStart) && early.unsourced.has(Cell::PitLane), "starred");
-        assert!(!early.unsourced.has(Cell::Neutralised), "the safety car or flags are the ruleset's, sourced");
+        assert_eq!(
+            early.jump_start,
+            Some(JumpStart::MinuteAdded),
+            "a minute added before 1991, as the Grand Prix"
+        );
+        assert!(
+            early.unsourced.has(Cell::JumpStart) && early.unsourced.has(Cell::PitLane),
+            "starred"
+        );
+        assert!(
+            !early.unsourced.has(Cell::Neutralised),
+            "the safety car or flags are the ruleset's, sourced"
+        );
         let sprint = of(GT).find(|r| r.season == Some(2016)).expect("GT 2016");
         assert!(
             sprint.judged.period.is_some_and(|p| p.track_limits_counted),
             "2016: the Grand Prix counts excursions"
         );
-        let world = builtin_by_id("builtin-gt-world-1997").expect("GT 1997").judged.period.unwrap();
+        let world = builtin_by_id("builtin-gt-world-1997")
+            .expect("GT 1997")
+            .judged
+            .period
+            .unwrap();
         assert_eq!(world.jump_start, Some(JumpStart::StopAndGo), "its own period is kept");
         assert!(
             of(KARTING).all(|r| r.judged.period.is_none()),

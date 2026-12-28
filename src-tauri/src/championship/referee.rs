@@ -547,7 +547,14 @@ pub fn stage_laps(
     let mut out: BTreeMap<usize, Vec<u32>> = BTreeMap::new();
     // Events come in the order they happened, and the app notes a stage once.
     for e in journal.events.iter().filter(|e| e.car == 0) {
-        if let (Fact::SafetyCar { stage: Some(_), stage_lap: Some(lap) }, Some((_, rank))) = (&e.fact, sessions.get(e.session)) {
+        if let (
+            Fact::SafetyCar {
+                stage: Some(_),
+                stage_lap: Some(lap),
+            },
+            Some((_, rank)),
+        ) = (&e.fact, sessions.get(e.session))
+        {
             out.entry(*rank).or_default().push(*lap);
         }
     }

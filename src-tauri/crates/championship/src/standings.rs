@@ -1414,14 +1414,22 @@ pub(crate) mod tests {
             l.stage_laps = vec![3];
         }
         let s = scored(&lines, &r);
-        assert_eq!(s.sessions[0].stage_winners, ["a"], "the stage ended on lap 3, not on the scheduled lap 2");
+        assert_eq!(
+            s.sessions[0].stage_winners,
+            ["a"],
+            "the stage ended on lap 3, not on the scheduled lap 2"
+        );
         assert_eq!(points_of(&s, "a"), 11.0, "first at the end of lap 3");
         assert_eq!(points_of(&s, "b"), 10.0, "then b, a lap down, who finished lap 2 first");
         assert_eq!(points_of(&s, "c"), 9.0);
         for l in &mut lines {
             l.stage_laps = Vec::new();
         }
-        assert_eq!(scored(&lines, &r).sessions[0].stage_winners, ["b"], "no lap from the referee: the scheduled one");
+        assert_eq!(
+            scored(&lines, &r).sessions[0].stage_winners,
+            ["b"],
+            "no lap from the referee: the scheduled one"
+        );
     }
 
     /// DISC§15.2: an event that scores every place of its qualifying gives no

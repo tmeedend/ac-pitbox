@@ -91,10 +91,14 @@ fn neutralised(s: &Sanctions) -> String {
         "aucune".into()
     };
     if let Some(n) = s.stage_pits_closed_laps {
-        out.push_str(&format!(" ; voie fermée {n} tours avant la fin d'une étape, ouverte à la pause"));
+        out.push_str(&format!(
+            " ; voie fermée {n} tours avant la fin d'une étape, ouverte à la pause"
+        ));
     }
     if let Some(n) = s.stage_ends_at_caution_laps {
-        out.push_str(&format!(" ; une neutralisation à {n} tours ou moins de la fin d'une étape la termine"));
+        out.push_str(&format!(
+            " ; une neutralisation à {n} tours ou moins de la fin d'une étape la termine"
+        ));
     }
     out
 }
@@ -153,7 +157,9 @@ fn table(title: &str, keep: impl Fn(&crate::ruleset::Ruleset) -> bool) -> String
         let (from, to, name) = span(r);
         let l = line(r);
         match rows.last_mut() {
-            Some((_, last_to, None, last)) if name.is_none() && *last == l && from <= *last_to + 1 => *last_to = to.max(*last_to),
+            Some((_, last_to, None, last)) if name.is_none() && *last == l && from <= *last_to + 1 => {
+                *last_to = to.max(*last_to)
+            }
             _ => rows.push((from, to, name, l)),
         }
     }
@@ -186,7 +192,9 @@ fn generated() -> String {
         table("American open-wheel", |r| {
             r.id.starts_with("builtin-american-") && r.season.is_none()
         }),
-        table("Stock car", |r| r.id.starts_with("builtin-stock-car-") && r.season.is_none()),
+        table("Stock car", |r| {
+            r.id.starts_with("builtin-stock-car-") && r.season.is_none()
+        }),
         // The FIA series with no sanctions sourced of their own: the Grand
         // Prix's period of the year, each value starred.
         table("GT européen", |r| {
