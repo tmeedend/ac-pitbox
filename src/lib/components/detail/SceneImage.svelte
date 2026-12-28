@@ -2,8 +2,7 @@
   // The picture of the scene in Image mode (REFONTE§7.2): whole, framed by a
   // hairline, as large as its box allows, with a track's layout drawn over it.
   //
-  // Its box is the container it is in, less `--text`: the room its caller keeps
-  // under it, so that the two are centred together.
+  // Its box is the container it is in.
   //
   // Sized by hand rather than with `object-fit`: the frame has to hug the
   // picture, not the box it floats in.
@@ -14,10 +13,11 @@
     alt: string;
     /** Drawn over the picture: a track's layout. */
     outline: string | null;
-    /** How wide it may get, in pixels of the window, once it is known. */
-    onwidest: (px: number) => void;
+    /** Once it is known: `widest` is how wide it may get, in pixels of the
+     * window. */
+    onsize: (of: { ratio: number; widest: number }) => void;
   }
-  let { src, alt, outline, onwidest }: Props = $props();
+  let { src, alt, outline, onsize }: Props = $props();
 
   /** How far a picture is enlarged, in pixels of the window before the
    * interface's zoom. A track's preview is 355 px wide: at three times it is
@@ -35,7 +35,7 @@
     onload={(e) => {
       const { naturalWidth, naturalHeight } = e.currentTarget as HTMLImageElement;
       size = { w: naturalWidth || 1, h: naturalHeight || 1 };
-      onwidest(size.w * MAX_ENLARGE);
+      onsize({ ratio: size.w / size.h, widest: size.w * MAX_ENLARGE });
     }}
   />
   {#if outline}<img class="outline" src={outline} alt="" />{/if}
@@ -45,7 +45,7 @@
   .frame {
     position: relative;
     flex: none;
-    width: min(100cqw, (100cqh - var(--text, 0px)) * var(--ratio), var(--widest));
+    width: min(100cqw, 100cqh * var(--ratio), var(--widest));
     aspect-ratio: var(--ratio);
     visibility: hidden;
   }

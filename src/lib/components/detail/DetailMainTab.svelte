@@ -18,7 +18,8 @@
   import type { SheetSounds } from "$lib/detail/sheetSounds.svelte";
   import type { SheetTrackSkins } from "$lib/detail/sheetTrackSkins.svelte";
   import { preview3dPrefs } from "$lib/preview3d/preview3dPrefs.svelte";
-  import { freeArea, pictureHeight, type Rect } from "$lib/detail/freeArea";
+  import { descriptionText } from "$lib/detail/description";
+  import { sceneLayout, type Layout, type Rect } from "$lib/detail/sceneLayout";
   import { cockpitSeatAvailable, interiorView } from "$lib/detail/interiorView.svelte";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
   import { shortLayoutNames } from "$lib/detail/layoutNames";
@@ -117,82 +118,77 @@
     return [t("detail.preview3dUnavailable"), failed.reason && errorText(failed.reason)].filter(Boolean).join(" · ");
   });
 
-  /** The room the blocks laid over the scene leave, and the height the
-   * description takes in it, as shares of the scene (0 to 1): CSS and the
-   * camera read them the same way, whatever the interface's zoom. Measured: a
-   * name, a zoom, a window or a number of skins changes them all. */
+  /** Where the picture or the car goes, and the description: measured, since a
+   * name, a zoom, a window or a number of skins changes the room the blocks
+   * laid over the scene leave. In pixels before the interface's zoom. */
   let sceneEl = $state<HTMLElement | null>(null);
-  let free = $state<Rect>({ left: 0, top: 0, right: 1, bottom: 1 });
-  let text = $state(0);
-  /** The car's, above the description; the picture is centred with it. */
-  let carArea = $state<Rect>({ left: 0, top: 0, right: 1, bottom: 1 });
-  /** Of every preview the game and the mods ship, and about what a turning car
-   * needs: the room found is the same in both modes. */
-  const RATIO = 16 / 9;
-  /** Room kept for the description when the area is chosen, from its length:
-   * its real height depends on the area, and choosing by it could go back and
-   * forth. */
-  const textRoom = $derived(description ? 40 + 20 * Math.min(3, Math.floor(description.length / 90)) : 0);
-  /** The picture is not enlarged past this, in pixels of the window. */
-  let widest = $state(Infinity);
+  let size = $state({ width: 1, height: 1 });
+  const nowhere: Rect = { left: 0, top: 0, right: 1, bottom: 1 };
+  let layout = $state<Layout>({ picture: nowhere, words: nowhere, beside: false, whole: 3, lines: 3 });
+  /** The picture's own, once it is loaded; `widest` in pixels of the window. */
+  let shown = $state({ ratio: 16 / 9, widest: Infinity });
+  /** About what a turning car needs, and the ratio of the game's previews. */
+  const CAR = { ratio: 16 / 9, widest: Infinity, framed: false };
+  const description = $derived((isCar ? d.specs?.description : d.track?.description) ?? null);
+  const length = $derived(description ? descriptionText(description).length : 0);
   $effect(() => {
+    const picture = in3d ? CAR : { ...shown, framed: true };
+    const text = length;
     // What makes a block come and go.
-    const content = { ratio: RATIO, widest: in3d ? Infinity : widest, under: textRoom };
-    void [d.id_interne, d.display_name, why, skins.length, d.track?.layouts.length, description];
+    void [d.id_interne, d.display_name, why, skins.length, d.track?.layouts.length];
     const el = sceneEl;
     if (!el) return;
-    const blocks = [...el.querySelectorAll(".identity, .sel-grid, .commands")];
-    const teaser = el.querySelector(".description");
+    const identity = el.querySelector(".identity");
+    const commands = el.querySelector(".commands");
+    const blocks = [identity, commands, el.querySelector(".sel-grid")].filter((b) => b !== null);
     const measure = () => {
       // Unfolded, the grid lies over the car: nothing moves under it.
       if (el.querySelector(".sel-grid.open")) return;
       const s = el.getBoundingClientRect();
       if (!s.width || !s.height) return;
       const zoom = untrack(zoomFactor);
-      const gap = 24 * zoom;
-      const taken = blocks
-        .map((b) => {
-          // The identity by what it always shows: the rest comes on hover.
-          const parts = [...b.querySelectorAll("[data-takes]")];
-          const rects = (parts.length ? parts : [b]).map((p) => p.getBoundingClientRect());
-          return {
-            left: Math.min(...rects.map((r) => r.left)),
-            top: Math.min(...rects.map((r) => r.top)),
-            right: Math.max(...rects.map((r) => r.right)),
-            bottom: Math.max(...rects.map((r) => r.bottom)),
-          };
-        })
-        .filter((r) => r.right > r.left && r.bottom > r.top)
-        .map((r) => ({ left: r.left - gap, top: r.top - gap, right: r.right + gap, bottom: r.bottom + gap }));
-      const within = { left: s.left + gap, top: s.top + gap, right: s.right - gap, bottom: s.bottom - gap };
-      const r = freeArea(within, taken, { ...content, under: content.under * zoom });
-      const share = (a: Rect): Rect => ({
-        left: (a.left - s.left) / s.width,
-        top: (a.top - s.top) / s.height,
-        right: (a.right - s.left) / s.width,
-        bottom: (a.bottom - s.top) / s.height,
-      });
-      free = share(r);
-      const words = teaser?.getBoundingClientRect() ?? { width: 0, height: 0 };
-      text = words.height / s.height;
-
-      // The car stands over its description. In a small window the controls
-      // leave the two a narrow strip, while above them the scene is free from
-      // edge to edge: the car goes there when it gains by it.
-      const over = { ...r, bottom: r.bottom - words.height };
-      const middle = (r.left + r.right) / 2;
-      const under = { left: middle - words.width / 2, right: middle + words.width / 2, top: over.bottom, bottom: r.bottom };
-      const alone = { ratio: RATIO, widest: Infinity, under: 0 };
-      const wider = freeArea(within, [...taken, under], alone);
-      carArea = share(pictureHeight(wider, alone) > 1.25 * pictureHeight(over, alone) ? wider : over);
+      const width = s.width / zoom;
+      const height = s.height / zoom;
+      const GAP = 24;
+      /** A block and the space around it, by what it always shows: the rest of
+       * the identity comes on hover. */
+      const place = (b: Element): Rect => {
+        const parts = [...b.querySelectorAll("[data-takes]")];
+        const rects = (parts.length ? parts : [b]).map((p) => p.getBoundingClientRect());
+        return {
+          left: (Math.min(...rects.map((r) => r.left)) - s.left) / zoom - GAP,
+          top: (Math.min(...rects.map((r) => r.top)) - s.top) / zoom - GAP,
+          right: (Math.max(...rects.map((r) => r.right)) - s.left) / zoom + GAP,
+          bottom: (Math.max(...rects.map((r) => r.bottom)) - s.top) / zoom + GAP,
+        };
+      };
+      const taken = blocks.map(place).filter((r) => r.right - r.left > 2 * GAP && r.bottom - r.top > 2 * GAP);
+      const left = identity ? place(identity).left + GAP : GAP;
+      const column = {
+        left,
+        top: identity ? place(identity).bottom : GAP,
+        right: left + Math.min(460, Math.max(280, width * 0.24)) + GAP,
+        bottom: commands ? place(commands).top : height - GAP,
+      };
+      const within = { left: GAP, top: GAP, right: width - GAP, bottom: height - GAP };
+      size = { width, height };
+      layout = sceneLayout(within, taken, { ...picture, widest: picture.widest / zoom }, text, column);
     };
     const watch = new ResizeObserver(measure);
-    for (const b of [el, ...blocks, teaser]) if (b) watch.observe(b);
+    for (const b of [el, ...blocks]) watch.observe(b);
     return () => watch.disconnect();
   });
+  /** As shares of the scene: how the camera reads it. */
+  const carArea = $derived({
+    left: layout.picture.left / size.width,
+    top: layout.picture.top / size.height,
+    right: layout.picture.right / size.width,
+    bottom: layout.picture.bottom / size.height,
+  });
+  const at = (r: Rect) =>
+    `left:${r.left}px;top:${r.top}px;width:${r.right - r.left}px;height:${r.bottom - r.top}px`;
 
   let describe = $state<SheetDescription | null>(null);
-  const description = $derived((isCar ? d.specs?.description : d.track?.description) ?? null);
 
   /** Right click on a livery of the grid. */
   let skinMenu = $state<{ x: number; y: number; index: number } | null>(null);
@@ -243,35 +239,37 @@
         ondescribe={description ? undefined : () => void describe?.write()}
       />
     </div>
-    <div
-      class="middle"
-      class:in3d
-      style:left="{free.left * 100}%"
-      style:top="{free.top * 100}%"
-      style:width="{(free.right - free.left) * 100}%"
-      style:height="{(free.bottom - free.top) * 100}%"
-      style:--text="{(text / (free.bottom - free.top)) * 100}cqh"
-    >
-      {#if !in3d && heroImg}
+    {#if !in3d && heroImg}
+      <div class="picture" style={at(layout.picture)}>
         <SceneImage
           src={heroImg}
           alt={d.display_name ?? d.id_interne}
-          onwidest={(px) => (widest = px)}
+          onsize={(of) => (shown = of)}
           outline={isCar ? null : previewSrc(d.track?.layouts[layoutIndex]?.outline ?? null)}
         />
-      {/if}
-      <div class="description" class:away={seated}>
-        <!-- Keyed on the mod: another one opened under the unfolded panel closes
-             it, rather than carrying one mod's draft onto the next. -->
-        {#key d.id_interne}
-          <SheetDescription
-            bind:this={describe}
-            text={description}
-            overridden={!!d.description_user}
-            onsave={ondescription}
-          />
-        {/key}
       </div>
+    {/if}
+    <div
+      class="description"
+      class:beside={layout.beside}
+      class:away={seated}
+      style="{at(layout.words)};--above:{layout.words.bottom - 24}px;--below:{size.height -
+        layout.words.top -
+        24}px"
+    >
+      <!-- Keyed on the mod: another one opened under the unfolded panel closes
+           it, rather than carrying one mod's draft onto the next. -->
+      {#key d.id_interne}
+        <SheetDescription
+          bind:this={describe}
+          text={description}
+          overridden={!!d.description_user}
+          beside={layout.beside}
+          whole={layout.whole}
+          lines={layout.lines}
+          onsave={ondescription}
+        />
+      {/key}
     </div>
     {#if isCar && skins.length > 1}
       <div class="choices"><div class="fit">
@@ -376,8 +374,8 @@
   /* All the height the tabs and the band leave, never a share of the window;
      below its minimum the page scrolls. The identity, the grid and the
      controls hold three corners; the car or the picture takes the room they
-     leave (`.middle`), its description under it. Every threshold is a
-     container query, on the width left to the sheet (`detail`, declared by
+     leave, its description under it or at its left (`sceneLayout`). Every
+     other threshold is a container query, on the width left to the sheet (`detail`, declared by
      DetailPage's `.page`). */
   .scene {
     position: relative;
@@ -422,29 +420,28 @@
     position: relative;
     z-index: 1;
   }
-  .middle {
+  .picture {
     position: absolute;
     container-type: size;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .description {
+    position: absolute;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     pointer-events: none;
   }
-  .middle.in3d {
-    justify-content: flex-end;
-  }
-  .description {
-    flex: none;
+  .description.beside {
+    align-items: flex-start;
   }
   .description.away {
     display: none;
   }
   .description > :global(*) {
     pointer-events: auto;
-  }
-  .description > :global(.teaser) {
-    padding-top: 14px;
   }
   /* The grid of thumbnails takes the height there is and never makes any: out
      of the flow, eighty liveries do not stretch the scene. */
@@ -474,9 +471,6 @@
     }
     .choices {
       --rows: 3;
-    }
-    .description {
-      --lines: 2;
     }
   }
   @container detail (max-width: 620px) {

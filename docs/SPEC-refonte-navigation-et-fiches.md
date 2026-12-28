@@ -301,12 +301,22 @@ essayée ») près de l'auteur, le crayon de la description sous elle. Sans desc
 une description » est sur la ligne de l'auteur.
 
 **La voiture ou l'image prend la plus grande place que laissent l'identité, la grille et les
-commandes**, et ne passe jamais dessous. À taille presque égale (moins de 10 % d'écart), elle
-se met à mi-hauteur, à côté du nom, plutôt que plus grande et tombée sous lui.
+commandes**, et ne passe jamais dessous. Plutôt un peu plus petite que mal placée : elle se
+met à mi-hauteur (tant que ça lui coûte moins de 10 % de sa taille) et au milieu de la scène
+(moins de 20 %).
 
-**La description, centrée** : sous l'image, ou en bas de la vue 3D. Trois lignes (deux si la
-place manque), puis « Lire la suite » qui la déplie par-dessus la scène, avec son propre
-défilement, fermé par Échap. Elle s'efface dans la vue intérieure.
+**La description va où il y a de la place** :
+
+- **à gauche, sous le nom**, avec ses paragraphes, quand la fiche est large et que le texte est
+  un vrai texte (plus de 200 caractères) ; l'aperçu se centre alors dans ce qui reste, sans
+  perdre plus de 20 % de sa taille ;
+- **centrée sous l'aperçu** sinon : fiche étroite, ou texte court, qui laisserait un trou à
+  gauche. Deux à six lignes, selon la hauteur que l'aperçu n'utilise pas ;
+- **vide**, l'aperçu est seul au milieu de la scène.
+
+**« Lire la suite » n'apparaît que si le texte ne tient pas** : à gauche, s'il descendait plus
+bas que l'image, ou en 3D jusqu'aux commandes. Il déplie le texte par-dessus la scène, avec son
+propre défilement, fermé par Échap. La description s'efface dans la vue intérieure.
 
 **Deux modes, 3D et Image** ; la bascule ne déplace ni l'identité, ni la grille, ni elle-même.
 

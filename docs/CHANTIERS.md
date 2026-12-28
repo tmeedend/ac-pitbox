@@ -81,7 +81,7 @@ et le détail plus bas) dès qu'elle est faite.
 ⋮), lot 2 (scène, identité, grille, mode Image). Reste :
 
 - [ ] **Lot 3** : il reste le bouton et le panneau du son. Faits avec les retouches du lot 2 :
-      la voiture cadrée dans la place libre (`detail/freeArea.ts` choisit la place,
+      la voiture cadrée dans la place libre (`detail/sceneLayout.ts` choisit la place,
       `preview3d/framing.ts` y cale la caméra par `setViewOffset`) et la molette, qui zoome.
 - [ ] **Lot 4** : bandeau en trois groupes, pictogrammes (et le test qui vérifie que chaque
       valeur a le sien), skins de circuit et serveurs. D'ici là, la fiche technique, le son,

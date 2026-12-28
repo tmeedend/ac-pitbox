@@ -14,9 +14,15 @@
     text: string | null;
     /** The description is the user's, not the mod's. */
     overridden: boolean;
+    /** In a column at the left, rather than centred under the picture. */
+    beside: boolean;
+    /** Lines there is room for; past `whole`, only `lines` of them, with "Read
+     * more". */
+    whole: number;
+    lines: number;
     onsave: (value: string | null) => void;
   }
-  let { text, overridden, onsave }: Props = $props();
+  let { text, overridden, beside, whole, lines, onsave }: Props = $props();
 
   const plain = $derived(text ? descriptionText(text) : "");
   let open = $state(false);
@@ -29,9 +35,10 @@
 
   $effect(() => {
     void plain;
+    const most = whole;
     const el = teaser;
     if (!el) return;
-    const measure = () => (cut = el.scrollHeight > el.clientHeight + 1);
+    const measure = () => (cut = el.scrollHeight > most * parseFloat(getComputedStyle(el).lineHeight) + 1);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
@@ -58,8 +65,8 @@
 <svelte:document onkeydown={(e) => open && e.key === "Escape" && close()} />
 
 {#if plain}
-  <div class="teaser">
-    <p bind:this={teaser}>{plain}</p>
+  <div class="teaser" class:beside>
+    <p bind:this={teaser} style:--lines={cut ? lines : whole}>{plain}</p>
     <div class="acts">
       {#if cut}<button class="read" type="button" onclick={show}>{t("detail.readMore")}</button>{/if}
       <span class="pen"><Pencil label={t("detail.editDescriptionLabel")} onclick={write} /></span>
@@ -68,7 +75,7 @@
 {/if}
 
 {#if open}
-  <div class="panel" role="dialog" aria-label={t("common.description")} data-gp-overlay>
+  <div class="panel" class:beside role="dialog" aria-label={t("common.description")} data-gp-overlay>
     <header>
       <span class="blk-t">{t("common.description")}</span>
       <div class="edit">
@@ -98,6 +105,7 @@
 
 <style>
   .teaser {
+    padding-top: 14px;
     text-align: center;
     text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
   }
@@ -109,11 +117,22 @@
   }
   .teaser p {
     display: -webkit-box;
-    line-clamp: var(--lines, 3);
-    -webkit-line-clamp: var(--lines, 3);
+    line-clamp: var(--lines);
+    -webkit-line-clamp: var(--lines);
     -webkit-box-orient: vertical;
     overflow: hidden;
     max-width: 80ch;
+  }
+  .teaser.beside {
+    padding: 0 24px 0 0;
+    text-align: left;
+  }
+  .teaser.beside p {
+    white-space: pre-line;
+  }
+  .teaser.beside .acts {
+    justify-content: flex-start;
+    margin-top: 2px;
   }
   .acts {
     display: flex;
@@ -136,20 +155,26 @@
   .teaser:focus-within .pen {
     opacity: 1;
   }
-  /* Unfolded upwards from where the first lines are, over the picture or the
-     car: placed against the area of the scene they share. */
+  /* Unfolded from where the first lines are, over the picture or the car:
+     upwards from under it, downwards from the column. */
   .panel {
     position: absolute;
     z-index: 6;
     bottom: 0;
     left: 50%;
     width: min(680px, 100%);
-    max-height: 100%;
+    max-height: var(--above);
     transform: translateX(-50%);
     overflow-y: auto;
     padding: 0 16px 16px;
     background: var(--panel);
     border: 1px solid var(--line);
+  }
+  .panel.beside {
+    inset: 0 auto auto 0;
+    width: 560px;
+    max-height: var(--below);
+    transform: none;
   }
   header {
     position: sticky;
