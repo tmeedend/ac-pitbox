@@ -685,21 +685,21 @@ L'application compte une douzaine de destinations, en trois zones dont la fronti
 
 | Territoire | Ce qu'il porte | Contenu |
 | --- | --- | --- |
-| **Rail** (`NavRail.svelte`) | *ce qui n'appartient pas à la session* | `Session`, `Online` (et `Story`, derrière son drapeau) ; sous le filet Apps, Compléments, Classement, Fichiers ; en pied Réglages, **Content Manager**, À propos |
+| **Rail** (`NavRail.svelte`) | *ce qui n'appartient pas à la session* | `Voitures et circuits`, `Online` (et `Story`, derrière son drapeau) ; sous le filet Apps, Compléments, Classement, Fichiers ; en pied Réglages, **Content Manager**, À propos |
 | **Barre de titre** (`TitleBar.svelte`) | *la forme de la fenêtre* | réduire, agrandir, fermer, Big Picture — et l'identité de l'app : logo, nom, sous-titre |
 | **Colonne de session** (`SessionColumn.svelte`) | *la session elle-même* | circuit, voiture, livrée, pilote, performance, type de session, lancement — **seulement dans la zone session** |
 
-**Le rail porte ce qui n'appartient pas à la session ; la colonne est la session, et ses parties sont des destinations** (SESSION§1) : une partie de la session ne se double pas d'une entrée de rail. Le rail n'a **qu'une entrée pour ce territoire, `Session`**, qui ramène à la **dernière bibliothèque consultée** (Voitures au tout premier lancement ; l'écran Pilote n'est pas retenu), sans tableau de bord derrière. Le bouton Start de la manette passe par le même chemin hors de la zone.
+**Le rail porte ce qui n'appartient pas à la session ; la colonne est la session, et ses parties sont des destinations** (SESSION§1) : une partie de la session ne se double pas d'une entrée de rail. Le rail n'a **qu'une entrée pour ce territoire, `Voitures et circuits`**, nommée d'après ce qu'elle ouvre (la bibliothèque, où l'on gère aussi ses mods), qui ramène à la **dernière bibliothèque consultée** (Voitures au tout premier lancement ; l'écran Pilote n'est pas retenu), sans tableau de bord derrière. Le bouton Start de la manette passe par le même chemin hors de la zone.
 
 - **La marque est dans la barre de titre** ; en Big Picture, où celle-ci est masquée, elle n'apparaît nulle part.
 - **« À propos »** est au pied du rail : c'est du contenu.
 - **Content Manager** est au pied du rail, entre Réglages et À propos : ce n'est pas une destination — jamais actif, sans `aria-current` — et l'entrée **disparaît entièrement** quand CM n'est pas détecté. Son libellé est `Content Manager`, son icône la flèche qui sort du cadre ; il ne dit pas « dans » : CM s'ouvre sur son propre état.
 - **Le rail porte les lieux hors session, les onglets vivent à l'intérieur d'un lieu, et aucun lieu n'a deux niveaux d'onglets.** Apps et Compléments, qui ont leurs propres onglets ou facettes, sont donc des entrées à part ; Classement et Fichiers regroupent des outils sans sous-rubrique (§7.2quater).
-- **Session et Online au-dessus du filet** ; puis Apps · Compléments · Classement · Fichiers ; en pied Réglages · Content Manager · À propos. Aucun intitulé de rang.
+- **Voitures et circuits, et Online, au-dessus du filet** ; puis Apps · Compléments · Classement · Fichiers ; en pied Réglages · Content Manager · À propos. Aucun intitulé de rang.
 - **Online n'est pas dans la zone session** : la colonne y est masquée, c'est le panneau du serveur qui choisit la voiture et rejoint (`SPEC-play-online.md`).
 - **Story**, sous Online, n'existe pas encore pour les utilisateurs : visible sous `tauri dev`, et dans un build livré seulement après un lancement avec `--enable-story-studio` (`--disable-story-studio` la retire). Elle masque la colonne comme Online, et l'app ne se rouvre jamais dessus.
 - **La colonne de session est une zone, pas du mobilier permanent** : affichée seulement sur Voitures, Circuits, Pilote et les réglages de la session, **sans glissement**, masquée et non démontée.
-- **« Vous êtes ici », sur deux niveaux** : l'entrée `Session` reste active sur les quatre écrans ; dans la colonne, la carte de l'écran affiché porte le même filet gauche rouge de 2 px qu'une entrée de rail active (la carte voiture sur Voitures, la ligne `PILOTE` sur Pilote, le type sur l'écran de réglages).
+- **« Vous êtes ici », sur deux niveaux** : l'entrée `Voitures et circuits` reste active sur les quatre écrans ; dans la colonne, la carte de l'écran affiché porte le même filet gauche rouge de 2 px qu'une entrée de rail active (la carte voiture sur Voitures, la ligne `PILOTE` sur Pilote, le type sur l'écran de réglages).
 - **L'app se rouvre sur l'écran où on l'a quittée**, onglet de Classement ou de Fichiers compris (`ui_prefs.json`) — jamais sur une fiche, jamais en Big Picture ; un écran inconnu de la version courante ramène à Voitures.
 - **Quitter Big Picture est au pied du rail** quand le mode est actif.
 - Chaque entrée porte **une icône et un libellé**. L'entrée active : **filet gauche rouge de 2 px** (`box-shadow: inset`, jamais une bordure qui décalerait le contenu), icône pleine, libellé en pleine lumière — la seule apparition du rouge dans le rail (§7.2ter). Flèches haut/bas pour circuler (bouclé), `Entrée` pour activer, `aria-current="page"`.

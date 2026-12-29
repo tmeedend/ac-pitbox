@@ -44,7 +44,7 @@
 
   /** "You are here" inside the zone (SPEC §7.2): the card of the screen on
    * display carries the same left rule as the active rail entry, since the
-   * rail's single `Session` entry no longer tells cars from tracks. The driver
+   * rail's single `Cars & tracks` entry no longer tells cars from tracks. The driver
    * screen marks its own line, in `CarFields`. */
   const trackHere = $derived(nav.section === "tracks");
   const carHere = $derived(nav.section === "cars");

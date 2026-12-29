@@ -78,7 +78,7 @@ export const StorageKey = {
   inventoryFacets: `${PREFIX}.inventory.facets`,
   inventoryGroupBy: `${PREFIX}.inventory.groupBy`,
   inventorySortBy: `${PREFIX}.inventory.sortBy`,
-  /** The screen the app was closed on, and the library the `Session` rail
+  /** The screen the app was closed on, and the library the `Cars & tracks` rail
    * entry returns to (SPEC §7.2): the app reopens where it was left. Born in
    * `ui_prefs.json`. */
   navSection: `${PREFIX}.nav.section`,

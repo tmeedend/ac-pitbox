@@ -1099,7 +1099,7 @@ manche est rejouable à l'identique.
 La marque de l'entrée dans le rail se calcule sans la météo : elle ne lit aucun
 contexte de lancement. Un championnat terminé ne la porte pas.
 
-`Championnats` dans le rail, sous `Session`. La liste montre une carte par
+`Championnats` dans le rail, sous `Voitures et circuits`. La liste montre une carte par
 championnat : image, nom, auteur, nombre de manches, progression, position
 actuelle. Les brouillons sont groupés à part. Un championnat sans image à lui
 prend la voiture dessinée de la discipline de son règlement, ici comme en tête

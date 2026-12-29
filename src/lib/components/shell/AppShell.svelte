@@ -133,7 +133,7 @@
     recordScreen({ section: nav.section, openFull: nav.openFull, openPack: nav.openPack });
   });
   // Same reasoning for the screen the app reopens on, and the library the
-  // rail's `Session` entry returns to: observed here, whichever path changed
+  // rail's `Cars & tracks` entry returns to: observed here, whichever path changed
   // the screen.
   $effect(() => rememberScreen(nav.section));
 
