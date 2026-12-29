@@ -287,6 +287,8 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Passer en F3 : seule la feuille TV d’époque reste.
 - [ ] P6 donne +1 point (barème 1998).
 - [ ] Deuxième course avec une pénalité non purgée : la ligne « Your race » l’explique.
+- [ ] Quitter le jeu : Pit Box ouvre le retour de course, avec le circuit et la voiture de la manche, la place, les places gagnées depuis la grille, les points et le classement mis à jour ; les noms sont ceux vus en jeu.
+- [ ] « Passer cette manche… » sur la manche suivante : le joueur y est « Non partant », sans point, et la saison avance d’une manche.
 
 ### J5 — Vraies données des voitures (5 min)
 
