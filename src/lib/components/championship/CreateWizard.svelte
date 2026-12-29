@@ -16,6 +16,8 @@
     championshipCarClasses,
     disciplineFits,
     generatorPool,
+    liveryCounts,
+    trackLayouts,
     listRulesets,
     listTeams,
     teamDisciplines,
@@ -113,6 +115,8 @@
   let disciplinesOfTeam = $state<Record<string, string[]>>({});
   let fits = $state<Fits | null>(null);
   let aliases = $state<Record<string, string[]>>({});
+  /** Each installed car's number of liveries. */
+  let liveriesOf = $state<Record<string, number>>({});
   let loaded = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
@@ -154,9 +158,13 @@
   let hour = $state(14);
   let nameTouched = $state(false);
 
+  /** The library's tracks, each with what its layouts say of themselves. */
+  const tracksOf = (lib: ModCard[], facts: Awaited<ReturnType<typeof trackLayouts>>) =>
+    lib.filter((m) => m.kind === "Track").map((m) => ({ ...m, layout_facts: facts[m.id_interne] }));
+
   onMount(async () => {
     try {
-      const [r, lib, tm, ts, td, f, al] = await Promise.all([
+      const [r, lib, tm, ts, td, f, al, counted, facts] = await Promise.all([
         listRulesets(),
         listLibrary(),
         listTeams(),
@@ -164,13 +172,16 @@
         teamDisciplines(),
         disciplineFits(),
         trackAliases(),
+        liveryCounts(),
+        trackLayouts(),
       ]);
+      liveriesOf = counted;
       disciplinesOfTeam = td;
       fits = f;
       aliases = al;
       rulesets = r;
       cars = lib.filter((m) => m.kind === "Car");
-      tracks = lib.filter((m) => m.kind === "Track");
+      tracks = tracksOf(lib, facts);
       teams = tm;
       seasonsOfTeam = ts;
       pickDiscipline(discipline);
@@ -484,8 +495,8 @@
   // and finds them proposed (CHAMP§14.1bis).
   async function reloadTracks() {
     try {
-      const lib = await listLibrary();
-      tracks = lib.filter((m) => m.kind === "Track");
+      const [lib, facts] = await Promise.all([listLibrary(), trackLayouts()]);
+      tracks = tracksOf(lib, facts);
       if (edited) edited = refreshRounds(edited, proposed);
     } catch (e) {
       error = errorText(e);

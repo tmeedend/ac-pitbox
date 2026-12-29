@@ -20,7 +20,7 @@ import type { LayoutItem, ModCard } from "$lib/library/library";
 import { trackMetres } from "$lib/detail/trackLength";
 import { AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/opponent";
 import { provenClassOf, trackLevelRank } from "$lib/library/carClasses";
-import { preferredLayout, sameTrackName, yearInName } from "./trackNames";
+import { layoutsNamed, layoutWords, preferredLayout, sameTrackName, yearInName } from "./trackNames";
 
 /** The disciplines, in the order of their tiles; each has its car drawn in
  * `assets/disciplines/<id>.png`. */
@@ -440,39 +440,22 @@ function byYear(tracks: ModCard[], season: number | null): ModCard[] {
   return [...tracks].sort((a, b) => gap(a) - gap(b));
 }
 
-/** A layout name's words, a source's « Grand Prix » as a mod's « gp »
- * (`layout_gp`). By words, not by substring: « international » holds
- * « national ». */
-const layoutWords = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/grand[^a-z0-9]*prix/g, "gp")
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-
 /** The layout of `track` a source names (`Indy`): the one whose name has
  * its words, the fewest other words first (« gp » before « gp_short »), or
  * the main one of a track whose own name has them (« Silverstone
  * International »), or for the Grand Prix the one course of a track that
  * names none; `undefined` when the track does not have it. */
 export function realLayout(
-  track: Pick<ModCard, "layouts" | "display_name" | "id_interne">,
+  track: Pick<ModCard, "layouts" | "layout_facts" | "display_name" | "id_interne">,
   name: string,
 ): string | null | undefined {
   const want = layoutWords(name);
-  const has = (s: string) => {
-    const w = layoutWords(s);
-    return want.length > 0 && want.every((x) => w.includes(x));
-  };
-  const l = track.layouts
-    .filter((x) => x !== "" && has(x))
-    .sort((a, b) => layoutWords(a).length - layoutWords(b).length)[0];
+  const l = layoutsNamed(track.layouts, want, track.layout_facts)[0];
   if (l !== undefined) return l;
   const gp = want.join(" ") === "gp";
+  const own = layoutWords(track.display_name ?? track.id_interne);
   // A mod's own name says « GP » of the mod, not of a course: only another layout's name counts there.
-  const named = !gp && has(track.display_name ?? track.id_interne);
+  const named = !gp && want.length > 0 && want.every((x) => own.includes(x));
   // A track of one unnamed course is its full one: the Grand Prix, never a short one.
   const sole = gp && track.layouts.every((x) => x === "");
   return named || sole ? mainLayout(track) : undefined;
@@ -512,9 +495,9 @@ export function matchTrack(
   return named[0] ? { track: named[0], layout: mainLayout(named[0]), exact: false } : null;
 }
 
-/** A track's main layout: none named when it has one, else its first. */
-export const mainLayout = (m: Pick<ModCard, "layouts">): string | null =>
-  preferredLayout(m.layouts);
+/** A track's main layout (`preferredLayout`). */
+export const mainLayout = (m: Pick<ModCard, "layouts" | "layout_facts">): string | null =>
+  preferredLayout(m.layouts, m.layout_facts);
 
 export interface PlannedRound {
   track: ModCard | null;
@@ -597,12 +580,12 @@ export function trackFits(
 /** A track's layout the wizard may propose: its main one among those whose
  * name holds no excluded word; `false` when none is left. */
 export function acceptedLayout(
-  m: Pick<ModCard, "layouts">,
+  m: Pick<ModCard, "layouts" | "layout_facts">,
   fits: Fits,
 ): string | null | false {
   const ok = m.layouts.filter((l) => !saysAny(l, fits.excluded_words));
   if (ok.length === 0) return false;
-  return preferredLayout(ok);
+  return preferredLayout(ok, m.layout_facts);
 }
 
 /** The car facts the matching reads. */

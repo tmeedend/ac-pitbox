@@ -435,6 +435,29 @@ pub async fn championship_generator_pool(
     .await
 }
 
+/// How many liveries each installed car has: a pool fills the field with its
+/// cars and their liveries (CHAMP§14.1bis).
+#[tauri::command]
+pub async fn championship_livery_counts(app: AppHandle) -> Result<std::collections::BTreeMap<String, usize>, String> {
+    read_off_window(app, |conn, cfg| {
+        let cars = AppLibrary::new(conn, cfg).cars();
+        Ok(cars.into_iter().map(|(id, c)| (id, c.skins.len())).collect())
+    })
+    .await
+}
+
+/// Each installed track's layouts, by their names and lengths: what the wizard
+/// picks a round's layout from (CHAMP§14.1bis).
+#[tauri::command]
+pub async fn championship_track_layouts(
+    app: AppHandle,
+) -> Result<std::collections::BTreeMap<String, Vec<crate::track_level::LayoutFacts>>, String> {
+    read_off_window(app, |conn, cfg| {
+        crate::library::track_layout_facts(conn, cfg).map_err(|e| e.to_string())
+    })
+    .await
+}
+
 /// The car class each car falls in, for a season drawn class by class
 /// (CHAMP§14.1bis).
 #[tauri::command]

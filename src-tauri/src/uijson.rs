@@ -255,9 +255,10 @@ pub fn read_track(track_dir: &Path) -> Option<UiInfo> {
 pub fn read_layouts(track_dir: &Path) -> Vec<crate::track_level::LayoutFacts> {
     layout_dirs(track_dir)
         .into_iter()
-        .filter_map(|(dir, _)| {
+        .filter_map(|(dir, id)| {
             let v = read_ui_json(&dir.join("ui_track.json"))?;
             Some(crate::track_level::LayoutFacts {
+                id,
                 name: v.get("name").and_then(as_string).unwrap_or_default(),
                 length_m: v
                     .get("length")

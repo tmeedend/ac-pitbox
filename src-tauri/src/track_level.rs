@@ -14,6 +14,8 @@ use serde::Serialize;
 /// What one layout's `ui_track.json` says, once read.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct LayoutFacts {
+    /// Its folder, empty for a track without layouts.
+    pub id: String,
     pub name: String,
     pub length_m: Option<f64>,
     pub pit_boxes: Option<u32>,
@@ -161,6 +163,7 @@ mod tests {
 
     fn layout(name: &str, length_m: f64, pit_boxes: u32) -> LayoutFacts {
         LayoutFacts {
+            id: String::new(),
             name: name.into(),
             length_m: Some(length_m),
             pit_boxes: Some(pit_boxes),

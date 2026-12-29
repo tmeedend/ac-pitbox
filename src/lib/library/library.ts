@@ -3,6 +3,7 @@ import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { bumpLibraryVersion } from "./libraryVersion.svelte";
 import type { PendingAction } from "$lib/workshop/pending";
 import type { TechSheet } from "$lib/detail/techSheet";
+import type { LayoutFact } from "$lib/championship/trackNames";
 
 export type ModKind = "Car" | "Track";
 
@@ -98,6 +99,9 @@ export interface ModCard {
   updated_at: string | null;
   /** Layouts de la version active (colonne circuits §7.4). */
   layouts: string[];
+  /** What those layouts say of themselves, read apart (`trackLayouts`) by the
+   * championship wizard only: the list itself opens no layout file. */
+  layout_facts?: LayoutFact[];
   /** Extensions CSP de la version active (colonne circuits §7.4). */
   csp_features: string[];
   /** Indexé depuis `content/` : contenu de base Kunos **ou** mod installé hors

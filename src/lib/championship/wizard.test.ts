@@ -1004,6 +1004,51 @@ describe("what goes with a discipline", () => {
     expect(acceptedLayout(other, FITS), "else the first").toBe("north");
   });
 
+  // Suzuka as installed: its folders start alike, its Japanese round ran on
+  // the short East course.
+  const suzuka = (layout_facts?: ModCard["layout_facts"]) => ({
+    ...circuit("rt_suzuka", "Suzuka", ["#circuit"], ["suzukaeast", "suzukagp", "suzukawest"]),
+    layout_facts,
+  });
+
+  it("a Grand Prix layout is known by its folder without what the track's folders share, or by its name", () => {
+    expect(mainLayout(suzuka()), "suzukagp, without its files read").toBe("suzukagp");
+    expect(realLayout(suzuka(), "Grand Prix"), "as a source names it").toBe("suzukagp");
+    expect(realLayout(suzuka(), "East")).toBe("suzukaeast");
+    const named = {
+      ...circuit("t", "T", ["#circuit"], ["a", "b"]),
+      layout_facts: [
+        { id: "a", name: "Suzuka Circuit East", length_m: 2243 },
+        { id: "b", name: "Suzuka Circuit Grand Prix", length_m: 5807 },
+      ],
+    };
+    expect(mainLayout(named), "its display name says it").toBe("b");
+    expect(realLayout(named, "Grand Prix")).toBe("b");
+  });
+
+  it("a word every layout of the track carries names none of them", () => {
+    const mod = {
+      ...circuit("d", "Donington GP 2018", ["#circuit"], ["club", "national"]),
+      layout_facts: [
+        { id: "club", name: "Donington GP 2018 Club", length_m: 1800 },
+        { id: "national", name: "Donington GP 2018 National", length_m: 3149 },
+      ],
+    };
+    expect(realLayout(mod, "Grand Prix"), "the mod's « GP »").toBeUndefined();
+    expect(mainLayout(mod), "the longest").toBe("national");
+  });
+
+  it("without a word to go by, the longest layout is taken, not the first", () => {
+    const facts = [
+      { id: "north", name: "North", length_m: 2100 },
+      { id: "south", name: "South", length_m: 4800 },
+      { id: "west", name: "West", length_m: null },
+    ];
+    const m = { ...circuit("o", "Other", ["#circuit"], ["north", "south", "west"]), layout_facts: facts };
+    expect(mainLayout(m)).toBe("south");
+    expect(acceptedLayout(m, FITS), "with the discipline's table too").toBe("south");
+  });
+
   it("a freeroam layout of an accepted circuit is set aside", () => {
     const poznan = circuit(
       "poznan",

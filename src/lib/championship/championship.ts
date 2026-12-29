@@ -1091,6 +1091,10 @@ export const championshipCarClasses = (carIds: string[], classes: CarClass[]) =>
   invoke<Record<string, string>>("championship_car_classes", { carIds, classes });
 /** The cars a generator would draw from, by id (CHAMP§14.1bis). */
 export const generatorPool = (generator: Generator) => invoke<string[]>("championship_generator_pool", { generator });
+/** How many liveries each installed car has, by id (CHAMP§14.1bis). */
+export const liveryCounts = () => invoke<Record<string, number>>("championship_livery_counts");
+/** Each installed track's layouts, by their names and lengths (CHAMP§14.1bis). */
+export const trackLayouts = () => invoke<Record<string, import("./trackNames").LayoutFact[]>>("championship_track_layouts");
 /** What goes with each discipline, shipped data (CHAMP§14.1bis). */
 /** The other names of each real circuit, shipped data (CHAMP§14.1bis). */
 export const trackAliases = () => invoke<Record<string, string[]>>("championship_track_aliases");
