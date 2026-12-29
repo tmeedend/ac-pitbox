@@ -473,6 +473,32 @@ pub const EXAMPLE_DRAFT: &str = r##"{
   ]
 }"##;
 
+/// The tools that only serve championships: withheld with them (MCP§3).
+const CHAMPIONSHIP_TOOLS: [&str; 8] = [
+    "list_teams",
+    "list_rulesets",
+    "list_weekend_formats",
+    "list_championships",
+    "get_championship",
+    "validate_championship",
+    "create_championship_draft",
+    "update_championship_draft",
+];
+
+/// Whether `name` may be listed and called, in a build with or without the
+/// championships.
+pub fn is_offered(name: &str, championships: bool) -> bool {
+    championships || !CHAMPIONSHIP_TOOLS.contains(&name)
+}
+
+/// The tools an assistant sees.
+pub fn offered(championships: bool) -> Vec<ToolSpec> {
+    tools()
+        .into_iter()
+        .filter(|t| is_offered(t.name, championships))
+        .collect()
+}
+
 pub fn tools() -> Vec<ToolSpec> {
     let text = json!({ "type": "string", "description": "Matched in the id, the name and the brand, case and accents ignored." });
     let tags = json!({ "type": "array", "items": { "type": "string" }, "description": "All must match." });
@@ -488,7 +514,7 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "search_cars",
             title: "Search cars",
-            description: "Installed cars matching every filter given, with the ids a draft references. Power in hp, weight in kg; a car of unknown power or weight never matches a bound on it.",
+            description: "Installed cars matching every filter given, with the ids the other tools take. Power in hp, weight in kg; a car of unknown power or weight never matches a bound on it.",
             schema: object(
                 with_page(json!({
                     "text": text, "brand": { "type": "string" },
@@ -582,7 +608,7 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "create_saved_grid",
             title: "Create a saved grid",
-            description: "Saves a grid of opponents beside the user's own, under the name given (a number is added when it is taken). The user loads it on the session screen; a championship draft can take its opponents with `grid`.",
+            description: "Saves a grid of opponents beside the user's own, under the name given (a number is added when it is taken). The user loads it on the session screen; a saved session can take its opponents with `grid`.",
             schema: grid_schema(false),
             read_only: false,
         },
@@ -610,7 +636,7 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "create_weather_plan",
             title: "Create a weather plan",
-            description: "Saves a named weather plan beside the user's own (a number is added to a name that is taken), for any session or championship round to use by its id. Judged against this install: refused, with its issues, if any is blocking; `played_by` says what plays it (base_schedule, or pure for durations base-schedule cannot cut).",
+            description: "Saves a named weather plan beside the user's own (a number is added to a name that is taken), for any session to use. Judged against this install: refused, with its issues, if any is blocking; `played_by` says what plays it (base_schedule, or pure for durations base-schedule cannot cut).",
             schema: plan_schema(false),
             read_only: false,
         },
@@ -915,6 +941,22 @@ mod tests {
                 );
             }
         });
+    }
+
+    /// MCP§3: a build without the championships says nothing of them, in no
+    /// name, description or schema — an assistant would propose one that no
+    /// screen shows.
+    #[test]
+    fn without_championships_no_tool_speaks_of_them() {
+        for t in offered(false) {
+            let said = format!("{} {} {} {}", t.name, t.title, t.description, t.schema).to_lowercase();
+            assert!(!said.contains("championship"), "{} speaks of championships", t.name);
+        }
+        for name in CHAMPIONSHIP_TOOLS {
+            assert!(tools().iter().any(|t| t.name == name), "{name} is a tool");
+            assert!(!is_offered(name, false), "{name} is withheld");
+        }
+        assert_eq!(offered(true).len(), tools().len(), "nothing withheld with them");
     }
 
     /// MCP§1: a call the assistant got wrong answers with a code it can act

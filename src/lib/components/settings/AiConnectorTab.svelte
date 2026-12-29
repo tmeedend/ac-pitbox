@@ -9,6 +9,7 @@
   import Field from "$lib/components/ui/Field.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
+  import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
   import { confirm } from "@tauri-apps/plugin-dialog";
   import {
     clearDescriptionTranslations,
@@ -127,6 +128,7 @@
 
   <div class="lbl-sub section">{t("mcp.sentTitle")}</div>
   <p class="text">{t("mcp.sent")}</p>
+  {#if FEATURE_CHAMPIONSHIPS}<p class="text">{t("mcp.sentChampionships")}</p>{/if}
   <p class="text">{t("mcp.neverSent")}</p>
 
   {#if translations}

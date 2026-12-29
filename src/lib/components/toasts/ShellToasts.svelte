@@ -27,7 +27,7 @@
   import StaleThumbsToast from "./StaleThumbsToast.svelte";
   import ThumbsOfferToast from "./ThumbsOfferToast.svelte";
   import McpDraftToast from "./McpDraftToast.svelte";
-  import { FEATURE_CHAMPIONSHIPS, FEATURE_GRID_THUMBS } from "$lib/features";
+  import { FEATURE_GRID_THUMBS } from "$lib/features";
   import { stackLift } from "$lib/music/miniPlayer.svelte";
 </script>
 
@@ -52,7 +52,7 @@
   <PrepareToast />
   <SessionTypeToast />
   <GridRedrawToast />
-  {#if FEATURE_CHAMPIONSHIPS}<McpDraftToast />{/if}
+  <McpDraftToast />
   <!-- La génération des vignettes en dernier, donc au plus près du coin : elle
        dure des minutes là où les autres passent, et c'est celle qu'on revient
        consulter. -->

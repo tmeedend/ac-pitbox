@@ -51,6 +51,20 @@ fn writes_are_bounded_per_minute() {
     assert!(l.allow(t0 + Duration::from_secs(61)), "the window has slid");
 }
 
+/// MCP§3: without the championships the assistant is told nothing of them,
+/// and still how to translate.
+#[test]
+fn the_instructions_follow_the_championships() {
+    assert!(!instructions(false).to_lowercase().contains("championship"));
+    assert!(instructions(true).contains("create_championship_draft"));
+    for on in [true, false] {
+        assert!(
+            instructions(on).contains("get_display_language"),
+            "translating is always told"
+        );
+    }
+}
+
 /// MCP§3: an assistant's application speaks MCP over the pipe — handshake,
 /// the tool list, a call routed to the application with the client's name,
 /// and a refusal returned as a structured error rather than a broken session.

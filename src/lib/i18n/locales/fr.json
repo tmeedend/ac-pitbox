@@ -2312,7 +2312,7 @@
   },
   "mcp": {
     "enabled": "Permettre à un assistant d'IA d'utiliser Pit Box",
-    "enabledHint": "Claude, ChatGPT ou Gemini lisent ce qui est installé et proposent des championnats. Ils arrivent en brouillon : rien ne démarre sans vous.",
+    "enabledHint": "Claude, ChatGPT ou Gemini lisent ce qui est installé, puis proposent des sessions, des grilles d'adversaires, des plans météo ou des corrections de classement. Rien ne démarre sans vous.",
     "state": "État",
     "on": "Allumé",
     "off": "Éteint",
@@ -2321,7 +2321,8 @@
     "translationsClear": "Supprimer les traductions",
     "translationsConfirm": "Supprimer toutes les descriptions traduites ? Les textes d'origine des mods et ceux que vous avez écrits restent.",
     "sentTitle": "Ce que reçoit l'éditeur de l'assistant",
-    "sent": "La liste de ce qui est installé (noms, marques, années, tags, fiches techniques, skins), vos écuries, règlements, plans météo, grilles et sessions enregistrées, et vos championnats. Et les descriptions des mods, quand vous demandez à l'assistant de les traduire.",
+    "sent": "La liste de ce qui est installé (noms, marques, années, tags, fiches techniques, skins), la façon dont c'est classé, vos plans météo, vos grilles et vos sessions enregistrées. Et les descriptions des mods, quand vous demandez à l'assistant de les traduire.",
+    "sentChampionships": "Et vos championnats, vos écuries et vos règlements.",
     "neverSent": "Jamais : un chemin de fichier, votre nom de pilote, votre compte Steam, vos notes sur les mods, vos résultats ni vos réglages.",
     "clientsTitle": "Connecter un assistant",
     "claude": "Claude Desktop",

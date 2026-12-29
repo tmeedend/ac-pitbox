@@ -2312,7 +2312,7 @@
   },
   "mcp": {
     "enabled": "Let an AI assistant use Pit Box",
-    "enabledHint": "Claude, ChatGPT or Gemini read what is installed and propose championships. They arrive as drafts: nothing starts without you.",
+    "enabledHint": "Claude, ChatGPT or Gemini read what is installed, then propose sessions, opponent grids, weather plans or corrections to your classification. Nothing starts without you.",
     "state": "Status",
     "on": "On",
     "off": "Off",
@@ -2321,7 +2321,8 @@
     "translationsClear": "Delete translations",
     "translationsConfirm": "Delete every translated description? The mods' own texts and those you wrote stay.",
     "sentTitle": "What the assistant's provider receives",
-    "sent": "The list of what is installed (names, brands, years, tags, tech sheets, liveries), your teams, rulesets, weather plans, saved grids and sessions, and your championships. And the mods' descriptions, when you ask the assistant to translate them.",
+    "sent": "The list of what is installed (names, brands, years, tags, tech sheets, liveries), how it is classified, your weather plans, and your saved grids and sessions. And the mods' descriptions, when you ask the assistant to translate them.",
+    "sentChampionships": "Also your championships, teams and rulesets.",
     "neverSent": "Never: a file path, your driver name, your Steam account, your notes on mods, your results or your settings.",
     "clientsTitle": "Connect an assistant",
     "claude": "Claude Desktop",
