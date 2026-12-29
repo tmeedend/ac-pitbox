@@ -484,9 +484,16 @@ export function markHand(e: Entry, field: Entry["hand_edited"][number]): void {
 
 /** A blank opponent at the end of the list, in the player's car. */
 export function addEntry(c: Championship, carId: string): Entry {
-  const e: Entry = {
-    id: newId("e"),
-    is_player: c.entries.length === 0,
+  const e = blankEntry(newId("e"), carId, c.entries.length === 0);
+  c.entries.push(e);
+  return e;
+}
+
+/** An entry that says nothing but its car. */
+export function blankEntry(id: string, carId: string, isPlayer: boolean): Entry {
+  return {
+    id,
+    is_player: isPlayer,
     driver_name: "",
     nationality: null,
     car_id: carId,
@@ -501,8 +508,6 @@ export function addEntry(c: Championship, carId: string): Entry {
     category: null,
     crew: [],
   };
-  c.entries.push(e);
-  return e;
 }
 
 /** Completes each crew to the ruleset's least (CHAMP§7.4): unnamed teammates
