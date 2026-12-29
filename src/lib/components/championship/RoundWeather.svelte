@@ -45,8 +45,10 @@
   // season's, this round first; opening the round tries again what failed.
   const realNeeded = $derived(readingNeeded(c.settings.conditions.weather, round, runDays));
   const failure = $derived(realNeeded ? realReader.failed[realNeeded] : undefined);
+  // The id alone: `round` is a new object after every save and every reading.
+  const roundId = $derived(round.id);
   $effect(() => {
-    if (round.id) untrack(() => realNeeded && retryRealWeathers(realNeeded));
+    if (roundId) untrack(() => realNeeded && retryRealWeathers(realNeeded));
   });
 
   /** The starts the detail concerns: the day's, or all of them. */
