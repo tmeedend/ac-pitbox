@@ -1,13 +1,15 @@
-// The field the creation wizard draws (CHAMP§14.1bis), as one pure function:
-// the field step shows what it returns, and the creation writes it. A team
+// The field drawn from the library (CHAMP§14.1bis), as one pure function: the
+// creation wizard shows what it returns then writes it, and « Fill from the
+// library » draws a season's again (CHAMP§7.1). A team
 // runs one car, in as many liveries as it has places; the cars outside the
 // teams go round the pool.
-import type { DriverCategory, Entry } from "./championship";
-import { blankEntry } from "./edit";
+import type { Championship, DriverCategory, Entry, RealField } from "./championship";
+import { blankEntry, newId } from "./edit";
 import { classDraws } from "./generator";
 import {
   dealField,
   fieldGroups,
+  fieldPlanOf,
   firstClass,
   teamChunks,
   teamedEntries,
@@ -220,6 +222,36 @@ export function placeFor(draw: FieldDraw, classId: string, byHand: Readonly<Reco
   const teams = units.filter((u) => u.team);
   const among = teams.length ? teams : units;
   return (among.findLast((u) => !byHand[u.key]) ?? among.at(-1))?.key ?? null;
+}
+
+/** The field's shape for `cars` cars (CHAMP§7.1): the real one's teams and
+ * lone cars, fewer of these in a smaller field; the teams take the rest. */
+export function planOfSize(categories: DriverCategory[], real: RealField | null, cars: number): FieldPlan {
+  const plan = fieldPlanOf(categories, real, cars);
+  if (!real || plan.classes) return plan;
+  const size = Object.values(plan.counts).reduce((a, b) => a + b, 0);
+  const share = size ? Math.min(1, cars / size) : 0;
+  const counts = Object.fromEntries(Object.entries(real.others).map(([k, n]) => [k, Math.floor(n * share)]));
+  const lone = Object.values(counts).reduce((a, b) => a + b, 0);
+  return { ...plan, counts: { [plan.teamed ?? ""]: cars - lone, ...counts } };
+}
+
+/** A drawn field as the season's entries (CHAMP§7.1): the player keeps their
+ * line and their team, the season's other teams go to the drawn ones in
+ * order; those past them stay without a team. */
+export function seasonEntries(c: Pick<Championship, "entries" | "team_ids">, draw: FieldDraw): Entry[] {
+  const player = c.entries.find((e) => e.is_player);
+  const others = c.team_ids.filter((id) => id !== player?.team_id);
+  const teamOf = new Map<Entry, string | null>();
+  for (const u of draw.units.filter((x) => x.team)) {
+    const id = (u.entries.some((e) => e.is_player) ? player?.team_id : others.shift()) ?? null;
+    for (const e of u.entries) teamOf.set(e, id);
+  }
+  return draw.entries.map((e) =>
+    e.is_player && player
+      ? { ...player, car_id: e.car_id, skin: e.skin, category: e.category }
+      : { ...e, id: newId("e"), team_id: teamOf.get(e) ?? null },
+  );
 }
 
 /** Team colours, in turn: data of the user's teams, not of the interface. */

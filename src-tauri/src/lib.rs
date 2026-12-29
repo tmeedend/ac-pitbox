@@ -318,7 +318,6 @@ pub fn run() {
             commands::championship::championship_real_weather,
             commands::championship::championship_keep_real_weather,
             commands::championship::championship_return,
-            commands::championship::championship_generate,
             commands::championship::championship_spread,
             commands::championship::championship_template,
             commands::weather::weather_context,

@@ -1,12 +1,12 @@
-//! The entry list drawn from the library (CHAMP§7.1): the generator a
+//! The cars an entry list is drawn from (CHAMP§7.1): the generator a
 //! championship keeps beside its list, so the grid can be drawn again after
-//! the pool changed, and corrected by hand without losing the generator.
+//! the pool changed, and corrected by hand without losing the generator. The
+//! draw itself is the front's, one for the creation wizard and the season
+//! (`drawField`, `fieldDraw.ts`).
 //!
 //! The modes are Content Manager's: one car, the player's brand and class,
-//! its category, or a set chosen by hand. Names stay `Auto` — the game takes
-//! each livery's driver — since Pit Box has no pool of names of its own.
+//! its category, or a set chosen by hand.
 
-use pitbox_championship::model::Entry;
 use serde::{Deserialize, Serialize};
 
 use super::library::CarLabel;
@@ -69,64 +69,6 @@ pub fn pool_ids(g: &Generator, cars: &[(String, CarLabel)]) -> Vec<String> {
     pool(g, cars).into_iter().map(|(id, _)| id.clone()).collect()
 }
 
-/// A new entry list: the player first, then `opponents` cars taken round the
-/// pool, each car's liveries in turn — the player's own livery left to it. A
-/// car whose liveries are all out is passed over while another has some left:
-/// no livery comes back before every one has been out.
-/// Teams, ballast and restrictor start empty: the hierarchy spreads them.
-pub fn generate(g: &Generator, cars: &[(String, CarLabel)], new_id: &mut dyn FnMut() -> String) -> Vec<Entry> {
-    let blank = |id: String, car: &str, skin: Option<String>, player: bool| Entry {
-        id,
-        is_player: player,
-        driver_name: String::new(),
-        nationality: None,
-        car_id: car.to_string(),
-        skin,
-        team_id: None,
-        ballast: 0,
-        restrictor: 0,
-        ai_level: None,
-        aggression: None,
-        hand_edited: Vec::new(),
-        car_class: None,
-        category: None,
-        crew: Vec::new(),
-        guest: false,
-    };
-    let mut out = vec![blank(new_id(), &g.player_car, g.player_skin.clone(), true)];
-    let pool = pool(g, cars);
-    if pool.is_empty() {
-        return out;
-    }
-    let skins: Vec<Vec<&String>> = pool
-        .iter()
-        .map(|(id, car)| {
-            let own = id.eq_ignore_ascii_case(&g.player_car);
-            car.skins
-                .iter()
-                .filter(|s| !(own && Some(*s) == g.player_skin.as_ref()))
-                .collect()
-        })
-        .collect();
-    // A car without a livery to give still counts for one place.
-    let places = |k: usize| skins[k].len().max(1);
-    let mut used: Vec<usize> = vec![0; pool.len()];
-    let mut at = 0;
-    for _ in 0..g.opponents {
-        let mut round = (0..pool.len()).map(|o| (at + o) % pool.len());
-        // Every livery is out: a new round, from the pool's first car.
-        let k = round.find(|&k| used[k] < places(k)).unwrap_or_else(|| {
-            used.fill(0);
-            0
-        });
-        let skin = skins[k].get(used[k]).map(|s| s.to_string());
-        used[k] += 1;
-        at = (k + 1) % pool.len();
-        out.push(blank(new_id(), &pool[k].0, skin, false));
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,59 +91,16 @@ mod tests {
         ]
     }
 
-    /// CHAMP§7.1: the brand-and-class pool, round the cars, each car's
-    /// liveries in turn, the player's livery left to the player.
+    /// CHAMP§7.1: the player's brand and class, and no other.
     #[test]
-    fn opponents_go_round_the_pool_and_its_liveries() {
+    fn a_brand_and_class_pool_leaves_the_other_brands_out() {
         let g = Generator {
             mode: PoolMode::SameBrandClass,
             opponents: 3,
             player_car: "f1".into(),
-            player_skin: Some("red".into()),
-        };
-        let mut n = 0;
-        let entries = generate(&g, &cars(), &mut || {
-            n += 1;
-            format!("e{n}")
-        });
-        let got: Vec<(&str, Option<&str>)> = entries.iter().map(|e| (e.car_id.as_str(), e.skin.as_deref())).collect();
-        assert_eq!(
-            got,
-            [
-                ("f1", Some("red")),
-                ("f1", Some("yellow")),
-                ("f2", Some("blue")),
-                ("f1", Some("yellow")),
-            ],
-            "no Porsche; the player's red never given to an opponent"
-        );
-        assert!(entries[0].is_player);
-    }
-
-    /// CHAMP§7.1: a pool of few cars and many liveries fills the field without
-    /// showing one livery twice, whichever car runs out first.
-    #[test]
-    fn no_livery_comes_back_before_every_one_has_been_out() {
-        let lib = vec![
-            ("a".into(), car("A", "f1", &["a1"])),
-            ("b".into(), car("B", "f1", &["b1", "b2", "b3"])),
-            ("c".into(), car("C", "f1", &["c1", "c2"])),
-        ];
-        let g = Generator {
-            mode: PoolMode::Manual {
-                car_ids: vec!["a".into(), "b".into(), "c".into()],
-            },
-            opponents: 7,
-            player_car: "me".into(),
             player_skin: None,
         };
-        let entries = generate(&g, &lib, &mut || "x".into());
-        let got: Vec<&str> = entries[1..].iter().filter_map(|e| e.skin.as_deref()).collect();
-        assert_eq!(
-            got,
-            ["a1", "b1", "c1", "b2", "c2", "b3", "a1"],
-            "six liveries for six cars, then a second round"
-        );
+        assert_eq!(pool_ids(&g, &cars()), ["f1", "f2"], "no Porsche");
     }
 
     /// CHAMP§7.1: the first cars of a chosen pool are the first drawn — the
@@ -221,7 +120,6 @@ mod tests {
             ["p1", "f1"],
             "as listed, each once, a missing car left out"
         );
-        assert_eq!(generate(&g, &cars(), &mut || "x".into())[1].car_id, "p1");
     }
 
     /// CHAMP§14.1bis, the Grand Prix 2021 case: no suggested car installed,
@@ -251,17 +149,5 @@ mod tests {
             ..g
         };
         assert_eq!(pool_ids(&manual, &lib), ["p1"], "a chosen pool is the cars chosen");
-    }
-
-    /// An empty pool gives the player alone, never a grid drawn from the whole library.
-    #[test]
-    fn an_empty_pool_gives_the_player_alone() {
-        let g = Generator {
-            mode: PoolMode::Manual { car_ids: vec![] },
-            opponents: 10,
-            player_car: "f1".into(),
-            player_skin: None,
-        };
-        assert_eq!(generate(&g, &cars(), &mut || "x".into()).len(), 1);
     }
 }

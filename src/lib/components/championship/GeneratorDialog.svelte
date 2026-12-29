@@ -1,25 +1,30 @@
 <script lang="ts">
   // The entry generator (CHAMP§7.1): the player's car against a pool drawn
   // from the library — the same car, the same brand and class, the same
-  // category, or a set chosen by hand. Drawing again replaces the opponents;
+  // category, or a set chosen by hand. The draw is the creation wizard's
+  // (`drawField`): a team runs one car. Drawing again replaces the opponents;
   // lines typed into are only replaced once confirmed.
   import { untrack } from "svelte";
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import type { ModCard } from "$lib/library/library";
-  import { carClassOf, dealCategories } from "$lib/championship/classes";
+  import { listModSkins } from "$lib/launch/launch";
+  import { nearFirst } from "$lib/launch/gridRules";
+  import { carPerf } from "$lib/detail/carSpecs";
+  import { carClassOf } from "$lib/championship/classes";
   import {
+    carLiveries,
     championshipCarClasses,
-    generateEntries,
     generatorPool,
     type ChampionshipView,
     type Generator,
     type PoolMode,
   } from "$lib/championship/championship";
   import { fillCrews } from "$lib/championship/edit";
-  import { drawByClass, generatorOf } from "$lib/championship/generator";
-  import { dealField, defaultPlayerCategory, fieldGroups, fieldPlanOf } from "$lib/championship/wizard";
+  import { drawField, planOfSize, seasonEntries } from "$lib/championship/fieldDraw";
+  import { generatorOf } from "$lib/championship/generator";
+  import { closestYearFirst, defaultPlayerCategory, fieldPlanOf, liveryOrder } from "$lib/championship/wizard";
   import { edit } from "$lib/championship/open.svelte";
   import { carClassName, POOL_KEYS } from "$lib/championship/labels";
   import Modal from "$lib/components/ui/Modal.svelte";
@@ -92,24 +97,46 @@
     }
     busy = true;
     try {
-      const read = plan ? await readPool(g) : null;
-      const entries = read
-        ? await drawByClass(generateEntries, g, read.ids, $state.snapshot(counts), read.of)
-        : await generateEntries(g);
-      // The player keeps their line, team and handicap; the generator is
-      // kept beside the list, to draw again later.
-      const player = c.entries.find((e) => e.is_player);
+      const { categories, season } = $state.snapshot(view.ruleset);
+      const [read, liveries, own] = await Promise.all([
+        readPool(g),
+        carLiveries(),
+        g.mode.type === "same_car" ? listModSkins(g.player_car) : null,
+      ]);
+      const shape = plan
+        ? { ...plan, counts: $state.snapshot(counts) }
+        : planOfSize(categories, $state.snapshot(field) ?? null, g.opponents + 1);
+      const cardOf = new Map(cars.map((m) => [m.id_interne, m]));
+      // In the wizard's order; a pool chosen by hand keeps its own.
+      const pool =
+        g.mode.type === "manual"
+          ? read.ids
+          : closestYearFirst(
+              nearFirst(read.ids, (id) => cardOf.get(id), cardOf.get(g.player_car) ?? null),
+              (id) => cardOf.get(id)?.year,
+              season ?? null,
+            );
+      const drawn = drawField({
+        plan: shape,
+        categories,
+        playerCategory:
+          c.entries.find((e) => e.is_player)?.category ??
+          defaultPlayerCategory(categories, shape, read.of[g.player_car] ?? classes.find((k) => counts[k.id] > 0)?.id),
+        // Without a team in the season, every car is on its own.
+        inTeams: c.team_ids.length > 0,
+        playerCar: g.player_car,
+        playerSkin: g.player_skin,
+        pool,
+        sameCar: own && liveryOrder(own.map((l) => ({ id: l.id, team: l.team })), shape.perTeam, g.player_skin),
+        liveries,
+        close: Object.fromEntries(cars.map((m) => [m.id_interne, { year: m.year, ratio: carPerf(m.bhp, m.weight).ratio }])),
+        classOf: read.of,
+        byHand: {},
+      });
+      // The generator is kept beside the list, to draw again later.
       await edit((x) => {
-        x.entries = player ? [{ ...$state.snapshot(player), car_id: playerCar }, ...entries.slice(1)] : entries;
+        x.entries = seasonEntries(x, drawn);
         x.generator = g;
-        // A per-class field keeps its categories, as the creation wizard's.
-        if (plan && read) {
-          const own =
-            x.entries.find((e) => e.is_player)?.category ??
-            defaultPlayerCategory(view.ruleset.categories, plan, read.of[playerCar] ?? classes.find((k) => counts[k.id] > 0)?.id);
-          const drawn = { ...plan, counts: $state.snapshot(counts) };
-          dealField(view.ruleset.categories, fieldGroups(view.ruleset.categories, drawn, x.entries, read.of, own), own);
-        } else dealCategories(x.entries, view.ruleset.categories);
         fillCrews(x.entries, view.ruleset.crew);
       });
       onclose();

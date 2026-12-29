@@ -713,11 +713,12 @@ central et son écart.
 Régénérer prévient avant d'écraser des lignes modifiées à la main.
 
 Les modes de Pit Box : même voiture, même marque et même classe, même
-catégorie, voitures choisies à la main. Les adversaires sont pris tour à tour
-dans le vivier (un choix à la main, dans l'ordre de sa liste), et chaque voiture
-donne ses livrées tour à tour, la livrée du
-joueur n'étant jamais donnée à un adversaire. Une voiture dont toutes les livrées
-sont sorties passe son tour tant qu'une autre en a encore : aucune livrée ne
+catégorie, voitures choisies à la main. Le tirage est celui de l'assistant (§14.1bis) : **une
+écurie, une voiture**, les écuries de la saison prises dans leur ordre, le
+joueur gardant la sienne ; les voitures au-delà, ou toutes dans une saison sans
+écurie, prennent le vivier à tour de rôle. Un plateau réel garde sa forme au
+nombre demandé : ses voitures hors écurie en proportion, le reste en écuries.
+La livrée du joueur n'est jamais donnée à un adversaire, et aucune livrée ne
 revient avant que toutes aient servi. Un vivier vide ne donne que le
 joueur, jamais une grille tirée de toute la bibliothèque. Le joueur garde sa
 ligne (écurie, ballast) ; le générateur est conservé avec le championnat pour
@@ -1286,8 +1287,7 @@ rend l'étape où on l'avait laissée.
   changer. Le vivier par défaut est le premier qui n'en laisse aucune vide ; une classe sans voiture, installée ou dans le vivier choisi, est
   signalée et reste vide, sans bloquer — le récapitulatif le dit à la place de
   son nombre. « Remplir depuis la bibliothèque »,
-  dans l'onglet Plateau, demande et donne les catégories de même, mais tire
-  voiture par voiture (§7.1), sans la règle d'une voiture par écurie. Les
+  dans l'onglet Plateau, demande, tire et donne les catégories de même (§7.1). Les
   voitures conseillées disent si elles sont installées. **La voiture du joueur** est
   une voiture des classes du règlement quand il en déclare (une GT3 pour une
   saison GT3) : par défaut la première voiture conseillée installée, sinon

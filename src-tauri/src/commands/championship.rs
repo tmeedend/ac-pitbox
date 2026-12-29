@@ -425,19 +425,6 @@ pub fn championship_return(
     championship::return_view(&conn, &dir, launch_id)
 }
 
-/// A new entry list from the library (CHAMP§7.1). Reads every car's
-/// liveries, hence off the window.
-#[tauri::command]
-pub async fn championship_generate(app: AppHandle, generator: generator::Generator) -> Result<Vec<Entry>, String> {
-    read_off_window(app, move |conn, cfg| {
-        let cars = AppLibrary::new(conn, cfg).cars();
-        Ok(generator::generate(&generator, &cars, &mut || {
-            championship::new_id("e")
-        }))
-    })
-    .await
-}
-
 /// The cars a generator would draw from, by id: the wizard shows the pool
 /// before it creates the field (CHAMP§14.1bis).
 #[tauri::command]

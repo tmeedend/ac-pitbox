@@ -979,9 +979,8 @@ pastille `livery.png` ni de « dont N ajouté ».
       partie du lot 3) : `drawField` (`fieldDraw.ts`) tire le plateau, pour
       l'aperçu comme pour la création ; `CarSheet.svelte` est la fiche rapide
       que le lot 5 reprend (ses gestes viennent de l'écran). « Remplir depuis
-      la bibliothèque » (onglet Plateau) tire encore côté Rust
-      (`generator.rs`), sans la règle d'une voiture par écurie : **toujours à
-      trancher**, le générateur ne connaît pas les écuries.
+      la bibliothèque » (onglet Plateau) tire par elle aussi depuis la revue ;
+      `generator.rs` ne donne plus que le vivier.
       **Lot 5 fait** (branche `claude/championnats-lot5-onglet-plateau`,
       partie du lot 4) : l'onglet Plateau rend une `OpponentTable` par
       écurie ; `fieldRow`/`patchEntry` (`field.ts`) sont l'adaptateur entre un

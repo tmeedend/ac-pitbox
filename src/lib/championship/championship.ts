@@ -1199,7 +1199,6 @@ export const keepRealWeather = (id: string, roundId: string, archive: WeatherArc
   invoke<void>("championship_keep_real_weather", { id, roundId, archive });
 export const championshipReturn = (launchId: number) =>
   invoke<ReturnView | null>("championship_return", { launchId });
-export const generateEntries = (generator: Generator) => invoke<Entry[]>("championship_generate", { generator });
 export const spreadHierarchy = (championship: Championship, gap: { ballast: number; restrictor: number }) =>
   invoke<{ entries: Entry[]; overwritten: string[] }>("championship_spread", { championship, gap });
 /** A shipped weekend's sessions: with their days and times when the season

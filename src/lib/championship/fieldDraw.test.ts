@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { drawField, drawnTeams, placeFor, type FieldInput } from "./fieldDraw";
-import type { DriverCategory } from "./championship";
+import { drawField, drawnTeams, placeFor, planOfSize, seasonEntries, type FieldInput } from "./fieldDraw";
+import type { DriverCategory, Entry } from "./championship";
+import { blankEntry } from "./edit";
 
 /** A library made for the test: `car` to its number of liveries. */
 function field(cars: Record<string, number>, over: Partial<FieldInput> = {}, places = 6): FieldInput {
@@ -197,5 +198,37 @@ describe("the field drawn by teams (CHAMP§14.1bis)", () => {
   it("the same input draws the same field: what is shown is what is created", () => {
     const input = field({ mine: 2, a: 1, b: 9 }, {}, 14);
     expect(drawField(input)).toEqual(drawField(input));
+  });
+});
+
+describe("a season's field drawn again from the library (CHAMP§7.1)", () => {
+  const cars = { mine: 5, a: 5, b: 5, c: 5 };
+  const me: Entry = { ...blankEntry("me", "mine", true), team_id: "t2", ballast: 10 };
+
+  it("gives each of the season's teams one car, the player keeping line and team", () => {
+    const got = seasonEntries({ entries: [me], team_ids: ["t1", "t2", "t3"] }, drawField(field(cars, { pool: ["a", "b", "c"] })));
+    expect(got.map((e) => [e.team_id, e.car_id])).toEqual([
+      ["t2", "mine"], ["t2", "mine"], ["t1", "a"], ["t1", "a"], ["t3", "b"], ["t3", "b"],
+    ]);
+    expect(got[0]).toMatchObject({ id: "me", ballast: 10, skin: "mine_0" });
+    expect(new Set(got.map((e) => e.id)).size, "ids of their own").toBe(6);
+  });
+
+  it("leaves without a team the cars past the season's teams", () => {
+    const got = seasonEntries({ entries: [me], team_ids: ["t2", "t1"] }, drawField(field(cars)));
+    expect(got.slice(4).map((e) => e.team_id)).toEqual([null, null]);
+  });
+
+  it("an empty pool gives the player alone", () => {
+    expect(drawField(field(cars, { pool: [] })).entries).toHaveLength(1);
+  });
+
+  it("keeps the real field's shape at another size, its lone cars in proportion", () => {
+    const categories = [{ id: "works" }, { id: "private" }] as DriverCategory[];
+    const real = { teams: 8, cars_per_team: 2, others: { private: 4 } };
+    expect(planOfSize(categories, real, 20).counts).toEqual({ works: 16, private: 4 });
+    expect(planOfSize(categories, real, 10).counts).toEqual({ works: 8, private: 2 });
+    expect(planOfSize(categories, real, 24).counts, "the extra cars go in teams").toEqual({ works: 20, private: 4 });
+    expect(planOfSize([], null, 7)).toMatchObject({ counts: { "": 7 }, perTeam: 2 });
   });
 });
