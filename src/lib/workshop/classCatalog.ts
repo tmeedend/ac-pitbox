@@ -13,6 +13,7 @@ export interface ClassProof {
   with_family?: string;
   unless_family?: string;
   unless_class?: string;
+  unless_name?: string;
 }
 
 export interface CatalogClass {
@@ -53,6 +54,7 @@ export function guardsText(
   if (p.with_family) out.push(t("classTab.withFamily", { family: names.family(p.with_family) }));
   if (p.unless_family) out.push(t("classTab.unlessFamily", { family: names.family(p.unless_family) }));
   if (p.unless_class) out.push(t("classTab.unlessClass", { name: names.cls(p.unless_class) }));
+  if (p.unless_name) out.push(t("classTab.unlessName", { word: p.unless_name }));
   return out.join(", ");
 }
 

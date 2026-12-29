@@ -5581,6 +5581,7 @@
     "withFamily": "aussi dans la famille {family}",
     "unlessFamily": "pas dans la famille {family}",
     "unlessClass": "sauf si c'est {name}",
+    "unlessName": "sauf si son nom dit « {word} »",
     "proofKunos": "Voitures Kunos : {ids}",
     "proofTags": "Tags : {list}{guards}",
     "proofWords": "Mots du nom : {list}{guards}",

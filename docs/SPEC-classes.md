@@ -141,11 +141,11 @@ de données (`src-tauri/rules/class-catalog.json`), avec ses sources.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `grand_prix` | Grand Prix | 1950→ | `f1`, `formula 1`, `gp`, `grand prix` ; « Formula Alpha » dans le nom (VRC) | Grand Prix |
-| `formula_tier2` | Formula tier 2 | 1967→ | `formula 2`, `f2`, `f3000`, `gp2` | Formules de promotion |
-| `formula_tier3` | Formula tier 3 | 1950→ | `formula 3`, `f3` | Formules de promotion |
+| `grand_prix` | Grand Prix | 1950→ | `f1`, `formula 1`, `gp` (sauf « Formula RSS Supreme » dans le nom), `grand prix` ; « Formula Alpha » dans le nom (VRC) | Grand Prix |
+| `formula_tier2` | Formula tier 2 | 1967→ | `formula 2`, `f2`, `f3000`, `gp2` ; « Formula RSS 2 » dans le nom | Formules de promotion |
+| `formula_tier3` | Formula tier 3 | 1950→ | `formula 3`, `f3` ; « Formula RSS 3 » dans le nom | Formules de promotion |
 | `formula_regional` | Regional formula | 2018→ | `formula regional` | Formules de promotion |
-| `formula_tier4` | Formula tier 4 | 2014→ | `formula 4`, `f4` ; la Formula Abarth de Kunos | Formules de promotion |
+| `formula_tier4` | Formula tier 4 | 2014→ | `formula 4`, `f4` ; la Formula Abarth de Kunos ; « Formula RSS 4 » dans le nom | Formules de promotion |
 | `formula_entry` | Entry-level formula | 1967→ | `formula ford`, `skipbarber`, `f2000` | — |
 | `american_openwheel` | American open-wheel | 1979→ | `indycar`, `champcar`, `cart`, `indy` ; « Formula Americas » dans le nom (RSS) | Monoplaces américaines |
 
@@ -349,8 +349,8 @@ Le premier qui répond gagne :
   confirmer des voitures choisies et ne touche à aucune autre.
 - **Deux classes prouvées au même niveau** : la première dans l'ordre du
   catalogue l'emporte. La coupe de marque vient en tête (une Huracán Super
-  Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les classes
-  de route en dernier.
+  Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les formules de promotion passent avant le Grand Prix (leurs
+  auteurs les taguent aussi `gp`), les classes de route en dernier.
 - **L'id d'une classe la prouve** quand une voiture le porte en tag (`lmgtp`),
   sauf si la classe le liste elle-même avec ses gardes.
 - **Le tag `race` ouvre une classe de course, il ne ferme jamais une classe de
@@ -383,7 +383,8 @@ Le premier qui répond gagne :
 ### 6.1 Ce que l'écran en dit
 
 - **Une preuve de plus : le champ `class` du fichier**, quand il ne vaut ni `race` ni `street` (`f1`, `formula 3`, `tcr`, `wtcr`, `gt500`, `lmp3`). Elle se lit au niveau des tags, dans l'ordre du catalogue.
-- **Un mot du nom peut rivaliser avec les tags** (`as_tag`) : « Huracan ST » est une coupe de marque même taguée GT3 ; les GT de RSS, la F1 GTR sont des GT1 par leur nom, voiture de course.
+- **Un mot du nom peut rivaliser avec les tags** (`as_tag`) : « Huracan ST » est une coupe de marque même taguée GT3 ; les GT de RSS, la F1 GTR sont des GT1 par leur nom, voiture de course ; les Formula RSS 2, 3 et 4 sont des formules de promotion même taguées `gp` (par mots entiers : la « Formula RSS 2000 V10 » reste un Grand Prix).
+- **Un mot du nom peut refuser un tag** (`unless_name`) : `gp` ne prouve rien sur une « Formula RSS Supreme », que rien d'autre ne classe : elle reste sans classe.
 - **L'onglet Classes de Classement**, en lecture seule comme le catalogue : une ligne par classe, rangée par famille, avec son libellé, sa période et son nombre de voitures ; dépliée, ses preuves en clair (voitures Kunos, tags avec leurs gardes, champ `class`, mots du nom) et ce qu'elle est dans la réalité ; un lien mène à ses voitures (le filtre Classe posé). En tête, le nombre de voitures sans classe, avec un lien vers elles (l'entrée « Non classée » du filtre Classe), puis l'entrée « À confirmer » : les voitures à classe déduite, comptées ici et non sous leur classe. Le joueur n'y modifie rien : ses deux leviers sont le choix forcé d'une voiture et une règle qui ajoute le bon tag.
 - **« Pourquoi cette classe ? »** : sous la classe de la fiche, une ligne dit la preuve qui a décidé : « Choisie à la main » ; « Une voiture Kunos » ; « Tag gt2 (voiture de course, dès 2011) », avec la garde qui a joué ; « La classe de son fichier : f1 » ; « « GT1 » dans son nom (voiture de course) » ; « À confirmer : déduite de sa puissance et de son poids » ; « Aucune preuve ». Un lien « Voir la règle » ouvre l'onglet Classes sur la classe, dépliée, avec ses preuves. Le connecteur (`explain_classification`) dit la même chose.
 

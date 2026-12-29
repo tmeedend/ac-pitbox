@@ -5581,6 +5581,7 @@
     "withFamily": "also in the {family} family",
     "unlessFamily": "not in the {family} family",
     "unlessClass": "unless it is {name}",
+    "unlessName": "unless its name says “{word}”",
     "proofKunos": "Kunos cars: {ids}",
     "proofTags": "Tags: {list}{guards}",
     "proofWords": "Words of the name: {list}{guards}",
