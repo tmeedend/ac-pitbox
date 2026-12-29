@@ -3976,14 +3976,21 @@
       "importing": "Reading…",
       "importTitle": "Import a championship",
       "empty": "No championship yet. Create one, or import a Content Manager .champ.",
-      "seasons": "Seasons",
       "drafts": "Drafts",
-      "rounds": "rounds: {count}",
       "progress": "{run} / {count} rounds",
       "position": "P{n} · {points} pts",
-      "blocked": "Round to fix",
       "proposedBy": "Proposed by {client}",
-      "importFilter": "Championship (.pitbox, .champ)"
+      "importFilter": "Championship (.pitbox, .champ)",
+      "others": "Other seasons in progress",
+      "finished": "Finished seasons",
+      "yourCarMissing": "Your car is not installed",
+      "ready": "Ready to start",
+      "openSeason": "Open the season",
+      "you": "Your place",
+      "behind": "{points} pts behind the leader",
+      "lastResult": "Last result",
+      "final": "P{n} in the final standings",
+      "dnf": "DNF"
     },
     "state": {
       "draft": "Draft",
@@ -4021,7 +4028,6 @@
       "reverseSecondOnly": "Reverse only for the second race",
       "carryGridPenalties": "Carry grid penalties",
       "ai": "Opponents",
-      "figures": "rounds: {rounds} · entries: {entries} · teams: {teams}",
       "fromCm": "imported from Content Manager",
       "progress": "Season",
       "activate": "Start the season",
@@ -4147,7 +4153,6 @@
       "add": "Add"
     },
     "card": {
-      "laps": "laps: {count}",
       "result": "P{n} · {points} pts",
       "warning": "To check",
       "trackMissing": "Track missing",
@@ -4162,7 +4167,6 @@
       "weatherReading": "Reading the weather…",
       "weatherToRead": "To read",
       "sprint": "Sprint",
-      "days": "days: {count}",
       "at": "at {track}"
     },
     "round": {
@@ -4224,7 +4228,6 @@
       "gridInherited": "Season's grid ({rule})"
     },
     "results": {
-      "cars": "cars: {count}",
       "pos": "P",
       "driver": "Driver",
       "laps": "Laps",
@@ -4293,7 +4296,6 @@
       "entered": "Entered in this championship",
       "color": "Colour",
       "pickLogo": "Logo",
-      "drivers": "drivers: {count}",
       "delete": "Delete the team",
       "newName": "New team",
       "add": "Add",
@@ -4381,7 +4383,6 @@
     "standings": {
       "drivers": "Drivers",
       "teams": "Teams",
-      "after": "rounds run: {count}",
       "wins": "Wins",
       "none": "No round run yet.",
       "overall": "Overall",
@@ -4418,8 +4419,7 @@
       "title": "Incidents",
       "moment": "{session} · lap {lap} · {time}",
       "contact": "{a} and {b} touched",
-      "penalize": "Penalize {driver}…",
-      "counts": "contacts: {incidents} · penalties: {penalties}"
+      "penalize": "Penalize {driver}…"
     },
     "import": {
       "title": "Imported: {name}",
@@ -4468,13 +4468,10 @@
     },
     "missing": {
       "title": "Missing content",
-      "count": "items: {count}",
       "tracks": "Tracks",
       "layouts": "Layouts",
       "cars": "Cars",
       "skins": "Liveries",
-      "rounds": "rounds: {count}",
-      "entries": "entries: {count}",
       "search": "Search the web",
       "more": "and {count} more",
       "fetch": "Fetch with the list of links",
@@ -4699,9 +4696,7 @@
       "calendarTitle": "Calendar",
       "contentTitle": "Missing content",
       "adviceApplied": "advised settings applied",
-      "field": "Entries: {count}",
-      "calendar": "Rounds: {count}, from {from} to {to}",
-      "missing": "Not in the library: {count}",
+      "calendar": "{rounds}, from {from} to {to}",
       "nothingMissing": "Everything is in the library",
       "change": "Change",
       "seeField": "See the field",
@@ -5047,8 +5042,7 @@
       "seeResults": "See the results",
       "over": "Season over",
       "champion": "Champion",
-      "finalPlace": "P{n} in the final standings",
-      "tally": "{points} pts · wins: {wins} · podiums: {podiums}"
+      "finalPlace": "P{n} in the final standings"
     },
     "classAbout": {
       "hypercar": "The top prototypes of endurance, hybrid or not, balanced against each other.",
@@ -5083,6 +5077,36 @@
       "action": "Skip this round…",
       "title": "Skip this round",
       "confirm": "To be drawn without you: {sessions}. You are not on the grid and score no points. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the « simulated » mark."
+    },
+    "count": {
+      "roundsOne": "{count} round",
+      "rounds": "{count} rounds",
+      "entriesOne": "{count} entry",
+      "entries": "{count} entries",
+      "teamsOne": "{count} team",
+      "teams": "{count} teams",
+      "lapsOne": "{count} lap",
+      "laps": "{count} laps",
+      "daysOne": "{count} day",
+      "days": "{count} days",
+      "carsOne": "{count} car",
+      "cars": "{count} cars",
+      "driversOne": "{count} driver",
+      "drivers": "{count} drivers",
+      "roundsRunOne": "{count} round run",
+      "roundsRun": "{count} rounds run",
+      "itemsOne": "{count} item",
+      "items": "{count} items",
+      "contactsOne": "{count} contact",
+      "contacts": "{count} contacts",
+      "penaltiesOne": "{count} penalty",
+      "penalties": "{count} penalties",
+      "winsOne": "{count} win",
+      "wins": "{count} wins",
+      "podiumsOne": "{count} podium",
+      "podiums": "{count} podiums",
+      "missingOne": "{count} not in the library",
+      "missing": "{count} not in the library"
     }
   },
   "linkList": {

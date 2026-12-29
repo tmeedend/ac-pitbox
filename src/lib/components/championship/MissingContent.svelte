@@ -10,6 +10,7 @@
   // them all to the list of links — where each download is still a click.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { t } from "$lib/i18n/index.svelte";
+  import { counted } from "$lib/championship/labels";
   import { webSearchUrl } from "$lib/online/outside";
   import { championshipSources, type ChampionshipIssue, type SourceLink } from "$lib/championship/championship";
   import { hasMissing, missingContent, type Missing } from "$lib/championship/missing";
@@ -64,10 +65,10 @@
 
   const groups = $derived(
     [
-      { key: "tracks", label: t("championship.missing.tracks"), items: m.tracks, uses: "championship.missing.rounds" },
-      { key: "layouts", label: t("championship.missing.layouts"), items: m.layouts, uses: "championship.missing.rounds" },
-      { key: "cars", label: t("championship.missing.cars"), items: m.cars, uses: "championship.missing.entries" },
-      { key: "skins", label: t("championship.missing.skins"), items: m.skins, uses: "championship.missing.entries" },
+      { key: "tracks", label: t("championship.missing.tracks"), items: m.tracks, uses: "rounds" as const },
+      { key: "layouts", label: t("championship.missing.layouts"), items: m.layouts, uses: "rounds" as const },
+      { key: "cars", label: t("championship.missing.cars"), items: m.cars, uses: "entries" as const },
+      { key: "skins", label: t("championship.missing.skins"), items: m.skins, uses: "entries" as const },
     ].filter((g) => g.items.length > 0),
   );
 
@@ -81,7 +82,7 @@
     <div class="blk-h">
       <span class="blk-t">{t("championship.missing.title")}</span>
       <span class="blk-n">
-        {t("championship.missing.count", { count: m.tracks.length + m.layouts.length + m.cars.length + m.skins.length })}
+        {counted("items", m.tracks.length + m.layouts.length + m.cars.length + m.skins.length)}
       </span>
       {#if sources.length > 0}
         <button class="btn fetch" type="button" onclick={fetchAll}>{t("championship.missing.fetch")}</button>
@@ -95,7 +96,7 @@
             {#each all ? g.items : g.items.slice(0, SHOWN) as item (item.id)}
               <li>
                 <span class="id mono" class:warn={g.key !== "skins"}>{item.id}</span>
-                <span class="uses mono">{t(g.uses, { count: item.uses })}</span>
+                <span class="uses mono">{counted(g.uses, item.uses)}</span>
                 {#if g.key !== "skins" && g.key !== "layouts"}
                   <button class="btn" type="button" onclick={() => search(item)}>{t("championship.missing.search")}</button>
                 {/if}

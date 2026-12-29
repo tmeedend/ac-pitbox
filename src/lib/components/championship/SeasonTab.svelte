@@ -6,6 +6,7 @@
   // what the player did of it, then the title's podium.
   import { untrack } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
+  import { counted } from "$lib/championship/labels";
   import { nav } from "$lib/shell/nav.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { dayScenes } from "$lib/championship/weatherNames.svelte";
@@ -83,7 +84,7 @@
       {#if mine && player}
         <h2>{mine.position === 1 ? t("championship.home.champion") : t("championship.home.finalPlace", { n: mine.position })}</h2>
         <span>
-          {t("championship.home.tally", { points: mine.points, wins: mine.wins, podiums: podiums(view.standings, player.id, own >= 0) })}
+          {t("championship.home.points", { n: mine.points })} · {counted("wins", mine.wins)} · {counted("podiums", podiums(view.standings, player.id, own >= 0))}
         </span>
       {/if}
     {/if}

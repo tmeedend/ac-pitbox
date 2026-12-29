@@ -12,7 +12,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
-  import { PENALTY_KEYS, classTitle, penaltyReason } from "$lib/championship/labels";
+  import { PENALTY_KEYS, classTitle, penaltyReason, counted } from "$lib/championship/labels";
   import Seg from "$lib/components/ui/Seg.svelte";
   import DriverCell from "./DriverCell.svelte";
   import MovedPlaces from "./MovedPlaces.svelte";
@@ -73,7 +73,7 @@
     <div class="blk-h">
       <span class="blk-t">{t("championship.standings.drivers")}</span>
       {#if makesTitle && s.teams.length > 0}<span class="blk-n">{t("championship.standings.unofficial")}</span>{/if}
-      <span class="blk-n">{t("championship.standings.after", { count: s.rounds_run })}</span>
+      <span class="blk-n">{counted("roundsRun", s.rounds_run)}</span>
     </div>
     <div class="wrap" bind:this={wrap}>
       <table>

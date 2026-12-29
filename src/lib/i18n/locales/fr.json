@@ -3976,14 +3976,21 @@
       "importing": "Lecture…",
       "importTitle": "Importer un championnat",
       "empty": "Aucun championnat pour l'instant. Crée-en un, ou importe un .champ de Content Manager.",
-      "seasons": "Saisons",
       "drafts": "Brouillons",
-      "rounds": "manches : {count}",
       "progress": "{run} / {count} manches",
       "position": "P{n} · {points} pts",
-      "blocked": "Manche à régler",
       "proposedBy": "Proposé par {client}",
-      "importFilter": "Championnat (.pitbox, .champ)"
+      "importFilter": "Championnat (.pitbox, .champ)",
+      "others": "Autres saisons en cours",
+      "finished": "Saisons terminées",
+      "yourCarMissing": "Ta voiture n'est pas installée",
+      "ready": "Prêt à démarrer",
+      "openSeason": "Ouvrir la saison",
+      "you": "Ta place",
+      "behind": "À {points} pts du premier",
+      "lastResult": "Dernier résultat",
+      "final": "P{n} au classement final",
+      "dnf": "Abandon"
     },
     "state": {
       "draft": "Brouillon",
@@ -4021,7 +4028,6 @@
       "reverseSecondOnly": "N'inverser que pour la seconde course",
       "carryGridPenalties": "Reporter les pénalités de grille",
       "ai": "Adversaires",
-      "figures": "manches : {rounds} · engagés : {entries} · écuries : {teams}",
       "fromCm": "importé de Content Manager",
       "progress": "Saison",
       "activate": "Démarrer la saison",
@@ -4147,7 +4153,6 @@
       "add": "Ajouter"
     },
     "card": {
-      "laps": "tours : {count}",
       "result": "P{n} · {points} pts",
       "warning": "À vérifier",
       "trackMissing": "Circuit absent",
@@ -4162,7 +4167,6 @@
       "weatherReading": "Lecture de la météo…",
       "weatherToRead": "À lire",
       "sprint": "Sprint",
-      "days": "jours : {count}",
       "at": "sur {track}"
     },
     "round": {
@@ -4224,7 +4228,6 @@
       "gridInherited": "Grille de la saison ({rule})"
     },
     "results": {
-      "cars": "voitures : {count}",
       "pos": "P",
       "driver": "Pilote",
       "laps": "Tours",
@@ -4293,7 +4296,6 @@
       "entered": "Engagée dans ce championnat",
       "color": "Couleur",
       "pickLogo": "Logo",
-      "drivers": "pilotes : {count}",
       "delete": "Supprimer l'écurie",
       "newName": "Nouvelle écurie",
       "add": "Ajouter",
@@ -4381,7 +4383,6 @@
     "standings": {
       "drivers": "Pilotes",
       "teams": "Écuries",
-      "after": "manches courues : {count}",
       "wins": "Victoires",
       "none": "Aucune manche courue pour l'instant.",
       "overall": "Général",
@@ -4418,8 +4419,7 @@
       "title": "Incidents",
       "moment": "{session} · tour {lap} · {time}",
       "contact": "{a} et {b} se sont touchés",
-      "penalize": "Sanctionner {driver}…",
-      "counts": "contacts : {incidents} · pénalités : {penalties}"
+      "penalize": "Sanctionner {driver}…"
     },
     "import": {
       "title": "Importé : {name}",
@@ -4468,13 +4468,10 @@
     },
     "missing": {
       "title": "Contenu manquant",
-      "count": "éléments : {count}",
       "tracks": "Circuits",
       "layouts": "Layouts",
       "cars": "Voitures",
       "skins": "Livrées",
-      "rounds": "manches : {count}",
-      "entries": "engagés : {count}",
       "search": "Rechercher sur le web",
       "more": "et {count} de plus",
       "fetch": "Récupérer avec la liste de liens",
@@ -4699,9 +4696,7 @@
       "calendarTitle": "Calendrier",
       "contentTitle": "Contenu manquant",
       "adviceApplied": "réglages conseillés appliqués",
-      "field": "Engagés : {count}",
-      "calendar": "Manches : {count}, du {from} au {to}",
-      "missing": "Absents de la bibliothèque : {count}",
+      "calendar": "{rounds}, du {from} au {to}",
       "nothingMissing": "Tout est dans la bibliothèque",
       "change": "Changer",
       "seeField": "Voir le plateau",
@@ -5047,8 +5042,7 @@
       "seeResults": "Voir les résultats",
       "over": "Saison terminée",
       "champion": "Titre remporté",
-      "finalPlace": "P{n} au classement final",
-      "tally": "{points} pts · victoires : {wins} · podiums : {podiums}"
+      "finalPlace": "P{n} au classement final"
     },
     "classAbout": {
       "hypercar": "Les prototypes de tête de l’endurance, hybrides ou non, équilibrés entre eux.",
@@ -5083,6 +5077,36 @@
       "action": "Passer cette manche…",
       "title": "Passer cette manche",
       "confirm": "À tirer sans vous : {sessions}. Vous n'êtes pas au départ et vous ne marquez aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé »."
+    },
+    "count": {
+      "roundsOne": "{count} manche",
+      "rounds": "{count} manches",
+      "entriesOne": "{count} engagé",
+      "entries": "{count} engagés",
+      "teamsOne": "{count} écurie",
+      "teams": "{count} écuries",
+      "lapsOne": "{count} tour",
+      "laps": "{count} tours",
+      "daysOne": "{count} jour",
+      "days": "{count} jours",
+      "carsOne": "{count} voiture",
+      "cars": "{count} voitures",
+      "driversOne": "{count} pilote",
+      "drivers": "{count} pilotes",
+      "roundsRunOne": "{count} manche courue",
+      "roundsRun": "{count} manches courues",
+      "itemsOne": "{count} élément",
+      "items": "{count} éléments",
+      "contactsOne": "{count} contact",
+      "contacts": "{count} contacts",
+      "penaltiesOne": "{count} pénalité",
+      "penalties": "{count} pénalités",
+      "winsOne": "{count} victoire",
+      "wins": "{count} victoires",
+      "podiumsOne": "{count} podium",
+      "podiums": "{count} podiums",
+      "missingOne": "{count} absent de la bibliothèque",
+      "missing": "{count} absents de la bibliothèque"
     }
   },
   "linkList": {

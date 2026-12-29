@@ -3685,12 +3685,9 @@
       "importing": "Lendo…",
       "importTitle": "Um campeonato do Content Manager",
       "empty": "Ainda nenhum campeonato. Crie um, ou importe um .champ do Content Manager.",
-      "seasons": "Temporadas",
       "drafts": "Rascunhos",
-      "rounds": "etapas: {count}",
       "progress": "{run} / {count} etapas",
-      "position": "P{n} · {points} pts",
-      "blocked": "Etapa a corrigir"
+      "position": "P{n} · {points} pts"
     },
     "state": {
       "draft": "Rascunho",
@@ -3716,7 +3713,6 @@
       "reverseSecondOnly": "Inverter só para a segunda corrida",
       "carryGridPenalties": "Transferir as punições de grid",
       "ai": "Adversários",
-      "figures": "etapas: {rounds} · inscritos: {entries} · equipes: {teams}",
       "fromCm": "importado do Content Manager",
       "progress": "Temporada",
       "activate": "Iniciar a temporada",
@@ -3787,7 +3783,6 @@
       "add": "Adicionar"
     },
     "card": {
-      "laps": "voltas: {count}",
       "result": "P{n} · {points} pts",
       "warning": "A verificar",
       "trackMissing": "Pista ausente",
@@ -3827,7 +3822,6 @@
       "gridInherited": "Grid da temporada ({rule})"
     },
     "results": {
-      "cars": "carros: {count}",
       "pos": "P",
       "driver": "Piloto",
       "laps": "Voltas",
@@ -3871,7 +3865,6 @@
       "entered": "Inscritas neste campeonato",
       "color": "Cor",
       "pickLogo": "Logo",
-      "drivers": "pilotos: {count}",
       "delete": "Excluir a equipe",
       "newName": "Nova equipe",
       "add": "Adicionar",
@@ -3918,7 +3911,6 @@
     "standings": {
       "drivers": "Pilotos",
       "teams": "Equipes",
-      "after": "etapas disputadas: {count}",
       "wins": "Vitórias",
       "none": "Nenhuma etapa disputada ainda."
     },
@@ -3960,13 +3952,10 @@
     },
     "missing": {
       "title": "Conteúdo ausente",
-      "count": "itens: {count}",
       "tracks": "Pistas",
       "layouts": "Layouts",
       "cars": "Carros",
       "skins": "Pinturas",
-      "rounds": "etapas: {count}",
-      "entries": "inscritos: {count}",
       "search": "Buscar na web",
       "more": "e mais {count}"
     },
@@ -3987,9 +3976,7 @@
       "calendarTitle": "Calendário",
       "contentTitle": "Conteúdo faltando",
       "adviceApplied": "configurações recomendadas aplicadas",
-      "field": "Inscritos: {count}",
-      "calendar": "Etapas: {count}, de {from} a {to}",
-      "missing": "Fora da biblioteca: {count}",
+      "calendar": "{rounds}, de {from} a {to}",
       "nothingMissing": "Tudo está na biblioteca",
       "change": "Alterar",
       "seeField": "Ver o grid",
@@ -4213,6 +4200,36 @@
       "next": "Próxima ronda · {n} de {count}",
       "prepare": "Preparar a ronda",
       "allStandings": "Classificação completa"
+    },
+    "count": {
+      "roundsOne": "{count} etapa",
+      "rounds": "{count} etapas",
+      "entriesOne": "{count} inscrito",
+      "entries": "{count} inscritos",
+      "teamsOne": "{count} equipe",
+      "teams": "{count} equipes",
+      "lapsOne": "{count} volta",
+      "laps": "{count} voltas",
+      "daysOne": "{count} dia",
+      "days": "{count} dias",
+      "carsOne": "{count} carro",
+      "cars": "{count} carros",
+      "driversOne": "{count} piloto",
+      "drivers": "{count} pilotos",
+      "roundsRunOne": "{count} etapa disputada",
+      "roundsRun": "{count} etapas disputadas",
+      "itemsOne": "{count} elemento",
+      "items": "{count} elementos",
+      "contactsOne": "{count} contato",
+      "contacts": "{count} contatos",
+      "penaltiesOne": "{count} penalidade",
+      "penalties": "{count} penalidades",
+      "winsOne": "{count} vitória",
+      "wins": "{count} vitórias",
+      "podiumsOne": "{count} pódio",
+      "podiums": "{count} pódios",
+      "missingOne": "{count} ausente da biblioteca",
+      "missing": "{count} ausentes da biblioteca"
     }
   },
   "linkList": {

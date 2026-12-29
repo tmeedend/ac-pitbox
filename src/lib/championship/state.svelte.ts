@@ -19,5 +19,5 @@ export async function refreshChampionships(): Promise<void> {
 
 /** A season under way (not finished) with a blocked round. */
 export function championshipAlert(): boolean {
-  return championships.list.some((c) => c.blocked && c.state !== "finished");
+  return championships.list.some((c) => c.blocking.length > 0);
 }

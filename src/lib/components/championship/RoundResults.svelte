@@ -13,7 +13,7 @@
     type ScoredSession,
   } from "$lib/championship/championship";
   import { reload } from "$lib/championship/open.svelte";
-  import { sessionLabel, sessionName } from "$lib/championship/labels";
+  import { sessionLabel, sessionName, counted } from "$lib/championship/labels";
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import SessionTable from "./SessionTable.svelte";
 
@@ -75,7 +75,7 @@
     {#if open}
       <span class="blk-n">
         {#if simulated(open.session)}<span class="pill">{t("championship.left.simulated")}</span>{/if}
-        {t("championship.results.cars", { count: open.cars.length })}
+        {counted("cars", open.cars.length)}
       </span>
     {/if}
   </div>

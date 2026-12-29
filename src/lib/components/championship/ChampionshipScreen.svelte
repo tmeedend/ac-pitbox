@@ -24,7 +24,7 @@
     setChampionshipImage,
     setChampionshipState,
   } from "$lib/championship/championship";
-  import { GRID_KEYS, STATE_KEYS, bonusOf, rulesetName } from "$lib/championship/labels";
+  import { GRID_KEYS, STATE_KEYS, bonusOf, rulesetName, counted } from "$lib/championship/labels";
   import { scaleLabel } from "$lib/championship/edit";
   import { afterShell, sourcesOf } from "$lib/championship/music";
   import { reachView } from "$lib/music/context.svelte";
@@ -235,11 +235,7 @@
         {#if pic}<span class="pic" class:car={!picture} style:background-image="url('{pic}')"></span>{/if}
         <div class="info">
           <div class="meta mono">
-            {t("championship.season.figures", {
-              rounds: c.rounds.length,
-              entries: c.entries.length,
-              teams: c.team_ids.length,
-            })}{#if c.source}
+            {[counted("rounds", c.rounds.length), counted("entries", c.entries.length), counted("teams", c.team_ids.length)].join(" · ")}{#if c.source}
               · {t("championship.season.fromCm")}{/if}{#if c.author}
               · {c.author}{/if}
           </div>

@@ -32,7 +32,7 @@
     type Team,
   } from "$lib/championship/championship";
   import {
-    FORMAT_DISCIPLINES,
+    disciplineName,
     SESSION_KEYS,
     TEMPLATE_KEYS,
     carClassName,
@@ -122,7 +122,14 @@
     onclose,
     oncreated,
     onimport,
-  }: { onclose: () => void; oncreated: (id: string) => void; onimport: () => void } = $props();
+    start,
+  }: {
+    onclose: () => void;
+    oncreated: (id: string) => void;
+    onimport: () => void;
+    /** The discipline already picked, from the empty list: on to its seasons. */
+    start?: string;
+  } = $props();
 
   const STEPS = ["discipline", "season", "weekend", "field", "calendar"] as const;
   const MINE = "mine";
@@ -144,7 +151,7 @@
 
   let step = $state(0);
   let reached = $state(0);
-  let discipline = $state("touring");
+  let discipline = $state(untrack(() => start) ?? "touring");
   let rulesetId = $state("");
   let share = $state<Share>("half");
   let custom = $state(50);
@@ -222,7 +229,8 @@
       tracks = tracksOf(lib, facts);
       teams = tm;
       seasonsOfTeam = ts;
-      pickDiscipline(discipline);
+      if (start) openDiscipline(start);
+      else pickDiscipline(discipline);
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -230,8 +238,7 @@
     }
   });
 
-  const disciplineName = (id: string) =>
-    id === MINE ? t("disciplines.sheet.mine") : id === "grand_prix" ? t("disciplines.grandPrix.name") : t(`${FORMAT_DISCIPLINES[id]}name`);
+  const nameOf = (id: string) => (id === MINE ? t("disciplines.sheet.mine") : disciplineName(id));
   const ofDiscipline = (id: string) => rulesets.filter((r) => (id === MINE ? !r.builtin : r.builtin && r.discipline === id));
   function shipped(id: string): string {
     const all = ofDiscipline(id);
@@ -725,7 +732,7 @@
     if (!ruleset) return "—";
     switch (STEPS[i]) {
       case "discipline":
-        return disciplineName(discipline);
+        return nameOf(discipline);
       case "season":
         return rulesetName(ruleset);
       case "weekend":
@@ -822,7 +829,7 @@
             {#each DISCIPLINES as d (d)}
               <button class="tile" class:on={discipline === d} type="button" onclick={() => pickDiscipline(d)} ondblclick={() => openDiscipline(d)}>
                 <DisciplineCar discipline={d} />
-                <span class="tname">{disciplineName(d)}</span>
+                <span class="tname">{nameOf(d)}</span>
                 <span class="tline">{t(`championship.wizard.about.${d}`)}</span>
                 <span class="tcount mono">{shipped(d)}</span>
               </button>

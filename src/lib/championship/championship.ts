@@ -1023,9 +1023,20 @@ export interface ListItem {
   rounds_run: number;
   /** Its ruleset's discipline: the picture of a season without its own. */
   discipline: string | null;
+  /** In the table the player follows: their class's in a multiclass season. */
   player_position: number | null;
   player_points: number;
-  blocked: boolean;
+  /** Points behind its first; none when the player is it. */
+  player_gap: number | null;
+  /** The blocking anomalies, without the weather's; none once finished. */
+  blocking: ChampionshipIssue[];
+  player: { entry_id: string; car_id: string; skin: string | null } | null;
+  /** The next round, else the last. */
+  round: { index: number; round: Round; track: TrackLabel | null; brief: RoundBrief } | null;
+  /** The last race the player took part in. */
+  last_result: { round: number; name: string; position: number; points: number; dnf: boolean; disqualified: boolean } | null;
+  /** When last launched or given a result, in milliseconds since the epoch. */
+  last_run_at: number | null;
 }
 
 export interface ImportReport {

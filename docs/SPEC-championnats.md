@@ -1210,11 +1210,29 @@ droite dans sa livrée, le texte par-dessus à gauche.
 La marque de l'entrée dans le rail se calcule sans la météo : elle ne lit aucun
 contexte de lancement. Un championnat terminé ne la porte pas.
 
-`Championnats` dans le rail, sous `Session`. La liste montre une carte par
-championnat : image, nom, auteur, nombre de manches, progression, position
-actuelle. Les brouillons sont groupés à part. Un championnat sans image à lui
-prend la voiture dessinée de la discipline de son règlement, ici comme en tête
-de son écran.
+`Championnats` dans le rail, sous `Session`. **La saison en cours** ouvre la
+liste, dans le bandeau (§14) : la prochaine manche, son circuit, ses jours et
+leur ciel ; la place du joueur, ses points, son écart au premier de la table
+qu'il suit (celle de sa classe en multiclasse) ; le dernier résultat d'une
+course où il a pris le départ ; la progression en un trait. « Préparer la
+manche » ouvre la manche, « Ouvrir la saison » l'accueil. C'est la saison
+démarrée **lancée ou courue en dernier**, une manche passée comptant comme
+courue ; aucune ne l'a été : la dernière modifiée.
+
+Dessous, une carte par championnat, avec les images du bandeau : les autres
+saisons démarrées, puis les brouillons, puis les terminées. Un brouillon dit
+qu'il est prêt, ou **ce qui le bloque** — d'abord « Ta voiture n'est pas
+installée » ; une terminée dit la place finale. Une saison dans le jeu garde
+sa marque. La liste s'affiche sans attendre les images, et ne lit pas la
+météo : une météo à régler ne se voit que dans la saison.
+
+**Un seul bouton plein par écran** : celui du bandeau, ou « Nouveau
+championnat » sans saison en cours. Sans aucun championnat, l'écran montre la
+voiture dessinée de chaque discipline ; un clic ouvre l'assistant sur ses
+saisons.
+
+Un nombre s'écrit avec ce qu'il compte, au pluriel de la langue : « 23
+manches », « 1 manche ».
 
 ### 14.1bis La création : l'assistant
 

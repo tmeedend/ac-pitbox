@@ -4,6 +4,7 @@
   // are attached to those.
   import { open } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
+  import { counted } from "$lib/championship/labels";
   import { errorText } from "$lib/errors";
   import { deleteTeam, saveTeam, setTeamLogo, teamLogo, type ChampionshipView, type Team } from "$lib/championship/championship";
   import { edit, reload } from "$lib/championship/open.svelte";
@@ -97,7 +98,7 @@
         </button>
         <input class="input" value={tm.name} onchange={(e) => update(tm, { name: e.currentTarget.value })} />
         <span class="count mono">
-          {t("championship.teams.drivers", { count: c.entries.filter((e) => e.team_id === tm.id).length })}
+          {counted("drivers", c.entries.filter((e) => e.team_id === tm.id).length)}
         </span>
         <button class="link" type="button" title={t("championship.teams.delete")} onclick={() => void run(() => deleteTeam(tm.id))}
           >✕</button

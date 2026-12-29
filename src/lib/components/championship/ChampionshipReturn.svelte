@@ -14,7 +14,7 @@
     type Incident,
     type ReturnView,
   } from "$lib/championship/championship";
-  import { PENALTY_KEYS, SESSION_KEYS, sessionLabel, sessionName, penaltyReason } from "$lib/championship/labels";
+  import { PENALTY_KEYS, SESSION_KEYS, sessionLabel, sessionName, penaltyReason, counted } from "$lib/championship/labels";
   import { penaltyValue } from "$lib/championship/standingsView";
   import { fmtDuration } from "$lib/format";
   import PenaltyDialog from "./PenaltyDialog.svelte";
@@ -258,7 +258,7 @@
           <div class="blk-h">
             <span class="blk-t">{t("championship.incidents.title")}</span>
             <span class="blk-n">
-              {t("championship.incidents.counts", { incidents: v.incidents.length, penalties: v.penalties.length })}
+              {counted("contacts", v.incidents.length)} · {counted("penalties", v.penalties.length)}
             </span>
           </div>
           <div class="blk-b">

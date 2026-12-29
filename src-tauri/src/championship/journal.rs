@@ -2,6 +2,8 @@
 //! (RESULTAT§2): still in the game, back with its result, or interrupted —
 //! what the round's action bar and the rail's mark show (CHAMP§14.4).
 
+use std::collections::HashMap;
+
 use rusqlite::Connection;
 use serde::Serialize;
 
@@ -60,6 +62,20 @@ pub fn last_launch(conn: &Connection, id: &str) -> Result<Option<LaunchState>, S
         .iter()
         .find(|l| detail_of(l).is_some_and(|d| d.championship_id == id))
         .and_then(|l| state(conn, l)))
+}
+
+/// When each championship was last launched, in milliseconds since the epoch.
+pub fn launched_at(conn: &Connection) -> Result<HashMap<String, i64>, String> {
+    let recent =
+        overlay::recent_launches(conn, LaunchKind::Championship.as_str(), LOOK_BACK).map_err(|e| e.to_string())?;
+    let mut out = HashMap::new();
+    // The latest first: a season's first one found is its last.
+    for l in &recent {
+        if let Some(d) = detail_of(l) {
+            out.entry(d.championship_id).or_insert(l.started_at);
+        }
+    }
+    Ok(out)
 }
 
 /// The championship launch whose game has not been seen closing, if the

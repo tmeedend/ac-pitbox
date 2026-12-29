@@ -3685,12 +3685,9 @@
       "importing": "Wird gelesen…",
       "importTitle": "Eine Content-Manager-Meisterschaft",
       "empty": "Noch keine Meisterschaft. Erstelle eine oder importiere eine .champ aus Content Manager.",
-      "seasons": "Saisons",
       "drafts": "Entwürfe",
-      "rounds": "Läufe: {count}",
       "progress": "{run} / {count} Läufe",
-      "position": "P{n} · {points} Pkt.",
-      "blocked": "Lauf zu beheben"
+      "position": "P{n} · {points} Pkt."
     },
     "state": {
       "draft": "Entwurf",
@@ -3716,7 +3713,6 @@
       "reverseSecondOnly": "Nur für das zweite Rennen umkehren",
       "carryGridPenalties": "Startplatzstrafen übertragen",
       "ai": "Gegner",
-      "figures": "Läufe: {rounds} · Teilnehmer: {entries} · Teams: {teams}",
       "fromCm": "aus Content Manager importiert",
       "progress": "Saison",
       "activate": "Saison starten",
@@ -3787,7 +3783,6 @@
       "add": "Hinzufügen"
     },
     "card": {
-      "laps": "Runden: {count}",
       "result": "P{n} · {points} Pkt.",
       "warning": "Zu prüfen",
       "trackMissing": "Strecke fehlt",
@@ -3827,7 +3822,6 @@
       "gridInherited": "Startaufstellung der Saison ({rule})"
     },
     "results": {
-      "cars": "Fahrzeuge: {count}",
       "pos": "P",
       "driver": "Fahrer",
       "laps": "Runden",
@@ -3871,7 +3865,6 @@
       "entered": "In dieser Meisterschaft gemeldet",
       "color": "Farbe",
       "pickLogo": "Logo",
-      "drivers": "Fahrer: {count}",
       "delete": "Team löschen",
       "newName": "Neues Team",
       "add": "Hinzufügen",
@@ -3918,7 +3911,6 @@
     "standings": {
       "drivers": "Fahrer",
       "teams": "Teams",
-      "after": "gefahrene Läufe: {count}",
       "wins": "Siege",
       "none": "Noch kein Lauf gefahren."
     },
@@ -3960,13 +3952,10 @@
     },
     "missing": {
       "title": "Fehlende Inhalte",
-      "count": "Elemente: {count}",
       "tracks": "Strecken",
       "layouts": "Layouts",
       "cars": "Fahrzeuge",
       "skins": "Lackierungen",
-      "rounds": "Läufe: {count}",
-      "entries": "Teilnehmer: {count}",
       "search": "Im Web suchen",
       "more": "und {count} weitere"
     },
@@ -3987,9 +3976,7 @@
       "calendarTitle": "Kalender",
       "contentTitle": "Fehlende Inhalte",
       "adviceApplied": "empfohlene Einstellungen übernommen",
-      "field": "Teilnehmer: {count}",
-      "calendar": "Läufe: {count}, vom {from} bis {to}",
-      "missing": "Nicht in der Bibliothek: {count}",
+      "calendar": "{rounds}, vom {from} bis {to}",
       "nothingMissing": "Alles ist in der Bibliothek",
       "change": "Ändern",
       "seeField": "Starterfeld ansehen",
@@ -4213,6 +4200,36 @@
       "next": "Nächster Lauf · {n} von {count}",
       "prepare": "Lauf vorbereiten",
       "allStandings": "Ganze Wertung"
+    },
+    "count": {
+      "roundsOne": "{count} Lauf",
+      "rounds": "{count} Läufe",
+      "entriesOne": "{count} Teilnehmer",
+      "entries": "{count} Teilnehmer",
+      "teamsOne": "{count} Team",
+      "teams": "{count} Teams",
+      "lapsOne": "{count} Runde",
+      "laps": "{count} Runden",
+      "daysOne": "{count} Tag",
+      "days": "{count} Tage",
+      "carsOne": "{count} Auto",
+      "cars": "{count} Autos",
+      "driversOne": "{count} Fahrer",
+      "drivers": "{count} Fahrer",
+      "roundsRunOne": "{count} Lauf gefahren",
+      "roundsRun": "{count} Läufe gefahren",
+      "itemsOne": "{count} Element",
+      "items": "{count} Elemente",
+      "contactsOne": "{count} Kontakt",
+      "contacts": "{count} Kontakte",
+      "penaltiesOne": "{count} Strafe",
+      "penalties": "{count} Strafen",
+      "winsOne": "{count} Sieg",
+      "wins": "{count} Siege",
+      "podiumsOne": "{count} Podium",
+      "podiums": "{count} Podien",
+      "missingOne": "{count} nicht in der Bibliothek",
+      "missing": "{count} nicht in der Bibliothek"
     }
   },
   "linkList": {

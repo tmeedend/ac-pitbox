@@ -13,7 +13,7 @@
   import { readingFailed, realReadings } from "$lib/championship/realWeather";
   import { realReader, retryRealWeathers } from "$lib/championship/realWeatherReader.svelte";
   import { missingContent } from "$lib/championship/missing";
-  import { SESSION_KEYS, TEMPLATE_KEYS, issueKey, rulesetName } from "$lib/championship/labels";
+  import { SESSION_KEYS, TEMPLATE_KEYS, issueKey, rulesetName, counted } from "$lib/championship/labels";
   import { roundTag, templateNamed } from "$lib/championship/edit";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import Frozen from "./Frozen.svelte";
@@ -62,13 +62,13 @@
       case "weekend":
         return weekend;
       case "field":
-        return t("championship.prep.field", { count: c.entries.length });
+        return counted("entries", c.entries.length);
       case "calendar":
         return c.rounds.length
-          ? t("championship.prep.calendar", { count: c.rounds.length, from: day(first!.date), to: day(c.rounds.at(-1)!.date) })
+          ? t("championship.prep.calendar", { rounds: counted("rounds", c.rounds.length), from: day(first!.date), to: day(c.rounds.at(-1)!.date) })
           : "";
       case "content":
-        return missingCount ? t("championship.prep.missing", { count: missingCount }) : t("championship.prep.nothingMissing");
+        return missingCount ? counted("missing", missingCount) : t("championship.prep.nothingMissing");
       case "real_weather":
         return realReader.running
           ? t("championship.prep.realWeatherReading", { read: real.length - toRead.length, total: real.length })

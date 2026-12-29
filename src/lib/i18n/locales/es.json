@@ -3685,12 +3685,9 @@
       "importing": "Leyendo…",
       "importTitle": "Un campeonato de Content Manager",
       "empty": "Aún no hay ningún campeonato. Crea uno, o importa un .champ de Content Manager.",
-      "seasons": "Temporadas",
       "drafts": "Borradores",
-      "rounds": "rondas: {count}",
       "progress": "{run} / {count} rondas",
-      "position": "P{n} · {points} pts",
-      "blocked": "Ronda por corregir"
+      "position": "P{n} · {points} pts"
     },
     "state": {
       "draft": "Borrador",
@@ -3716,7 +3713,6 @@
       "reverseSecondOnly": "Invertir solo para la segunda carrera",
       "carryGridPenalties": "Arrastrar las penalizaciones de parrilla",
       "ai": "Rivales",
-      "figures": "rondas: {rounds} · inscritos: {entries} · equipos: {teams}",
       "fromCm": "importado de Content Manager",
       "progress": "Temporada",
       "activate": "Iniciar la temporada",
@@ -3787,7 +3783,6 @@
       "add": "Añadir"
     },
     "card": {
-      "laps": "vueltas: {count}",
       "result": "P{n} · {points} pts",
       "warning": "Por revisar",
       "trackMissing": "Falta el circuito",
@@ -3827,7 +3822,6 @@
       "gridInherited": "Parrilla de la temporada ({rule})"
     },
     "results": {
-      "cars": "coches: {count}",
       "pos": "P",
       "driver": "Piloto",
       "laps": "Vueltas",
@@ -3871,7 +3865,6 @@
       "entered": "Inscritos en este campeonato",
       "color": "Color",
       "pickLogo": "Logotipo",
-      "drivers": "pilotos: {count}",
       "delete": "Eliminar el equipo",
       "newName": "Nuevo equipo",
       "add": "Añadir",
@@ -3918,7 +3911,6 @@
     "standings": {
       "drivers": "Pilotos",
       "teams": "Equipos",
-      "after": "rondas disputadas: {count}",
       "wins": "Victorias",
       "none": "Aún no se ha disputado ninguna ronda."
     },
@@ -3960,13 +3952,10 @@
     },
     "missing": {
       "title": "Contenido ausente",
-      "count": "elementos: {count}",
       "tracks": "Circuitos",
       "layouts": "Layouts",
       "cars": "Coches",
       "skins": "Decoraciones",
-      "rounds": "rondas: {count}",
-      "entries": "inscritos: {count}",
       "search": "Buscar en la web",
       "more": "y {count} más"
     },
@@ -3987,9 +3976,7 @@
       "calendarTitle": "Calendario",
       "contentTitle": "Contenido que falta",
       "adviceApplied": "ajustes recomendados aplicados",
-      "field": "Inscritos: {count}",
-      "calendar": "Rondas: {count}, del {from} al {to}",
-      "missing": "No están en la biblioteca: {count}",
+      "calendar": "{rounds}, del {from} al {to}",
       "nothingMissing": "Todo está en la biblioteca",
       "change": "Cambiar",
       "seeField": "Ver la parrilla",
@@ -4213,6 +4200,36 @@
       "next": "Próxima ronda · {n} de {count}",
       "prepare": "Preparar la ronda",
       "allStandings": "Toda la clasificación"
+    },
+    "count": {
+      "roundsOne": "{count} ronda",
+      "rounds": "{count} rondas",
+      "entriesOne": "{count} inscrito",
+      "entries": "{count} inscritos",
+      "teamsOne": "{count} equipo",
+      "teams": "{count} equipos",
+      "lapsOne": "{count} vuelta",
+      "laps": "{count} vueltas",
+      "daysOne": "{count} día",
+      "days": "{count} días",
+      "carsOne": "{count} coche",
+      "cars": "{count} coches",
+      "driversOne": "{count} piloto",
+      "drivers": "{count} pilotos",
+      "roundsRunOne": "{count} ronda disputada",
+      "roundsRun": "{count} rondas disputadas",
+      "itemsOne": "{count} elemento",
+      "items": "{count} elementos",
+      "contactsOne": "{count} contacto",
+      "contacts": "{count} contactos",
+      "penaltiesOne": "{count} penalización",
+      "penalties": "{count} penalizaciones",
+      "winsOne": "{count} victoria",
+      "wins": "{count} victorias",
+      "podiumsOne": "{count} podio",
+      "podiums": "{count} podios",
+      "missingOne": "{count} ausente de la biblioteca",
+      "missing": "{count} ausentes de la biblioteca"
     }
   },
   "linkList": {

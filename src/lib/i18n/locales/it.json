@@ -3685,12 +3685,9 @@
       "importing": "Lettura…",
       "importTitle": "Un campionato di Content Manager",
       "empty": "Ancora nessun campionato. Creane uno, o importa un .champ di Content Manager.",
-      "seasons": "Stagioni",
       "drafts": "Bozze",
-      "rounds": "round: {count}",
       "progress": "{run} / {count} round",
-      "position": "P{n} · {points} pt",
-      "blocked": "Round da sistemare"
+      "position": "P{n} · {points} pt"
     },
     "state": {
       "draft": "Bozza",
@@ -3716,7 +3713,6 @@
       "reverseSecondOnly": "Inverti solo per la seconda gara",
       "carryGridPenalties": "Riporta le penalità in griglia",
       "ai": "Avversari",
-      "figures": "round: {rounds} · iscritti: {entries} · team: {teams}",
       "fromCm": "importato da Content Manager",
       "progress": "Stagione",
       "activate": "Avvia la stagione",
@@ -3787,7 +3783,6 @@
       "add": "Aggiungi"
     },
     "card": {
-      "laps": "giri: {count}",
       "result": "P{n} · {points} pt",
       "warning": "Da verificare",
       "trackMissing": "Circuito mancante",
@@ -3827,7 +3822,6 @@
       "gridInherited": "Griglia della stagione ({rule})"
     },
     "results": {
-      "cars": "auto: {count}",
       "pos": "P",
       "driver": "Pilota",
       "laps": "Giri",
@@ -3871,7 +3865,6 @@
       "entered": "Iscritto a questo campionato",
       "color": "Colore",
       "pickLogo": "Logo",
-      "drivers": "piloti: {count}",
       "delete": "Elimina il team",
       "newName": "Nuovo team",
       "add": "Aggiungi",
@@ -3918,7 +3911,6 @@
     "standings": {
       "drivers": "Piloti",
       "teams": "Team",
-      "after": "round corsi: {count}",
       "wins": "Vittorie",
       "none": "Ancora nessun round corso."
     },
@@ -3960,13 +3952,10 @@
     },
     "missing": {
       "title": "Contenuti mancanti",
-      "count": "elementi: {count}",
       "tracks": "Circuiti",
       "layouts": "Layout",
       "cars": "Auto",
       "skins": "Livree",
-      "rounds": "round: {count}",
-      "entries": "iscritti: {count}",
       "search": "Cerca sul web",
       "more": "e altri {count}"
     },
@@ -3987,9 +3976,7 @@
       "calendarTitle": "Calendario",
       "contentTitle": "Contenuti mancanti",
       "adviceApplied": "impostazioni consigliate applicate",
-      "field": "Iscritti: {count}",
-      "calendar": "Round: {count}, dal {from} al {to}",
-      "missing": "Assenti dalla libreria: {count}",
+      "calendar": "{rounds}, dal {from} al {to}",
       "nothingMissing": "Tutto è nella libreria",
       "change": "Cambia",
       "seeField": "Vedi lo schieramento",
@@ -4213,6 +4200,36 @@
       "next": "Prossimo round · {n} di {count}",
       "prepare": "Prepara il round",
       "allStandings": "Tutta la classifica"
+    },
+    "count": {
+      "roundsOne": "{count} round",
+      "rounds": "{count} round",
+      "entriesOne": "{count} iscritto",
+      "entries": "{count} iscritti",
+      "teamsOne": "{count} squadra",
+      "teams": "{count} squadre",
+      "lapsOne": "{count} giro",
+      "laps": "{count} giri",
+      "daysOne": "{count} giorno",
+      "days": "{count} giorni",
+      "carsOne": "{count} auto",
+      "cars": "{count} auto",
+      "driversOne": "{count} pilota",
+      "drivers": "{count} piloti",
+      "roundsRunOne": "{count} round disputato",
+      "roundsRun": "{count} round disputati",
+      "itemsOne": "{count} elemento",
+      "items": "{count} elementi",
+      "contactsOne": "{count} contatto",
+      "contacts": "{count} contatti",
+      "penaltiesOne": "{count} penalità",
+      "penalties": "{count} penalità",
+      "winsOne": "{count} vittoria",
+      "wins": "{count} vittorie",
+      "podiumsOne": "{count} podio",
+      "podiums": "{count} podi",
+      "missingOne": "{count} assente dalla libreria",
+      "missing": "{count} assenti dalla libreria"
     }
   },
   "linkList": {

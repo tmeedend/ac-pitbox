@@ -343,6 +343,21 @@ export function issueKey(i: ChampionshipIssue): string {
   return ISSUE_KEYS[i.code as Exclude<IssueCode, "weather">] ?? "championship.issue.unknown";
 }
 
+/** A discipline's own name (CHAMP§14.1bis). */
+export const disciplineName = (id: string): string =>
+  id === "grand_prix" ? t("disciplines.grandPrix.name") : t(`${FORMAT_DISCIPLINES[id]}name`);
+
+export type Counted =
+  | "rounds" | "entries" | "teams" | "laps" | "days" | "cars" | "drivers" | "roundsRun"
+  | "items" | "contacts" | "penalties" | "wins" | "podiums" | "missing";
+
+/** « 23 rounds », « 1 round »: a number and what it counts, in the plural the
+ * language gives it (zero is singular in French). */
+export function counted(what: Counted, n: number): string {
+  const one = new Intl.PluralRules(i18n.locale).select(n) === "one";
+  return t(`championship.count.${what}${one ? "One" : ""}`, { count: n });
+}
+
 /** The weekend a season advises (DISC§3). */
 export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   grand_prix: "disciplines.format.grandPrix",

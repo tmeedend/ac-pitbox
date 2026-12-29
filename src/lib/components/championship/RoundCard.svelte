@@ -11,7 +11,7 @@
   import { countryLabel, flagFor, loadFlags } from "$lib/flags.svelte";
   import type { ChampionshipView, Round, RoundView } from "$lib/championship/championship";
   import { roundLaps, roundTag, sameWeekend, templateNamed } from "$lib/championship/edit";
-  import { ROUND_STATE_KEYS, TEMPLATE_KEYS, weekdayLabel } from "$lib/championship/labels";
+  import { ROUND_STATE_KEYS, TEMPLATE_KEYS, weekdayLabel, counted } from "$lib/championship/labels";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { cardProblem, issuesOfRound, WEATHER_READING } from "$lib/championship/missing";
   import { readingFailed } from "$lib/championship/realWeather";
@@ -67,7 +67,7 @@
     if (first === 0) return null;
     const from = weekdayLabel(round, first);
     const to = weekdayLabel(round, 0);
-    return from && to ? `${from}–${to}` : t("championship.card.days", { count: 1 - first });
+    return from && to ? `${from}–${to}` : counted("days", 1 - first);
   });
 
   // Idempotent: every component showing a flag asks for the table.
@@ -108,7 +108,7 @@
   </span>
   <span class="trk">{round.name ?? track?.name ?? round.track_id}</span>
   <span class="lay mono">
-    {#if round.name && track}{t("championship.card.at", { track: track.name })} · {/if}{#if layoutName}{layoutName} · {/if}{t("championship.card.laps", { count: laps })}
+    {#if round.name && track}{t("championship.card.at", { track: track.name })} · {/if}{#if layoutName}{layoutName} · {/if}{counted("laps", laps)}
   </span>
   {#if formatChip || span}
     <span class="chips mono">

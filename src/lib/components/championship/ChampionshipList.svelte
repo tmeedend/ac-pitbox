@@ -1,11 +1,15 @@
 <script lang="ts">
-  // The list of championships (CHAMP§14.1): a card per season — picture,
-  // name, author, rounds, progress, position — drafts grouped apart. A new
-  // season starts empty; a Content Manager `.champ` comes in as a draft with
-  // its report (CHAMP§11.8); a `.pitbox` goes to the shell's dialog
-  // (PITBOX§7).
+  // The list of championships (CHAMP§14.1): the season in progress in a
+  // banner — its next round, the player's place, their last result —, then a
+  // card per season with its circuit and the player's car: the other active
+  // ones, the drafts, the finished ones. With none at all, a discipline's car
+  // opens the creation wizard on it. A Content Manager `.champ` comes in as a
+  // draft with its report (CHAMP§11.8); a `.pitbox` goes to the shell's
+  // dialog (PITBOX§7).
   import { onMount } from "svelte";
-  import { disciplineCar } from "$lib/championship/disciplineCars";
+  import { arrange, seasonProblem } from "$lib/championship/list";
+  import { dayScenes } from "$lib/championship/weatherNames.svelte";
+  import { DISCIPLINES } from "$lib/championship/wizard";
   import { open } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -18,20 +22,25 @@
     type Imported,
     type ListItem,
   } from "$lib/championship/championship";
-  import { STATE_KEYS } from "$lib/championship/labels";
+  import { counted, disciplineName, STATE_KEYS } from "$lib/championship/labels";
   import CreateWizard from "./CreateWizard.svelte";
   import { reachView } from "$lib/music/context.svelte";
   import { afterShell } from "$lib/championship/music";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import ImportReport from "./ImportReport.svelte";
   import LiveDot from "./LiveDot.svelte";
+  import DisciplineCar from "./DisciplineCar.svelte";
+  import RoundBrief from "./RoundBrief.svelte";
+  import SeasonBanner from "./SeasonBanner.svelte";
   import { importPitboxFile } from "$lib/share/pending.svelte";
 
   let error = $state<string | null>(null);
-  let creating = $state(false);
+  /** The wizard, open: on a discipline of its own, or `null` for none. */
+  let creating = $state<{ start?: string } | null>(null);
   let imported = $state<Imported | null>(null);
   let importing = $state(false);
-  /** Pictures by championship id, read once each. */
+  /** Pictures by championship id, read once each: `null` while read, empty
+   * when it could not be. */
   let pictures = $state<Record<string, string | null>>({});
 
   onMount(() => {
@@ -46,19 +55,47 @@
       if (c.has_image && !(c.id in pictures)) {
         pictures[c.id] = null;
         championshipImage(c.id)
-          .then((src) => (pictures[c.id] = src))
-          .catch((e) => console.warn("championship picture not read", e));
+          .then((src) => (pictures[c.id] = src ?? ""))
+          .catch((e) => {
+            pictures[c.id] = "";
+            console.warn("championship picture not read", e);
+          });
       }
     }
   });
 
-  const running = $derived(championships.list.filter((c) => c.state !== "draft"));
-  const drafts = $derived(championships.list.filter((c) => c.state === "draft"));
+  const arranged = $derived(arrange(championships.list));
+  const current = $derived(arranged.current);
+  const groups = $derived(
+    [
+      { title: t("championship.list.others"), items: arranged.others },
+      { title: t("championship.list.drafts"), items: arranged.drafts },
+      { title: t("championship.list.finished"), items: arranged.finished },
+    ].filter((g) => g.items.length > 0),
+  );
 
-  /** Its own picture, else its discipline's car (CHAMP§14.1). */
-  function picOf(c: ListItem): string | undefined {
-    const src = pictures[c.id] ?? disciplineCar(c.discipline);
-    return src ? `url('${src}')` : undefined;
+  /** What a season's banner shows of it: its own picture, else its round's
+   * circuit — not before the picture has answered, it would show twice. */
+  function pictured(c: ListItem) {
+    const own = pictures[c.id];
+    const waits = c.has_image && own == null;
+    return {
+      picture: own || null,
+      track: c.round && !waits ? { id: c.round.round.track_id, layout: c.round.round.track_layout } : null,
+      scenes: c.round && !waits ? dayScenes(c.round.brief.days.at(-1), c.round.round.date) : [],
+      car: c.player && { id: c.player.car_id, skin: c.player.skin },
+      discipline: c.discipline,
+    };
+  }
+
+  function result(r: NonNullable<ListItem["last_result"]>): string {
+    const place = r.disqualified ? t("championship.results.dsq") : r.dnf ? t("championship.list.dnf") : `P${r.position}`;
+    return r.points ? `${place} · ${t("championship.home.points", { n: r.points })}` : place;
+  }
+
+  function prepare(c: ListItem) {
+    nav.openFull = c.id;
+    nav.openPack = c.round?.round.id ?? null;
   }
 
   function openOne(id: string) {
@@ -67,7 +104,7 @@
   }
 
   async function created(id: string) {
-    creating = false;
+    creating = null;
     await refreshChampionships();
     openOne(id);
   }
@@ -98,19 +135,16 @@
       importing = false;
     }
   }
-
-  function progress(c: ListItem): string {
-    return t("championship.list.progress", { run: c.rounds_run, count: c.rounds });
-  }
 </script>
 
 {#if creating}
   <!-- The creation wizard takes the list's place (CHAMP§14.1bis). -->
   <CreateWizard
-    onclose={() => (creating = false)}
+    start={creating.start}
+    onclose={() => (creating = null)}
     oncreated={(id) => void created(id)}
     onimport={() => {
-      creating = false;
+      creating = null;
       void importFile();
     }}
   />
@@ -124,7 +158,8 @@
       <button class="btn" type="button" disabled={importing} onclick={() => void importFile()}>
         {importing ? t("championship.list.importing") : t("championship.list.import")}
       </button>
-      <button class="btn btn-primary" type="button" onclick={() => (creating = true)}>
+      <!-- One filled button per screen: the banner's, when there is one. -->
+      <button class="btn" class:btn-primary={!current} type="button" onclick={() => (creating = {})}>
         {t("championship.list.new")}
       </button>
     </div>
@@ -136,49 +171,87 @@
     <LoadingState />
   {:else if championships.list.length === 0}
     <p class="quiet">{t("championship.list.empty")}</p>
+    <ul class="disciplines">
+      {#each DISCIPLINES as d (d)}
+        <li>
+          <button class="discipline" type="button" onclick={() => (creating = { start: d })}>
+            <DisciplineCar discipline={d} />
+            <span>{disciplineName(d)}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
   {:else}
-    {#each [{ key: "running", items: running }, { key: "drafts", items: drafts }] as group (group.key)}
-      {#if group.items.length > 0}
-        <div class="lbl section">
-          {group.key === "drafts" ? t("championship.list.drafts") : t("championship.list.seasons")}
+    {#if current}
+      {@const c = current}
+      <SeasonBanner {...pictured(c)} progress={c.rounds ? c.rounds_run / c.rounds : undefined} {aside}>
+        {#if c.round}
+          <RoundBrief index={c.round.index} count={c.rounds} round={c.round.round} track={c.round.track} brief={c.round.brief} season={c.name} />
+        {:else}
+          <h2>{c.name}</h2>
+        {/if}
+        {@render status(c)}
+        <span class="fill"></span>
+        <div class="gestures">
+          {#if c.round}
+            <button class="btn btn-primary" type="button" onclick={() => prepare(c)}>{t("championship.home.prepare")}</button>
+          {/if}
+          <button class="btn" type="button" onclick={() => openOne(c.id)}>{t("championship.list.openSeason")}</button>
         </div>
-        <ul class="cards">
-          {#each group.items as c (c.id)}
-            <li>
-              <button class="card" type="button" onclick={() => openOne(c.id)}>
-                <span class="pic" class:car={!pictures[c.id]} style:background-image={picOf(c)}></span>
-                <span class="body">
-                  <span class="name">{c.name}</span>
-                  <span class="meta mono">
-                    {#if c.proposed_by}{t("championship.list.proposedBy", { client: c.proposed_by })} ·
-                    {:else if c.author}{c.author} · {/if}{t("championship.list.rounds", { count: c.rounds })}
+      </SeasonBanner>
+      {#snippet aside()}
+        {#if c.player_position != null}
+          <div>
+            <span class="lbl">{t("championship.list.you")}</span>
+            <span class="big mono">P{c.player_position}</span>
+            <span class="small">
+              {t("championship.home.points", { n: c.player_points })}{#if c.player_gap != null}
+                · {t("championship.list.behind", { points: c.player_gap })}{/if}
+            </span>
+          </div>
+        {/if}
+        {#if c.last_result}
+          <div>
+            <span class="lbl">{t("championship.list.lastResult")}</span>
+            <span>{result(c.last_result)}</span>
+            <span class="small">{c.last_result.name}</span>
+          </div>
+        {/if}
+        <span class="small">{t("championship.list.progress", { run: c.rounds_run, count: c.rounds })}</span>
+      {/snippet}
+    {/if}
+    {#each groups as group (group.title)}
+      <div class="lbl section">{group.title}</div>
+      <ul class="cards">
+        {#each group.items as c (c.id)}
+          <li class="card">
+            <SeasonBanner {...pictured(c)} card />
+            <div class="body">
+              <button class="name" type="button" onclick={() => openOne(c.id)}>{c.name}</button>
+              <span class="meta mono">
+                {#if c.proposed_by}{t("championship.list.proposedBy", { client: c.proposed_by })} ·
+                {:else if c.author}{c.author} · {/if}{counted("rounds", c.rounds)}
+              </span>
+              <span class="foot">
+                {@render status(c)}
+                {#if c.state === "active"}
+                  <span class="mono">
+                    {t("championship.list.progress", { run: c.rounds_run, count: c.rounds })}{#if c.player_position != null}
+                      · {t("championship.list.position", { n: c.player_position, points: c.player_points })}{/if}
                   </span>
-                  <span class="foot mono">
-                    {#if liveLaunch()?.championship_id === c.id}
-                      <span class="live"><LiveDot /> {t("championship.live.card")}</span>
-                    {:else}
-                      <span class:warn={c.blocked}>{c.blocked ? t("championship.list.blocked") : t(STATE_KEYS[c.state])}</span>
-                    {/if}
-                    <span>
-                      {progress(c)}{#if c.player_position != null}
-                        · {t("championship.list.position", { n: c.player_position, points: c.player_points })}{/if}
-                    </span>
-                  </span>
-                  {#if c.rounds > 0}
-                    <span class="bar"><i style:width="{(c.rounds_run / c.rounds) * 100}%"></i></span>
-                  {/if}
-                </span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+                {/if}
+              </span>
+            </div>
+            {#if c.state === "active" && c.rounds > 0}
+              <span class="bar"><i style:width="{(c.rounds_run / c.rounds) * 100}%"></i></span>
+            {/if}
+          </li>
+        {/each}
+      </ul>
     {/each}
   {/if}
 </div>
 {/if}
-
-
 
 {#if imported}
   {@const done = imported}
@@ -192,12 +265,25 @@
   />
 {/if}
 
+{#snippet status(c: ListItem)}
+  {@const problem = seasonProblem(c)}
+  {#if liveLaunch()?.championship_id === c.id}
+    <span class="live"><LiveDot /> {t("championship.live.card")}</span>
+  {:else if problem}
+    <span class="warn">{t(problem)}</span>
+  {:else if c.state === "draft"}
+    <span class="ok">{t("championship.list.ready")}</span>
+  {:else if c.state === "finished"}
+    <span>{c.player_position != null ? t("championship.list.final", { n: c.player_position }) : t(STATE_KEYS[c.state])}</span>
+  {/if}
+{/snippet}
+
 <style>
   .champs {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 1100px;
+    max-width: 1500px;
   }
   .head {
     display: flex;
@@ -221,56 +307,58 @@
     gap: 10px;
   }
   .card {
-    width: 100%;
+    position: relative;
     display: flex;
-    gap: 12px;
-    padding: 10px;
-    text-align: left;
+    flex-direction: column;
     background: var(--panel2);
     border: 1px solid var(--line);
-    color: inherit;
-    cursor: pointer;
   }
   .card:hover {
     border-color: var(--faint);
   }
-  .pic {
-    flex: none;
-    width: 72px;
-    height: 72px;
-    background: var(--card) center / cover no-repeat;
-  }
-  .pic.car {
-    background-size: 88% auto;
-  }
   .body {
-    min-width: 0;
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: 4px;
+    padding: 10px 12px 12px;
   }
   .name {
-    font-size: 13px;
+    padding: 0;
+    text-align: left;
+    background: none;
+    border: none;
+    font-size: 14px;
     font-weight: 600;
     color: var(--txt);
     overflow-wrap: anywhere;
+    cursor: pointer;
   }
-  .meta,
-  .foot {
-    font-size: 10px;
+  /* The whole card opens the season. */
+  .name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .meta {
+    font-size: 11px;
     color: var(--muted);
   }
   .foot {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 8px;
+    gap: 4px 10px;
     margin-top: auto;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    padding-top: 4px;
+    font-size: 12px;
+    color: var(--txt2);
   }
   .warn {
     color: var(--yellow);
+  }
+  .ok {
+    color: var(--green);
   }
   .live {
     color: var(--txt);
@@ -284,5 +372,57 @@
     display: block;
     height: 100%;
     background: var(--rosso);
+  }
+  h2 {
+    margin: 0;
+    font-size: 28px;
+  }
+  .fill {
+    flex: 1;
+    min-height: 16px;
+  }
+  .gestures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .champs :global(.aside > div) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .big {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--txt);
+  }
+  .small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .disciplines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+  }
+  .discipline {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    text-align: left;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--txt);
+    cursor: pointer;
+  }
+  .discipline:hover {
+    border-color: var(--faint);
   }
 </style>
