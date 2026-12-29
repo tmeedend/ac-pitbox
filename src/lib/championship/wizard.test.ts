@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Entry, RealRound, Session } from "./championship";
+import type { Entry, RealRound, RealSession, Session } from "./championship";
 import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
 import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
 import shippedGt from "../../../src-tauri/crates/championship/data/gt.json";
@@ -1745,6 +1745,20 @@ describe("the GT1 seasons of 1997 and 1998 in any library", () => {
 // the state of each round and the cars on offer.
 describe("the 1967, 2000, 2004, 2005 and 2013 Grand Prix seasons in any library", () => {
   const season = (year: number) => shippedGp.seasons.find((x) => x.year === year)!;
+
+  // DISC§9.4: Q1 took the forty-six minutes of the whole knockout, Q2 and Q3
+  // the format's own length.
+  it("a real knockout qualifying runs each part at its own length", () => {
+    const knockout = [s("practice"), s("qualifying"), s("qualifying"), s("qualifying"), s("race")];
+    const base = { practice_min: 60, qualifying_min: 30, race_laps: 10 };
+    const minutes = (year: number) =>
+      plannedWeekend(knockout, base, season(year).real!.weekend as RealSession[], { share: 1, practice: "real", qualifying: "real" })
+        .filter((p) => p.kind === "qualifying")
+        .map((p) => p.minutes);
+    expect(minutes(2026)).toEqual([18, 15, 13]);
+    expect(minutes(2021)).toEqual([18, 15, 12]);
+    expect(minutes(2013)).toEqual([20, 15, 10]);
+  });
   const calendarOf = (year: number) => season(year).real!.calendar as RealRound[];
   const accept = { fit: GP, fits: FITS };
   const plan = (year: number, tracks: ModCard[]) =>

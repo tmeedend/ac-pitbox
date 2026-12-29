@@ -1050,10 +1050,12 @@ transposition (§4.1).
 `grand-prix.json`, les règles qu'ils fixent sont ici :
 
 - **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
-  **une** qualification, sans durée tant qu'aucune n'est sourcée, comme le
-  Q1+Q2+Q3 de 2013 se lit comme une : le format du règlement n'a qu'une
-  qualification, la grille est `qualifying` et la qualification sur un tour
-  reste hors jugement.
+  **une** qualification, sans durée tant qu'aucune n'est sourcée : le format du
+  règlement n'a qu'une qualification, la grille est `qualifying` et la
+  qualification sur un tour reste hors jugement.
+- **Une qualification éliminatoire** (§9.4) donne **trois** qualifications,
+  chacune à sa durée : 20, 15 et 10 minutes en 2013, 18, 15 et 12 en 2021, 18,
+  15 et 13 en 2026.
 - **Un week-end qui change en cours de saison** (2005 : deux tours additionnés
   jusqu'à la sixième manche, un seul ensuite) porte le format des manches qui
   restent ; le modèle n'a qu'un week-end par saison.
