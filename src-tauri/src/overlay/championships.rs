@@ -11,6 +11,7 @@ use pitbox_championship::model::{
 };
 use pitbox_championship::ruleset::Ruleset;
 use pitbox_championship::weekend::LegacyLaunch;
+use pitbox_weather::archive::WeatherArchive;
 use rusqlite::OptionalExtension;
 
 use super::*;
@@ -530,6 +531,31 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
             ],
         )?;
     }
+    Ok(())
+}
+
+/// Keeps the real weather read for a round (CHAMP§5.5), and nothing else of
+/// the season: it is read in the background, while the season may be changed
+/// from elsewhere. A round gone, or moved since, is left as it is.
+pub fn keep_real_weather(
+    conn: &Connection,
+    championship: &str,
+    round: &str,
+    archive: &WeatherArchive,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE championship_round SET real_weather = ?3
+         WHERE championship_id = ?1 AND id = ?2 AND track_id = ?4
+           AND COALESCE(track_layout, '') = COALESCE(?5, '') AND TRIM(date) = ?6",
+        params![
+            championship,
+            round,
+            json(archive),
+            archive.track_id,
+            archive.track_layout,
+            archive.date
+        ],
+    )?;
     Ok(())
 }
 
@@ -1178,6 +1204,41 @@ mod tests {
             .unwrap();
         let older = load_championship(&conn, "c1").unwrap().unwrap();
         assert_eq!(older.rounds[0].real_weather, None, "an older row reads without one");
+    }
+
+    /// CHAMP§5.5: a reading lands on its round alone — a season rewritten
+    /// meanwhile (the AI connector) keeps its new content —, and a round moved
+    /// since does not take it.
+    #[test]
+    fn a_background_reading_changes_only_its_round() {
+        let base = crate::testutil::temp_dir("champ-keep-weather");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        save_championship(&conn, &season(), "t").unwrap();
+        let mut c = load_championship(&conn, "c1").unwrap().unwrap();
+        let r = &c.rounds[0];
+        let archive = WeatherArchive {
+            track_id: r.track_id.clone(),
+            track_layout: r.track_layout.clone(),
+            date: r.date.clone().unwrap(),
+            days_before: 0,
+            hours: Vec::new(),
+        };
+        c.name = "Rewritten".into();
+        save_championship(&conn, &c, "t").unwrap();
+        keep_real_weather(&conn, "c1", &c.rounds[0].id, &archive).unwrap();
+        c.rounds[0].real_weather = Some(archive.clone());
+        assert_eq!(
+            load_championship(&conn, "c1").unwrap().unwrap(),
+            c,
+            "the reading, nothing else"
+        );
+
+        c.rounds[0].real_weather = None;
+        c.rounds[0].track_id = "elsewhere".into();
+        save_championship(&conn, &c, "t").unwrap();
+        keep_real_weather(&conn, "c1", &c.rounds[0].id, &archive).unwrap();
+        let moved = load_championship(&conn, "c1").unwrap().unwrap();
+        assert_eq!(moved.rounds[0].real_weather, None, "not its track any more");
     }
 
     /// A launch run again replaces its lines; penalties keep their kind.

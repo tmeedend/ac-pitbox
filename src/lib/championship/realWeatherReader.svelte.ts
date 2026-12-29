@@ -6,7 +6,7 @@ import { errorText } from "$lib/errors";
 import { t } from "$lib/i18n/index.svelte";
 import { isNoPosition } from "$lib/detail/trackPosition";
 import { nav } from "$lib/shell/nav.svelte";
-import { readRealWeather } from "./championship";
+import { keepRealWeather, readRealWeather } from "./championship";
 import { edit, opened } from "./open.svelte";
 import { nextReading, realReadings, runDaysOf } from "./realWeather";
 
@@ -45,10 +45,15 @@ async function readOne(roundId: string, key: string): Promise<void> {
     const archive = await readRealWeather(round.track_id, round.track_layout, round.date ?? "", -first);
     // Another season opened, or the round moved meanwhile: not its weather.
     if (!needed()) return;
-    await edit((c) => {
-      const r = c.rounds.find((x) => x.id === roundId);
-      if (r) r.real_weather = archive;
-    });
+    // The reading alone is written, not the season on screen: the AI
+    // connector may have rewritten it meanwhile.
+    await edit(
+      (c) => {
+        const r = c.rounds.find((x) => x.id === roundId);
+        if (r) r.real_weather = archive;
+      },
+      (c) => keepRealWeather(c.id, roundId, archive),
+    );
     // Read, and still not this round's: a date the archive writes otherwise.
     // Said, or it would be read for ever.
     if (needed()) realReader.failed[key] = { error: t("errors.realWeatherNoDate"), nowhere: false };

@@ -382,7 +382,8 @@ jour).
   pour son circuit et sa date ; jamais au lancement.
   **Toute la saison se lit en arrière-plan dès que le championnat s'ouvre**,
   donc dès sa création : une manche après l'autre, celle à l'écran d'abord,
-  sans rien bloquer. Une manche courue et une saison terminée ne se lisent
+  sans rien bloquer, et chaque lecture n'écrit que la météo de sa manche : ce
+  qui change ailleurs dans la saison pendant ce temps reste. Une manche courue et une saison terminée ne se lisent
   pas. Une lecture interrompue (app fermée, autre championnat ouvert) reprend
   à la réouverture ; une manche qui échoue reste à lire, avec sa raison, et
   les suivantes se lisent. Elle se retente à la réouverture du championnat ou

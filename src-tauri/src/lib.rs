@@ -315,6 +315,7 @@ pub fn run() {
             commands::championship::championship_simulate_race,
             commands::championship::championship_launch_setup,
             commands::championship::championship_real_weather,
+            commands::championship::championship_keep_real_weather,
             commands::championship::championship_return,
             commands::championship::championship_generate,
             commands::championship::championship_spread,

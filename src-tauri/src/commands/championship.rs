@@ -352,6 +352,18 @@ pub async fn championship_real_weather(
     .await
 }
 
+/// Keeps a round's real weather once read (`championship_real_weather`).
+#[tauri::command]
+pub fn championship_keep_real_weather(
+    db: State<Db>,
+    id: String,
+    round_id: String,
+    archive: pitbox_weather::archive::WeatherArchive,
+) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    crate::overlay::keep_real_weather(&conn, &id, &round_id, &archive).map_err(db_err)
+}
+
 /// The session one launch of a round sends to the game, laid on the session
 /// screen's own settings (`base`). The launch is named by its first session,
 /// its rank in the round (CHAMP§6). Refused while validation blocks the round.

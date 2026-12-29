@@ -1148,6 +1148,9 @@ export const launchSetup = (championshipId: string, roundId: string, first: numb
   });
 export const readRealWeather = (trackId: string, layout: string | null, date: string, daysBefore: number) =>
   invoke<WeatherArchive>("championship_real_weather", { trackId, layout, date, daysBefore });
+/** Keeps a round's reading, and nothing else of the season. */
+export const keepRealWeather = (id: string, roundId: string, archive: WeatherArchive) =>
+  invoke<void>("championship_keep_real_weather", { id, roundId, archive });
 export const championshipReturn = (launchId: number) =>
   invoke<ReturnView | null>("championship_return", { launchId });
 export const generateEntries = (generator: Generator) => invoke<Entry[]>("championship_generate", { generator });
