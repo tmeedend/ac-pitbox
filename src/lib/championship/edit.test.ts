@@ -21,6 +21,7 @@ import {
   readCondition,
   regenerateDates,
   resetRoundFormat,
+  roundLaps,
   scaleLabel,
   setOverride,
   setRoundDate,
@@ -224,6 +225,19 @@ describe("a grid naming a session", () => {
     r.sessions[3].grid = { type: "reverse_grid_of", session: 2 };
     removeSession(r, days(0, 0, 0, 0), 0);
     expect(r.sessions[2].grid, "the heat moved from rank 2 to 1").toEqual({ type: "reverse_grid_of", session: 1 });
+  });
+});
+
+describe("the laps a card shows (CHAMP§5.1)", () => {
+  const race = (duration: number | null, kind: Session["kind"] = "race"): Session => ({ kind, duration, grid: null });
+  it("are those of the round's race, else of the round, else of the season", () => {
+    const of = (sessions: Session[], race_laps?: number) => roundLaps({ sessions, overrides: { race_laps } }, { race_laps: 10 });
+    expect(of([race(18, "qualifying"), race(53)]), "its race's own length").toBe(53);
+    expect(of([race(null)], 30), "the round's").toBe(30);
+    expect(of([race(null)]), "the season's").toBe(10);
+    expect(of([race(17, "sprint_race"), race(52)]), "the race, not the sprint before it").toBe(52);
+    expect(of([race(52), race(17, "sprint_race")]), "nor the one after").toBe(52);
+    expect(of([race(17, "sprint_race")]), "a sprint alone").toBe(17);
   });
 });
 

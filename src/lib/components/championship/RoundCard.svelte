@@ -9,7 +9,7 @@
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { countryLabel, flagFor, loadFlags } from "$lib/flags.svelte";
   import type { ChampionshipView, Round, RoundView } from "$lib/championship/championship";
-  import { roundTag, sameWeekend, templateOf } from "$lib/championship/edit";
+  import { roundLaps, roundTag, sameWeekend, templateOf } from "$lib/championship/edit";
   import { ROUND_STATE_KEYS, TEMPLATE_KEYS, weekdayLabel } from "$lib/championship/labels";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { cardProblem, issuesOfRound } from "$lib/championship/missing";
@@ -37,7 +37,7 @@
     round.track_layout ? (track?.layouts.find((l) => l.id === round.track_layout)?.name ?? round.track_layout) : null,
   );
   const cond = $derived(view.championship.settings.conditions);
-  const laps = $derived(round.overrides.race_laps ?? cond.race_laps);
+  const laps = $derived(roundLaps(round, cond));
   /** Race day's weather (CHAMP§6.3): the round's date is the race's. */
   const weather = $derived(round.days["0"]?.weather ?? round.overrides.weather ?? cond.weather);
   /** What keeps the round from running — the season's own blockers count:

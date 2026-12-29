@@ -243,7 +243,8 @@ liste de lignes avec un panneau de réglages.
 - la date de la manche (§5.6) : le jour et le mois, l'année quand la saison en
   couvre deux ;
 - le nom de la manche ;
-- le circuit et son layout, plus le nombre de tours ;
+- le circuit et son layout, plus le nombre de tours de sa course : celui de la
+  séance, sinon de la manche, sinon de la saison ;
 - la météo, en pictogramme ;
 - l'état : `couru` avec la position et les points, `prochaine`, `à venir`, ou
   l'anomalie qui empêche de la courir ;
@@ -1369,7 +1370,8 @@ championnat créé s'ouvre sur son premier onglet.
   au lieu d'une moyenne. **La météo**, trois cartes, chacune avec un petit ciel
   (`WeatherAmbience`) et sa phrase : fixe (un même ciel, une température de
   l'air et une heure de départ, choisis là : les conditions par défaut de la
-  saison, §5.3 ; défaut : ceux que conseille le règlement), tirée par manche
+  saison, §5.3 ; défaut : ceux que conseille le règlement, le ciel conseillé étant allumé sur
+  l'option de cette installation qui le rend), tirée par manche
   (un plan généré par intention — sec, variable, humide, `METEO§5` —, posé sur
   chaque manche, qui le tire sur sa graine ; l'étape montre un tirage
   d'exemple, un ciel par manche, du générateur lui-même), réelle (les archives

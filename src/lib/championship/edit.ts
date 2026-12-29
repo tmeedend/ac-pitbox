@@ -37,6 +37,15 @@ export function following(format: Session[]): Session[] {
   return format.map((s) => ({ ...s, day: null, start_hours: null }));
 }
 
+/** The laps a round races (CHAMP§5.1): its race's own length, else the
+ * round's, else the season's. The race is the last one, a sprint only when
+ * the weekend has no other. */
+export function roundLaps(round: Pick<Round, "sessions" | "overrides">, season: Pick<SeasonConditions, "race_laps">): number {
+  const race =
+    round.sessions.findLast((s) => s.kind === "race") ?? round.sessions.findLast((s) => s.kind === "sprint_race");
+  return race?.duration ?? round.overrides.race_laps ?? season.race_laps;
+}
+
 /** A new round at the end of the calendar, on the season's weekend. */
 export function addRound(c: Championship, trackId: string, layout: string | null): Round {
   const round: Round = {
