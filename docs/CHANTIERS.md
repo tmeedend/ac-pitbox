@@ -67,7 +67,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Fiche en showroom** | la mise en page des fiches voiture et circuit est adoptée ; reste à garder le focus dans les autres fenêtres de l'app | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
-| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
+| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et deux étapes de l'assistant de création de championnat ; un essai en jeu de `pacing.lua` | `docs/CHANTIERS.md` |
 
 ---
 
@@ -4620,18 +4620,11 @@ pastille `livery.png` ni de « dont N ajouté ».
          dans un fichier de 3 000 lignes. Une petite session chacune, risque
          faible à moyen (l'import), couvertes par leurs tests (repéré le
          2026-10-10).
-      3. **Championnats (revue du 2026-12-13)**, par bénéfice sur risque :
-         `stewarding::judge` (172 lignes) fait deux choses, compter les
-         incidents puis en tirer les sanctions : une fonction pour chacune
-         (~30 min, risque faible, 600 lignes de tests) ; les étapes
-         « week-end » et « plateau » de `CreateWizard.svelte` vers leurs
-         composants, comme « saison » et « calendrier » (une session, risque
-         moyen : `create()` lit leur état, aucun test de composant, à voir à
-         l'écran) ; `grid::order_for` (103 lignes) écrit trois fois
-         l'inversion du haut de grille (quelques minutes, risque très
-         faible). Fait le même jour : « chaque inscrit dans sa classe » en une
-         fonction (`classes::with_deduced`), et le lancement d'une manche
-         vérifie la saison classée, comme l'écran.
+      3. **Assistant de création de championnat (revue du 2026-12-13)** : les
+         étapes « week-end » et « plateau » de `CreateWizard.svelte` vers
+         leurs composants, comme « saison » et « calendrier » (une session,
+         risque moyen : `create()` lit leur état, aucun test de composant, à
+         voir à l'écran).
 
       **Faits le 2026-10-10**, sans changement de comportement, un commit
       chacun : le curseur de régime mis en commun (`EngineRevControls`,
@@ -4659,6 +4652,20 @@ pastille `livery.png` ni de « dont N ajouté ».
       (`b3319e6`). **Démarrage non mesuré** : la revue a tourné dans une
       session distante sous Linux, sans le jeu ni la bibliothèque —
       `npm run bench:startup` reste à lancer sur la machine de référence.
+
+      **Revue du 2026-12-29** (102 commits), ses quatre points faits le jour
+      même, sans changement de comportement, un commit chacun : le tour de
+      formation et la voiture de sécurité sortis du script de l'arbitre vers
+      `pacing.lua` (2 243 → 1 693 lignes) ; l'inversion du haut de grille
+      écrite une fois (`grid::top_reversed`) ; les tests de `discipline.rs`
+      dans leur fichier ; la mise en page de la scène de la fiche dans
+      `sceneLayout.ts` (`fitScene`). **Le piège du premier** : LuaJIT ne
+      charge pas un fichier de plus de 200 variables locales au premier
+      niveau, et il n'en restait que 15 ; il en reste 66, et le banc Lua
+      échoue sous 20. **Reste** : un essai en jeu avec tour de formation et
+      voiture de sécurité, le banc ne prouvant pas que CSP charge le nouveau
+      module. Démarrage sans régression (cartes à l'écran en 989 ms, 962 ms
+      le 2026-12-19, 579 cartes).
 
 ## Sanctions d'époque (DISC§6.6)
 
