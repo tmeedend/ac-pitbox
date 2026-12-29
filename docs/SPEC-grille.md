@@ -226,6 +226,8 @@ Un modèle protégé ne se lit que dans le jeu : c'est donc le jeu qui le photog
 
 Trois cents voitures à environ une seconde font cinq minutes : **une tâche de fond persistante** (`GridThumbToast`), dans la pile en bas à droite, qui ne se ferme pas seule, survit à la navigation, se réduit au lieu de disparaître et porte une annulation.
 
+**Un lot de cinq voitures au plus ne dit rien**, ni pendant ni après : l'image qui apparaît suffit. Choisir une voiture dont le preset de session n'est pas encore rendu n'en demande qu'une, et laissait à chaque fois un rapport à fermer. Un lot qui dépasse cinq en cours de route s'affiche à ce moment-là. Les voitures protégées d'un petit lot ne sont donc pas annoncées ; le clic droit et `Réglages › Vignettes` les proposent toujours (GRILLE§7.1).
+
 ## 8.2 États
 
 - **Déplié** : le titre, la barre et `47 / 312`, la voiture en cours, le temps restant et « Annuler ».

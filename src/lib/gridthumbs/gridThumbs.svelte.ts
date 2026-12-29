@@ -309,6 +309,17 @@ export function gridThumbProgress() {
   return progress;
 }
 
+/** Up to this many cars, a batch says nothing (GRILLE§8.1): the image that
+ * appears is the news. Picking a car whose session preset no grid uses renders
+ * one image each time, and each left a report to close by hand. */
+const QUIET_BATCH = 5;
+
+/** The batch is worth a card in the stack. `total` counts the whole batch, so
+ * one that grows past the threshold while running shows up then, and stays. */
+export function gridThumbBatchShown(): boolean {
+  return progress.total > QUIET_BATCH;
+}
+
 /**
  * Temps restant estimé, en secondes, ou `null` tant qu'il serait fantaisiste.
  *
