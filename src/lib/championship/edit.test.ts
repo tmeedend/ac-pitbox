@@ -127,6 +127,17 @@ describe("the season's weekend", () => {
     expect(b.sessions.map((s) => s.kind)).toEqual(["race"]);
   });
 
+  it("gives a round that comes back to it its real hours again", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    setRoundFormat(r, raceOnly);
+    const sourced = { day: 0, start_hours: 15, placed: "sourced" as const };
+    const none = { day: null, start_hours: null, placed: null };
+    resetRoundFormat(c, r, [none, none, sourced]);
+    expect(r.sessions.map((s) => s.start_hours)).toEqual([null, null, 15]);
+    expect(r.sessions[2].placed, "still an hour nobody typed").toBe("sourced");
+  });
+
   // CHAMP§6.3: a round that follows the season carries no day of its own —
   // the season's spread decides — and takes them as its own before an edit.
   it("leaves the days to the season until the round edits its weekend", () => {
@@ -242,6 +253,15 @@ describe("a session's own day and hour", () => {
     expect(placed(r)).toEqual([[-1, 13, null], [0, 14, null], [0, 14, "typical"]]);
   });
 
+  it("holds an hour against the ones just typed, not the ones the starts were read with", () => {
+    const { r, launches } = weekend();
+    setSessionStart(r, launches, 0, -1, 9, true);
+    setSessionStart(r, launches, 1, -1, 10.5, true);
+    expect(r.sessions[1].start_hours, "the practice now ends at 10:00").toBe(10.5);
+    setSessionStart(r, launches, 0, -1, 10, true);
+    expect(r.sessions[0].start_hours, "an hour before the qualifying just typed").toBe(9.5);
+  });
+
   it("keeps the hour typed on a session when the one before it is removed", () => {
     const { r } = weekend();
     r.sessions[1] = { ...session("qualifying", 0, 15, null), day: null };
@@ -251,15 +271,6 @@ describe("a session's own day and hour", () => {
     other.r.sessions[1].day = null;
     removeSession(other.r, new Map([[0, -1], [1, -1], [2, 0]]), 0);
     expect(placed(other.r)[0], "no hour of its own: on the day of the one removed").toEqual([-1, null, "typical"]);
-  });
-
-  it("holds an hour against the ones just typed, not the ones the starts were read with", () => {
-    const { r, launches } = weekend();
-    setSessionStart(r, launches, 0, -1, 9, true);
-    setSessionStart(r, launches, 1, -1, 10.5, true);
-    expect(r.sessions[1].start_hours, "the practice now ends at 10:00").toBe(10.5);
-    setSessionStart(r, launches, 0, -1, 10, true);
-    expect(r.sessions[0].start_hours, "an hour before the qualifying just typed").toBe(9.5);
   });
 
   it("keeps a round's real hours when the season's weekend changes only its lengths", () => {

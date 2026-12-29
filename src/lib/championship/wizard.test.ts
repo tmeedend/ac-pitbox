@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Entry, RealRound, RealSession, Session } from "./championship";
+import type { Entry, RealRound, RealSession, Session, SessionKind } from "./championship";
 import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
 import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
 import shippedGt from "../../../src-tauri/crates/championship/data/gt.json";
@@ -42,6 +42,7 @@ import {
   matchTrack,
   plannedCalendar,
   keptSessions,
+  realHours,
   plannedWeekend,
   spreadDefault,
   realWeekendOf,
@@ -119,6 +120,25 @@ describe("keptSessions", () => {
 
   it("spreads the weekend unless the sky is fixed", () => {
     expect((["real", "drawn", "fixed"] as const).map(spreadDefault)).toEqual([true, true, false]);
+  });
+});
+
+describe("a round's real hours, given back with the season's weekend (CHAMP§6.3)", () => {
+  const at = (kind: SessionKind, day: number, start_hours: number, placed: "typical" | "sourced"): Session => ({
+    kind, duration: null, grid: null, day, start_hours, placed,
+  });
+  const format = [at("qualifying", -1, 13, "typical"), at("race", 0, 14, "typical")];
+  const sessions = [at("practice", -1, 10, "typical"), at("qualifying", -1, 13, "typical"), at("race", 0, 15, "sourced")];
+  const weekend = { date: "1991-03-10", sessions, real: [], own: false };
+
+  it("finds them by the round's date, the dropped practices aside", () => {
+    expect(realHours(format, [weekend], "1991-03-10").map((h) => h.start_hours)).toEqual([null, 15]);
+    expect(realHours(format, [weekend], "1991-03-24"), "another round's").toEqual([]);
+  });
+
+  it("gives none to a round that ran a weekend of its own, or other sessions", () => {
+    expect(realHours(format, [{ ...weekend, own: true }], "1991-03-10")).toEqual([]);
+    expect(realHours([format[1]], [weekend], "1991-03-10")).toEqual([]);
   });
 });
 

@@ -1603,7 +1603,8 @@ séance changée de jour ne le sont pas, la fenêtre attend aussi : un second
 réglage la remettait à son ancien jour.
 
 - **Le format** : un modèle (§6.1), ou « Revenir au week-end de la saison »
-  quand la manche en a un à elle. Sur une manche entamée, il prévient que ses
+  quand la manche en a un à elle : elle reprend les horaires réels de sa date,
+  si le règlement les connaît. Sur une manche entamée, il prévient que ses
   résultats seront effacés (§3.2).
 - **Un jour** se déplace entier, avec ses séances et ce qu'il surcharge, sans
   jamais passer un jour voisin ni dépasser le jour de course, tant qu'aucun de

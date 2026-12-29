@@ -117,9 +117,9 @@ export function setRoundFormat(r: Round, sessions: Session[]): void {
 }
 
 /** A round goes back to the season's weekend; its days keep what they
- * override. */
-export function resetRoundFormat(c: Championship, r: Round): void {
-  r.sessions = following(c.settings.format);
+ * override. `own`: the days and hours its real round ran at (`realHours`). */
+export function resetRoundFormat(c: Championship, r: Round, own: Pick<Session, "day" | "start_hours" | "placed">[] = []): void {
+  r.sessions = following(c.settings.format).map((s, i) => ({ ...s, ...own[i] }));
   r.format_overridden = false;
 }
 

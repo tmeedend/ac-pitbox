@@ -7,6 +7,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import {
     reformatRound,
+    roundWeekends,
     templateSessions,
     type Championship,
     type Round,
@@ -14,7 +15,9 @@
     type Template,
   } from "$lib/championship/championship";
   import { resetRoundFormat, setRoundFormat, templateOf } from "$lib/championship/edit";
-  import { edit } from "$lib/championship/open.svelte";
+  import { errorText } from "$lib/errors";
+  import { edit, opened } from "$lib/championship/open.svelte";
+  import { realHours } from "$lib/championship/wizard";
   import { TEMPLATE_KEYS, TEMPLATES } from "$lib/championship/labels";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
 
@@ -53,6 +56,17 @@
     const sessions: Session[] = await templateSessions(choice, true);
     await apply((r) => setRoundFormat(r, sessions));
   }
+
+  /** Back to the season's weekend, at the hours the real round ran. */
+  async function backToSeason() {
+    try {
+      const weekends = await roundWeekends(championship.ruleset_id);
+      await apply((r, c) => resetRoundFormat(c, r, realHours(c.settings.format, weekends, r.date)));
+    } catch (e) {
+      // Not read: the round stays as it is, rather than losing its hours.
+      opened.error = errorText(e);
+    }
+  }
 </script>
 
 <div class="row">
@@ -69,7 +83,7 @@
     </button>
   {/if}
   {#if round.format_overridden}
-    <button class="link" type="button" disabled={busy} onclick={() => void apply((r, c) => resetRoundFormat(c, r))}>
+    <button class="link" type="button" disabled={busy} onclick={() => void backToSeason()}>
       {t("championship.format.backToSeason")}
     </button>
   {/if}

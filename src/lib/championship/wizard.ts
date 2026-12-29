@@ -262,6 +262,23 @@ export function ownHours(own: Session, season: Session | undefined): Pick<Sessio
   return { day: own.day, start_hours: own.start_hours, placed: own.placed };
 }
 
+/** The days and hours a round's real weekend gives it over the season's
+ * (CHAMP§6.3), found by its date, by session of `format`; none for a round of
+ * its own weekend, or whose sessions are not the season's. The practices the
+ * creation dropped are dropped here too. */
+export function realHours(
+  format: Session[],
+  weekends: RoundWeekend[],
+  date: string | null,
+): ReturnType<typeof ownHours>[] {
+  const w = weekends.find((x) => x.date === date && !x.own);
+  if (!w) return [];
+  const sessions = (["real", "short", "none"] as const)
+    .map((practice) => keptSessions(w.sessions, practice))
+    .find((l) => l.length === format.length && l.every((s, i) => s.kind === format[i].kind));
+  return (sessions ?? []).map((s, i) => ownHours(s, format[i]));
+}
+
 /** Whether the season spreads its weekend until the player says
  * (CHAMP§14.1bis): each day has its own sky to see, unless it is fixed. */
 export const spreadDefault = (weather: "fixed" | "drawn" | "real"): boolean => weather !== "fixed";
