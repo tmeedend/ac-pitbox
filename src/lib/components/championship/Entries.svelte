@@ -20,6 +20,8 @@
   import {
     championshipCarClasses,
     disciplineFits,
+    saveChampionship,
+    type Championship,
     type ChampionshipView,
     type DriverCategory,
     type Entry,
@@ -127,18 +129,46 @@
   const shown = $derived(c.entries.find((e) => e.id === looked) ?? c.entries.find((e) => e.is_player) ?? c.entries[0]);
   const shownSkins = $derived(shown ? (skins.byCar[shown.car_id] ?? []) : []);
 
-  /** The last car taken out, until another is or the generator opens. */
+  /** The last car taken out, until another is or the generator opens. Set and
+   * cleared once saved: a removal that failed is not announced, an undo that
+   * failed is still offered. */
   let removed = $state.raw<{ entry: Entry; at: number } | null>(null);
+  /** Saves, then `done`; a save that failed takes the change off the screen. */
+  const saveThen = (done: () => void, back: (x: Championship) => void) => async (x: Championship) => {
+    try {
+      await saveChampionship(x);
+    } catch (e) {
+      back(view.championship);
+      throw e;
+    }
+    done();
+  };
+  const takeOut = (x: Championship, id: string) => {
+    x.entries = x.entries.filter((y) => y.id !== id);
+  };
   function remove(e: Entry) {
-    removed = { entry: $state.snapshot(e), at: c.entries.indexOf(e) };
-    void edit((x) => (x.entries = x.entries.filter((y) => y.id !== e.id)));
+    const out = { entry: $state.snapshot(e), at: c.entries.indexOf(e) };
+    void edit(
+      (x) => takeOut(x, out.entry.id),
+      saveThen(
+        () => (removed = out),
+        (x) => putBack(x, out.entry, out.at),
+      ),
+    );
   }
   function undoRemove() {
-    if (!removed) return;
-    const { entry, at } = removed;
-    removed = null;
-    looked = entry.id;
-    void edit((x) => putBack(x, entry, at));
+    const out = removed;
+    if (!out) return;
+    looked = out.entry.id;
+    void edit(
+      (x) => putBack(x, out.entry, out.at),
+      saveThen(
+        () => {
+          if (removed === out) removed = null;
+        },
+        (x) => takeOut(x, out.entry.id),
+      ),
+    );
   }
   const nameOf = (e: Entry) => e.driver_name.trim() || carName(e.car_id);
   /** Why the player's car is not let go of, nor made a guest (CHAMP§7). */

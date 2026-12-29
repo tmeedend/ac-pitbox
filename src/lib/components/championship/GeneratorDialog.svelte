@@ -22,7 +22,7 @@
     type PoolMode,
   } from "$lib/championship/championship";
   import { fillCrews } from "$lib/championship/edit";
-  import { drawField, planOfSize, seasonEntries } from "$lib/championship/fieldDraw";
+  import { carsPerTeam, drawField, planOfSize, seasonEntries, teamCars } from "$lib/championship/fieldDraw";
   import { generatorOf } from "$lib/championship/generator";
   import { closestYearFirst, defaultPlayerCategory, fieldPlanOf, liveryOrder } from "$lib/championship/wizard";
   import { edit } from "$lib/championship/open.svelte";
@@ -105,7 +105,7 @@
       ]);
       const shape = plan
         ? { ...plan, counts: $state.snapshot(counts) }
-        : planOfSize(categories, $state.snapshot(field) ?? null, g.opponents + 1);
+        : planOfSize(categories, $state.snapshot(field) ?? null, g.opponents + 1, carsPerTeam(c));
       const cardOf = new Map(cars.map((m) => [m.id_interne, m]));
       // In the wizard's order; a pool chosen by hand keeps its own.
       const pool =
@@ -116,6 +116,10 @@
               (id) => cardOf.get(id)?.year,
               season ?? null,
             );
+      // The teams' own cars first: a pool wider than the field would leave
+      // some out, and their teams with another's.
+      const running = new Set(teamCars(c).values());
+      pool.sort((a, b) => Number(running.has(b)) - Number(running.has(a)));
       const drawn = drawField({
         plan: shape,
         categories,

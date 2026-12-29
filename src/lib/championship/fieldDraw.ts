@@ -225,9 +225,16 @@ export function placeFor(draw: FieldDraw, classId: string, byHand: Readonly<Reco
 }
 
 /** The field's shape for `cars` cars (CHAMP§7.1): the real one's teams and
- * lone cars, fewer of these in a smaller field; the teams take the rest. */
-export function planOfSize(categories: DriverCategory[], real: RealField | null, cars: number): FieldPlan {
-  const plan = fieldPlanOf(categories, real, cars);
+ * lone cars, fewer of these in a smaller field; the teams take the rest.
+ * `perTeam`: how many cars the season's teams run, over the shape's own. */
+export function planOfSize(
+  categories: DriverCategory[],
+  real: RealField | null,
+  cars: number,
+  perTeam: number | null = null,
+): FieldPlan {
+  const whole = fieldPlanOf(categories, real, cars);
+  const plan = whole.classes ? whole : { ...whole, perTeam: perTeam ?? whole.perTeam };
   if (!real || plan.classes) return plan;
   const size = Object.values(plan.counts).reduce((a, b) => a + b, 0);
   const share = size ? Math.min(1, cars / size) : 0;
@@ -236,17 +243,52 @@ export function planOfSize(categories: DriverCategory[], real: RealField | null,
   return { ...plan, counts: { [plan.teamed ?? ""]: cars - lone, ...counts } };
 }
 
-/** A drawn field as the season's entries (CHAMP§7.1): the player keeps their
- * line and their team, the season's other teams go to the drawn ones in
- * order; those past them stay without a team. */
-export function seasonEntries(c: Pick<Championship, "entries" | "team_ids">, draw: FieldDraw): Entry[] {
-  const player = c.entries.find((e) => e.is_player);
-  const others = c.team_ids.filter((id) => id !== player?.team_id);
-  const teamOf = new Map<Entry, string | null>();
-  for (const u of draw.units.filter((x) => x.team)) {
-    const id = (u.entries.some((e) => e.is_player) ? player?.team_id : others.shift()) ?? null;
-    for (const e of u.entries) teamOf.set(e, id);
+type Teamed = Pick<Championship, "entries" | "team_ids">;
+
+/** The value seen most often, the first of those as frequent; null of none. */
+function mostOften<T>(values: T[]): T | null {
+  const seen = new Map<T, number>();
+  for (const v of values) seen.set(v, (seen.get(v) ?? 0) + 1);
+  return [...seen].reduce<[T, number] | null>((a, b) => (a && a[1] >= b[1] ? a : b), null)?.[0] ?? null;
+}
+
+/** The car each of the season's teams runs, the player's team left out: their
+ * car is chosen apart. A team without a car is absent. */
+export function teamCars(c: Teamed): Map<string, string> {
+  const mine = c.entries.find((e) => e.is_player)?.team_id;
+  const out = new Map<string, string>();
+  for (const id of c.team_ids) {
+    const car = id === mine ? null : mostOften(c.entries.filter((e) => e.team_id === id).map((e) => e.car_id));
+    if (car) out.set(id, car);
   }
+  return out;
+}
+
+/** How many cars the season's teams run (CHAMP§7.1): what most of them have;
+ * null without a car in a team. */
+export function carsPerTeam(c: Teamed): number | null {
+  const sizes = c.team_ids.map((id) => c.entries.filter((e) => e.team_id === id).length).filter((n) => n > 0);
+  return mostOften(sizes.sort((a, b) => b - a));
+}
+
+/** A drawn field as the season's entries (CHAMP§7.1): the player keeps their
+ * line and their team; a team whose car is drawn again keeps it, the other
+ * cars go to the teams left, in order; those past them stay without a team. */
+export function seasonEntries(c: Teamed, draw: FieldDraw): Entry[] {
+  const player = c.entries.find((e) => e.is_player);
+  const teamOf = new Map<Entry, string | null>();
+  const give = (u: FieldUnit, id: string | null) => u.entries.forEach((e) => teamOf.set(e, id));
+  const teams = draw.units.filter((u) => u.team);
+  const left = teams.filter((u) => !u.entries.some((e) => e.is_player));
+  for (const u of teams) if (!left.includes(u)) give(u, player?.team_id ?? null);
+  const waiting = c.team_ids.filter((id) => id !== player?.team_id);
+  for (const [id, car] of teamCars(c)) {
+    const at = left.findIndex((u) => u.car === car);
+    if (at < 0) continue;
+    give(left.splice(at, 1)[0], id);
+    waiting.splice(waiting.indexOf(id), 1);
+  }
+  for (const u of left) give(u, waiting.shift() ?? null);
   return draw.entries.map((e) =>
     e.is_player && player
       ? { ...player, car_id: e.car_id, skin: e.skin, category: e.category }

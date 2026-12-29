@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawField, drawnTeams, placeFor, planOfSize, seasonEntries, type FieldInput } from "./fieldDraw";
+import { carsPerTeam, drawField, drawnTeams, placeFor, planOfSize, seasonEntries, teamCars, type FieldInput } from "./fieldDraw";
 import type { DriverCategory, Entry } from "./championship";
 import { blankEntry } from "./edit";
 
@@ -217,6 +217,42 @@ describe("a season's field drawn again from the library (CHAMP§7.1)", () => {
   it("leaves without a team the cars past the season's teams", () => {
     const got = seasonEntries({ entries: [me], team_ids: ["t2", "t1"] }, drawField(field(cars)));
     expect(got.slice(4).map((e) => e.team_id)).toEqual([null, null]);
+  });
+
+  const run = (car: string, team: string, n = 2) =>
+    Array.from({ length: n }, (_, i): Entry => ({ ...blankEntry(`${team}${i}`, car, false), team_id: team }));
+
+  it("a team whose car is drawn again keeps it, the other cars go to the teams left", () => {
+    const season = {
+      entries: [me, ...run("a", "t1"), ...run("b", "t3"), ...run("gone", "t4")],
+      team_ids: ["t1", "t2", "t3", "t4"],
+    };
+    const got = seasonEntries(season, drawField(field(cars, { pool: ["c", "b", "a"] }, 8)));
+    const carsOf = (team: string) => [...new Set(got.filter((e) => e.team_id === team).map((e) => e.car_id))];
+    expect({ t1: carsOf("t1"), t2: carsOf("t2"), t3: carsOf("t3"), t4: carsOf("t4") }).toEqual({
+      t1: ["a"],
+      t2: ["mine"],
+      t3: ["b"],
+      t4: ["c"],
+    });
+    expect([...teamCars(season)], "the player's team is not asked").toEqual([["t1", "a"], ["t3", "b"], ["t4", "gone"]]);
+  });
+
+  it("two teams of the same car keep one each", () => {
+    const season = { entries: [me, ...run("a", "t1"), ...run("a", "t3")], team_ids: ["t1", "t3", "t2"] };
+    const got = seasonEntries(season, drawField(field({ mine: 2, a: 4 }, { pool: ["a"] })));
+    expect(got.map((e) => e.team_id)).toEqual(["t2", "t2", "t1", "t1", "t3", "t3"]);
+  });
+
+  it("draws as many cars a team as the season's have", () => {
+    const team_ids = ["t1", "t2", "t3", "t4", "t5"];
+    const ones = { entries: [me, ...["t1", "t3", "t4", "t5"].flatMap((id) => run("a", id, 1))], team_ids };
+    expect(carsPerTeam(ones)).toBe(1);
+    const got = seasonEntries(ones, drawField(field(cars, { plan: planOfSize([], null, 5, carsPerTeam(ones)) })));
+    expect(got.map((e) => e.team_id).sort(), "five full teams, none empty").toEqual(team_ids);
+    const threes = { entries: [me, ...run("a", "t1", 3), ...run("b", "t3", 3)], team_ids: ["t2", "t1", "t3"] };
+    expect(carsPerTeam(threes), "the player's team, still short, is not the rule").toBe(3);
+    expect(carsPerTeam({ entries: [me], team_ids: [] }), "no team: the shipped shape's").toBeNull();
   });
 
   it("an empty pool gives the player alone", () => {

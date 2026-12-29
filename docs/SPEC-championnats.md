@@ -715,8 +715,10 @@ Régénérer prévient avant d'écraser des lignes modifiées à la main.
 
 Les modes de Pit Box : même voiture, même marque et même classe, même
 catégorie, voitures choisies à la main. Le tirage est celui de l'assistant (§14.1bis) : **une
-écurie, une voiture**, les écuries de la saison prises dans leur ordre, le
-joueur gardant la sienne ; les voitures au-delà, ou toutes dans une saison sans
+écurie, une voiture**, avec autant de voitures par écurie que la saison en a, le
+joueur gardant la sienne. **Une écurie dont la voiture est dans le vivier la
+garde** ; les autres voitures vont aux écuries restantes, dans leur ordre, et
+l'écurie qui change de voiture garde son nom et sa couleur. Les voitures au-delà, ou toutes dans une saison sans
 écurie, prennent le vivier à tour de rôle. Un plateau réel garde sa forme au
 nombre demandé : ses voitures hors écurie en proportion, le reste en écuries.
 La livrée du joueur n'est jamais donnée à un adversaire, et aucune livrée ne
