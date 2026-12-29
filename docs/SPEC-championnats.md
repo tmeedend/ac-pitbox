@@ -1611,8 +1611,9 @@ réglage la remettait à son ancien jour.
 - **Une séance** change de durée, de jour — entre celui de la précédente et
   celui de la suivante, jamais après la course — et d'heure, entre la fin de
   la précédente et le départ suivant ; une heure hors de ces bornes y est
-  ramenée. Une séance déplacée part seule : celle qui la suivait garde son
-  jour et son heure. Une course a sa règle de grille.
+  ramenée. Les bornes suivent l'heure qu'on vient de saisir sur une voisine.
+  Une séance déplacée part seule : celle qui la suivait garde son jour et son
+  heure. Une course a sa règle de grille.
 - **« Lui donner son heure »**, sur une séance enchaînée, dit d'abord ce que
   ça coûte — le jeu redémarre, et pour une course dont la grille venait du
   jeu, c'est Pit Box qui la fait. C'est, avec le changement de jour, le seul

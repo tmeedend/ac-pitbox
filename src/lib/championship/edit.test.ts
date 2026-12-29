@@ -253,6 +253,15 @@ describe("a session's own day and hour", () => {
     expect(placed(other.r)[0], "no hour of its own: on the day of the one removed").toEqual([-1, null, "typical"]);
   });
 
+  it("holds an hour against the ones just typed, not the ones the starts were read with", () => {
+    const { r, launches } = weekend();
+    setSessionStart(r, launches, 0, -1, 9, true);
+    setSessionStart(r, launches, 1, -1, 10.5, true);
+    expect(r.sessions[1].start_hours, "the practice now ends at 10:00").toBe(10.5);
+    setSessionStart(r, launches, 0, -1, 10, true);
+    expect(r.sessions[0].start_hours, "an hour before the qualifying just typed").toBe(9.5);
+  });
+
   it("keeps a round's real hours when the season's weekend changes only its lengths", () => {
     const c = season();
     const r = addRound(c, "spa", null);

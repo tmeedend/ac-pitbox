@@ -196,9 +196,23 @@ export function sessionDayChoices(days: Map<number, number>, rank: number, span 
 
 /** The hours session `rank` may start at on `day`: from the end of the
  * previous one to the next start, less what it runs — with the sessions
- * chained to it while it stays on its day, alone when it changes. */
-function startHours(launches: LaunchView[], rank: number, day: number): { low: number; high: number } {
-  const all = launches.flatMap((l, li) => sessionClocks(l).map((k) => ({ ...k, day: l.day, li })));
+ * chained to it while it stays on its day, alone when it changes. The starts
+ * are read again only once the round is saved: an hour typed since moves its
+ * session, and those chained behind it. */
+function startHours(r: Round, launches: LaunchView[], rank: number, day: number): { low: number; high: number } {
+  const all = launches.flatMap((l, li) => {
+    let chain = li;
+    let by = 0;
+    return sessionClocks(l).map((k, at) => {
+      const s = r.sessions[k.rank];
+      if (s?.start_hours != null && !s.placed && k.start !== null) {
+        by = s.start_hours - k.start;
+        // A session given an hour is no longer chained to the one before.
+        if (at > 0) chain = li + at / l.sessions.length;
+      }
+      return { rank: k.rank, start: k.start === null ? null : k.start + by, end: k.end === null ? null : k.end + by, day: l.day, li: chain };
+    });
+  });
   const at = all.findIndex((k) => k.rank === rank);
   const me = all[at];
   const last = me.day === day ? all.findLastIndex((k) => k.li === me.li) : at;
@@ -215,7 +229,7 @@ function startHours(launches: LaunchView[], rank: number, day: number): { low: n
 export function setSessionStart(r: Round, launches: LaunchView[], rank: number, day: number, hour: number, spread: boolean): void {
   const days = sessionDays(launches);
   const from = days.get(rank) ?? 0;
-  const { low, high } = startHours(launches, rank, day);
+  const { low, high } = startHours(r, launches, rank, day);
   if (day !== from) {
     const l = launches.find((x) => x.sessions.includes(rank));
     const behind = l && sessionClocks(l)[l.sessions.indexOf(rank) + 1];
