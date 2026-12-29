@@ -673,7 +673,31 @@ export type PoolChoice = (typeof POOL_CHOICES)[number];
 /** The choices a default or a repair may take: never by hand. */
 const DRAWN = POOL_CHOICES.filter((p) => p !== "manual");
 
-/** The default choice: the first that fills the places, else the one that
+/** The places a pool fills without showing a livery twice: every livery of
+ * its cars, one for a car that lists none, the player's own set aside from
+ * their car's (CHAMP§14.1bis). A pool that has a car fills at least one. */
+export function poolPlaces(pool: string[], liveries: Readonly<Record<string, number>>, playerCar: string): number {
+  if (!pool.length) return 0;
+  const of = (id: string) => (id === playerCar ? (liveries[id] ?? 1) - 1 : Math.max(1, liveries[id] ?? 1));
+  return Math.max(1, pool.reduce((n, id) => n + Math.max(0, of(id)), 0));
+}
+
+/** `ids` with the cars closest to the season's year first, the undated last;
+ * as they are for a season without a year. */
+export function closestYearFirst(
+  ids: string[],
+  yearOf: (id: string) => number | null | undefined,
+  season: number | null,
+): string[] {
+  if (season === null) return ids;
+  const gap = (id: string) => {
+    const y = yearOf(id);
+    return y == null ? Number.MAX_SAFE_INTEGER : Math.abs(y - season);
+  };
+  return [...ids].sort((a, b) => gap(a) - gap(b));
+}
+
+/** The default choice, `found` being what each fills (`poolPlaces`): the first that fills the places, else the one that
  * finds the most (CHAMP§14.1bis). */
 export function defaultPool(
   found: Record<PoolChoice, number>,
@@ -772,8 +796,9 @@ export function teamNameOf(
   return names.size === 1 ? only : null;
 }
 
-/** A pool smaller than the field, said before creation: an empty one leaves
- * the player alone, a short one repeats its cars. */
+/** A pool that fills fewer places (`poolPlaces`) than the field has, said
+ * before creation: an empty one leaves the player alone, a short one repeats
+ * its liveries. */
 export function fieldShortfall(
   found: number,
   places: number,
@@ -1153,6 +1178,13 @@ export function bandPick(
   const real = band.seasons.filter((s) => isReal(s.id));
   if (real.length) return real[real.length - 1].id;
   return band.whole ?? band.seasons[band.seasons.length - 1]?.id ?? null;
+}
+
+/** The ruleset picking a discipline picks: its most recent real season, else
+ * its most recent one, else its first format. */
+export function disciplinePick<T extends Pick<Ruleset, "season" | "real">>(rulesets: readonly T[]): T | null {
+  const latest = [...rulesets].sort((a, b) => (b.season ?? -1) - (a.season ?? -1));
+  return latest.find((r) => r.season != null && r.real) ?? latest[0] ?? null;
 }
 
 /** The driver categories' bands moved by `shift` together (CHAMP§14.1bis):

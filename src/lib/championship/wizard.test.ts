@@ -21,6 +21,9 @@ import {
   trackFits,
   recognizedCircuits,
   defaultPool,
+  disciplinePick,
+  closestYearFirst,
+  poolPlaces,
   liveryOrder,
   liveryTeam,
   repairPool,
@@ -452,12 +455,13 @@ describe("fieldPlanOf", () => {
   it("a class with fewer cars than places says they repeat", () => {
     const counts = { gt3: 18, hypercar: 18 };
     const classOf = { h: "hypercar", g: "gt3" };
-    expect(classRepeats(["h", "g"], counts, classOf, "h")).toEqual([
+    const each = (pool: string[]) => pool.length;
+    expect(classRepeats(["h", "g"], counts, classOf, "h", each)).toEqual([
       { id: "gt3", found: 1, places: 18 },
       { id: "hypercar", found: 1, places: 17 },
     ]);
-    expect(classRepeats(["h"], counts, classOf, "h", 20), "enough liveries in the same car").toEqual([]);
-    expect(classRepeats([], counts, classOf, "h"), "an empty class is said otherwise").toEqual([]);
+    expect(classRepeats(["h"], counts, classOf, "h", () => 20), "enough liveries in the same car").toEqual([]);
+    expect(classRepeats([], counts, classOf, "h", each), "an empty class is said otherwise").toEqual([]);
   });
 
   it("the recap says which class will stay empty, not the number asked for", () => {
@@ -784,6 +788,17 @@ describe("seasonBands", () => {
   it("there is no band of today when every ruleset has a year", () => {
     const bands = seasonBands([r("a", 1990, "a"), r("b", 2000, "b")]);
     expect(bands.some((b) => b.key === TODAY_BAND), "only dated bands").toBe(false);
+  });
+
+  it("picking a discipline picks its most recent real season, else its most recent, else its first format", () => {
+    const real = { weekend: [], field: null, calendar: [] };
+    const s2026 = { season: 2026, real };
+    const s2027 = { season: 2027, real: null };
+    const format = { season: null, real: null };
+    expect(disciplinePick([format, s2027, { season: 1990, real }, s2026]), "2026 raced, 2027 has not").toBe(s2026);
+    expect(disciplinePick([format, { season: 1990, real: null }, s2027])).toBe(s2027);
+    expect(disciplinePick([format, { season: null, real: null }])).toBe(format);
+    expect(disciplinePick([]), "nothing shipped").toBeNull();
   });
 
   it("picking a band picks its most recent real season, else its last season, else the whole ruleset", () => {
@@ -1286,6 +1301,27 @@ describe("the opponents' pool (CHAMP§14.1bis)", () => {
     ).toBe("suggested");
   });
 
+  // Four cars of the era for twenty-one places: with one place a car, the
+  // default left the era for cars thirty-five years older.
+  it("a pool fills the places with its cars' liveries, not one place a car", () => {
+    const liveries = { a: 12, b: 6, c: 4, me: 3, bare: 0 };
+    expect(poolPlaces(["a", "b", "c"], liveries, "me")).toBe(22);
+    expect(poolPlaces(["a", "me"], liveries, "me"), "the player keeps one of theirs").toBe(14);
+    expect(poolPlaces(["bare", "unread"], liveries, "me"), "a car that lists none fills one").toBe(2);
+    expect(poolPlaces([], liveries, "me"), "no car, no place").toBe(0);
+    expect(poolPlaces(["me"], { me: 1 }, "me"), "a car there is, which repeats").toBe(1);
+    const filled = { ...ORDERED, same_car: 2, era: poolPlaces(["a", "b", "c"], liveries, "me"), family: 90 };
+    expect(defaultPool(filled, 21), "the era, not every year").toBe("era");
+    expect(repairPool("same_car", filled, 21)).toEqual({ choice: "era", found: 22 });
+  });
+
+  it("the cars closest to the season's year are drawn first, the undated last", () => {
+    const years: Record<string, number | null> = { old: 1991, none: null, now: 2026, near: 2024, near2: 2024 };
+    const ids = Object.keys(years);
+    expect(closestYearFirst(ids, (id) => years[id], 2026)).toEqual(["now", "near", "near2", "old", "none"]);
+    expect(closestYearFirst(ids, (id) => years[id], null), "a season of no year").toEqual(ids);
+  });
+
   it("a choice too short offers the first one that fills the field", () => {
     expect(repairPool("era", ORDERED, 9)).toEqual({
       choice: "same_car",
@@ -1769,7 +1805,7 @@ describe("the GT1 seasons of 1997 and 1998 in any library", () => {
       gt1: counts.gt1,
       gt2: null,
     });
-    expect(classRepeats(pool, counts, classOf, "clk_gtr"), "three GT1 cars repeat").toEqual([
+    expect(classRepeats(pool, counts, classOf, "clk_gtr", (cars) => cars.length), "three GT1 cars repeat").toEqual([
       { id: "gt1", found: 3, places: counts.gt1 - 1 },
     ]);
   });

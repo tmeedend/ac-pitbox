@@ -643,8 +643,11 @@ Régénérer prévient avant d'écraser des lignes modifiées à la main.
 
 Les modes de Pit Box : même voiture, même marque et même classe, même
 catégorie, voitures choisies à la main. Les adversaires sont pris tour à tour
-dans le vivier, et chaque voiture donne ses livrées tour à tour, la livrée du
-joueur n'étant jamais donnée à un adversaire. Un vivier vide ne donne que le
+dans le vivier (un choix à la main, dans l'ordre de sa liste), et chaque voiture
+donne ses livrées tour à tour, la livrée du
+joueur n'étant jamais donnée à un adversaire. Une voiture dont toutes les livrées
+sont sorties passe son tour tant qu'une autre en a encore : aucune livrée ne
+revient avant que toutes aient servi. Un vivier vide ne donne que le
 joueur, jamais une grille tirée de toute la bibliothèque. Le joueur garde sa
 ligne (écurie, ballast) ; le générateur est conservé avec le championnat pour
 retirer plus tard. Celui d'un `.champ` est relu dans la mesure où ses modes
@@ -1155,8 +1158,8 @@ championnat créé s'ouvre sur son premier onglet.
   peuvent nommer des voitures, des marques et des championnats réels ; un nom
   de règlement, jamais. La fiche du règlement dit « Calendrier réel <année> »
   quand son calendrier est livré, et qu'une saison n'en a pas (Pit Box
-  propose alors des circuits de l'époque). Défaut : la saison la plus récente
-  de la discipline.
+  propose alors des circuits de l'époque). Défaut : la dernière saison réelle
+  de la discipline, sinon la plus récente, sinon son premier format.
 - **Week-end et durées** : les séances du format conseillé, à la longueur
   réelle quand elle est sourcée (§7), sinon à celle du format ; une course
   sans distance sourcée court celle que conseille le règlement (`DISC§3`).
@@ -1224,16 +1227,25 @@ championnat créé s'ouvre sur son premier onglet.
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
   classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la
   voiture du joueur, et ne comptent que les voitures d'une classe ; une classe
-  qui a moins de voitures que de places dit qu'elles se répéteront. **Chaque choix dit ce qu'il trouve** dans son
+  dont les voitures et leurs livrées ne remplissent pas les places dit qu'elles
+  se répéteront. **Chaque choix dit ce qu'il trouve** dans son
   libellé (« Même voiture · 12 livrées », « Même époque · 0 »), compté à
-  l'ouverture de l'étape et quand la voiture du joueur change. **Le défaut
+  l'ouverture de l'étape et quand la voiture du joueur change. **Un choix
+  remplit les places quand ses voitures et leurs livrées y suffisent**, pas
+  quand il a une voiture par place : quatre voitures et vingt-deux livrées font
+  vingt et un adversaires tous différents. Une voiture sans livrée lue compte
+  pour une place, celle du joueur pour ses livrées moins la sienne ; avec un
+  plateau par classe, chaque classe compte les siennes. **Les voitures les plus
+  proches de l'année de la saison sont tirées d'abord**, à année égale celles
+  proches de la voiture du joueur en kg/ch (SPEC-classes.md §8) ; les voitures
+  conseillées et celles choisies à la main gardent leur ordre. **Le défaut
   n'est jamais un choix vide** : le premier, dans cet ordre, qui remplit les
   places ; sinon celui qui trouve le plus ; jamais « À la main ». **Un choix
   qui ne remplit pas les places le dit avant la création** — un vivier vide :
-  seule la voiture du joueur courrait ; un vivier court : ses voitures se
+  seule la voiture du joueur courrait ; un vivier court : ses livrées se
   répètent — et propose de prendre le premier choix qui les remplit, en le
-  nommant avec son nombre ; s'il n'y en a aucun, il dit combien de voitures
-  courront. Un plateau ne se crée jamais plus petit que demandé sans le dire.
+  nommant avec son nombre de livrées ; s'il n'y en a aucun, il dit combien de livrées
+  différentes courront. Un plateau ne se crée jamais plus petit que demandé sans le dire.
   **En même voiture**, le joueur choisit sa livrée (la première par
   défaut), chaque adversaire en prend une autre, jamais deux fois la même tant qu'il en reste ; le vivier compte
   les livrées hors celle du joueur. Les livrées d'une même écurie se suivent

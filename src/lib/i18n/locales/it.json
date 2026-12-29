@@ -4191,7 +4191,7 @@
         "same_car": "Stessa auto"
       },
       "poolEmpty": "Nessuna auto trovata per {places} posti: correrebbe solo la tua.",
-      "poolRepeats": "{found} auto trovate per {places} posti: si ripetono.",
+      "poolRepeats": "{found} livree diverse per {places} posti: si ripetono.",
       "poolFound": "{found} auto trovate per {places} posti",
       "allTeams": "Tutte le scuderie",
       "noTrackFor": "nessun circuito per {track}",
@@ -4212,7 +4212,7 @@
         "wet": "Pit Box · bagnato"
       },
       "liveryCount": "{count} livree",
-      "takePool": "Prendi {choice} ({count} auto)",
+      "takePool": "Prendi {choice} ({count} livree)",
       "playerLivery": "La tua livrea",
       "realSeason": "1 stagione reale",
       "realSeasons": "{count} stagioni reali",

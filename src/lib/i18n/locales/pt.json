@@ -4191,7 +4191,7 @@
         "same_car": "Mesmo carro"
       },
       "poolEmpty": "Nenhum carro encontrado para {places} vagas: só o seu correria.",
-      "poolRepeats": "{found} carros encontrados para {places} vagas: eles se repetem.",
+      "poolRepeats": "{found} pinturas diferentes para {places} vagas: elas se repetem.",
       "poolFound": "{found} carros encontrados para {places} vagas",
       "allTeams": "Todas as equipes",
       "noTrackFor": "nenhum circuito para {track}",
@@ -4212,7 +4212,7 @@
         "wet": "Pit Box · molhado"
       },
       "liveryCount": "{count} pinturas",
-      "takePool": "Pegar {choice} ({count} carros)",
+      "takePool": "Pegar {choice} ({count} pinturas)",
       "playerLivery": "Sua pintura",
       "realSeason": "1 temporada real",
       "realSeasons": "{count} temporadas reais",

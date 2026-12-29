@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The backend, answered by command: a blank draft, the settings as given, no
 // field, and the championship as saved.
 const saved: { championship: unknown }[] = [];
+const drawn: { mode: unknown }[] = [];
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
     switch (cmd) {
@@ -21,6 +22,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       case "championship_apply_recommended":
         return args.settings;
       case "championship_generate":
+        drawn.push(args.generator as { mode: unknown });
         return [];
       case "championship_save":
         saved.push({ championship: args.championship });
@@ -55,6 +57,7 @@ function choice(rounds: RealRound[]): WizardChoice {
     playerCar: "car",
     playerCategory: null,
     poolMode: { type: "same_category" },
+    pool: [],
     liveries: [],
     liveryFacts: [],
     rounds: rounds.map((r) => ({
@@ -88,6 +91,16 @@ describe("createFromWizard", () => {
       c.rounds.map((r) => [r.track_id, r.date]),
       "each round on its real date",
     ).toEqual(calendar.map((r) => [r.track, r.date]));
+  });
+
+  // CHAMP§14.1bis: the field is drawn from the cars in the wizard's order,
+  // the closest to the season's year first; the season keeps the choice made.
+  it("draws the field in the pool's order and keeps the pool chosen", async () => {
+    await createFromWizard({ ...choice([]), pool: ["car_2026", "car_2020"] }, (id) => id);
+    expect(drawn.at(-1)?.mode, "as listed").toEqual({ type: "manual", car_ids: ["car_2026", "car_2020"] });
+    expect((saved.at(-1)?.championship as Championship).generator, "to draw again").toMatchObject({
+      mode: { type: "same_category" },
+    });
   });
 
   // CHAMP§7.3: the season keeps the shift of its categories' bands, and only

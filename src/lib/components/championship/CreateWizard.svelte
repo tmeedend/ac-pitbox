@@ -53,6 +53,9 @@
     poolYears,
     POOL_CHOICES,
     defaultPool,
+    disciplinePick,
+    closestYearFirst,
+    poolPlaces,
     liveryOrder,
     repairPool,
     type Fits,
@@ -81,7 +84,7 @@
     type WeekendChoice,
   } from "$lib/championship/wizard";
   import { createFromWizard, trackFacts, type WeatherKind } from "$lib/championship/wizardCreate";
-  import { classRepeats, classTotals } from "$lib/championship/generator";
+  import { classDraws, classRepeats, classTotals } from "$lib/championship/generator";
   import type { WeatherIntent } from "$lib/weather/weather";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
@@ -209,12 +212,11 @@
       .join(" · ");
   }
 
-  /** A discipline's default: its most recent season, else its first format. */
+  /** A discipline's default: `disciplinePick`. */
   function pickDiscipline(id: string) {
     discipline = id;
-    const all = ofDiscipline(id);
-    const latest = [...all].sort((a, b) => (b.season ?? -1) - (a.season ?? -1))[0];
-    if (latest) pickRuleset(latest.id);
+    const pick = disciplinePick(ofDiscipline(id));
+    if (pick) pickRuleset(pick.id);
   }
 
   /** A double click on a discipline: picked, and on to its seasons. */
@@ -418,10 +420,28 @@
   } as Record<PoolChoice, number>);
   const places = $derived(total - 1);
   const cardOf = $derived(new Map(cars.map((m) => [m.id_interne, m])));
-  const poolIds = (k: PoolChoice) =>
-    k === "same_car"
-      ? [playerCar]
-      : nearFirst(k === "category" ? categoryPool : lists[k], (id) => cardOf.get(id), cardOf.get(playerCar) ?? null);
+  /** A choice's cars in the order the field takes them: the closest to the
+   * season's year first, and among those of a year the player's equals. The
+   * ruleset's own list and the player's keep their order. */
+  const poolIds = (k: PoolChoice): string[] => {
+    if (k === "same_car") return [playerCar];
+    if (k === "suggested" || k === "manual") return lists[k];
+    const near = nearFirst(k === "category" ? categoryPool : lists[k], (id) => cardOf.get(id), cardOf.get(playerCar) ?? null);
+    return closestYearFirst(near, (id) => cardOf.get(id)?.year, ruleset?.season ?? null);
+  };
+  /** The places some of a choice's cars fill, liveries counted. */
+  const placesOf = (k: PoolChoice, pool: string[]) =>
+    k === "same_car" ? poolCounts.same_car : poolPlaces(pool, liveriesOf, playerCar);
+  /** The places a choice fills: class by class, one class's liveries never
+   * filling another's places. */
+  const filledBy = (k: PoolChoice): number =>
+    classRows.length
+      ? classDraws(poolIds(k), counts, classOf, playerCar).reduce(
+          (n, d) => n + (d.cars.length ? Math.min(d.opponents, placesOf(k, d.cars)) : 0),
+          0,
+        )
+      : placesOf(k, poolIds(k));
+  const filled = $derived(Object.fromEntries(POOL_CHOICES.map((k) => [k, filledBy(k)])) as Record<PoolChoice, number>);
   const lacks = (pool: string[], classId: string) => !pool.some((id) => classOf[id] === classId);
   const installed = $derived(Object.keys(classOf));
   // The default never leaves empty a class another choice would fill.
@@ -429,17 +449,17 @@
     Object.fromEntries(
       POOL_CHOICES.map((k) => [
         k,
-        classRows.some((c) => !lacks(installed, c.id) && lacks(poolIds(k), c.id)) ? 0 : poolCounts[k],
+        classRows.some((c) => !lacks(installed, c.id) && lacks(poolIds(k), c.id)) ? 0 : filled[k],
       ]),
     ) as Record<PoolChoice, number>,
   );
   // When every choice leaves a class empty, the one that finds the most.
   const poolChoice = $derived(
-    chosenPool ?? defaultPool(Object.values(defaultCounts).some(Boolean) ? defaultCounts : poolCounts, places),
+    chosenPool ?? defaultPool(Object.values(defaultCounts).some(Boolean) ? defaultCounts : filled, places),
   );
   const emptyClasses = $derived(classRows.filter((c) => counts[c.id] > 0 && lacks(poolIds(poolChoice), c.id)));
   const repeatingClasses = $derived(
-    classRepeats(poolIds(poolChoice), counts, classOf, playerCar, poolChoice === "same_car" ? poolCounts.same_car : undefined),
+    classRepeats(poolIds(poolChoice), counts, classOf, playerCar, (pool) => placesOf(poolChoice, pool)),
   );
   const poolMode = $derived<PoolMode>(
     poolChoice === "same_car"
@@ -449,8 +469,8 @@
         : { type: "manual", car_ids: lists[poolChoice] },
   );
   const found = $derived(poolCounts[poolChoice]);
-  const shortfall = $derived(fieldShortfall(found, places));
-  const repair = $derived(repairPool(poolChoice, poolCounts, places));
+  const shortfall = $derived(fieldShortfall(filled[poolChoice], places));
+  const repair = $derived(repairPool(poolChoice, filled, places));
   const poolName = (k: PoolChoice) => t(`championship.wizard.pool.${k}`);
   const poolItems = $derived(
     POOL_CHOICES.map((k) => ({
@@ -636,6 +656,7 @@
           playerCar,
           playerCategory,
           poolMode,
+          pool: poolIds(poolChoice),
           liveries: liveryOrder(liveries, perTeam, playerSkin),
           liveryFacts: liveries.map((l) => ({ id: l.id, team: l.team })),
           aiLevel,

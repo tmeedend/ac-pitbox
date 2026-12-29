@@ -11,7 +11,6 @@ import {
 import {
   applyRecommended,
   championshipCarClasses,
-  generatorPool,
   createChampionship,
   deleteChampionship,
   deleteTeam,
@@ -65,8 +64,11 @@ export interface WizardChoice {
   savedTeamIds: string[];
   playerCar: string;
   playerCategory: string | null;
-  /** Where the opponents are drawn from. */
+  /** Where the opponents are drawn from: what the championship keeps, to
+   * draw again. */
   poolMode: PoolMode;
+  /** The cars of that pool in the order the field takes them. */
+  pool: string[];
   /** In the same car, its liveries in the order the field takes them
    * (`liveryOrder`), and what each declares, to name the teams. */
   liveries: string[];
@@ -189,10 +191,10 @@ async function fill(
   };
   let classOf: Record<string, string> = {};
   if (w.field.classes) {
-    const pool = await generatorPool(generator);
-    classOf = await championshipCarClasses([...pool, w.playerCar], w.ruleset.car_classes);
-    c.entries = await drawByClass(generateEntries, generator, pool, w.field.counts, classOf);
-  } else c.entries = await generateEntries(generator);
+    classOf = await championshipCarClasses([...w.pool, w.playerCar], w.ruleset.car_classes);
+    c.entries = await drawByClass(generateEntries, generator, w.pool, w.field.counts, classOf);
+  } else
+    c.entries = await generateEntries(sameCar ? generator : { ...generator, mode: { type: "manual", car_ids: w.pool } });
   // The same car: one livery each, in the order that keeps a team's together.
   if (sameCar && w.liveries.length)
     c.entries.forEach((e, k) => (e.skin = w.liveries[k % w.liveries.length]));

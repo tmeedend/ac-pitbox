@@ -4191,7 +4191,7 @@
         "same_car": "Gleiches Auto"
       },
       "poolEmpty": "Kein Auto für {places} Plätze gefunden: nur deines würde fahren.",
-      "poolRepeats": "{found} Autos für {places} Plätze gefunden: sie wiederholen sich.",
+      "poolRepeats": "{found} verschiedene Lackierungen für {places} Plätze: sie wiederholen sich.",
       "poolFound": "{found} Autos für {places} Plätze gefunden",
       "allTeams": "Alle Teams",
       "noTrackFor": "keine Strecke für {track}",
@@ -4212,7 +4212,7 @@
         "wet": "Pit Box · nass"
       },
       "liveryCount": "{count} Lackierungen",
-      "takePool": "{choice} nehmen ({count} Autos)",
+      "takePool": "{choice} nehmen ({count} Lackierungen)",
       "playerLivery": "Deine Lackierung",
       "realSeason": "1 echte Saison",
       "realSeasons": "{count} echte Saisons",

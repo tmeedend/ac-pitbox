@@ -78,17 +78,17 @@ export function classTotals(
   );
 }
 
-/** The classes whose cars will repeat: fewer to draw from than their places.
- * `liveries`: in « same car », what the player's car offers instead. */
+/** The classes whose liveries will repeat: their cars fill fewer places than
+ * they have, as `placesOf` counts them. */
 export function classRepeats(
   pool: string[],
   counts: Record<string, number>,
   classOf: Readonly<Record<string, string>>,
   playerCar: string,
-  liveries?: number,
+  placesOf: (cars: string[]) => number,
 ): { id: string; found: number; places: number }[] {
   return classDraws(pool, counts, classOf, playerCar)
-    .map(({ id, cars, opponents }) => ({ id, found: cars.length && (liveries ?? cars.length), places: opponents }))
+    .map(({ id, cars, opponents }) => ({ id, found: cars.length && placesOf(cars), places: opponents }))
     .filter((c) => c.found > 0 && c.found < c.places);
 }
 
