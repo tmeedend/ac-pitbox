@@ -30,6 +30,8 @@
   import type { Nationality, Opponent, RaceSetup, SkinItem } from "$lib/launch/launch";
   import type { ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
+  import { scrollIntoContainer } from "$lib/shell/shellScroll";
+  import CarSheet from "./CarSheet.svelte";
   import OpponentTable from "./OpponentTable.svelte";
 
   let {
@@ -83,6 +85,21 @@
     onloadgrid: () => void;
     onopenpicker: (index: number) => void;
   } = $props();
+
+  /** The row whose sheet is open: none until asked (SESSION§3.2). */
+  let looked = $state<number | null>(null);
+  const seen = $derived(looked == null ? null : (setup.opponents[looked] ?? null));
+
+  /** The sheet follows its row when one above goes or comes. */
+  function remove(i: number) {
+    if (looked === i) looked = null;
+    else if (looked != null && i < looked) looked -= 1;
+    onremove(i);
+  }
+  function duplicate(i: number) {
+    if (looked != null && i < looked) looked += 1;
+    onduplicate(i);
+  }
 
   const outsideSet = $derived(new Set(outside));
 
@@ -171,13 +188,38 @@
       {index}
       {nationalityList}
       outside={outsideSet}
-      {onremove}
-      {onduplicate}
+      onremove={remove}
+      onduplicate={duplicate}
       {onsetlevel}
       {onsetaggression}
       {onsetcell}
       {onopenpicker}
+      current={seen ? looked : null}
+      onlook={(i) => (looked = looked === i ? null : i)}
     />
+    {#if seen && looked != null}
+      {@const i = looked}
+      <aside class="look" {@attach (el) => scrollIntoContainer(el)}>
+        <CarSheet
+          car={carPool.find((m) => m.id_interne === seen.car_id) ?? null}
+          name={seen.car_id}
+          sub={null}
+          seats={[
+            {
+              player: false,
+              driver: seen.driver_name,
+              car: null,
+              livery: skinsByCarId[seen.car_id]?.find((s) => s.id === seen.car_skin) ?? null,
+            },
+          ]}
+        >
+          {#snippet actions()}
+            <button class="btn" type="button" onclick={() => onopenpicker(i)}>{t("launch.carSheet.replace")}</button>
+            <button class="btn" type="button" onclick={() => remove(i)}>{t("common.remove")}</button>
+          {/snippet}
+        </CarSheet>
+      </aside>
+    {/if}
     <!-- The pool count in the label is the point: it says what the filter
          bought — this many rows to read instead of the whole library. -->
     <button class="oppo-add" type="button" disabled={poolCount === 0} onclick={onchoose}
@@ -223,6 +265,34 @@
     /* `.lbl` is already flex: the `.grow` spacer pushes the actions right. */
     align-items: center;
     gap: 12px;
+  }
+  /* Under the rows: the page never has the width for it beside every column.
+     Laid flat, so that it takes little height: picture, facts, gestures. */
+  .look {
+    padding: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .look > :global(.sheet) {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr) 220px;
+    column-gap: 20px;
+    align-items: start;
+  }
+  .look :global(.sheet > *) {
+    grid-column: 2;
+  }
+  .look :global(.sheet > .shot) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .look :global(.sheet > .actions) {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .look :global(.sheet > .full) {
+    grid-column: 3;
+    grid-row: 3;
+    justify-self: start;
   }
   /* AUTO and MANUAL: two states a glance tells apart without reading. AUTO is
      the quiet one (grey); MANUAL carries the yellow of "yours to look after". */

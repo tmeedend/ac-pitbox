@@ -15,7 +15,7 @@
     name?: string;
     /** The line under its name: its team. */
     sub: string | null;
-    /** Who runs it; `driver`, when not the livery's own; `car` names another
+    /** Who runs it (no `livery`: the game picks it, and its driver); `driver`, when not the livery's own; `car` names another
      * one than the sheet's. */
     seats: { player: boolean; driver?: string | null; car: string | null; livery: SkinItem | null }[];
     /** The livery to pick, in place of its name. */
@@ -49,8 +49,8 @@
   {#each seats as s, i (i)}
     <dl class="seat">
       {#if s.car}<dt></dt><dd>{s.car}</dd>{/if}
-      {@render fact(t("launch.carSheet.driver"), s.player ? t("launch.carSheet.you") : s.driver || s.livery?.driver || null)}
-      {#if !livery}{@render fact(t("launch.carSheet.livery"), s.livery?.name ?? null)}{/if}
+      {@render fact(t("launch.carSheet.driver"), s.player ? t("launch.carSheet.you") : s.driver || (s.livery ? s.livery.driver || null : t("launch.autoCell")))}
+      {#if !livery}{@render fact(t("launch.carSheet.livery"), s.livery?.name ?? t("launch.autoCell"))}{/if}
     </dl>
   {/each}
   {@render livery?.()}
