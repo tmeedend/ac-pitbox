@@ -9,6 +9,7 @@
 //! - `launch`: one launch of a round as a Quick Drive setup.
 //! - `results`: what the game wrote, as result lines of the round.
 //! - `brief`: a round in a few words, for the banners (CHAMP§14.1).
+//! - `listing`: the list of championships (CHAMP§14.1).
 //! - `names`: the one name of each driver (CHAMP§9.3).
 //! - `import`: a Content Manager `.champ` read into a draft.
 //! - `generator`: an entry list drawn from the library (CHAMP§7.1).
@@ -24,6 +25,7 @@ pub mod import;
 pub mod journal;
 pub mod launch;
 pub mod library;
+mod listing;
 mod names;
 pub mod referee;
 pub mod results;
@@ -54,6 +56,7 @@ use serde::Serialize;
 use crate::config::AppConfig;
 use crate::overlay::{self, StoredResult};
 use library::{AppLibrary, CarLabel, TrackLabel};
+pub use listing::{list, ListItem};
 
 /// A fresh id: random, so an imported season never collides with one here.
 pub fn new_id(prefix: &str) -> String {
@@ -732,55 +735,6 @@ pub fn team_origins(conn: &Connection, except: &str) -> Result<TeamOrigins, Stri
         }
     }
     Ok((seasons, disciplines))
-}
-
-/// A card of the championships list (CHAMP§14.1), with its progress and the
-/// mark of its first blocked round.
-#[derive(Debug, Clone, Serialize)]
-pub struct ListItem {
-    #[serde(flatten)]
-    pub summary: overlay::ChampionshipSummary,
-    pub rounds_run: usize,
-    pub player_position: Option<u32>,
-    pub player_points: f64,
-    pub blocked: bool,
-    /// Its ruleset's discipline: the picture of a season without its own.
-    pub discipline: Option<String>,
-}
-
-pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String> {
-    let lib = AppLibrary::new(conn, cfg);
-    let mut out = Vec::new();
-    for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
-        let champ = load(conn, &summary.id)?;
-        let ruleset = season_ruleset(conn, &champ);
-        let lines = result_lines(conn, &champ.id)?;
-        let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
-        let table = standings(
-            &classes::with_deduced(conn, &champ, &ruleset),
-            &lines,
-            &penalties,
-            &ruleset,
-            champ.state == ChampionshipState::Finished,
-        );
-        let me = champ
-            .player()
-            .and_then(|p| table.drivers.iter().find(|d| d.entry_id == p.id));
-        // Without the weather: the list reads no launch context; the season
-        // screen shows those.
-        let blocked = validate(&champ, &lib, &ruleset, &lines)
-            .iter()
-            .any(|i| i.severity == Severity::Blocking);
-        out.push(ListItem {
-            rounds_run: table.rounds_run,
-            player_position: me.filter(|_| table.rounds_run > 0).map(|d| d.position),
-            player_points: me.map_or(0.0, |d| d.points),
-            blocked: blocked && champ.state != ChampionshipState::Finished,
-            discipline: ruleset.discipline.clone(),
-            summary,
-        });
-    }
-    Ok(out)
 }
 
 /// What the result screen adds for a championship launch (CHAMP§14.4): the
