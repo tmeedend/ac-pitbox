@@ -93,67 +93,30 @@
     labelWidth = Math.min(88, Math.max(60, Math.ceil(widest)));
   });
 
-  /**
-   * **Un clic ouvre la bibliothèque, deux ouvrent la fiche — et les deux gestes
-   * sont comptés ici, jamais confiés à `ondblclick`.**
-   *
-   * Les deux étaient posés côte à côte sur le même bouton, `onclick` agissant
-   * tout de suite. Deux défauts en découlaient, dont l'un se voyait :
-   *
-   * - **Le double-clic n'ouvrait pas la fiche** quand on n'était pas déjà sur
-   *   la bibliothèque visée (signalé à l'usage). Le premier clic changeait de
-   *   section, donc remontait tout l'écran principal et remplaçait le contenu
-   *   sous le curseur, entre les deux moitiés du geste — et un `dblclick` ne
-   *   part que si les deux clics tombent sur le même élément, dans le temps
-   *   système ET sans que la cible ait bougé. Impossible à reproduire en
-   *   entrée synthétique, où les deux clics partent avant tout rendu : c'est
-   *   précisément le genre de course qu'on ne corrige pas en la retentant.
-   * - **L'historique enregistrait un écran que personne n'a regardé** : la
-   *   liste de la bibliothèque, ouverte par le premier clic, puis la fiche.
-   *   « Précédent » y ramenait, ce que `openInSection` existe justement pour
-   *   éviter (§7.2bis).
-   *
-   * Compter les clics soi-même règle les deux d'un coup : rien ne part avant
-   * que le geste ne soit fini, donc aucun rendu ne s'intercale et aucun écran
-   * intermédiaire n'existe. Le prix est un quart de seconde d'attente sur le
-   * clic simple — le prix habituel d'une cible qui porte deux gestes.
-   */
-  const DOUBLE_CLICK_MS = 260;
-  let slotClicks = 0;
-  let slotTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function pressSlot(section: "cars" | "tracks", state: SlotState, id: string | null | undefined) {
-    slotClicks += 1;
-    if (slotTimer) clearTimeout(slotTimer);
-    slotTimer = setTimeout(() => {
-      const clicks = slotClicks;
-      slotClicks = 0;
-      slotTimer = null;
-      // Un emplacement vide ou en impasse n'a pas de fiche à ouvrir : le
-      // double-clic y vaut le simple, il mène où le simple mène.
-      if (clicks >= 2 && state === "picked" && id) void openSessionDetail(section, id);
-      else void openSlot(section, state);
-    }, DOUBLE_CLICK_MS);
+  /** The library of that kind is on display, with no sheet over it: "Change"
+   * has nowhere left to go, and says so by looking pressed. */
+  function choosing(section: "cars" | "tracks"): boolean {
+    return nav.section === section && nav.openFull === null;
   }
 
-  async function openSlot(section: "cars" | "tracks", state: SlotState) {
+  /**
+   * **One click on the picture opens the sheet; "Change" opens the library**
+   * (SESSION§1). Never two gestures on one target: click and double-click used
+   * to share the picture, told apart by a timer, and a double-click slower than
+   * the timer (Windows allows 500 ms) opened the library instead of the sheet —
+   * while making every single click wait.
+   */
+  function pressSlot(section: "cars" | "tracks", state: SlotState, id: string | null | undefined) {
     if (state === "broken") {
       nav.settingsTab = "paths";
-      await requestSection("settings");
-      return;
+      void requestSection("settings");
+    } else if (state === "picked" && id) {
+      // `openInSection`, not `requestSection` then `openFull`: the library's
+      // list would enter the history as a screen nobody looked at (§7.2bis).
+      void openInSection(section, id);
+    } else {
+      void requestSection(section);
     }
-    await requestSection(section);
-  }
-
-  // Double-clic sur le slot de session : ouvre directement la fiche détail de
-  // l'entité choisie (skin, layout…) plutôt que la liste de la bibliothèque.
-  async function openSessionDetail(section: "cars" | "tracks", id: string | null | undefined) {
-    // `openInSection` plutôt que `requestSection` puis `openMod` : les deux
-    // écritures d'affilée n'exposent qu'un seul état, sinon l'historique
-    // enregistre la liste de la bibliothèque comme un écran traversé et
-    // « précédent » y ramène au lieu de rendre l'écran d'où l'on vient.
-    if (id) await openInSection(section, id);
-    else await requestSection(section);
   }
 
   const carPrev = $derived(previewSrc(nav.sessionCar?.preview ?? null));
@@ -364,7 +327,10 @@
        de lancement tombe juste sous la liste des types, qui est le dernier
        choix avant de partir. -->
   <div class="session" style="--sess-lblw:{labelWidth}px">
-    <div class="nsec">{t("session.trackTag")}</div>
+    <div class="nsec">
+      {t("session.trackTag")}
+      {#if trackSlot === "picked"}{@render change("tracks", t("session.changeTrack"))}{/if}
+    </div>
     <div class="blk" class:here={trackHere}>
       <SessionSlot
         kind="track"
@@ -382,7 +348,10 @@
       {/if}
     </div>
 
-    <div class="nsec section">{t("session.carTag")}</div>
+    <div class="nsec section">
+      {t("session.carTag")}
+      {#if carSlot === "picked"}{@render change("cars", t("session.changeCar"))}{/if}
+    </div>
     <div class="blk" class:here={carHere}>
       <SessionSlot
         kind="car"
@@ -471,6 +440,20 @@
   </div>
 </aside>
 
+<!-- In the block's title, whose rule left the room: the column never scrolls
+     (SESSION§1), and a line of its own per block would cost it 50 px. -->
+{#snippet change(section: "cars" | "tracks", label: string)}
+  <button
+    class="change"
+    class:on={choosing(section)}
+    type="button"
+    title={label}
+    aria-label={label}
+    aria-current={choosing(section) ? "page" : undefined}
+    onclick={() => void requestSection(section)}>{t("session.change")}</button
+  >
+{/snippet}
+
 <style>
   .side {
     background: var(--bg);
@@ -520,6 +503,31 @@
     flex: 1;
     height: 1px;
     background: var(--line);
+  }
+  /* After the title's rule (`::after`), hence the `order`. The negative margin
+     keeps the title at the height of its text. */
+  .change {
+    order: 1;
+    margin: -6px 0;
+    padding: 3px 7px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--txt2);
+    font: inherit;
+    letter-spacing: 1px;
+    text-transform: inherit;
+  }
+  .change:hover {
+    border-color: var(--faint2);
+    color: var(--txt);
+  }
+  /* Pressed: the library is on display. Neutral - the red rule of the card
+     already says "you are here" (§7.2ter). */
+  .change.on {
+    background: var(--raised);
+    border-color: var(--faint2);
+    color: var(--muted);
+    cursor: default;
   }
 
   .session {

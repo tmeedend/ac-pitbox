@@ -244,7 +244,7 @@ export async function requestSection(id: string): Promise<boolean> {
   nav.section = id;
   // `openFull` n'est jamais remis à zéro par la fiche pleine page elle-même
   // en quittant (seul son bouton "retour" le fait) : sans ce reset, changer
-  // de section par un autre chemin (ex. double-clic sur le slot de session)
+  // de section par un autre chemin (ex. « Changer » dans la colonne de session)
   // laisse l'id traîner, et la bibliothèque fraîchement montée (potentiellement
   // d'un AUTRE type — voiture vs circuit) le rouvre tel quel, comme s'il lui
   // appartenait. Bug réel : ouvrir un circuit puis basculer vers les voitures
