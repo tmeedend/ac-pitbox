@@ -25,6 +25,8 @@ export const opened = $state<{ id: string | null; view: ChampionshipView | null;
 /** Saves are queued: two edits in a row land in the order they were made,
  * and a failed one does not freeze those after it. */
 let queue: Promise<void> = Promise.resolve();
+/** Edits shown but not saved yet. */
+let unsaved = 0;
 
 export async function openChampionship(id: string): Promise<void> {
   if (opened.id !== id) {
@@ -41,8 +43,11 @@ export async function reload(): Promise<void> {
   opened.busy = true;
   try {
     const view = await championshipView(id);
-    // Another championship opened meanwhile: this answer is stale.
-    if (opened.id === id) {
+    // Another championship opened meanwhile: this answer is stale. So is one
+    // read before an edit still waiting: it would take that edit off the
+    // screen, and the next one would save the season without it. The last
+    // edit reads the view again. With no view yet, there is no edit to lose.
+    if (opened.id === id && (unsaved === 0 || !opened.view)) {
       opened.view = view;
       opened.error = null;
     }
@@ -73,9 +78,10 @@ export function edit(
   // Shown at once, before the round trip: the field the user typed in does
   // not jump back while the save runs.
   view.championship = copy;
+  unsaved++;
   const run = queue.then(async () => {
     try {
-      await save(copy);
+      await save(copy).finally(() => unsaved--);
       await reload();
       void refreshChampionships();
     } catch (e) {

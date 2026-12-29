@@ -388,16 +388,21 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
     use IssueCode::*;
     use Severity::*;
     let round = &champ.rounds[ri];
-    for launch in round.launches(&champ.settings) {
+    let launches = round.launches(&champ.settings);
+    // The reading is the round's, not a launch's: said once.
+    let unread = launches.iter().any(|l| {
+        round.conditions_of(&champ.settings, l).weather.value == WeatherChoice::Real
+            && round.day_real_weather(&champ.settings, l.day).is_none()
+    });
+    if unread {
+        out.push(ChampionshipIssue::new(RealWeatherMissing, Blocking).round(&round.id));
+    }
+    for launch in launches {
         let at = |code, severity| {
             ChampionshipIssue::new(code, severity)
                 .round(&round.id)
                 .at_session(launch.first())
         };
-        let weather = round.conditions_of(&champ.settings, &launch).weather;
-        if weather.value == WeatherChoice::Real && round.day_real_weather(&champ.settings, launch.day).is_none() {
-            out.push(at(RealWeatherMissing, Blocking));
-        }
         let kinds = launch.sessions.iter().map(|r| round.sessions[*r].kind);
         if kinds.clone().any(|k| k == SessionKind::QualifyingByExit) {
             out.push(at(QualifyingByExitAsQualifying, Info));
@@ -915,6 +920,21 @@ mod tests {
         assert!(missing(&c), "read for another day");
         c.rounds[0].date = Some("1998-08-29".into());
         assert!(!missing(&c), "the round's own reading");
+
+        // A weekend over two days starts twice, and lacks one reading.
+        c.rounds[0].sessions[0].day = Some(-1);
+        let sunday = Session {
+            day: Some(0),
+            ..c.rounds[0].sessions[0].clone()
+        };
+        c.rounds[0].sessions.push(sunday);
+        assert_eq!(c.rounds[0].launches(&c.settings).len(), 2, "two starts");
+        let said = codes(&validate(&c, &Lib, &f1(), &[]));
+        assert_eq!(
+            said.iter().filter(|k| **k == IssueCode::RealWeatherMissing).count(),
+            1,
+            "said once for the round"
+        );
     }
 
     /// DISC§4.9: every shipped final phase holds together; one whose cut keeps

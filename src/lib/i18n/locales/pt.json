@@ -4005,6 +4005,10 @@
       "change": "Alterar",
       "seeField": "Ver o grid",
       "seeCalendar": "Ver o calendário",
+      "realWeatherTitle": "Meteorologia real",
+      "realWeatherLeft": "Etapas por ler: {count}",
+      "realWeatherReading": "A ler os arquivos: {read} de {total}",
+      "readAll": "Ler todas",
       "openRound": "Abrir a etapa",
       "start": "Começar · Etapa 1, {round}"
     },

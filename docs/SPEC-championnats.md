@@ -379,7 +379,14 @@ jour).
   du vendredi, la course celle du dimanche, et deux départs d'un même jour
   lisent les mêmes heures, chacun depuis son heure de départ. Elle a lieu d'elle-même dès qu'un
   lancement de la manche court sous météo réelle et que la manche n'en a pas
-  pour son circuit et sa date ; jamais au lancement. Une manche se rejoue donc
+  pour son circuit et sa date ; jamais au lancement.
+  **Toute la saison se lit en arrière-plan dès que le championnat s'ouvre**,
+  donc dès sa création : une manche après l'autre, celle à l'écran d'abord,
+  sans rien bloquer. Une manche courue et une saison terminée ne se lisent
+  pas. Une lecture interrompue (app fermée, autre championnat ouvert) reprend
+  à la réouverture ; une manche qui échoue reste à lire, avec sa raison, et
+  les suivantes se lisent. Elle se retente à la réouverture du championnat ou
+  de la manche, ou d'un geste. Une manche se rejoue donc
   à l'identique (§13.1). Changer de circuit, de layout ou de date relit, et un
   week-end qui gagne un jour plus tôt aussi ; une lecture gardée d'avant, qui ne
   couvre que le jour de la course, se relit pour un week-end étalé.
@@ -1376,7 +1383,11 @@ championnat créé s'ouvre sur son premier onglet.
   chaque manche, qui le tire sur sa graine ; l'étape montre un tirage
   d'exemple, un ciel par manche, du générateur lui-même), réelle (les archives
   au lieu et à la date de chaque manche, pour une saison datée ; une manche
-  remplacée garde la météo de sa date réelle). Pas de plan à l'échelle de la
+  remplacée garde la météo de sa date réelle). **Défaut : réelle quand la
+  saison est datée et que toutes les manches qu'elle aura sont passées**
+  (la veille UTC au plus tard, §5.5), fixe sinon. Le défaut suit le calendrier
+  tant qu'aucune carte n'est cliquée ; un choix fait à la main ne cède qu'à un
+  changement de règlement. Pas de plan à l'échelle de la
   saison. Une ligne dit ce que l'installation permet, d'après la détection de
   la météo (`METEO§3`) : sans CSP un seul ciel, avec CSP la pluie, et Pure
   dont les plans se choisissent manche par manche.
@@ -1399,7 +1410,11 @@ chose, pas pour savoir où en est la saison.
 ligne chacune avec son état (fait, à regarder), ce qu'elle a trouvé et son
 geste : règlement, week-end, plateau, calendrier, contenu manquant, puis chaque
 anomalie de la validation (§13) qu'aucune n'a prise ; une note (niveau
-information) n'est pas un point à regarder. Le titre compte ce qui reste à
+information) n'est pas un point à regarder. **Les anomalies de même nature
+font une seule ligne**, avec les manches concernées et un seul geste : ouvrir
+la manche, ou le calendrier quand il y en a plusieurs. La météo réelle a la
+sienne : combien de manches restent à lire, l'avancement pendant la lecture,
+la raison des échecs, et « Tout lire ». Le titre compte ce qui reste à
 regarder (« Presque prêt : 2 points à regarder »). À côté, **« Démarrer la
 saison »**, le seul bouton plein de l'écran : il rend la saison active et ouvre
 la manche 1, sans texte qui explique ce qu'il fige (§3.2 se voit ensuite aux

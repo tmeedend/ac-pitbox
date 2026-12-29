@@ -9,7 +9,9 @@
   import { setChampionshipState, type ChampionshipIssue, type ChampionshipView } from "$lib/championship/championship";
   import { RULESETS_SCREEN, reload } from "$lib/championship/open.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
-  import { checks, startBlocker, toLook, type Check, type CheckId } from "$lib/championship/preparation";
+  import { checks, linesByText, startBlocker, toLook, type Check, type CheckId } from "$lib/championship/preparation";
+  import { realReadings } from "$lib/championship/realWeather";
+  import { realReader, retryRealWeathers } from "$lib/championship/realWeatherReader.svelte";
   import { missingContent } from "$lib/championship/missing";
   import { SESSION_KEYS, TEMPLATE_KEYS, issueKey, rulesetName } from "$lib/championship/labels";
   import { roundTag, templateOf } from "$lib/championship/edit";
@@ -26,6 +28,7 @@
     field: "championship.prep.fieldTitle",
     calendar: "championship.prep.calendarTitle",
     content: "championship.prep.contentTitle",
+    real_weather: "championship.prep.realWeatherTitle",
   };
 
   const list = $derived(checks(view.issues));
@@ -62,16 +65,34 @@
           : "";
       case "content":
         return missingCount ? t("championship.prep.missing", { count: missingCount }) : t("championship.prep.nothingMissing");
+      case "real_weather":
+        return realReader.running
+          ? t("championship.prep.realWeatherReading", { read: real.length - toRead.length, total: real.length })
+          : t("championship.prep.realWeatherLeft", { count: toRead.length });
       case "issue":
         return "";
     }
   }
 
-  function issueText(i: ChampionshipIssue): string {
-    const text = t(issueKey(i), { subject: i.subject ?? "" });
-    const at = i.round_id ? c.rounds.findIndex((r) => r.id === i.round_id) : -1;
-    return at >= 0 ? `${roundTag(at)} · ${text}` : text;
+  const real = $derived(realReadings(c, view.rounds));
+  const toRead = $derived(real.filter((r) => r.key !== null));
+
+  function tagOf(id: string | null): string | null {
+    const at = c.rounds.findIndex((r) => r.id === id);
+    return at >= 0 ? roundTag(at) : null;
   }
+  /** What a check found: its anomalies, or why a real weather was not read. */
+  function found(check: Check): string[] {
+    if (check.id === "real_weather")
+      return linesByText(
+        toRead.flatMap((r) => {
+          const failure = realReader.failed[r.key!];
+          return failure ? [{ round: tagOf(r.round_id), text: failure.error }] : [];
+        }),
+      );
+    return linesByText(check.issues.map((i) => ({ round: tagOf(i.round_id), text: t(issueKey(i), { subject: i.subject ?? "" }) })));
+  }
+  const roundsOf = (issues: ChampionshipIssue[]) => [...new Set(issues.flatMap((i) => i.round_id ?? []))];
 
   /** The draft turns active and round 1 opens (CHAMP§3.2). */
   async function start() {
@@ -113,7 +134,7 @@
             <div class="what">
               {#if check.id !== "issue"}<b>{t(TITLES[check.id])}</b>{/if}
               {#if summary(check)}<span class="found">{summary(check)}</span>{/if}
-              {#each check.issues as i, k (k)}<span class="found" class:alone={check.id === "issue"}>{issueText(i)}</span>{/each}
+              {#each found(check) as line (line)}<span class="found" class:alone={check.id === "issue"}>{line}</span>{/each}
             </div>
             {#if check.id === "ruleset"}
               <button class="btn" type="button" onclick={() => (nav.openPack = RULESETS_SCREEN)}>{t("championship.prep.change")}</button>
@@ -123,9 +144,15 @@
               <button class="btn" type="button" onclick={() => ontab("entries")}>{t("championship.prep.seeField")}</button>
             {:else if check.id === "calendar"}
               <button class="btn" type="button" onclick={() => ontab("calendar")}>{t("championship.prep.seeCalendar")}</button>
-            {:else if check.id === "issue" && check.issues[0].round_id}
-              {@const id = check.issues[0].round_id}
-              <button class="btn" type="button" onclick={() => (nav.openPack = id)}>{t("championship.prep.openRound")}</button>
+            {:else if check.id === "real_weather"}
+              <button class="btn" type="button" disabled={realReader.running} onclick={() => retryRealWeathers()}>{t("championship.prep.readAll")}</button>
+            {:else if check.id === "issue"}
+              {@const ids = roundsOf(check.issues)}
+              {#if ids.length === 1}
+                <button class="btn" type="button" onclick={() => (nav.openPack = ids[0])}>{t("championship.prep.openRound")}</button>
+              {:else if ids.length > 1}
+                <button class="btn" type="button" onclick={() => ontab("calendar")}>{t("championship.prep.seeCalendar")}</button>
+              {/if}
             {/if}
           </li>
         {/each}

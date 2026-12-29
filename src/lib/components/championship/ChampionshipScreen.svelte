@@ -14,6 +14,7 @@
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
   import { RULESETS_SCREEN, opened, openChampionship, reload, reloadAfterSaves } from "$lib/championship/open.svelte";
+  import { readRealWeathers, realReader } from "$lib/championship/realWeatherReader.svelte";
   import { onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
   import {
@@ -51,8 +52,16 @@
     const wanted = id;
     untrack(() => {
       tab = null;
+      // What failed last time is tried again on opening (CHAMP§5.5).
+      realReader.failed = {};
       void openChampionship(wanted);
     });
+  });
+  // The real weathers left to read, at every change of the season and every
+  // round opened (CHAMP§5.5).
+  $effect(() => {
+    void [view, nav.openPack];
+    untrack(() => void readRealWeathers());
   });
   // A mod imported, activated or removed may be what a round lacked (CHAMP§5.2).
   onLibraryChange(reloadAfterSaves);
@@ -168,6 +177,9 @@
     if (!ok) return;
     try {
       await deleteChampionship(id);
+      // Nothing left to read the real weather of.
+      opened.id = null;
+      opened.view = null;
       await refreshChampionships();
       nav.openPack = null;
       nav.openFull = null;

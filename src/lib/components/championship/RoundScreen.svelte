@@ -13,11 +13,11 @@
   import { onMount, untrack } from "svelte";
   import {
     installedTracks,
-    readRealWeather,
     type Round,
   } from "$lib/championship/championship";
   import type { ModCard } from "$lib/library/library";
-  import { dayReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
+  import { dayReading, readingNeeded, runDaysOf, runsRealWeather } from "$lib/championship/realWeather";
+  import { realReader, retryRealWeathers } from "$lib/championship/realWeatherReader.svelte";
   import {
     readCondition,
     roundTag,
@@ -30,7 +30,6 @@
   import type { ConditionOverrides, TeammateQualifying, WeatherChoice } from "$lib/championship/championship";
   import { archiveHourAt } from "$lib/weather/pastDay";
   import { weatherTrackPlace } from "$lib/weather/weather";
-  import { isNoPosition } from "$lib/detail/trackPosition";
   import { placeTrack } from "$lib/detail/positionRequest.svelte";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import SuggestInput from "$lib/components/ui/SuggestInput.svelte";
@@ -138,40 +137,17 @@
     return afterShell(() => void reachRound(music, trackMusic, trackId, version));
   });
 
-  /** The days the round runs on, as the backend deduced its starts
-   * (CHAMP§6); race day alone until it has answered. */
-  const runDays = $derived.by(() => {
-    const days = [...new Set((status?.launches ?? []).map((l) => l.day))];
-    return days.length ? days : [0];
-  });
+  const runDays = $derived(runDaysOf(status));
   const firstDay = $derived(Math.min(0, ...runDays));
 
-  // The round's real weather (CHAMP§5.5), read as soon as a day runs it and
-  // the round has no reading of its track and date — then kept with the
-  // round, never read again. `reading` is the attempt for one track and date.
+  // The round's real weather (CHAMP§5.5), read in the background with the
+  // season's, this round first; opening the round tries again what failed.
   const realNeeded = $derived(c && round ? readingNeeded(c.settings.conditions.weather, round, runDays) : null);
   const realRuns = $derived(c && round ? runsRealWeather(c.settings.conditions.weather, round, runDays) : false);
-  let reading = $state<{ key: string; error: string | null; nowhere?: boolean } | null>(null);
+  const failure = $derived(realNeeded ? realReader.failed[realNeeded] : undefined);
   $effect(() => {
-    const key = realNeeded;
-    if (!key) return;
-    untrack(() => {
-      if (reading?.key !== key) void readReal(key);
-    });
+    if (roundId) untrack(() => realNeeded && retryRealWeathers(realNeeded));
   });
-
-  async function readReal(key: string) {
-    if (!round) return;
-    const { track_id, track_layout, date } = round;
-    reading = { key, error: null };
-    try {
-      const archive = await readRealWeather(track_id, track_layout, date ?? "", -firstDay);
-      if (reading?.key !== key) return;
-      await change((r) => (r.real_weather = archive));
-    } catch (e) {
-      if (reading?.key === key) reading = { key, error: errorText(e), nowhere: isNoPosition(e) };
-    }
-  }
 
   /** The day the weather and conditions blocks edit; `null` for the whole
    * weekend. Forgotten on another round, or when the day no longer runs. */
@@ -543,17 +519,17 @@
                       </p>
                     {/if}
                     {#if place}<p class="note">{t("weatherPlan.liveWhere", { place })}</p>{/if}
-                  {:else if reading?.error}
+                  {:else if failure}
                     <p class="warnbox">
-                      {reading.error}
-                      {#if reading.nowhere}
+                      {failure.error}
+                      {#if failure.nowhere}
                         <!-- No position, no point retrying: the track is placed
                              first (§6.5), and coming back reads again. -->
                         <button class="link" type="button" onclick={() => void placeTrack(round.track_id)}>
                           {t("weatherPlan.placeTrack")}
                         </button>
                       {:else}
-                        <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
+                        <button class="link" type="button" onclick={() => realNeeded && retryRealWeathers(realNeeded)}>
                           {t("championship.round.realWeatherRetry")}
                         </button>
                       {/if}

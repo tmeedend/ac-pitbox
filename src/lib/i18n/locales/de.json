@@ -4005,6 +4005,10 @@
       "change": "Ändern",
       "seeField": "Starterfeld ansehen",
       "seeCalendar": "Kalender ansehen",
+      "realWeatherTitle": "Echtes Wetter",
+      "realWeatherLeft": "Noch zu lesende Läufe: {count}",
+      "realWeatherReading": "Archive werden gelesen: {read} von {total}",
+      "readAll": "Alle lesen",
       "openRound": "Lauf öffnen",
       "start": "Starten · Lauf 1, {round}"
     },

@@ -4647,6 +4647,10 @@
       "change": "Change",
       "seeField": "See the field",
       "seeCalendar": "See the calendar",
+      "realWeatherTitle": "Real weather",
+      "realWeatherLeft": "Rounds to read: {count}",
+      "realWeatherReading": "Reading the archives: {read} of {total}",
+      "readAll": "Read them all",
       "openRound": "Open the round",
       "start": "Start · Round 1, {round}"
     },

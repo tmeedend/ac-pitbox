@@ -4005,6 +4005,10 @@
       "change": "Cambia",
       "seeField": "Vedi lo schieramento",
       "seeCalendar": "Vedi il calendario",
+      "realWeatherTitle": "Meteo reale",
+      "realWeatherLeft": "Round da leggere: {count}",
+      "realWeatherReading": "Lettura degli archivi: {read} su {total}",
+      "readAll": "Leggi tutti",
       "openRound": "Apri il round",
       "start": "Avvia · Round 1, {round}"
     },

@@ -75,6 +75,7 @@
     presetOf,
     realWeekendOf,
     roundCounts,
+    roundDate,
     sessionMinutes,
     teamChunks,
     timeMultiplier,
@@ -83,6 +84,7 @@
     type Share,
     type WeekendChoice,
   } from "$lib/championship/wizard";
+  import { defaultWeather } from "$lib/championship/realWeather";
   import { createFromWizard, trackFacts, type WeatherKind } from "$lib/championship/wizardCreate";
   import { classDraws, classRepeats, classTotals } from "$lib/championship/generator";
   import type { WeatherIntent } from "$lib/weather/weather";
@@ -150,7 +152,8 @@
   let manualPool = $state<string[]>([]);
   let picking = $state<"player" | "pool" | null>(null);
   let allTeams = $state(false);
-  let weatherKind = $state<WeatherKind>("fixed");
+  // `null`: the default, which follows the calendar's dates.
+  let chosenWeather = $state<WeatherKind | null>(null);
   let intent = $state<WeatherIntent>("dry");
   let name = $state("");
   // The opponents' level and aggression; the season's advice once read.
@@ -239,7 +242,7 @@
     chosenPool = null;
     manualPool = [];
     edited = null;
-    weatherKind = "fixed";
+    chosenWeather = null;
     if (!nameTouched) name = rulesetName(r);
   }
 
@@ -510,6 +513,10 @@
   // The rounds changed by hand (CHAMP§14.1bis); `null`: the proposed list.
   let edited = $state<PlannedRound[] | null>(null);
   const rounds = $derived(edited ?? proposed);
+  // The rounds the season will hold: one without a track is not created.
+  const weatherKind = $derived<WeatherKind>(
+    chosenWeather ?? defaultWeather(ruleset?.season ?? null, rounds.filter((r) => r.track).map(roundDate), new Date()),
+  );
   // The tracks read again each time the calendar shows, and when the window
   // comes back to it: the player looks for the missing ones, installs them,
   // and finds them proposed (CHAMP§14.1bis).
@@ -966,7 +973,7 @@
             {tooFewPlaces}
           />
           <SeasonWeather
-            bind:kind={weatherKind}
+            bind:kind={() => weatherKind, (k) => (chosenWeather = k)}
             bind:intent
             bind:sky={fixedSky}
             bind:airC

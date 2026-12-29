@@ -4647,6 +4647,10 @@
       "change": "Changer",
       "seeField": "Voir le plateau",
       "seeCalendar": "Voir le calendrier",
+      "realWeatherTitle": "Météo réelle",
+      "realWeatherLeft": "Manches à lire : {count}",
+      "realWeatherReading": "Lecture des archives : {read} sur {total}",
+      "readAll": "Tout lire",
       "openRound": "Ouvrir la manche",
       "start": "Démarrer · Manche 1, {round}"
     },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChampionshipIssue, IssueCode } from "./championship";
-import { checks, startBlocker, toLook } from "./preparation";
+import { checks, linesByText, startBlocker, toLook } from "./preparation";
 
 const issue = (code: IssueCode, severity: ChampionshipIssue["severity"], round_id: string | null = null): ChampionshipIssue => ({
   code,
@@ -30,6 +30,32 @@ describe("preparation (CHAMP§14.2)", () => {
     const list = checks([issue("no_ai_line", "warning", "r1"), issue("grid_exceeds_track", "blocking", "r2")]);
     expect(list.filter((c) => c.id === "issue")).toHaveLength(2);
     expect(toLook(list)).toBe(2);
+  });
+
+  // CHAMP§14.2: twenty rounds with one same anomaly are one point to look at.
+  it("rounds with the same anomaly share one line", () => {
+    const list = checks([
+      issue("real_weather_missing", "blocking", "r1"),
+      issue("no_ai_line", "warning", "r1"),
+      issue("real_weather_missing", "blocking", "r2"),
+      issue("no_ai_line", "warning", "r3"),
+    ]);
+    expect(toLook(list)).toBe(2);
+    expect(list.slice(5).map((c) => [c.id, c.issues.length])).toEqual([
+      ["real_weather", 2],
+      ["issue", 2],
+    ]);
+  });
+
+  it("a text shared by several rounds is said once, with its rounds", () => {
+    expect(
+      linesByText([
+        { round: "R1", text: "no AI line" },
+        { round: "R3", text: "no AI line" },
+        { round: "R3", text: "no AI line" },
+        { round: null, text: "a team is empty" },
+      ]),
+    ).toEqual(["R1, R3 · no AI line", "a team is empty"]);
   });
 
   it("a note is no point to look at", () => {
