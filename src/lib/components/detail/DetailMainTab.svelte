@@ -19,7 +19,7 @@
   import type { SheetTrackSkins } from "$lib/detail/sheetTrackSkins.svelte";
   import { preview3dPrefs } from "$lib/preview3d/preview3dPrefs.svelte";
   import { descriptionText, shownDescription } from "$lib/detail/description";
-  import { sceneLayout, type Layout, type Rect } from "$lib/detail/sceneLayout";
+  import { fitScene, LEAST_HEIGHT, type Layout, type Rect } from "$lib/detail/sceneLayout";
   import { cockpitSeatAvailable, interiorView } from "$lib/detail/interiorView.svelte";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
   import { shortLayoutNames } from "$lib/detail/layoutNames";
@@ -128,10 +128,6 @@
   let shown = $state({ ratio: 16 / 9, widest: Infinity });
   /** About what a turning car needs, and the ratio of the game's previews. */
   const CAR = { ratio: 16 / 9, widest: Infinity, framed: false };
-  /** The scene is never lower; the page scrolls instead. */
-  const LEAST = 380;
-  /** The controls at their widest, in 3D. */
-  const CONTROLS = 260;
   const readable = $derived(shownDescription(d, i18n.locale));
   /** The mod whose original is shown instead of its translation: another mod
    * opens on its translation again. */
@@ -153,60 +149,43 @@
     if (!el || !band || !overview) return;
     const identity = el.querySelector(".identity");
     const commands = el.querySelector(".commands");
-    const blocks = [identity, commands, el.querySelector(".sel-grid")].filter((b) => b !== null);
+    const grid = el.querySelector(".sel-grid");
     const measure = () => {
       // Unfolded, the grid lies over the car: nothing moves under it.
       if (el.querySelector(".sel-grid.open")) return;
       const s = el.getBoundingClientRect();
       if (!s.width || !s.height) return;
       const zoom = untrack(zoomFactor);
-      const width = s.width / zoom;
-      const drawn = s.height / zoom;
-      /** All the height there is for the scene. */
-      const full = (overview.getBoundingClientRect().height - band.getBoundingClientRect().height) / zoom;
-      const GAP = 24;
-      /** A block and the space around it, by what it always shows: the rest of
-       * the identity comes on hover. */
-      const place = (b: Element): Rect => {
+      /** A block in the scene, by what it always shows: the rest of the
+       * identity comes on hover. */
+      const place = (b: Element | null): Rect | null => {
+        if (!b) return null;
         const parts = [...b.querySelectorAll("[data-takes]")];
         const rects = (parts.length ? parts : [b]).map((p) => p.getBoundingClientRect());
         return {
-          left: (Math.min(...rects.map((r) => r.left)) - s.left) / zoom - GAP,
-          top: (Math.min(...rects.map((r) => r.top)) - s.top) / zoom - GAP,
-          right: (Math.max(...rects.map((r) => r.right)) - s.left) / zoom + GAP,
-          bottom: (Math.max(...rects.map((r) => r.bottom)) - s.top) / zoom + GAP,
+          left: (Math.min(...rects.map((r) => r.left)) - s.left) / zoom,
+          top: (Math.min(...rects.map((r) => r.top)) - s.top) / zoom,
+          right: (Math.max(...rects.map((r) => r.right)) - s.left) / zoom,
+          bottom: (Math.max(...rects.map((r) => r.bottom)) - s.top) / zoom,
         };
       };
-      /** The layout in a scene of another height: the controls follow its
-       * bottom, and so does a grid that reaches it. */
-      const layoutAt = (height: number, of: typeof picture) => {
-        const taken = blocks
-          .map((b) => {
-            const r = place(b);
-            if (b === commands) {
-              r.top += height - drawn;
-              r.bottom += height - drawn;
-              if (has3d) r.right = Math.max(r.right, r.left + CONTROLS + 2 * GAP);
-            } else if (r.bottom >= drawn - GAP) r.bottom = height;
-            return r;
-          })
-          .filter((r) => r.right - r.left > 2 * GAP && r.bottom - r.top > 2 * GAP);
-        const left = identity ? place(identity).left + GAP : GAP;
-        const column = {
-          left,
-          top: identity ? place(identity).bottom : GAP,
-          right: left + Math.min(460, Math.max(280, width * 0.24)) + GAP,
-          bottom: commands ? place(commands).top + height - drawn : height - GAP,
-        };
-        const within = { left: GAP, top: GAP, right: width - GAP, bottom: height - GAP };
-        return sceneLayout(within, taken, { ...of, widest: of.widest / zoom }, text, column);
-      };
-      const height = Math.max(LEAST, Math.ceil(full - layoutAt(full, reference).slack));
-      size = { width, height };
-      layout = layoutAt(height, picture);
+      const unzoomed = (of: typeof picture) => ({ ...of, widest: of.widest / zoom });
+      const fitted = fitScene(
+        {
+          width: s.width / zoom,
+          drawn: s.height / zoom,
+          full: (overview.getBoundingClientRect().height - band.getBoundingClientRect().height) / zoom,
+          identity: place(identity),
+          commands: place(commands),
+          grid: place(grid),
+        },
+        { picture: unzoomed(picture), reference: unzoomed(reference), text, has3d },
+      );
+      size = fitted.size;
+      layout = fitted.layout;
     };
     const watch = new ResizeObserver(measure);
-    for (const b of [overview, band, el, ...blocks]) watch.observe(b);
+    for (const b of [overview, band, el, identity, commands, grid]) if (b) watch.observe(b);
     return () => watch.disconnect();
   });
   /** As shares of the scene: how the camera reads it. */
@@ -243,7 +222,7 @@
 </script>
 
 <div class="overview">
-  <section class="scene" style:min-height="{LEAST}px" style:max-height="{size.height}px" bind:this={sceneEl}>
+  <section class="scene" style:min-height="{LEAST_HEIGHT}px" style:max-height="{size.height}px" bind:this={sceneEl}>
     {#if in3d}
       <div class="model">
         <CarPreview3D

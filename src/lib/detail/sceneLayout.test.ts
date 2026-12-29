@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeArea, pictureHeight, sceneLayout, type Rect } from "./sceneLayout";
+import { fitScene, freeArea, LEAST_HEIGHT, pictureHeight, sceneLayout, type Rect } from "./sceneLayout";
 
 const scene = { left: 0, top: 0, right: 1600, bottom: 800 };
 const grid = { left: 1350, top: 0, right: 1600, bottom: 800 };
@@ -110,5 +110,40 @@ describe("the layout of the scene", () => {
     const long = at(words(1500)).slack;
     expect(long).toBeLessThan(short);
     expect(at(words(5000)).slack).toBe(0);
+  });
+});
+
+describe("the height of the scene", () => {
+  const car3d = { ratio: 16 / 9, widest: Infinity, framed: false };
+  const picture = { ...car3d, framed: true };
+  const measured = {
+    width: 1600,
+    drawn: 800,
+    full: 800,
+    identity: { left: 32, top: 24, right: 500, bottom: 140 },
+    commands: { left: 32, top: 740, right: 200, bottom: 776 },
+    grid: { left: 1350, top: 24, right: 1568, bottom: 400 },
+  };
+  const shown = { picture, reference: picture, text: "", has3d: true };
+
+  it("is the same in 3D and not, so that the switch stays under the pointer", () => {
+    const flat = fitScene(measured, shown);
+    const model = fitScene(measured, { ...shown, picture: car3d });
+    expect(model.size).toEqual(flat.size);
+  });
+  it("is never under the least, in a window too low", () => {
+    const low = { ...measured, drawn: LEAST_HEIGHT, full: 200, commands: { left: 32, top: 320, right: 200, bottom: 356 } };
+    expect(fitScene(low, shown).size.height).toBe(LEAST_HEIGHT);
+  });
+  it("does not depend on the height the scene had when measured", () => {
+    // The controls hang from the bottom, wherever it was: measured again once
+    // resized, the scene must not move a second time.
+    const lifted = { left: 32, top: 540, right: 200, bottom: 576 };
+    expect(fitScene({ ...measured, drawn: 600, commands: lifted }, shown)).toEqual(fitScene(measured, shown));
+  });
+  it("keeps the picture clear of every block and their space", () => {
+    const { layout } = fitScene(measured, shown);
+    const blocks = [measured.identity, measured.commands, measured.grid];
+    expect(blocks.filter((b) => overlap(b, layout.picture))).toEqual([]);
   });
 });
