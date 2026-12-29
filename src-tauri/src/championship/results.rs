@@ -6,6 +6,7 @@ use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, ResultLine};
 use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
+use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -162,6 +163,62 @@ fn drop_formation_laps(lines: &mut [ResultLine], formation: usize) {
             l.laps_led = led;
         }
     }
+}
+
+/// The grid a race started on (CHAMP§14.3): entry ids, pole first.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StartingGrid {
+    pub round_id: String,
+    pub session: usize,
+    pub order: Vec<String>,
+}
+
+/// The grids the season's races really started on: a race without one here
+/// was simulated, or its launch left no trace.
+pub fn starting_grids(conn: &Connection, champ: &Championship, results: &[StoredResult]) -> Vec<StartingGrid> {
+    let launches = overlay::launches_behind_results(conn, &champ.id)
+        .inspect_err(|e| log::warn!("championship {}: launches unread ({e})", champ.id))
+        .unwrap_or_default();
+    launches
+        .iter()
+        .filter_map(|(session, setup, detail)| {
+            let detail: LaunchDetail = serde_json::from_str(detail.as_deref()?).ok()?;
+            let lines: Vec<&ResultLine> = results
+                .iter()
+                .filter(|r| r.session_id == Some(*session))
+                .map(|r| &r.line)
+                .collect();
+            starting_grid(&detail, setup.as_deref()?, &lines)
+        })
+        .collect()
+}
+
+/// The grid of the launch's race: the one Pit Box sent, the player at the
+/// place it gave them, else the one the game built from the launch's own
+/// qualifying, as the game classified it.
+fn starting_grid(detail: &LaunchDetail, setup: &str, lines: &[&ResultLine]) -> Option<StartingGrid> {
+    #[derive(serde::Deserialize)]
+    struct Sent {
+        start_position: Option<usize>,
+    }
+    let (_, race) = detail.sessions.iter().find(|(kind, _)| kind.is_race())?;
+    let (player, opponents) = detail.entries.split_first()?;
+    let mut order = opponents.to_vec();
+    match serde_json::from_str::<Sent>(setup).ok()?.start_position {
+        _ if detail.player_not_starting => {}
+        Some(at) => order.insert(at.saturating_sub(1).min(order.len()), player.clone()),
+        None => {
+            let (_, qualifying) = detail.sessions.iter().find(|(kind, _)| kind.is_qualifying())?;
+            let mut timed: Vec<&&ResultLine> = lines.iter().filter(|l| l.session == *qualifying).collect();
+            timed.sort_by_key(|l| l.position);
+            order = timed.iter().map(|l| l.entry_id.clone()).collect();
+        }
+    }
+    (!order.is_empty()).then(|| StartingGrid {
+        round_id: detail.round_id.clone(),
+        session: *race,
+        order,
+    })
 }
 
 /// The player's times in the qualifying sessions an AI teammate of theirs
@@ -616,6 +673,56 @@ mod tests {
             .iter()
             .filter(|l| l.session == 1)
             .all(|l| l.kind == SessionKind::Qualifying));
+    }
+
+    /// CHAMP§14.3: the places gained count from the grid the race really
+    /// started on; unknown, there is none.
+    #[test]
+    fn a_race_keeps_the_grid_it_started_on() {
+        let mut detail = LaunchDetail {
+            championship_id: "c".into(),
+            round_id: "rd".into(),
+            entries: vec!["me".into(), "a".into(), "b".into()],
+            sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
+            in_round: true,
+            player_not_starting: false,
+            formation_laps: 0,
+        };
+        let line = |id: &str, session, position| -> ResultLine {
+            serde_json::from_value(serde_json::json!({
+                "round_id": "rd", "session": session, "kind": "qualifying", "entry_id": id,
+                "position": position, "laps": 1, "best_lap_ms": null, "total_ms": 0, "dnf": false
+            }))
+            .unwrap()
+        };
+        let lines = [line("a", 1, 2), line("b", 1, 1), line("me", 1, 3), line("me", 2, 1)];
+        let lines: Vec<&ResultLine> = lines.iter().collect();
+        let order =
+            |d: &LaunchDetail, setup: &str, lines: &[&ResultLine]| starting_grid(d, setup, lines).map(|g| g.order);
+        let sent = r#"{"start_position": 2, "laps": 10}"#;
+        assert_eq!(
+            order(&detail, sent, &lines).unwrap(),
+            ["a", "me", "b"],
+            "the grid Pit Box sent"
+        );
+        let game = r#"{"start_position": null}"#;
+        assert_eq!(
+            order(&detail, game, &lines).unwrap(),
+            ["b", "a", "me"],
+            "the game's, from its qualifying"
+        );
+        assert!(
+            order(&detail, game, &[]).is_none(),
+            "a qualifying without result: unknown"
+        );
+        detail.player_not_starting = true;
+        assert_eq!(
+            order(&detail, sent, &lines).unwrap(),
+            ["a", "b"],
+            "the player's car is no starter"
+        );
+        detail.sessions.pop();
+        assert!(order(&detail, sent, &lines).is_none(), "no race in the launch");
     }
 
     /// CHAMP§14.4ter: a race the player leaves on its grid, after the

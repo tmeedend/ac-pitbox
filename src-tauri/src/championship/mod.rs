@@ -336,6 +336,8 @@ pub struct ChampionshipView {
     pub updated_at: String,
     /// Entry id → driver, as the latest launch named them (`names::on_screen`).
     pub drivers: BTreeMap<String, String>,
+    /// The grids its races really started on (CHAMP§14.3).
+    pub starts: Vec<results::StartingGrid>,
 }
 
 /// Where the screen's reads take place: the base, and the paths that a launch
@@ -660,6 +662,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let retained = ruleset.retained_rounds(champ.rounds.len() as u32);
     let drift = recommended::drift(&champ.settings, &ruleset);
     let (team_seasons, team_disciplines) = team_origins(conn, id)?;
+    let starts = results::starting_grids(conn, &champ, &results);
     let game = results
         .iter()
         .filter_map(|r| r.session_id)
@@ -690,6 +693,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         created_at,
         updated_at,
         drivers,
+        starts,
     })
 }
 

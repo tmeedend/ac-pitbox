@@ -665,6 +665,19 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
     rows.collect()
 }
 
+/// A recorded session, the setup its launch sent and the journal's detail.
+pub type LaunchBehind = (i64, Option<String>, Option<String>);
+
+/// The launches whose results the season still holds.
+pub fn launches_behind_results(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<LaunchBehind>> {
+    conn.prepare(
+        "SELECT s.id, l.setup, l.detail FROM session_results s JOIN launch_log l ON l.id = s.launch_id
+         WHERE s.id IN (SELECT session_id FROM championship_result WHERE championship_id = ?1)",
+    )?
+    .query_map([championship], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+    .collect()
+}
+
 /// Records the sessions of one launch, replacing what a previous run of the
 /// same sessions left: a launch run again is its new result, not a second one.
 pub fn replace_launch_results(

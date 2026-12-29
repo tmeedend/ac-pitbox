@@ -1658,8 +1658,25 @@ derrière, la barre dit de quitter le jeu à la fin de la qualification
 (`DISC§9.2`). C'est le seul endroit qui le dit.
 
 **Les résultats n'ont de bloc qu'une fois une séance courue**, sur toute la
-largeur : un onglet par séance courue, la plus récente d'abord ; « Recourir
-cette séance… » efface, après confirmation, le résultat et les pénalités de son
+largeur : un onglet par séance courue, la plus récente d'abord, et **une seule
+table, la même qu'au retour de course** (§14.4) :
+
+- **une course** : place, places gagnées ou perdues depuis le départ, pilote,
+  voiture, écart au premier, meilleur tour, points. L'écart est en secondes
+  dans le même tour, en tours au-delà, pénalités de temps comprises ; un
+  abandon dit son tour, et le premier le nombre de tours courus. La place de
+  départ vient de la grille réellement partie, celle que Pit Box a envoyée ou
+  celle que le jeu a faite ; une course simulée n'en a pas, et la colonne reste
+  vide ;
+- **une qualification** : place, étape atteinte (Q1, Q2, Q3) si elle est
+  éliminatoire, pilote, voiture, écart au meilleur tour, tours, meilleur tour.
+  L'onglet d'une étape continue avec les voitures éliminées avant elle ; des
+  essais ont la même table, sans étape.
+
+Le meilleur tour de la séance se distingue. Une pénalité se lit sous sa ligne ;
+« Ajouter une pénalité » est dans le menu « ··· » de la ligne, qui s'ouvre et
+se choisit aussi au clavier et à la manette. « Recourir cette séance… »
+efface, après confirmation, le résultat et les pénalités de son
 départ (§14.4bis), sauf dans une saison terminée, qui garde ses résultats
 (§3.2).
 

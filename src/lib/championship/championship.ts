@@ -957,6 +957,9 @@ export interface ChampionshipView {
   /** Entry id → driver, as the latest launch named them: read through
    * `driverName` (CHAMP§9.3). */
   drivers: Record<string, string>;
+  /** The grids its races really started on, pole first (CHAMP§14.3); a race
+   * simulated has none. */
+  starts: { round_id: string; session: number; order: string[] }[];
 }
 
 /** What a launched season keeps as it is (CHAMP§3.2). */

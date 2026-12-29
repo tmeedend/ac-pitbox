@@ -59,6 +59,17 @@
     if (e.key === "Escape") onclose();
   }
 
+  // Opened from the keyboard, the menu takes the focus and gives it back: it
+  // is drawn far from its button, where Tab would never reach it.
+  $effect(() => {
+    const opener = document.activeElement;
+    if (!(opener instanceof HTMLElement) || !opener.matches(":focus-visible")) return;
+    root?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    return () => {
+      if (!document.activeElement || document.activeElement === document.body) opener.focus();
+    };
+  });
+
   $effect(() => {
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
