@@ -117,6 +117,14 @@ describe("createFromWizard", () => {
     expect(c.generator, "to draw again").toMatchObject({ mode: { type: "same_category" }, opponents: 2 });
   });
 
+  // The backend's number is unsigned: -1 refused the whole creation.
+  it("creates a season whose field counts no car: the player alone, no opponent", async () => {
+    await createFromWizard({ ...choice([]), field: field({}, 0) }, (id) => id);
+    const c = saved.at(-1)?.championship as Championship;
+    expect(c.entries.length).toBe(1);
+    expect(c.generator).toMatchObject({ opponents: 0 });
+  });
+
   // CHAMP§14.1bis: what the step showed is what is written, teams included.
   it("creates the field the step showed, a team per car", async () => {
     const liveries = { car: ["c1", "c2"], a: ["a1", "a2"], b: ["b1"] };

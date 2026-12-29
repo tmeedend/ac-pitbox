@@ -174,7 +174,7 @@ async function fill(
   c.entries = draw.entries;
   c.generator = {
     mode: w.poolMode,
-    opponents: Object.values(w.field.plan.counts).reduce((a, b) => a + b, 0) - 1,
+    opponents: Math.max(0, Object.values(w.field.plan.counts).reduce((a, b) => a + b, 0) - 1),
     player_car: w.field.playerCar,
     player_skin: draw.entries[0].skin,
   } satisfies Generator;
