@@ -27,6 +27,7 @@ import {
   roundLaps,
   scaleLabel,
   setOverride,
+  setRoundCondition,
   setRoundDate,
   setRoundFormat,
   setRoundTrack,
@@ -369,6 +370,27 @@ describe("where a value comes from", () => {
     setOverride(l, "time_hours", undefined);
     expect(originOf(r, l, "time_hours")).toBe("round");
     expect("time_hours" in l).toBe(false);
+  });
+});
+
+describe("a condition set on a round", () => {
+  // CHAMP§3.2: what ran keeps the value it ran with.
+  it("leaves the days already run with the value they ran with", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    const cond = c.settings.conditions;
+    setRoundCondition(cond, r, null, [-1], "time_hours", 18);
+    expect(r.overrides.time_hours, "the sessions to come").toBe(18);
+    expect(r.days["-1"].time_hours, "the day run").toBe(cond.time_hours);
+  });
+
+  it("forgets a day whose last own value is given back", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    setRoundCondition(c.settings.conditions, r, -1, [], "time_hours", 9);
+    expect(r.days["-1"]).toEqual({ time_hours: 9 });
+    setRoundCondition(c.settings.conditions, r, -1, [], "time_hours", undefined);
+    expect(r.days["-1"]).toBeUndefined();
   });
 });
 

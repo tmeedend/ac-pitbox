@@ -367,6 +367,31 @@ export function setOverride<K extends ConditionKey>(
   else o[key] = value;
 }
 
+/** Sets a condition of a round under way or to come, for one `day` or for the
+ * whole weekend (`null`). A change for the round reaches only the sessions to
+ * come: each day of `ran` keeps, as its own, the value it ran with
+ * (CHAMP§3.2). */
+export function setRoundCondition<K extends ConditionKey>(
+  season: SeasonConditions,
+  r: Round,
+  day: number | null,
+  ran: readonly number[],
+  key: K,
+  value: ConditionOverrides[K] | undefined,
+): void {
+  if (day !== null) {
+    const own = (r.days[String(day)] ??= {});
+    setOverride(own, key, value);
+    if (Object.keys(own).length === 0) delete r.days[String(day)];
+    return;
+  }
+  for (const d of ran) {
+    const own = (r.days[String(d)] ??= {});
+    if (own[key] === undefined) setOverride(own, key, readCondition(season, r, own, key).value as ConditionOverrides[K]);
+  }
+  setOverride(r.overrides, key, value);
+}
+
 export const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
 
 /** The grid rule a race of the round reads: its own, else the season's. */
