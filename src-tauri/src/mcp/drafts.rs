@@ -15,10 +15,12 @@ use std::collections::{BTreeMap, HashMap};
 
 use pitbox_championship::classes::{CarClass, DriverCategory};
 use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
+use pitbox_championship::format::Template;
 use pitbox_championship::model::{
     Championship, ChampionshipState, CrewMember, Entry, Round, SeasonSettings, Session, Team,
 };
 use pitbox_championship::playoffs::Playoffs;
+use pitbox_championship::real_weekend::round_weekends;
 use pitbox_championship::ruleset::{
     self, CrewSize, EventScale, Intermediate, Judged, RaceBonus, Recommended, Retained, Ruleset, ScaleReach,
     TeamScoring,
@@ -528,14 +530,51 @@ fn build_entries(input: &[EntryInput], teams: &HashMap<String, String>) -> Resul
         .collect()
 }
 
+/// Every session whose day and hour an assistant may have read from Pit Box:
+/// the templates', the ruleset's real weekends, the draft being rewritten.
+fn sessions_given(ruleset: &Ruleset, previous: Option<&Championship>) -> Vec<Session> {
+    let real = round_weekends(ruleset).into_iter().flat_map(|w| w.sessions);
+    let before = previous.into_iter().flat_map(|p| {
+        let rounds = p.rounds.iter().flat_map(|r| r.sessions.clone());
+        p.settings.format.iter().cloned().chain(rounds)
+    });
+    Template::ALL
+        .into_iter()
+        .flat_map(Template::sessions)
+        .chain(real)
+        .chain(before)
+        .collect()
+}
+
+/// A session copied back keeps its `placed` mark while its day and hour are
+/// still those Pit Box gave; changed, they were set by hand, and apply in a
+/// season not spread too (CHAMP§6.3).
+fn unmark_changed(sessions: &mut [Session], given: &[Session]) {
+    for s in sessions {
+        let same = |g: &Session| (g.kind, g.placed, g.day, g.start_hours) == (s.kind, s.placed, s.day, s.start_hours);
+        if !given.iter().any(same) {
+            s.placed = None;
+        }
+    }
+}
+
 /// A round keeps its id, seed and real-weather reading when it names a round
 /// of the draft being rewritten; otherwise Pit Box draws them (CHAMP§13.1).
-fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Option<&Championship>) -> Vec<Round> {
+fn build_rounds(
+    input: &[RoundInput],
+    settings: &SeasonSettings,
+    ruleset: &Ruleset,
+    previous: Option<&Championship>,
+) -> Vec<Round> {
+    let given = sessions_given(ruleset, previous);
     input
         .iter()
         .map(|r| {
             let kept = previous.and_then(|p| p.rounds.iter().find(|o| Some(&o.id) == r.id.as_ref()));
-            let (own, days) = r.weekend();
+            let (mut own, days) = r.weekend();
+            if let Some(sessions) = &mut own {
+                unmark_changed(sessions, &given);
+            }
             Round {
                 id: kept.map_or_else(|| champ::new_id("rd"), |k| k.id.clone()),
                 track_id: r.track_id.clone(),
@@ -585,7 +624,7 @@ fn build(conn: &Connection, input: &DraftInput, previous: Option<&Championship>)
         state: ChampionshipState::Draft,
         ruleset_id: ruleset.id.clone(),
         team_ids: teams.order,
-        rounds: build_rounds(&input.rounds, &settings, previous),
+        rounds: build_rounds(&input.rounds, &settings, &ruleset, previous),
         entries: build_entries(&input.entries, &teams.refs)?,
         settings,
         generator: None,
