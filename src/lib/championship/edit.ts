@@ -269,7 +269,8 @@ export function removeSession(r: Round, days: Map<number, number>, rank: number)
   const next = r.sessions[rank + 1];
   if (next && next.day == null) {
     next.day = days.get(rank + 1) ?? null;
-    next.placed = r.sessions[rank].placed ?? null;
+    // An hour typed on it stays one, whatever the day it gets.
+    if (next.start_hours == null) next.placed = r.sessions[rank].placed ?? null;
   }
   r.sessions.splice(rank, 1);
   renumberGrids(r, (x) => (x === rank ? null : x > rank ? x - 1 : x));

@@ -242,6 +242,17 @@ describe("a session's own day and hour", () => {
     expect(placed(r)).toEqual([[-1, 13, null], [0, 14, null], [0, 14, "typical"]]);
   });
 
+  it("keeps the hour typed on a session when the one before it is removed", () => {
+    const { r } = weekend();
+    r.sessions[1] = { ...session("qualifying", 0, 15, null), day: null };
+    removeSession(r, new Map([[0, -1], [1, -1], [2, 0]]), 0);
+    expect(placed(r)[0], "still typed").toEqual([-1, 15, null]);
+    const other = weekend();
+    other.r.sessions[1].day = null;
+    removeSession(other.r, new Map([[0, -1], [1, -1], [2, 0]]), 0);
+    expect(placed(other.r)[0], "no hour of its own: on the day of the one removed").toEqual([-1, null, "typical"]);
+  });
+
   it("keeps a round's real hours when the season's weekend changes only its lengths", () => {
     const c = season();
     const r = addRound(c, "spa", null);
