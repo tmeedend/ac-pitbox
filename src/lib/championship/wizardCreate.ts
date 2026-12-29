@@ -187,7 +187,9 @@ async function fill(
     mode: w.poolMode,
     opponents: Math.max(0, total - 1),
     player_car: w.playerCar,
-    player_skin: sameCar ? (w.liveries[0] ?? null) : null,
+    // Named even when not chosen — the folder's first, the one an unnamed livery
+    // runs —, or an opponent in the same car could take it.
+    player_skin: (sameCar ? w.liveries[0] : w.liveryFacts[0]?.id) ?? null,
   };
   let classOf: Record<string, string> = {};
   if (w.field.classes) {

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The backend, answered by command: a blank draft, the settings as given, no
 // field, and the championship as saved.
 const saved: { championship: unknown }[] = [];
-const drawn: { mode: unknown }[] = [];
+const drawn: { mode: unknown; player_skin: string | null }[] = [];
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
     switch (cmd) {
@@ -22,7 +22,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       case "championship_apply_recommended":
         return args.settings;
       case "championship_generate":
-        drawn.push(args.generator as { mode: unknown });
+        drawn.push(args.generator as (typeof drawn)[number]);
         return [];
       case "championship_save":
         saved.push({ championship: args.championship });
@@ -101,6 +101,13 @@ describe("createFromWizard", () => {
     expect((saved.at(-1)?.championship as Championship).generator, "to draw again").toMatchObject({
       mode: { type: "same_category" },
     });
+  });
+
+  // CHAMP§7.1: the player's livery is never given to an opponent, chosen or not.
+  it("names the player's livery, so that no opponent in the same car takes it", async () => {
+    const liveryFacts = [{ id: "00_first", team: null }, { id: "01_second", team: null }];
+    await createFromWizard({ ...choice([]), pool: ["car"], liveryFacts }, (id) => id);
+    expect(drawn.at(-1)?.player_skin, "the folder's first").toBe("00_first");
   });
 
   // CHAMP§7.3: the season keeps the shift of its categories' bands, and only
