@@ -99,8 +99,8 @@
               <td class="num mono fix m">{#if moved[d.entry_id] && !entry?.guest}<MovedPlaces moved={moved[d.entry_id]} />{/if}</td>
               <td class="fix d">
                 <DriverCell {view} id={d.entry_id} />
-                {#if team}<span class="sub"> {team.name}</span>{/if}{#if d.playoff}<span class="sub">
-                    · {d.playoff.kind === "eliminated"
+                {#if team}<span class="sub"> {team.name}</span>{/if}{#if d.playoff}<span class="sub"
+                    >{" · "}{d.playoff.kind === "eliminated"
                       ? t("championship.standings.playoffEliminated", { n: d.playoff.part })
                       : t(d.playoff.kind === "finalist" ? "championship.standings.playoffFinalist" : "championship.standings.playoffQualified")}</span
                   >{/if}

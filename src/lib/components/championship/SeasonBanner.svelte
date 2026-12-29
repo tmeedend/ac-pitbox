@@ -125,6 +125,8 @@
     });
   });
 
+  const shown = (e: Event) => (e.currentTarget as HTMLImageElement).classList.add("in");
+
   /** A picture's own size, its largest: the box may be larger. */
   function atMost(e: Event) {
     const img = e.currentTarget as HTMLImageElement;
@@ -150,9 +152,9 @@
     <div class="shade" aria-hidden="true"></div>
     <div class="car" aria-hidden="true">
       {#if carSrc}
-        <img src={carSrc} class="own" alt="" onload={atMost} onerror={() => (broken[carSrc] = true)} />
+        <img src={carSrc} class="own" alt="" onload={shown} onerror={() => (broken[carSrc] = true)} />
       {:else if silhouette}
-        <img src={silhouette} alt="" onload={atMost} />
+        <img src={silhouette} alt="" onload={shown} />
       {/if}
     </div>
     {#if children}<div class="text">{@render children()}</div>{/if}
@@ -264,16 +266,15 @@
     inset: 10px 12px;
     width: auto;
   }
+  /* As large as the picture itself, so that its edges are the ones that melt. */
   .car img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: right center;
+    max-width: 100%;
+    max-height: 100%;
     opacity: 0;
     transition: opacity 0.2s;
   }
   .card .car img {
-    width: 68%;
+    max-width: 68%;
   }
   .car .own {
     mask-image: linear-gradient(90deg, transparent, #000 12%, #000 92%, transparent),

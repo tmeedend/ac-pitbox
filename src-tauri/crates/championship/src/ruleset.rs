@@ -1114,7 +1114,7 @@ mod tests {
             serde_json::from_value(serde_json::json!({ "track": "Spa", "date": "2024-05-11" })).unwrap();
         assert_eq!(old.name, None);
         let gp = crate::discipline::rulesets()
-            .into_iter()
+            .iter()
             .filter(|r| r.id.starts_with("builtin-gp-"));
         let mut calendars = 0;
         for r in gp {

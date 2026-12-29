@@ -141,8 +141,7 @@
       <span class="lbl"><LiveDot /> {t("championship.bar.live")}</span>
       <span class="name">{bar.sessions.map(label).join(" · ")}</span>
       <span class="sub">
-        {t("championship.bar.liveFor", { minutes: liveMinutes })}{#if liveEnd !== null}
-          · {t("championship.bar.liveEnd", { time: clock(liveEnd) })}{/if}
+        {t("championship.bar.liveFor", { minutes: liveMinutes })}{#if liveEnd !== null}{" · "}{t("championship.bar.liveEnd", { time: clock(liveEnd) })}{/if}
       </span>
       <span class="sub">{t("championship.bar.waiting")}</span>
     </div>

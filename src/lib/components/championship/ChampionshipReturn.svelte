@@ -291,7 +291,7 @@
       <section class="blk">
         <div class="blk-h">
           <span class="blk-t"
-            >{t("championship.standings.drivers")}{#if shown >= 0} · {classTitle(v.ruleset, v.after.classes[shown].key)}{/if}</span
+            >{t("championship.standings.drivers")}{#if shown >= 0}{" · "}{classTitle(v.ruleset, v.after.classes[shown].key)}{/if}</span
           >
           {#if me}
             <span class="blk-n">
