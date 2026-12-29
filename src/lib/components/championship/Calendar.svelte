@@ -13,11 +13,13 @@
   import { t } from "$lib/i18n/index.svelte";
   import { nav } from "$lib/shell/nav.svelte";
   import type { ModCard } from "$lib/library/library";
-  import { installedTracks, type ChampionshipView } from "$lib/championship/championship";
+  import { installedTracks, type ChampionshipIssue, type ChampionshipView } from "$lib/championship/championship";
   import { addRound, moveToSlot, roundTag } from "$lib/championship/edit";
   import { edit } from "$lib/championship/open.svelte";
   import { issueKey } from "$lib/championship/labels";
   import { isMissingContent } from "$lib/championship/missing";
+  import { readingFailed } from "$lib/championship/realWeather";
+  import { realReader } from "$lib/championship/realWeatherReader.svelte";
   import { loadWeathers } from "$lib/championship/weatherNames.svelte";
   import Modal from "$lib/components/ui/Modal.svelte";
   import RoundCard from "./RoundCard.svelte";
@@ -110,8 +112,14 @@
   }
 
   /** The first blocking anomaly of the season, said in full (CHAMP§5.2) —
-   * missing content aside, listed once above the tabs. */
-  const first = $derived(view.issues.find((i) => i.severity === "blocking" && !isMissingContent(i)));
+   * missing content aside, listed once above the tabs, and a weather still
+   * being read, which its card says (CHAMP§5.2). */
+  const first = $derived(view.issues.find((i) => i.severity === "blocking" && !isMissingContent(i) && !onItsWay(i)));
+  function onItsWay(i: ChampionshipIssue): boolean {
+    const round = i.code === "real_weather_missing" && c.rounds.find((r) => r.id === i.round_id);
+    const status = view.rounds.find((r) => r.round_id === i.round_id);
+    return !!round && !readingFailed(c.settings.conditions.weather, round, status, realReader.failed);
+  }
   const firstRound = $derived(first?.round_id ? c.rounds.findIndex((r) => r.id === first.round_id) : -1);
 </script>
 

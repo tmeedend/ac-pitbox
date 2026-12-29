@@ -3,10 +3,11 @@
 // date, going back to its first day — the same rule as
 // `Round::current_real_weather` on the Rust side —, and which round of a
 // season is read next. Pure, for Vitest.
-import { lastPastDay } from "$lib/weather/pastDay";
-import type { WeatherArchive } from "$lib/weather/weather";
+import { archiveHourAt, lastPastDay } from "$lib/weather/pastDay";
+import type { WeatherArchive, WeatherCondition } from "$lib/weather/weather";
 import type { Championship, Round, RoundView, WeatherChoice } from "./championship";
-import { addDays } from "./edit";
+import { addDays, isRace } from "./edit";
+import { sessionClocks } from "./weekend";
 
 /** Whether a day of the round runs real weather: its own weather, the
  * round's, else the season's (`season`). `days` are the days it runs. */
@@ -45,6 +46,46 @@ export function readingNeeded(season: WeatherChoice, round: Round, days: number[
   const first = Math.min(0, ...days);
   if (!runsRealWeather(season, round, days) || currentReading(round, first)) return null;
   return `${round.track_id}|${round.track_layout ?? ""}|${round.date?.trim() ?? ""}|${-first}`;
+}
+
+export interface RaceSky {
+  condition: WeatherCondition;
+  temperature_c: number | null;
+}
+
+/** The sky and the air a round's race starts under (CHAMP§5.1), its last race
+ * when it runs several; `null` while its weather is not read, or not made from
+ * its reading yet. */
+export function raceSky(round: Round, status: Pick<RoundView, "launches"> | undefined): RaceSky | null {
+  const first = Math.min(0, ...runDaysOf(status));
+  if (!currentReading(round, first)) return null;
+  const isRaceRank = (rank: number) => round.sessions[rank] !== undefined && isRace(round.sessions[rank].kind);
+  const launch = status?.launches.findLast((l) => l.sessions.some(isRaceRank));
+  if (!launch?.weather_slots?.length) return null;
+  const at = launch.sessions.findLastIndex(isRaceRank);
+  const reading = dayReading(round, first, launch.day);
+  const hour = sessionClocks(launch)[at]?.start ?? launch.start_hours;
+  // The slots last in the sessions' own minutes (`PlanBand` sets them side by side).
+  let left = launch.timeline[at]?.start_min ?? 0;
+  const slots = launch.weather_slots;
+  const slot = slots.find((s) => (left -= s.duration_min) < 0) ?? slots[slots.length - 1];
+  return {
+    condition: slot.condition,
+    temperature_c: (reading && archiveHourAt(reading, hour)?.temperature_c) ?? null,
+  };
+}
+
+/** Whether reading a round's real weather failed. Until then a weather said
+ * missing is only on its way: being read, or read and the season not judged
+ * again since. */
+export function readingFailed(
+  season: WeatherChoice,
+  round: Round,
+  status: Pick<RoundView, "launches"> | undefined,
+  failed: Readonly<Record<string, unknown>>,
+): boolean {
+  const key = readingNeeded(season, round, runDaysOf(status));
+  return key !== null && key in failed;
 }
 
 /** The days a round runs on, as the backend deduced its starts (CHAMP§6);

@@ -106,8 +106,9 @@ surcharge un réglage garde sa ligne de surcharge habituelle.
 enchaînées le jour de la course tant que la saison n'étale pas son week-end
 (`CHAMP§6.3`), avec les jours et heures de la saison réelle ou du modèle sinon. Une saison
 réelle y met ses propres séances (`CHAMP§6.3`). L'écart compare les
-sessions — type, durée, grille —, pas les jours ni les heures : étaler un
-week-end ne s'écarte pas du règlement.
+qualifications et les courses — leur nombre, leur ordre, leur règle de
+grille. Ni une durée, ni le choix des essais (réels, courts, aucun), ni les
+jours et les heures ne sont un écart : ils sont au joueur.
 
 **La longueur de course.** Le règlement porte la longueur de référence quand
 le règlement réel la fixe (une distance, une durée maximale) ; quand c'est

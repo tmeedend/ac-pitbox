@@ -90,7 +90,10 @@
     return tracksRead ? `${round.track_id} — ${t("championship.card.trackMissing")}` : round.track_id;
   });
   // The missing real weather says why on its own line, below.
-  const shown = $derived(issues.filter((i) => !isMissingContent(i) && i.code !== "real_weather_missing"));
+  // A note (`info`) asks for nothing: it stays off the screen (CHAMP§14.3).
+  const shown = $derived(
+    issues.filter((i) => i.severity !== "info" && !isMissingContent(i) && i.code !== "real_weather_missing"),
+  );
   const track = $derived(round && view ? view.tracks[round.track_id] : undefined);
 
   // Race day's music (CHAMP§14.6), read again when the round or its
@@ -221,7 +224,7 @@
     {/if}
     {#each shown as i, k (k)}
       {@const at = i.session != null ? round.sessions[i.session] : undefined}
-      <p class={i.severity === "info" ? "note" : "warnbox"}>
+      <p class="warnbox">
         {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)} · {/if}{t(issueKey(i), {
           subject: i.subject ?? "",
         })}
@@ -307,10 +310,6 @@
   .sep {
     color: var(--faint);
     margin: 0 8px;
-  }
-  .note {
-    font-size: 10px;
-    color: var(--muted);
   }
   .link {
     background: none;

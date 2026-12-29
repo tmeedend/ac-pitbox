@@ -10,7 +10,7 @@
   import { RULESETS_SCREEN, reload } from "$lib/championship/open.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
   import { checks, linesByText, startBlocker, toLook, type Check, type CheckId } from "$lib/championship/preparation";
-  import { realReadings } from "$lib/championship/realWeather";
+  import { readingFailed, realReadings } from "$lib/championship/realWeather";
   import { realReader, retryRealWeathers } from "$lib/championship/realWeatherReader.svelte";
   import { missingContent } from "$lib/championship/missing";
   import { SESSION_KEYS, TEMPLATE_KEYS, issueKey, rulesetName } from "$lib/championship/labels";
@@ -34,7 +34,11 @@
   const list = $derived(checks(view.issues));
   const pending = $derived(toLook(list));
   const first = $derived(c.rounds[0] ?? null);
-  const blocker = $derived(startBlocker(view.issues, first?.id ?? null));
+  const firstReading = $derived(
+    first !== null &&
+      !readingFailed(c.settings.conditions.weather, first, view.rounds.find((r) => r.round_id === first.id), realReader.failed),
+  );
+  const blocker = $derived(startBlocker(view.issues, first?.id ?? null, firstReading));
   let error = $state<string | null>(null);
   let starting = $state(false);
 

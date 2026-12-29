@@ -35,6 +35,7 @@
     layoutFor,
     layoutName,
     raceLength,
+    isSprint,
   }: {
     rounds: PlannedRound[];
     /** A round was changed by hand: another length starts again from the
@@ -60,6 +61,8 @@
     layoutName: (r: PlannedRound) => string | null;
     /** A round's race length (« 6 h », « 1 812 km »). */
     raceLength: (r: PlannedRound) => string | null;
+    /** A sprint weekend in a season that is not made of them. */
+    isSprint: (r: PlannedRound) => boolean;
   } = $props();
 
   const placed = $derived(rounds.filter((r) => r.track).length);
@@ -113,6 +116,7 @@
           {#if layout}<span class="quiet"> · {layout}</span>{/if}
           {#if r.status === "replacement" && r.real}<span class="quiet small"> · {t("championship.wizard.inPlaceOf", { track: realName(r.real) })}</span>{/if}
         </span>
+        {#if isSprint(r)}<span class="pill">{t("championship.card.sprint")}</span>{/if}
         {#if len}<span class="pill mono">{len}</span>{/if}
         {#if r.track && r.status !== "replacement"}<span class="pill ok">{t("championship.wizard.installed")}</span>{/if}
         {#if outOfEra(r.track, season) !== null}

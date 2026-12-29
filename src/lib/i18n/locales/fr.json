@@ -4078,6 +4078,7 @@
       "qualifyingByExit": "Qualification par sortie",
       "race": "Course",
       "sprintRace": "Course sprint",
+      "sprintQualifying": "Qualification sprint",
       "oneLapQualifying": "Qualification sur un tour"
     },
     "grid": {
@@ -4157,6 +4158,9 @@
       "entries": "Engagés à régler",
       "inShowcase": "En vitrine",
       "ownFormat": "Format à elle",
+      "weatherReading": "Lecture de la météo…",
+      "weatherToRead": "À lire",
+      "sprint": "Sprint",
       "days": "jours : {count}"
     },
     "round": {
@@ -4267,6 +4271,9 @@
       "balance": "Équilibrer les classes",
       "guest": "Invité · hors classement",
       "makeGuest": "Invité",
+      "yourCar": "C'est la voiture que vous conduisez",
+      "removed": "Voiture retirée : {name}",
+      "undoRemove": "Annuler",
       "unguest": "Classer",
       "guestHint": "Un invité court sans marquer : ses points vont au suivant",
       "ballastBeyond": "Lest de succès compris, plus de {max} kg : le jeu n'en reçoit que {max}",

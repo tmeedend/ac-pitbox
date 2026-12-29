@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Championship, LaunchView, Placed, Round, Ruleset, Session, SessionKind } from "./championship";
+import type { Championship, GridRule, LaunchView, Placed, Round, Ruleset, Session, SessionKind } from "./championship";
 import {
   addEntry,
   addRound,
@@ -8,6 +8,7 @@ import {
   applySeasonFormat,
   emptyRuleset,
   fillCrews,
+  gridOf,
   setCategoryShift,
   movableDays,
   moveDay,
@@ -15,6 +16,7 @@ import {
   newSeed,
   originLabelKey,
   ownWeekend,
+  putBack,
   removeSession,
   sessionDayChoices,
   sessionDays,
@@ -27,6 +29,7 @@ import {
   roundLaps,
   scaleLabel,
   setOverride,
+  setPlayer,
   setRoundCondition,
   setRoundDate,
   setRoundFormat,
@@ -522,5 +525,48 @@ describe("a class table renamed onto another (DISC§4.1)", () => {
     };
     renameTable(r, "gt4", "gt3");
     expect(r.retained_by_table, "gt3's own rule stays").toEqual({ gt3: { kind: "best", n: 9, of: 12 } });
+  });
+});
+
+describe("a car taken out by mistake (CHAMP§7)", () => {
+  const c = () => ({ entries: ["a", "b", "c"].map((id) => ({ id, guest: id === "b", ballast: 20 })) }) as unknown as Championship;
+
+  it("comes back at its rank with its settings, once", () => {
+    const x = c();
+    const [out] = x.entries.splice(1, 1);
+    putBack(x, out, 1);
+    putBack(x, out, 1);
+    expect(x.entries).toEqual(c().entries);
+  });
+
+  it("comes back last in a field that shrank since", () => {
+    const x = c();
+    const [out] = x.entries.splice(2, 1);
+    x.entries.splice(0, 1);
+    putBack(x, out, 2);
+    expect(x.entries.map((e) => e.id)).toEqual(["b", "c"]);
+  });
+
+  it("the player's car is never a guest", () => {
+    const x = c();
+    setPlayer(x, "b");
+    expect(x.entries.map((e) => [e.is_player, e.guest])).toEqual([[false, false], [true, false], [false, false]]);
+  });
+});
+
+describe("the grid a race really starts on (CHAMP§8.1)", () => {
+  const knockout: GridRule = { type: "knockout", last: 10 };
+  const q: GridRule = { type: "qualifying" };
+  const c = { settings: { grid: q } } as unknown as Championship;
+
+  it("shows the rule taking over once its own lost its sessions", () => {
+    expect(gridOf(c, knockout, { asked: knockout, runs: q, lost: true })).toEqual({ rule: q, picked: null });
+    expect(gridOf(c, knockout, { asked: knockout, runs: { type: "standings" }, lost: true }).picked).toEqual({ type: "standings" });
+    expect(gridOf(c, knockout, { asked: knockout, runs: knockout, lost: false }).picked).toEqual(knockout);
+  });
+
+  it("leaves out a judgement on an earlier rule", () => {
+    expect(gridOf(c, { type: "random" }, { asked: knockout, runs: q, lost: true }).rule).toEqual({ type: "random" });
+    expect(gridOf(c, null, undefined)).toEqual({ rule: q, picked: null });
   });
 });

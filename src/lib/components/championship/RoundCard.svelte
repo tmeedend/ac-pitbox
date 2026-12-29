@@ -12,7 +12,10 @@
   import { roundLaps, roundTag, sameWeekend, templateOf } from "$lib/championship/edit";
   import { ROUND_STATE_KEYS, TEMPLATE_KEYS, weekdayLabel } from "$lib/championship/labels";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
-  import { cardProblem, issuesOfRound } from "$lib/championship/missing";
+  import { cardProblem, issuesOfRound, WEATHER_READING } from "$lib/championship/missing";
+  import { readingFailed } from "$lib/championship/realWeather";
+  import { realReader } from "$lib/championship/realWeatherReader.svelte";
+  import { isSprintWeekend } from "$lib/championship/weekend";
   import WeatherBadge from "./WeatherBadge.svelte";
 
   let {
@@ -42,15 +45,19 @@
   const weather = $derived(round.days["0"]?.weather ?? round.overrides.weather ?? cond.weather);
   /** What keeps the round from running — the season's own blockers count:
    * a car missing blocks every round (CHAMP§5.2). */
-  const problem = $derived(status?.state === "blocked" ? cardProblem(view.issues, round.id) : null);
+  const reading = $derived(!readingFailed(cond.weather, round, status, realReader.failed));
+  const problem = $derived(status?.state === "blocked" ? cardProblem(view.issues, round.id, reading) : null);
+  /** Only waiting for its weather: nothing to fix. */
+  const waits = $derived(problem === WEATHER_READING);
   const warned = $derived(issuesOfRound(view.issues, round.id).some((i) => i.severity === "warning"));
 
   // The weekend format, when the round has one of its own that differs from
-  // the season's (CHAMP§5.1): its template's name, else « Own format ».
-
+  // the season's (CHAMP§5.1): « Sprint », its template's name, else « Own format ».
   const formatChip = $derived.by(() => {
     if (!round.format_overridden || sameWeekend(round.sessions, view.championship.settings.format)) return null;
     const mine = templateOf(round.sessions, weekendTemplates());
+    const sprint = isSprintWeekend(round.sessions) && !isSprintWeekend(view.championship.settings.format);
+    if (sprint && (!mine || mine === "modern_sprint")) return t("championship.card.sprint");
     return mine ? t(TEMPLATE_KEYS[mine]) : t("championship.card.ownFormat");
   });
   /** The days the weekend spans, `Fri–Sun`, once it runs on more than one. */
@@ -84,7 +91,7 @@
 <button
   class="card"
   class:next={status?.state === "next"}
-  class:blocked={status?.state === "blocked"}
+  class:blocked={status?.state === "blocked" && !waits}
   class:run={status?.state === "run"}
   type="button"
   onclick={onopen}
@@ -96,7 +103,7 @@
       {#if flag && track?.country}<img class="flag" src={flag} alt={countryLabel(track.country)} title={countryLabel(track.country)} />{/if}
       {#if dateText}<span class="date">{dateText}</span>{/if}
     </span>
-    <span class="w mono"><WeatherBadge {weather} size={18} /></span>
+    <span class="w mono"><WeatherBadge {weather} {round} {status} size={18} /></span>
   </span>
   <span class="trk">{round.name ?? track?.name ?? round.track_id}</span>
   <span class="lay mono">
@@ -110,7 +117,7 @@
   {/if}
   <span class="ft mono">
     {#if status?.state === "blocked"}
-      <span class="warn">{t(problem ?? "championship.round.blocked")}</span>
+      <span class:warn={!waits}>{t(problem ?? "championship.round.blocked")}</span>
     {:else if status}
       <span class:done={status.state === "run"} class:nx={status.state === "next"}>{t(ROUND_STATE_KEYS[status.state])}</span>
     {/if}
@@ -153,6 +160,8 @@
     gap: 8px;
   }
   .n {
+    flex: none;
+    white-space: nowrap;
     display: flex;
     align-items: center;
     gap: 6px;

@@ -51,10 +51,11 @@ export function checks(issues: ChampionshipIssue[]): Check[] {
 export const toLook = (list: Check[]): number => list.filter((c) => c.issues.length > 0).length;
 
 /** Why « Start the season » is refused, as a key: no round, or the round it
- * opens cannot run. `null` when it can start. */
-export function startBlocker(issues: ChampionshipIssue[], firstRound: string | null): string | null {
+ * opens cannot run. `null` when it can start. `reading`: that round's real
+ * weather is being read. */
+export function startBlocker(issues: ChampionshipIssue[], firstRound: string | null, reading = false): string | null {
   if (firstRound === null) return "championship.issue.noRounds";
-  return cardProblem(issues, firstRound);
+  return cardProblem(issues, firstRound, reading);
 }
 
 /** The rounds that share a line: « R1, R3 · its text », each round once; the

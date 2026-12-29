@@ -13,14 +13,19 @@ use crate::model::{Championship, Penalty, ResultLine, Round};
 use crate::ruleset::Ruleset;
 
 /// The qualifying sessions of the knockout of race `race`, in order: the
-/// last three of the round run before it, fewer when it has fewer.
-fn stages(round: &Round, race: usize) -> Vec<usize> {
-    let q: Vec<usize> = round.sessions[..race.min(round.sessions.len())]
+/// last three of the round run before it, fewer when it has fewer. A race
+/// between two of them parts them: the sprint's own qualifying is no stage of
+/// the Grand Prix's.
+pub(crate) fn stages(round: &Round, race: usize) -> Vec<usize> {
+    let before = &round.sessions[..race.min(round.sessions.len())];
+    let Some(last) = before.iter().rposition(|s| s.kind.is_qualifying()) else {
+        return Vec::new();
+    };
+    let from = before[..last]
         .iter()
-        .enumerate()
-        .filter(|(_, s)| s.kind.is_qualifying())
-        .map(|(i, _)| i)
-        .collect();
+        .rposition(|s| s.kind.is_race())
+        .map_or(0, |race| race + 1);
+    let q: Vec<usize> = (from..=last).filter(|&i| before[i].kind.is_qualifying()).collect();
     q[q.len().saturating_sub(3)..].to_vec()
 }
 
@@ -211,6 +216,28 @@ mod tests {
         );
         c.rounds[0].sessions[RACE].grid = Some(GridRule::Qualifying);
         assert!(knockouts(&c, &c.rounds[0]).is_empty(), "an ordinary grid");
+    }
+
+    /// DISC§9.4: a stage taken out of a sprint weekend is not replaced by the
+    /// sprint's own qualifying.
+    #[test]
+    fn the_sprints_qualifying_is_no_stage_of_the_knockout() {
+        use crate::model::Session;
+        let mut c = knockout_champ(&["a", "b", "c", "d"], 2);
+        let s = |kind| Session::new(kind, None);
+        c.rounds[0].sessions = vec![
+            s(SessionKind::Qualifying),
+            s(SessionKind::SprintRace),
+            s(SessionKind::Qualifying),
+            s(SessionKind::Qualifying),
+            Session {
+                grid: Some(GridRule::Knockout { last: 2 }),
+                ..s(SessionKind::Race)
+            },
+        ];
+        assert_eq!(stages(&c.rounds[0], 4), [2, 3], "the two after the sprint");
+        c.rounds[0].sessions[1].grid = Some(GridRule::Knockout { last: 2 });
+        assert_eq!(stages(&c.rounds[0], 1), [0], "the sprint's own");
     }
 
     /// DISC§9.4: the template runs Q1, Q2 and Q3 in three launches, the

@@ -4,7 +4,7 @@
 import { ISSUE_KEYS as WEATHER_ISSUE_KEYS } from "$lib/weather/plans";
 import { i18n, t } from "$lib/i18n/index.svelte";
 import { weekendDay } from "./edit";
-import { sessionNumber } from "./weekend";
+import { sessionNumber, sprintQualifying } from "./weekend";
 import { fieldPlanOf } from "./wizard";
 import type {
   CarClass,
@@ -623,11 +623,14 @@ export function dayLabel(round: Round, day: number, long = false): string {
 }
 
 /** A session within its day: its kind, numbered when the round runs several,
- * or its stage of a knockout (« Q2 », DISC§9.4). */
+ * its stage of a knockout (« Q2 », DISC§9.4), or « Sprint qualifying ». */
 export function sessionName(view: ChampionshipView, round: Round, rank: number, kind = round.sessions[rank]?.kind): string {
-  const stages = view.rounds.find((r) => r.round_id === round.id)?.knockouts.find((k) => k.some((s) => s.session === rank));
+  const status = view.rounds.find((r) => r.round_id === round.id);
+  const stages = status?.knockouts.find((k) => k.some((s) => s.session === rank));
   if (stages) return t("championship.agenda.stage", { n: stages.findIndex((s) => s.session === rank) + 1 });
-  const n = sessionNumber(round.sessions, rank);
+  const sprint = sprintQualifying(round.sessions, status?.grids.map((g) => g?.runs) ?? []);
+  if (rank === sprint) return t("championship.session.sprintQualifying");
+  const n = sessionNumber(round.sessions, rank, sprint);
   return n === null ? t(SESSION_KEYS[kind]) : `${t(SESSION_KEYS[kind])} ${n}`;
 }
 

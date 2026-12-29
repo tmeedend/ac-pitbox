@@ -241,15 +241,19 @@ liste de lignes avec un panneau de réglages.
 - le rang (`R5`) et le drapeau du pays, celui de l'index par pays
   (`INDEX§`) — le drapeau seul, le nom du pays au survol ;
 - la date de la manche (§5.6) : le jour et le mois, l'année quand la saison en
-  couvre deux ;
+  couvre deux ; elle ne passe jamais à la ligne ;
 - le nom de la manche ;
 - le circuit et son layout, plus le nombre de tours de sa course : celui de la
   séance, sinon de la manche, sinon de la saison ;
-- la météo, en pictogramme ;
+- la météo, en pictogramme ; une météo réelle lue montre le ciel de sa course :
+  son pictogramme, son nom et l'air à l'heure où la course part (la dernière
+  quand la manche en a plusieurs), « À lire » tant qu'elle ne l'est pas ;
 - l'état : `couru` avec la position et les points, `prochaine`, `à venir`, ou
   l'anomalie qui empêche de la courir ;
 - son format de week-end, quand elle en a un à elle qui diffère de celui de
-  la saison ;
+  la saison : « Sprint » quand elle a une course sprint et une course et que
+  la saison n'est pas faite de tels week-ends, sinon le nom de son modèle, ou
+  « Format à elle » ;
 - les jours que couvre son week-end (« ven.–dim. »), quand il en court plus
   d'un.
 
@@ -294,7 +298,9 @@ Une manche déjà courue garde son circuit : ses résultats y ont été faits.
 
 Toute marque d'une manche impossible est en jaune, et elle nomme d'abord le
 contenu : *circuit absent*, *voitures absentes*, *circuit et voitures absents*,
-puis les autres raisons. Une voiture absente bloque toutes les manches, et
+puis les autres raisons. **Une météo réelle en cours de lecture n'en est pas
+une** : la carte et « Démarrer la saison » disent « Lecture de la météo… »,
+sans jaune ; « Météo à régler » attend que la lecture ait échoué. Une voiture absente bloque toutes les manches, et
 toutes le disent.
 
 ### 5.3 Réglages de saison, surcharges de manche
@@ -642,7 +648,12 @@ des lignes quand la place manque), celle du joueur d'abord : la photo dans sa
 livrée, l'année, la puissance et le poids **déclarés** par l'auteur du mod —
 une valeur absente est dite absente —, le pilote, la livrée et l'écurie à
 choisir (parmi celles de la saison), puis remplacer la voiture, la piloter,
-l'inviter ou la retirer. Une voiture remplacée perd sa livrée, qui était celle
+l'inviter ou la retirer. **Ces gestes gardent leur place d'une voiture à
+l'autre** : un geste impossible reste là, éteint, avec sa raison. La voiture
+du joueur ne se retire pas et ne devient pas invitée ; un invité que le joueur
+prend cesse de l'être. « Retirer » est à l'écart des autres, et la dernière
+voiture retirée se remet d'un clic, dessous — même place, mêmes réglages —,
+jusqu'à la suivante, au générateur ou à la sortie de l'onglet. Une voiture remplacée perd sa livrée, qui était celle
 de l'ancienne. Le choix d'une voiture est celui d'une session, réduit
 d'office à ce qui va avec la saison : les voitures des classes du règlement,
 sinon celles de sa discipline ; un interrupteur les rend toutes.
@@ -818,6 +829,12 @@ Ce que Pit Box fait quand il construit une grille :
   Box qui construit toute grille.
 - « Résultat de la qualification » sans qualification dans le lancement prend la
   dernière qualification de la manche (le sprint, puis la course du dimanche).
+- **Une règle dont les séances ont disparu du week-end cède la place** (Q1 à Q3
+  retirées sous une grille éliminatoire) : à la règle de la saison si la manche
+  a encore les séances qu'elle lit, sinon au résultat de la qualification s'il
+  en reste une avant la course, sinon au classement. L'écran dit la règle qui
+  fera vraiment la grille. Le choix d'origine reste enregistré : les séances
+  remises, il revient.
 - Une règle qui lit un résultat qui n'existe pas encore retombe sur le
   classement du championnat, et la validation le dit à l'avance
   (`RoundOrderUndetermined`).
@@ -1178,7 +1195,9 @@ brouillon », offert à chaque étape, qui crée le brouillon avec les choix fai
 et les défauts des étapes suivantes. À gauche les étapes, chacune avec son
 choix ou « À venir » ; à droite le récapitulatif, avec le tracé de la première
 manche et, à la dernière étape, le nom, prérempli de celui du règlement. Le
-championnat créé s'ouvre sur son premier onglet.
+championnat créé s'ouvre sur son premier onglet. **Une étape s'ouvre en haut**,
+qu'on avance ou qu'on revienne ; fermer la fiche complète d'une voiture, elle,
+rend l'étape où on l'avait laissée.
 
 - **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
   court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes
@@ -1559,7 +1578,9 @@ enchaîne. Chaque jour porte :
   personne n'a réglée dit au survol si elle est typique ou celle de la saison
   réelle (§6.3) ; celle d'une séance enchaînée est calculée, « ≈ hh:mm ».
   Plusieurs séances de la même sorte sont numérotées, ici comme dans la barre
-  d'action et les résultats ;
+  d'action et les résultats ; dans un week-end sprint, la qualification qui fait
+  la grille du sprint s'appelle « Qualification sprint » et ne compte pas dans
+  les numéros, sauf quand elle est la seule de sa sorte ;
 - sous une course, sa grille, son « arrivée ≈ » et ce qu'elle paie ; ses
   autres règles se déplient (« Les n règles de course », `DISC§7.5`). Le
   format dit « En n groupes de m » quand ses qualifications se courent en
@@ -1574,7 +1595,8 @@ Une séance courue ou simulée porte sa marque (✓ et la place du joueur,
 prochaine est bordée de rouge, celle en piste et l'interrompue ont leur marque.
 
 **« Régler le week-end… »** ouvre le choix du format, puis les jours et leurs
-séances. Chaque changement s'enregistre aussitôt. Tant que les départs d'un
+séances, dans une fenêtre tenue en haut de l'écran : une séance retirée, la
+croix de la suivante vient sous le pointeur. Chaque changement s'enregistre aussitôt. Tant que les départs d'un
 week-end qui vient de gagner ou de perdre une séance ne sont pas relus, la
 frise montre l'ancien et rien ne se règle ni ne se lance.
 
@@ -1640,6 +1662,9 @@ pour cette manche » (ou ce jour) sur place, qui la copie pour qu'elle se
 règle ; une météo propre à la manche dit « Cette manche : … » et « Revenir à la
 saison ». Un jour entièrement couru se lit (« Voir ») sans se régler, et le
 bloc météo ouvert garde sa hauteur pendant la lecture d'une météo réelle.
+
+**L'écran ne montre que ce qui demande un geste** : un avertissement ou ce qui
+bloque. Une note de la validation (niveau information, §13) n'y paraît pas.
 
 **Une course sans historique ni simulation n'a pas de durée estimée.** Le
 tour se simule sur la spline de l'IA (`METEO§2.2`) ; sans spline ni rapport

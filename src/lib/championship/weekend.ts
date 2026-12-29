@@ -3,7 +3,7 @@
 // hour of every session. The starts themselves are never deduced here — that
 // rule lives once, in the championship crate (`weekend::launches`); this only
 // lays them out. Pure, for Vitest.
-import type { KnockoutStage, LaunchView, SessionKind } from "./championship";
+import type { GridRule, KnockoutStage, LaunchView, SessionKind } from "./championship";
 
 export interface AgendaDay {
   day: number;
@@ -82,10 +82,43 @@ export function sameSessions(a: readonly { kind: SessionKind }[], b: readonly { 
 }
 
 /** Which of its kind session `rank` is, from 1; `null` when it is the only
- * one of the round. */
-export function sessionNumber(sessions: readonly { kind: SessionKind }[], rank: number): number | null {
-  const same = sessions.flatMap((s, r) => (s.kind === sessions[rank]?.kind ? [r] : []));
+ * one of the round. `apart`: a session that has a name of its own. */
+export function sessionNumber(
+  sessions: readonly { kind: SessionKind }[],
+  rank: number,
+  apart: number | null = null,
+): number | null {
+  const same = sessions.flatMap((s, r) => (s.kind === sessions[rank]?.kind && r !== apart ? [r] : []));
   return same.length > 1 ? same.indexOf(rank) + 1 : null;
+}
+
+const isQualifying = (kind: SessionKind) => kind.includes("qualifying");
+
+/** One sprint and a race: a sprint weekend (CHAMP§5.1). */
+export function isSprintWeekend(sessions: readonly { kind: SessionKind }[]): boolean {
+  return sessions.filter((s) => s.kind === "sprint_race").length === 1 && sessions.some((s) => s.kind === "race");
+}
+
+/** The qualifying that makes the sprint's grid (CHAMP§14.3), when the round
+ * runs another of its kind to tell it from. `runs`: the rule each race really
+ * starts on, by rank. */
+export function sprintQualifying(
+  sessions: readonly { kind: SessionKind }[],
+  runs: readonly (GridRule | null | undefined)[],
+): number | null {
+  if (!isSprintWeekend(sessions)) return null;
+  const sprint = sessions.findIndex((s) => s.kind === "sprint_race");
+  const rule = runs[sprint];
+  if (!rule) return null;
+  const read =
+    "session" in rule
+      ? rule.session
+      : rule.type === "by_class" || rule.type.includes("qualifying")
+        ? sessions.slice(0, sprint).findLastIndex((s) => isQualifying(s.kind))
+        : -1;
+  const kind = sessions[read]?.kind;
+  if (!kind || !isQualifying(kind)) return null;
+  return sessions.some((s, r) => r !== read && s.kind === kind) ? read : null;
 }
 
 /** `hh:mm` of a clock hour, past midnight wrapped. */

@@ -845,6 +845,19 @@ export interface RoundView {
   session_rules: SessionRules[];
   /** Its knockout qualifyings, each its stages in order (DISC§9.4). */
   knockouts: KnockoutStage[][];
+  /** The grid each race will really start on, by session rank; `null` for the
+   * other sessions (CHAMP§8.1). */
+  grids: (RaceRule | null)[];
+}
+
+/** A race's grid rule, as the crate judges it. */
+export interface RaceRule {
+  /** The one it is given, its own or the season's. */
+  asked: GridRule;
+  /** The one its grid will really follow. */
+  runs: GridRule;
+  /** The sessions the one it is given reads are gone from the round. */
+  lost: boolean;
 }
 
 export interface KnockoutStage {

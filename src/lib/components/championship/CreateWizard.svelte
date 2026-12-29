@@ -106,6 +106,8 @@
   import CategoryExplainer from "./CategoryExplainer.svelte";
   import OpponentStrength from "./OpponentStrength.svelte";
   import Calendar from "@lucide/svelte/icons/calendar";
+  import { scrollToTop } from "$lib/shell/shellScroll";
+  import { isSprintWeekend } from "$lib/championship/weekend";
   import CarSheet from "$lib/components/launch/CarSheet.svelte";
   import WizardGrid from "./WizardGrid.svelte";
   import WizardNumbers from "./WizardNumbers.svelte";
@@ -722,7 +724,11 @@
     }
   }
 
+  let root = $state<HTMLElement>();
+  /** A step opens at its top (CHAMP§14.1bis); a car's page closed comes back
+   * without going through here, where it was. */
   function go(i: number) {
+    if (root && i !== step) scrollToTop(root);
     step = i;
     reached = Math.max(reached, i);
   }
@@ -767,7 +773,7 @@
 
 <svelte:window onfocus={() => STEPS[step] === "calendar" && reloadTracks()} />
 
-<div class="wizard">
+<div class="wizard" bind:this={root}>
   <header class="head">
     <h1 class="lbl-screen">{t("championship.list.new")}</h1>
     <button class="btn btn-ghost" type="button" onclick={onclose}>{t("championship.wizard.cancel")}</button>
@@ -1031,6 +1037,7 @@
             {layoutFor}
             {layoutName}
             {raceLength}
+            isSprint={(r) => !isSprintWeekend(format) && isSprintWeekend(roundPlan(format, real, weekends, r.real).format)}
             realCalendar={!!ruleset?.real?.calendar.length}
             {gridSize}
             {tooFewPlaces}

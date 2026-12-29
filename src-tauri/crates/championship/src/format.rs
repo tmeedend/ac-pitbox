@@ -593,15 +593,6 @@ impl Template {
     }
 }
 
-/// Whether two weekends are the same sessions, the same lengths and grids —
-/// their days and start times aside, which the season's spread decides.
-pub fn same_weekend(a: &[Session], b: &[Session]) -> bool {
-    a.len() == b.len()
-        && a.iter()
-            .zip(b)
-            .all(|(x, y)| x.kind == y.kind && x.duration == y.duration && x.grid == y.grid)
-}
-
 /// What one launch asks Quick Drive for: a Weekend (practice, qualifying, race),
 /// a Race, or a Practice. Anything else has no mode in Quick Drive.
 ///

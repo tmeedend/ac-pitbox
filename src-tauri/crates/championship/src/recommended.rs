@@ -4,10 +4,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::format::Template;
+use crate::format::{SessionKind, Template};
 use crate::grid::GridRule;
 use crate::model::{SeasonSettings, Session};
-use crate::real_weekend::advised_format;
+use crate::real_weekend::{advised_format, renumber};
 use crate::ruleset::{Recommended, Ruleset};
 
 /// The weekends a ruleset may advise (`Recommended::format`).
@@ -164,11 +164,8 @@ pub fn drift(settings: &SeasonSettings, rules: &Ruleset) -> Vec<Setting> {
         .into_iter()
         .filter(|s| match s {
             Setting::Format => {
-                !follows_real(&settings.format, rules)
-                    && !r
-                        .templates()
-                        .iter()
-                        .any(|t| crate::format::same_weekend(&settings.format, &t.sessions()))
+                let mine = shape(&settings.format);
+                mine != shape(&advised_format(rules)) && !r.templates().iter().any(|t| mine == shape(&t.sessions()))
             }
             Setting::Grid => settings.grid != r.grid(),
             Setting::Rule107 => settings.rule_107 != r.rule_107,
@@ -177,28 +174,22 @@ pub fn drift(settings: &SeasonSettings, rules: &Ruleset) -> Vec<Setting> {
         .collect()
 }
 
-/// Whether a weekend is the real season's: its sessions and grids, each
-/// practice and qualifying at no length of its own, the advised one or the
-/// source's. A race's length is the season's share, never compared.
-fn follows_real(format: &[Session], rules: &Ruleset) -> bool {
-    let Some(real) = rules.real.as_ref().filter(|r| !r.weekend.is_empty()) else {
-        return false;
-    };
-    let advised = advised_format(rules);
-    let mut seen = std::collections::HashMap::new();
-    format.len() == advised.len()
-        && format.iter().zip(&advised).all(|(s, a)| {
-            let nth = seen.entry(s.kind).or_insert(0);
-            let source = real
-                .weekend
-                .iter()
-                .filter(|x| x.kind == s.kind)
-                .nth(*nth)
-                .and_then(|x| x.minutes);
-            *nth += 1;
-            let length = s.kind.is_race() || s.duration.is_none() || s.duration == a.duration || s.duration == source;
-            s.kind == a.kind && s.grid == a.grid && length
+/// What a weekend is judged on against the advised one (DISC§3): its
+/// qualifyings and races, their order and their grids. The practices and
+/// every length are the player's to choose — « Short », the wizard's default,
+/// is no drift.
+fn shape(format: &[Session]) -> Vec<(SessionKind, Option<GridRule>)> {
+    let kept: Vec<usize> = (0..format.len())
+        .filter(|&i| format[i].kind != SessionKind::Practice)
+        .collect();
+    // A grid names a session by its rank: counted without the practices too.
+    let moved = |rank: usize| kept.iter().position(|&k| k == rank);
+    kept.iter()
+        .map(|&i| {
+            let grid = format[i].grid.clone();
+            (format[i].kind, grid.and_then(|g| renumber(g, &moved)))
         })
+        .collect()
 }
 
 #[cfg(test)]
@@ -264,8 +255,9 @@ mod tests {
         assert!(drift(&s, &r).is_empty());
     }
 
-    /// CHAMP§6.3: the real season's own weekend is not a drift, at its real
-    /// lengths or at none; a practice dropped from it is.
+    /// DISC§3: a length is no drift, nor is the player's choice of practices:
+    /// « Short », the wizard's default, is not announced as a change. A
+    /// qualifying dropped, or another grid, is.
     #[test]
     fn the_real_weekend_of_the_season_is_no_drift() {
         let rules = advice(2026);
@@ -279,8 +271,32 @@ mod tests {
             drift(&s, &rules).is_empty(),
             "at the source's lengths, its race in laps"
         );
+        for x in &mut s.format {
+            x.duration = Some(9);
+        }
         s.format.remove(0);
-        assert!(drift(&s, &rules).contains(&Setting::Format), "one practice fewer");
+        s.format.remove(0);
+        assert!(drift(&s, &rules).is_empty(), "« Short »: one practice, short sessions");
+        s.format.remove(0);
+        assert!(drift(&s, &rules).is_empty(), "« None »: no practice");
+        let mut other = s.clone();
+        other.format.last_mut().unwrap().grid = Some(GridRule::Random);
+        assert_eq!(drift(&other, &rules), [Setting::Format], "another grid");
+        s.format.remove(1);
+        assert_eq!(drift(&s, &rules), [Setting::Format], "Q2 dropped");
+    }
+
+    /// DISC§3: dropping the practices moves every rank after them; a grid that
+    /// names a session still reads the same one.
+    #[test]
+    fn dropping_the_practices_keeps_a_grid_that_names_a_session() {
+        let named = |rank| Session {
+            grid: Some(GridRule::SessionResult { session: rank }),
+            ..Session::new(SessionKind::Race, None)
+        };
+        let s = |kind| Session::new(kind, None);
+        let whole = [s(SessionKind::Practice), s(SessionKind::Qualifying), named(1)];
+        assert_eq!(shape(&whole), shape(&[s(SessionKind::Qualifying), named(0)]));
     }
 
     /// A season that may run sprints follows the advice with either weekend;

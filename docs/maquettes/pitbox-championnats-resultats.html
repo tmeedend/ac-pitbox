@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pit Box — championnats : saison, retour de course, classement, réglages (maquette d'UX, 2026-12-29)</title>
+<!--
+  Maquette d'UX, pas d'UI (maquettes/README.md). Couleurs recopiées des jetons de
+  styles/global.css, contrôles en HTML nu, ciel en dégradé fixe, tracé de circuit fictif.
+  Pilotes, résultats, points et températures : des exemples tirés au hasard. Le petit moteur du bas lit les gabarits ({{x}}, <sc-for>).
+-->
+<style>
+body{margin:0;background:#08080c}
+.nav{position:sticky;top:0;z-index:1;display:flex;gap:4px;align-items:center;padding:8px 16px;background:#101013;border-bottom:1px solid #1e1e26;font:13px 'Segoe UI',system-ui,sans-serif;color:#a5a7b0}
+.nav b{color:#f2f2f4;font-weight:600;margin-right:12px}
+.nav button{all:unset;cursor:pointer;padding:6px 12px;border-bottom:2px solid transparent}
+.nav button[aria-current="true"]{color:#f2f2f4;border-color:#d40000}
+.nav button:focus-visible{outline:2px solid #f1d83c}
+#s1{
+button{font:inherit;cursor:pointer}
+a{color:#cfd2d9}a:hover{color:#f2f2f4}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.b{background:#15151c;border:1px solid #2a2a34;color:#f2f2f4;padding:9px 16px;font-size:13px}
+.p{background:#d40000;border:1px solid #d40000;color:#fff;padding:11px 20px;font-size:14px;font-weight:600}
+.u{background:none;border:none;color:#cfd2d9;padding:8px 4px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.q{color:#a5a7b0;font-size:12.5px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;color:#a5a7b0;padding:10px 16px;font-size:13.5px}
+.tab[aria-current="true"]{color:#f2f2f4;border-color:#d40000}
+.blk{border:1px solid #1e1e26;background:#0a0a0f;min-width:0}
+.bh{padding:11px 16px;border-bottom:1px solid #1e1e26;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.bh b{font-size:14px;font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;flex:none}
+.up{color:#4bb37a}.dn{color:#ff5555}
+}
+#s2{
+button{font:inherit;cursor:pointer}
+a{color:#cfd2d9}a:hover{color:#f2f2f4}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.b{background:#15151c;border:1px solid #2a2a34;color:#f2f2f4;padding:9px 16px;font-size:13px}
+.p{background:#d40000;border:1px solid #d40000;color:#fff;padding:11px 20px;font-size:14px;font-weight:600}
+.u{background:none;border:none;color:#cfd2d9;padding:8px 4px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.q{color:#a5a7b0;font-size:12.5px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;color:#a5a7b0;padding:10px 16px;font-size:13.5px}
+.tab[aria-current="true"]{color:#f2f2f4;border-color:#d40000}
+.blk{border:1px solid #1e1e26;background:#0a0a0f;min-width:0}
+.bh{padding:11px 16px;border-bottom:1px solid #1e1e26;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.bh b{font-size:14px;font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;flex:none}
+.up{color:#4bb37a}.dn{color:#ff5555}
+.row{display:grid;grid-template-columns:30px 44px minmax(0,1.1fr) minmax(0,1.3fr) 110px 96px 48px 36px;gap:12px;align-items:center;padding:0 10px 0 6px;min-height:34px;border-bottom:1px solid #15151c;font-size:13.5px}
+.hd{color:#a5a7b0;font-size:12px}
+.dots{background:none;border:none;color:#a5a7b0;padding:6px 4px;min-height:32px}
+.inc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid #15151c;font-size:13.5px;line-height:1.45;color:#cfd2d9}
+.inc b{font-weight:600;color:#f2f2f4}
+.s{padding:7px 12px}
+}
+#s3{
+button{font:inherit;cursor:pointer}
+a{color:#cfd2d9}a:hover{color:#f2f2f4}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.b{background:#15151c;border:1px solid #2a2a34;color:#f2f2f4;padding:9px 16px;font-size:13px}
+.p{background:#d40000;border:1px solid #d40000;color:#fff;padding:11px 20px;font-size:14px;font-weight:600}
+.u{background:none;border:none;color:#cfd2d9;padding:8px 4px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.q{color:#a5a7b0;font-size:12.5px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;color:#a5a7b0;padding:10px 16px;font-size:13.5px}
+.tab[aria-current="true"]{color:#f2f2f4;border-color:#d40000}
+.blk{border:1px solid #1e1e26;background:#0a0a0f;min-width:0}
+.bh{padding:11px 16px;border-bottom:1px solid #1e1e26;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.bh b{font-size:14px;font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;flex:none}
+.up{color:#4bb37a}.dn{color:#ff5555}
+.row{display:grid;grid-template-columns:28px 30px minmax(0,1fr) 58px 56px 44px 336px;gap:12px;align-items:center;padding:0 14px 0 6px;min-height:34px;border-bottom:1px solid #15151c;font-size:13.5px}
+.hd{color:#a5a7b0;font-size:12px}
+.rs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;font-size:12.5px;text-align:center}
+.rs span{padding:5px 0}
+.seg{background:none;border:1px solid #2a2a34;color:#a5a7b0;padding:6px 12px;font-size:12.5px;margin-left:-1px}
+.seg[aria-pressed="true"]{background:#1a0606;border-color:#d40000;color:#f2f2f4;position:relative}
+}
+#s4{
+button{font:inherit;cursor:pointer}
+a{color:#cfd2d9}a:hover{color:#f2f2f4}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.b{background:#15151c;border:1px solid #2a2a34;color:#f2f2f4;padding:9px 16px;font-size:13px}
+.p{background:#d40000;border:1px solid #d40000;color:#fff;padding:11px 20px;font-size:14px;font-weight:600}
+.u{background:none;border:none;color:#cfd2d9;padding:8px 4px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.q{color:#a5a7b0;font-size:12.5px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;color:#a5a7b0;padding:10px 16px;font-size:13.5px}
+.tab[aria-current="true"]{color:#f2f2f4;border-color:#d40000}
+.blk{border:1px solid #1e1e26;background:#0a0a0f;min-width:0}
+.bh{padding:11px 16px;border-bottom:1px solid #1e1e26;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.bh b{font-size:14px;font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;flex:none}
+.up{color:#4bb37a}.dn{color:#ff5555}
+.nv{text-align:left;background:none;border:none;border-left:2px solid #1e1e26;color:#cfd2d9;padding:11px 16px;display:flex;flex-direction:column;gap:3px}
+.nv[aria-current="true"]{border-color:#d40000;background:#1a0606;color:#f2f2f4}
+h2{font-size:15px;font-weight:600;margin:26px 0 4px}
+div>h2:first-child{margin-top:0}
+.r{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:20px;align-items:center;padding:11px 0;border-bottom:1px solid #1e1e26;font-size:13.5px;min-height:34px}
+.l{color:#a5a7b0}
+.s{padding:7px 14px}
+}
+</style>
+</head>
+<body>
+<nav class="nav"><b>Championnats, seconde revue du 2026-12-29</b><button type="button" data-i="1">1. Accueil de saison</button><button type="button" data-i="2">2. Retour de course</button><button type="button" data-i="3">3. Classement</button><button type="button" data-i="4">4. Réglages</button></nav>
+<div id="s1" class="screen"></div>
+<template id="t1">
+<div style="box-sizing: border-box; min-height: 900px; padding: 28px 36px 36px; background: #08080c; color: #f2f2f4; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600"><span style="color: #8f909a">Championships · </span>Grand Prix 2026</h1><div class="m" style="font-size: 12px; color: #8f909a">Round 3 of 23 · 22 cars · 11 teams</div></div><button class="b" type="button" aria-label="More: duplicate, export, back to draft, delete">···</button></div>
+<div style="display: flex; border-bottom: 1px solid #1e1e26"><button class="tab" type="button" aria-current="true">Season</button><button class="tab" type="button" aria-current="false">Calendar</button><button class="tab" type="button" aria-current="false">Field</button><button class="tab" type="button" aria-current="false">Standings</button><button class="tab" type="button" aria-current="false">Settings</button></div>
+<section style="border: 1px solid rgb(255 255 255 / .14); background: linear-gradient(#3f6690,#2a4056 60%,#1a2530); display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 28px; align-items: center; padding: 22px 26px">
+<svg viewBox="0 0 200 120" width="200" height="120" role="img" aria-label="Outline of the circuit"><path d="M24 92 C40 104 70 98 84 84 C96 72 88 60 100 50 C112 40 128 52 140 42 C152 32 146 18 162 16 C178 14 184 30 176 42 C166 58 148 60 140 72 C132 84 142 98 126 104 C100 112 60 116 34 108 C22 104 14 96 24 92 Z" fill="none" stroke="#f2f2f4" stroke-width="4" stroke-linejoin="round"/></svg>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<div class="q" style="color: #e4e6ea">Next: round 3 of 23, from Saturday to Sunday, March 29</div>
+<div style="font-size: 26px; font-weight: 600; line-height: 1.15">Japanese Grand Prix</div>
+<div style="font-size: 14px; color: #e4e6ea">Suzuka International Circuit, GP layout. Race at 14:00, 26 laps.</div>
+<div style="display: flex; gap: 22px; margin-top: 8px; font-size: 13px; color: #e4e6ea"><span><b style="font-weight: 600">Sat</b> Overcast, 13 °C</span><span><b style="font-weight: 600">Sun</b> Few clouds, 16 °C</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: center"><button class="p" type="button">Prepare the round</button><button class="u" type="button" style="color: #f2f2f4">Skip this round…</button></div>
+</section>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ cards }}" as="c" hint-placeholder-count="6">
+<button type="button" style="text-align: left; padding: 0; background: #0a0a0f; border: 1px solid {{ c.line }}; color: #f2f2f4; display: flex; flex-direction: column; min-width: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; background: {{ c.sky }}; font-size: 12px; width: 100%; box-sizing: border-box"><span class="m">{{ c.r }} · {{ c.d }}</span><span style="white-space: nowrap">{{ c.w }}</span></span>
+<span style="display: flex; flex-direction: column; gap: 4px; padding: 11px 12px 12px; flex: 1"><b style="font-size: 14px; font-weight: 600">{{ c.n }}</b><span class="q">{{ c.t }}</span><span style="flex: 1; min-height: 8px"></span><span style="display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px"><span style="color: {{ c.sc }}">{{ c.s }}</span><sc-for list="{{ c.sp }}" as="x"><span style="color: #cfd2d9">Sprint</span></sc-for></span></span>
+</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 14px; align-items: start">
+<section class="blk"><div class="bh"><b>Drivers</b><button class="u" type="button" style="padding: 0">Full standings</button></div>
+<sc-for list="{{ top }}" as="s" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 34px 40px minmax(0, 1fr) minmax(0, 1fr) 60px; gap: 12px; align-items: center; padding: 9px 16px; border-bottom: 1px solid #15151c; font-size: 13.5px; background: {{ s.bg }}"><span class="m" style="text-align: right">{{ s.p }}</span><span class="m" style="font-size: 12px; color: {{ s.mc }}">{{ s.mv }}</span><b style="font-weight: 600">{{ s.n }}</b><span class="q" style="display: flex; gap: 8px; align-items: center"><i class="sw" style="background: {{ s.c }}"></i>{{ s.car }}</span><span class="m" style="text-align: right">{{ s.pts }}</span></div>
+</sc-for></section>
+<section class="blk"><div class="bh"><b>Last round: Chinese Grand Prix</b></div>
+<div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; color: #cfd2d9">
+<div style="display: flex; justify-content: space-between"><span>Sprint race</span><span class="m" style="color: #f2f2f4">P6 · 3 points</span></div>
+<div style="display: flex; justify-content: space-between"><span>Race, from P9 on the grid</span><span class="m" style="color: #f2f2f4">P4 · 12 points</span></div>
+<div style="display: flex; justify-content: space-between"><span>Championship</span><span class="m" style="color: #f2f2f4">7th to 5th</span></div>
+<button class="u" type="button" style="align-self: flex-start; padding: 4px 0 0">See the results</button></div></section>
+</div>
+</div>
+</template>
+<div id="s2" class="screen"></div>
+<template id="t2">
+<div style="box-sizing: border-box; min-height: 1120px; padding: 28px 36px 36px; background: #08080c; color: #f2f2f4; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600"><span style="color: #8f909a">Grand Prix 2026 · </span>Chinese Grand Prix</h1><div class="m" style="font-size: 12px; color: #8f909a">Round 2 of 23 · Imola 2025 · Sunday, March 15 · light drizzle, 9 °C</div></div><div style="display: flex; gap: 8px"><button class="b" type="button">Replay and screenshots</button><button class="b" type="button">Open the round</button></div></div>
+<section style="border: 1px solid #2a2a34; border-left: 3px solid #d40000; background: linear-gradient(#26303a, #14191f); display: flex; align-items: center; gap: 40px; padding: 20px 26px; flex-wrap: wrap">
+<div style="display: flex; align-items: baseline; gap: 14px"><span style="font-size: 52px; font-weight: 700; line-height: 1">P4</span><span style="font-size: 14px; color: #e4e6ea; line-height: 1.45">Race finished<br><span class="up">5 places gained</span> from P9</span></div>
+<div style="font-size: 14px; color: #e4e6ea; line-height: 1.45"><b class="m" style="font-size: 24px; color: #f2f2f4; font-weight: 600">+12</b><br>points</div>
+<div style="font-size: 14px; color: #e4e6ea; line-height: 1.45"><b class="m" style="font-size: 24px; color: #f2f2f4; font-weight: 600">5th</b><br>in the championship, <span class="up">2 places up</span></div>
+<span style="flex: 1"></span>
+<div style="display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: center"><button class="p" type="button">Next round: Japanese Grand Prix</button><button class="u" type="button">Back to the season</button></div>
+</section>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 14px; align-items: start">
+<section class="blk">
+<div style="display: flex; border-bottom: 1px solid #1e1e26"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button class="tab" type="button" onClick="{{ t.pick }}" aria-current="{{ t.on }}">{{ t.l }} <span class="m" style="font-size: 12px; margin-left: 6px; color: #a5a7b0">{{ t.res }}</span></button></sc-for></div>
+<div class="row hd"><span></span><span style="text-align: right">{{ c.a }}</span><span>Driver</span><span>Car</span><span style="text-align: right">Gap</span><span style="text-align: right">Best lap</span><span style="text-align: right">{{ c.b }}</span><span></span></div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="22">
+<div class="row" style="background: {{ r.bg }}"><span class="m" style="text-align: right">{{ r.p }}</span><span class="m" style="text-align: right; font-size: 12px; color: {{ r.mc }}">{{ r.mv }}</span><b style="font-weight: 600">{{ r.n }}</b><span class="q" style="display: flex; gap: 8px; align-items: center; white-space: nowrap; overflow: hidden"><i class="sw" style="background: {{ r.c }}"></i>{{ r.car }}</span><span class="m" style="text-align: right; color: #cfd2d9">{{ r.gap }}</span><span class="m" style="text-align: right; color: {{ r.fl }}">{{ r.lap }}</span><span class="m" style="text-align: right">{{ r.pts }}</span><button type="button" class="dots" aria-label="{{ r.more }}">···</button></div>
+</sc-for>
+</section>
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<section class="blk"><div class="bh"><b>Incidents</b><span class="q">2 to judge, 1 penalty given</span></div>
+<div class="inc"><span><b>Karel Novy</b> +5 s, track limits<br><span class="q">Lap 22. Already in the classification.</span></span><button class="b s" type="button">Remove</button></div>
+<div class="inc"><span>Contact: <b>You</b> and <b>Hugo Lemaire</b><br><span class="q">Lap 3, at 14 km/h</span></span><button class="b s" type="button">Judge…</button></div>
+<div class="inc" style="border: none"><span>Contact: <b>Diego Paz</b> and <b>Marco Vanni</b><br><span class="q">Lap 17, at 38 km/h</span></span><button class="b s" type="button">Judge…</button></div></section>
+<section class="blk"><div class="bh"><b>Championship after the race</b><button class="u" type="button" style="padding: 0">Full standings</button></div>
+<sc-for list="{{ st }}" as="s" hint-placeholder-count="10">
+<div style="display: grid; grid-template-columns: 28px 34px minmax(0, 1fr) 48px 44px; gap: 10px; align-items: center; padding: 8px 16px; border-bottom: 1px solid #15151c; font-size: 13.5px; background: {{ s.bg }}"><span class="m" style="text-align: right">{{ s.p }}</span><span class="m" style="font-size: 12px; color: {{ s.mc }}">{{ s.mv }}</span><span style="display: flex; gap: 8px; align-items: center"><i class="sw" style="background: {{ s.c }}"></i><b style="font-weight: 600">{{ s.n }}</b></span><span class="m up" style="text-align: right">{{ s.g }}</span><span class="m" style="text-align: right">{{ s.pts }}</span></div>
+</sc-for></section>
+</div>
+</div>
+</div>
+</template>
+<div id="s3" class="screen"></div>
+<template id="t3">
+<div style="box-sizing: border-box; min-height: 1050px; padding: 28px 36px 36px; background: #08080c; color: #f2f2f4; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600"><span style="color: #8f909a">Championships · </span>Grand Prix 2026</h1><div class="m" style="font-size: 12px; color: #8f909a">Round 9 of 23 · 22 cars · 11 teams</div></div><button class="b" type="button" aria-label="More: duplicate, export, back to draft, delete">···</button></div>
+<div style="display: flex; border-bottom: 1px solid #1e1e26"><button class="tab" type="button" aria-current="false">Season</button><button class="tab" type="button" aria-current="false">Calendar</button><button class="tab" type="button" aria-current="false">Field</button><button class="tab" type="button" aria-current="true">Standings</button><button class="tab" type="button" aria-current="false">Settings</button></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start">
+<section class="blk">
+<div class="bh"><b>Drivers after 8 of 23 rounds</b><span style="display: flex; gap: 0" role="group" aria-label="What each round shows"><sc-for list="{{ modes }}" as="o"><button type="button" class="seg" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}">{{ o.l }}</button></sc-for></span></div>
+<div class="row hd"><span></span><span></span><span>Driver</span><span style="text-align: right">Points</span><span style="text-align: right">Gap</span><span style="text-align: right">Wins</span><span class="rs"><sc-for list="{{ heads }}" as="h"><span title="{{ h.t }}">{{ h.l }}</span></sc-for></span></div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="22">
+<div class="row" style="background: {{ r.bg }}"><span class="m" style="text-align: right">{{ r.p }}</span><span class="m" style="font-size: 12px; color: {{ r.mc }}">{{ r.mv }}</span><span style="display: flex; gap: 9px; align-items: center; min-width: 0"><i class="sw" style="background: {{ r.c }}"></i><b style="font-weight: 600; white-space: nowrap">{{ r.n }}</b><span class="q" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.car }}</span></span><b class="m" style="text-align: right; font-weight: 600">{{ r.pts }}</b><span class="m" style="text-align: right; color: #a5a7b0">{{ r.gap }}</span><span class="m" style="text-align: right">{{ r.w }}</span><span class="rs m"><sc-for list="{{ r.cells }}" as="x"><span style="color: {{ x.f }}; background: {{ x.b }}">{{ x.v }}</span></sc-for></span></div>
+</sc-for>
+</section>
+<section class="blk"><div class="bh"><b>Teams</b></div>
+<sc-for list="{{ teams }}" as="t" hint-placeholder-count="11">
+<div style="display: grid; grid-template-columns: 26px 10px minmax(0, 1fr) 46px; gap: 10px; align-items: center; padding: 9px 16px; border-bottom: 1px solid #15151c; font-size: 13.5px; background: {{ t.bg }}"><span class="m" style="text-align: right">{{ t.p }}</span><i class="sw" style="background: {{ t.c }}"></i><span>{{ t.n }}</span><b class="m" style="text-align: right; font-weight: 600">{{ t.pts }}</b></div>
+</sc-for></section>
+</div>
+</div>
+</template>
+<div id="s4" class="screen"></div>
+<template id="t4">
+<div style="box-sizing: border-box; min-height: 860px; padding: 28px 36px 36px; background: #08080c; color: #f2f2f4; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600"><span style="color: #8f909a">Championships · </span>Grand Prix 2026</h1><div class="m" style="font-size: 12px; color: #8f909a">Round 3 of 23 · 22 cars · 11 teams</div></div><button class="b" type="button" aria-label="More: duplicate, export, back to draft, delete">···</button></div>
+<div style="display: flex; border-bottom: 1px solid #1e1e26"><button class="tab" type="button" aria-current="false">Season</button><button class="tab" type="button" aria-current="false">Calendar</button><button class="tab" type="button" aria-current="false">Field</button><button class="tab" type="button" aria-current="false">Standings</button><button class="tab" type="button" aria-current="true">Settings</button></div>
+<div style="display: grid; grid-template-columns: 250px minmax(0, 860px); gap: 36px; align-items: start">
+<nav aria-label="Settings sections" style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{ nav }}" as="n" hint-placeholder-count="3"><button type="button" class="nv" onClick="{{ n.pick }}" aria-current="{{ n.on }}"><b style="font-weight: 600; font-size: 14px">{{ n.l }}</b><span class="q">{{ n.d }}</span></button></sc-for></nav>
+<div>
+<sc-for list="{{ a }}" as="x"><div><h2>Identity</h2><div class="r"><span class="l">Name</span><span class="v">Grand Prix 2026</span><button class="b s" type="button">Rename</button></div><div class="r"><span class="l">Picture</span><span class="v">The discipline’s car</span><button class="b s" type="button">Choose…</button></div><div class="r"><span class="l">Author and description</span><span class="v">None</span><button class="b s" type="button">Edit</button></div><h2>Rules</h2><div class="r"><span class="l">Ruleset</span><span class="v">Grand Prix 2026<span class="q" style="display: block; margin-top: 3px">Frozen since the season started. The sheet still opens.</span></span><button class="b s" type="button">Read the sheet</button></div><div class="r"><span class="l">Grid penalties</span><span class="v">Dropped at the end of the round</span><button class="b s" type="button">Carry them over</button></div><h2>Calendar</h2><div class="r"><span class="l">Dates</span><span class="v">Real calendar 2026<span class="q" style="display: block; margin-top: 3px">23 rounds, March 8 to December 6</span></span><button class="b s" type="button">Space the rounds evenly…</button></div><h2>Opponents</h2><div class="r"><span class="l">Level</span><span class="v">95 %, all alike<span class="q" style="display: block; margin-top: 3px">Very fast. 2 drivers have their own.</span></span><button class="b s" type="button">Change</button></div><div class="r"><span class="l">Aggression</span><span class="v">0 %<span class="q" style="display: block; margin-top: 3px">Careful</span></span><button class="b s" type="button">Change</button></div></div></sc-for>
+<sc-for list="{{ b }}" as="x"><div><h2>Weekend</h2><div class="r"><span class="l">Sessions</span><span class="v">Practice, knockout qualifying, race<span class="q" style="display: block; margin-top: 3px">The real season’s. 6 sprint rounds have their own.</span></span><button class="b s" type="button">Change</button></div><div class="r"><span class="l">Days</span><span class="v">Spread over the weekend<span class="q" style="display: block; margin-top: 3px">Each day has its own sky</span></span><button class="b s" type="button">Run it all on race day</button></div><div class="r"><span class="l">Starting grid</span><span class="v">Qualifying result<span class="q" style="display: block; margin-top: 3px">As the ruleset advises</span></span><button class="b s" type="button">Change</button></div><div class="r"><span class="l">Slow cars</span><span class="v">Out beyond 107 % of pole<span class="q" style="display: block; margin-top: 3px">As the ruleset advises</span></span><button class="b s" type="button">Let them start</button></div><h2>Weather</h2><div class="r"><span class="l">Sky</span><span class="v">Real weather of each date<span class="q" style="display: block; margin-top: 3px">All 23 rounds read</span></span><button class="b s" type="button">Change</button></div><h2>Conditions</h2><div class="r"><span class="l">Time</span><span class="v">Runs 2 times faster<span class="q" style="display: block; margin-top: 3px">Matches the half-length races</span></span><button class="b s" type="button">Change</button></div><div class="r"><span class="l">Damage, fuel, tyre wear</span><span class="v">From the session screen</span><button class="b s" type="button">Set for the season</button></div><div class="r"><span class="l">Tyre blankets</span><span class="v">On<span class="q" style="display: block; margin-top: 3px">As the ruleset advises</span></span><button class="b s" type="button">Turn off</button></div></div></sc-for>
+<sc-for list="{{ c }}" as="x"><div><h2>Music</h2><div class="r"><span class="l">Season</span><span class="v">As in the app settings</span><button class="b s" type="button">Choose…</button></div><div class="r"><span class="l">Race day</span><span class="v">As in the app settings</span><button class="b s" type="button">Choose…</button></div><div class="r"><span class="l">Result</span><span class="v">As in the app settings</span><button class="b s" type="button">Choose…</button></div><div class="r"><span class="l">Title won</span><span class="v">As in the app settings</span><button class="b s" type="button">Choose…</button></div><div class="r"><span class="l">Track music</span><span class="v">Off, as in the app settings</span><button class="b s" type="button">Change</button></div></div></sc-for>
+</div>
+</div>
+</div>
+</template>
+<script>
+class DCLogic {
+  constructor(p) { this.props = p || {}; this.state = {}; }
+  setState(u) { Object.assign(this.state, typeof u === 'function' ? u(this.state) : u); this._render(); }
+}
+const HOLE = /\{\{\s*([^}]+?)\s*\}\}/g, WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+const get = (scope, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), scope);
+const str = (v) => (v == null ? '' : String(v));
+function walk(node, scope, parent) {
+  if (node.nodeType === 3) { parent.appendChild(document.createTextNode(node.nodeValue.replace(HOLE, (_, p) => str(get(scope, p))))); return; }
+  if (node.nodeType !== 1) return;
+  if (node.localName === 'sc-for') {
+    const as = node.getAttribute('as');
+    (get(scope, node.getAttribute('list').match(WHOLE)[1]) || []).forEach((item) => node.childNodes.forEach((c) => walk(c, { ...scope, [as]: item }, parent)));
+    return;
+  }
+  const el = node.cloneNode(false);
+  for (const a of [...node.attributes]) {
+    const whole = a.value.match(WHOLE);
+    if (a.name.startsWith('on')) { el.removeAttribute(a.name); const fn = whole && get(scope, whole[1]); if (typeof fn === 'function') el.addEventListener(a.name.slice(2), fn); continue; }
+    el.setAttribute(a.name, a.value.replace(HOLE, (_, p) => str(get(scope, p))));
+  }
+  node.childNodes.forEach((c) => walk(c, scope, el));
+  parent.appendChild(el);
+}
+const SCREENS = [(() => {
+class Component extends DCLogic {
+renderVals() { return { cards: [{"r":"R1","d":"Mar 8","n":"Australian Grand Prix","t":"Albert Park Circuit · 29 laps","w":"Clear · 21°","sky":"linear-gradient(#3f78b5,#2a5480 60%,#1b3148)","s":"P7 · 6 points","sc":"#4bb37a","sp":[],"line":"#1e1e26"},{"r":"R2","d":"Mar 15","n":"Chinese Grand Prix","t":"at Imola 2025 · 31 laps","w":"Light drizzle · 9°","sky":"linear-gradient(#3b4a58,#2a333c 60%,#181d22)","s":"P4 · 15 points","sc":"#4bb37a","sp":[1],"line":"#1e1e26"},{"r":"R3","d":"Mar 29","n":"Japanese Grand Prix","t":"Suzuka, GP layout · 26 laps","w":"Few clouds · 16°","sky":"linear-gradient(#3f6690,#2a4056 60%,#1a2530)","s":"Next","sc":"#ff5555","sp":[],"line":"#d40000"},{"r":"R4","d":"May 3","n":"Miami Grand Prix","t":"Miami Autodrome · 28 laps","w":"Showers · 27°","sky":"linear-gradient(#3b4a58,#2a333c 60%,#181d22)","s":"Rain stays off the track","sc":"#f1d83c","sp":[1],"line":"#1e1e26"},{"r":"R5","d":"May 24","n":"Canadian Grand Prix","t":"Montreal 1991 · 35 laps","w":"Overcast · 18°","sky":"linear-gradient(#56616d,#3a434c 60%,#23292f)","s":"1991 circuit","sc":"#f1d83c","sp":[1],"line":"#1e1e26"},{"r":"R6","d":"Jun 7","n":"Monaco Grand Prix","t":"Monaco 2020 · 46 laps","w":"Clear · 24°","sky":"linear-gradient(#3f78b5,#2a5480 60%,#1b3148)","s":"Upcoming","sc":"#a5a7b0","sp":[],"line":"#1e1e26"}], top: [{"p":1,"n":"Tom Ashdown","car":"Formula Hybrid Alpine 2025","c":"#e8a317","mv":"▲3","mc":"#4bb37a","pts":42,"bg":"transparent"},{"p":2,"n":"Paul Verrier","car":"Formula Hybrid Alpine 2025","c":"#e8a317","mv":"","mc":"#ff5555","pts":40,"bg":"transparent"},{"p":3,"n":"Rémi Haulle","car":"Formula Hybrid X 2026","c":"#5b8fd6","mv":"▲3","mc":"#4bb37a","pts":32,"bg":"transparent"},{"p":4,"n":"Marshall Matthews","car":"Formula Hybrid X 2026","c":"#5b8fd6","mv":"▼3","mc":"#ff5555","pts":32,"bg":"transparent"},{"p":5,"n":"You","car":"Formula Hybrid V12-R","c":"#d40000","mv":"▲2","mc":"#4bb37a","pts":21,"bg":"#1a0606"},{"p":6,"n":"Aki Morita","car":"VRC Formula Alpha 2022","c":"#a77bd0","mv":"▼3","mc":"#ff5555","pts":17,"bg":"transparent"}] }; }
+}
+
+return Component; })(),
+(() => {
+const X = {"D":[["You","Formula Hybrid V12-R","#d40000"],["Mathew Pitts","Formula Hybrid V12-R","#d40000"],["Rémi Haulle","Formula Hybrid X 2026","#5b8fd6"],["Marshall Matthews","Formula Hybrid X 2026","#5b8fd6"],["Paul Verrier","Formula Hybrid Alpine 2025","#e8a317"],["Tom Ashdown","Formula Hybrid Alpine 2025","#e8a317"],["Luca Berti","VRC Formula Alpha 2023","#4bb37a"],["Jonas Falk","VRC Formula Alpha 2023","#4bb37a"],["Pedro Salgado","VRC Formula Alpha 2022","#a77bd0"],["Aki Morita","VRC Formula Alpha 2022","#a77bd0"],["Owen Drake","Formula Hybrid X 2022 EVO","#dd9440"],["Nils Brandt","Formula Hybrid X 2022 EVO","#dd9440"],["Ilja Jusupov","Formula Hybrid X 2022","#35b5b5"],["Karel Novy","Formula Hybrid X 2022","#35b5b5"],["Hugo Lemaire","Formula Hybrid 2021","#a5a7b0"],["Sam Whitlock","Formula Hybrid 2021","#a5a7b0"],["Diego Paz","Formula Hybrid 2020","#f1d83c"],["Erik Solberg","Formula Hybrid 2020","#f1d83c"],["Marco Vanni","Formula Hybrid 2018","#6a9ec9"],["Ben Harker","Formula Hybrid 2018","#6a9ec9"],["Yuto Sakai","Formula Hybrid 2018 S1","#e27f9c"],["Leon Marchal","Formula Hybrid 2018 S1","#e27f9c"]],"tabs":[{"id":"sq","l":"Sprint qualifying","day":"Fri","res":"P8","q":1,"rows":[[1,6,"","1:17.420",""],[2,8,"+0.083","1:17.503",""],[3,10,"+0.151","1:17.571",""],[4,2,"+0.211","1:17.631",""],[5,5,"+0.392","1:17.812",""],[6,3,"+0.553","1:17.973",""],[7,9,"+0.623","1:18.043",""],[8,0,"+0.742","1:18.162",""],[9,12,"+0.885","1:18.305",""],[10,4,"+1.059","1:18.479",""],[11,7,"+1.099","1:18.519",""],[12,17,"+1.226","1:18.646",""],[13,11,"+1.258","1:18.678",""],[14,1,"+1.304","1:18.724",""],[15,13,"+1.351","1:18.771",""],[16,15,"+1.380","1:18.800",""],[17,18,"+1.531","1:18.951",""],[18,20,"+1.616","1:19.036",""],[19,16,"+1.697","1:19.117",""],[20,19,"+1.817","1:19.237",""],[21,21,"+1.902","1:19.322",""],[22,14,"+2.029","1:19.449",""]]},{"id":"sp","l":"Sprint race","day":"Sat","res":"P6","q":0,"rows":[[1,3,"","1:20.531",5,8],[2,5,"+4.722","1:19.910",3,7],[3,2,"+9.682","1:19.669",1,6],[4,9,"+10.945","1:19.568",3,5],[5,7,"+13.516","1:20.291",6,4],[6,0,"+14.823","1:19.883",2,3],[7,1,"+17.262","1:19.727",7,2],[8,6,"+18.097","1:19.451",-7,1],[9,11,"+21.002","1:20.152",4,0],[10,15,"+25.353","1:19.820",6,0],[11,8,"+26.548","1:19.405",-9,0],[12,4,"+28.691","1:19.887",-2,0],[13,14,"+32.412","1:20.397",9,0],[14,10,"+34.189","1:19.498",-11,0],[15,13,"+37.855","1:19.593",0,0],[16,19,"+42.244","1:19.987",4,0],[17,12,"+47.219","1:20.506",-8,0],[18,17,"+49.068","1:20.518",-6,0],[19,16,"+50.055","1:19.346",0,0],[20,20,"+54.644","1:20.042",-2,0],[21,21,"+57.898","1:19.378",0,0],[22,18,"+58.772","1:20.535",-5,0]]},{"id":"q","l":"Qualifying","day":"Sat","res":"P9","q":1,"rows":[[1,4,"","1:16.980","Q3"],[2,3,"+0.182","1:17.162","Q3"],[3,2,"+0.221","1:17.201","Q3"],[4,5,"+0.364","1:17.344","Q3"],[5,6,"+0.401","1:17.381","Q3"],[6,8,"+0.500","1:17.480","Q3"],[7,16,"+0.601","1:17.581","Q3"],[8,12,"+0.655","1:17.635","Q3"],[9,0,"+0.693","1:17.673","Q3"],[10,15,"+0.732","1:17.712","Q3"],[11,10,"+0.867","1:17.847","Q2"],[12,1,"+1.026","1:18.006","Q2"],[13,9,"+1.140","1:18.120","Q2"],[14,7,"+1.171","1:18.151","Q2"],[15,11,"+1.224","1:18.204","Q2"],[16,21,"+1.331","1:18.311","Q2"],[17,13,"+1.441","1:18.421","Q1"],[18,18,"+1.482","1:18.462","Q1"],[19,14,"+1.623","1:18.603","Q1"],[20,19,"+1.662","1:18.642","Q1"],[21,20,"+1.788","1:18.768","Q1"],[22,17,"+1.815","1:18.795","Q1"]]},{"id":"r","l":"Race","day":"Sun","res":"P4","q":0,"rows":[[1,5,"","1:25.233",3,25],[2,2,"+0.819","1:25.489",1,18],[3,4,"+4.651","1:24.986",-2,15],[4,0,"+5.452","1:25.456",5,12],[5,6,"+6.743","1:24.374",0,10],[6,16,"+8.185","1:25.519",1,8],[7,3,"+9.831","1:24.736",-5,6],[8,12,"+13.940","1:24.886",0,4],[9,7,"+17.822","1:25.399",5,2],[10,10,"+22.271","1:25.112",1,1],[11,17,"+26.760","1:25.318",11,0],[12,9,"+28.146","1:25.272",1,0],[13,15,"+33.061","1:24.271",-3,0],[14,8,"+36.302","1:25.441",-8,0],[15,21,"+37.720","1:25.194",1,0],[16,13,"+38.602","1:24.681",1,0],[17,11,"+40.226","1:25.228",-2,0],[18,18,"+44.909","1:24.733",0,0],[19,14,"+45.701","1:24.963",0,0],[20,19,"+48.867","1:24.503",0,0],[21,1,"DNF · lap 17","1:25.271",-9,0],[22,20,"DNF · lap 9","1:24.911",-1,0]]}],"st":[[1,5,3,42,25],[2,4,0,40,15],[3,2,3,32,18],[4,3,-3,32,6],[5,0,2,21,12],[6,9,-3,17,0],[7,6,1,15,10],[8,8,-3,15,0],[9,16,13,8,8],[10,7,-1,6,2],[11,12,9,4,4],[12,19,-2,2,0],[13,1,-2,2,0],[14,10,2,1,1],[15,18,-3,1,0],[16,17,1,0,0],[17,15,-4,0,0],[18,21,3,0,0],[19,13,-1,0,0],[20,11,-5,0,0],[21,14,-7,0,0],[22,20,-3,0,0]]};
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { id: 'r' }; }
+renderVals() {
+const mv = (n) => (n > 0 ? '▲' + n : n < 0 ? '▼' + -n : '');
+const mc = (n) => (n > 0 ? '#4bb37a' : '#ff5555');
+const tab = X.tabs.find((t) => t.id === this.state.id);
+const laps = tab.rows.map((r) => r[3]), best = [...laps].sort()[0];
+const rows = tab.rows.map((r) => {
+const d = X.D[r[1]];
+return { p: String(r[2]).startsWith('DNF') ? '' : r[0], n: d[0], car: d[1], c: d[2], gap: r[2], lap: r[3], fl: r[3] === best ? '#c79bf2' : '#cfd2d9', mv: tab.q ? r[4] : mv(r[4]), mc: tab.q ? '#a5a7b0' : mc(r[4]), pts: tab.q ? '' : r[5] || '', bg: r[1] === 0 ? '#1a0606' : 'transparent', more: 'Actions for ' + d[0] + ': add a penalty, open the car' };
+});
+return { rows, c: { a: tab.q ? (tab.id === 'q' ? 'Out in' : '') : 'Grid', b: tab.q ? '' : 'Points' },
+tabs: X.tabs.map((t) => ({ l: t.l, res: t.res, on: String(t.id === tab.id), pick: () => this.setState({ id: t.id }) })),
+st: X.st.slice(0, 10).map((s) => ({ p: s[0], n: X.D[s[1]][0], c: X.D[s[1]][2], mv: mv(s[2]), mc: mc(s[2]), g: s[4] ? '+' + s[4] : '', pts: s[3], bg: s[1] === 0 ? '#1a0606' : 'transparent' })) };
+}
+}
+
+return Component; })(),
+(() => {
+const X = {"D":[["You","Formula Hybrid V12-R","#d40000"],["Mathew Pitts","Formula Hybrid V12-R","#d40000"],["Rémi Haulle","Formula Hybrid X 2026","#5b8fd6"],["Marshall Matthews","Formula Hybrid X 2026","#5b8fd6"],["Paul Verrier","Formula Hybrid Alpine 2025","#e8a317"],["Tom Ashdown","Formula Hybrid Alpine 2025","#e8a317"],["Luca Berti","VRC Formula Alpha 2023","#4bb37a"],["Jonas Falk","VRC Formula Alpha 2023","#4bb37a"],["Pedro Salgado","VRC Formula Alpha 2022","#a77bd0"],["Aki Morita","VRC Formula Alpha 2022","#a77bd0"],["Owen Drake","Formula Hybrid X 2022 EVO","#dd9440"],["Nils Brandt","Formula Hybrid X 2022 EVO","#dd9440"],["Ilja Jusupov","Formula Hybrid X 2022","#35b5b5"],["Karel Novy","Formula Hybrid X 2022","#35b5b5"],["Hugo Lemaire","Formula Hybrid 2021","#a5a7b0"],["Sam Whitlock","Formula Hybrid 2021","#a5a7b0"],["Diego Paz","Formula Hybrid 2020","#f1d83c"],["Erik Solberg","Formula Hybrid 2020","#f1d83c"],["Marco Vanni","Formula Hybrid 2018","#6a9ec9"],["Ben Harker","Formula Hybrid 2018","#6a9ec9"],["Yuto Sakai","Formula Hybrid 2018 S1","#e27f9c"],["Leon Marchal","Formula Hybrid 2018 S1","#e27f9c"]],"rows":[[1,3,0,131,0,2,[2,7,2,7,4,1,1,11],[18,14,18,14,17,25,25,0]],[2,4,0,113,-18,2,[1,3,5,3,1,17,11,6],[25,15,10,22,33,0,0,8]],[3,0,1,105,-26,1,[7,4,3,5,9,2,6,1],[6,15,15,14,4,18,8,25]],[4,5,-1,104,-27,1,[5,1,4,4,7,14,4,3],[10,32,12,17,6,0,12,15]],[5,7,0,90,-41,1,[13,9,13,1,2,6,2,4],[0,6,0,25,21,8,18,12]],[6,6,1,77,-54,1,[8,5,1,12,3,8,7,5],[4,11,25,2,15,4,6,10]],[7,2,-1,73,-58,0,[6,2,9,2,8,7,13,8],[8,24,2,18,11,6,0,4]],[8,8,1,63,-68,0,[3,14,18,6,16,3,16,2],[15,0,0,14,1,15,0,18]],[9,9,-1,52,-79,0,[4,12,6,8,6,13,3,12],[12,5,8,4,8,0,15,0]],[10,12,0,30,-101,0,[20,8,12,17,11,4,5,10],[0,4,0,3,0,12,10,1]],[11,14,0,18,-113,0,[12,19,7,9,5,18,14,16],[0,0,6,2,10,0,0,0]],[12,10,0,16,-115,0,[15,10,8,18,10,16,8,18],[0,1,4,0,7,0,4,0]],[13,16,1,15,-116,0,[22,6,19,15,19,11,21,7],[0,8,0,1,0,0,0,6]],[14,15,-1,15,-116,0,[11,13,14,10,17,5,9,9],[0,0,0,1,0,10,2,2]],[15,1,0,6,-125,0,[16,21,10,16,15,9,10,13],[0,2,1,0,0,2,1,0]],[16,11,0,5,-126,0,[14,17,16,11,18,10,12,17],[0,0,0,0,4,1,0,0]],[17,19,0,2,-129,0,[9,20,17,21,22,22,19,21],[2,0,0,0,0,0,0,0]],[18,18,0,1,-130,0,[10,18,20,19,13,20,22,19],[1,0,0,0,0,0,0,0]],[19,20,2,0,-131,0,[19,22,21,22,12,21,18,14],[0,0,0,0,0,0,0,0]],[20,13,-1,0,-131,0,[18,16,15,13,14,12,15,15],[0,0,0,0,0,0,0,0]],[21,17,-1,0,-131,0,[17,11,11,14,21,19,17,20],[0,0,0,0,0,0,0,0]],[22,21,0,0,-131,0,[21,15,22,20,20,15,20,22],[0,0,0,0,0,0,0,0]]],"teams":[[1,"Formula Hybrid Alpine 2025","#e8a317",217],[2,"Formula Hybrid X 2026","#5b8fd6",204],[3,"VRC Formula Alpha 2023","#4bb37a",167],[4,"VRC Formula Alpha 2022","#a77bd0",115],[5,"Formula Hybrid V12-R","#d40000",111],[6,"Formula Hybrid 2021","#a5a7b0",33],[7,"Formula Hybrid X 2022","#35b5b5",30],[8,"Formula Hybrid X 2022 EVO","#dd9440",21],[9,"Formula Hybrid 2020","#f1d83c",15],[10,"Formula Hybrid 2018","#6a9ec9",3],[11,"Formula Hybrid 2018 S1","#e27f9c",0]]}, GP = ["Australian","Chinese","Japanese","Miami","Canadian","Monaco","Barcelona","Austrian"];
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { m: 'Places' }; }
+renderVals() {
+const pl = this.state.m === 'Places';
+return {
+modes: ['Places', 'Points'].map((l) => ({ l, on: String(l === this.state.m), pick: () => this.setState({ m: l }) })),
+heads: GP.map((g, i) => ({ l: 'R' + (i + 1), t: g + ' Grand Prix' })),
+rows: X.rows.map((r) => { const d = X.D[r[1]]; return { p: r[0], n: d[0], car: d[1], c: d[2], mv: r[2] > 0 ? '▲' + r[2] : r[2] < 0 ? '▼' + -r[2] : '', mc: r[2] > 0 ? '#4bb37a' : '#ff5555', pts: r[3], gap: r[4] || '', w: r[5] || '', bg: r[1] === 0 ? '#1a0606' : 'transparent',
+cells: (pl ? r[6] : r[7]).map((v, i) => { const pos = r[6][i]; return { v: pl ? v : v || '', f: pos === 1 ? '#0a0a0f' : pos <= 3 ? '#f2f2f4' : r[7][i] ? '#cfd2d9' : '#7d7f89', b: pos === 1 ? '#e2b93b' : pos <= 3 ? '#33343d' : 'transparent' }; }) }; }),
+teams: X.teams.map((t) => ({ p: t[0], n: t[1], c: t[2], pts: t[3], bg: t[2] === '#d40000' ? '#1a0606' : 'transparent' }))
+};
+}
+}
+
+return Component; })(),
+(() => {
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { i: 1 }; }
+renderVals() {
+const i = this.state.i;
+return { a: i === 0 ? [1] : [], b: i === 1 ? [1] : [], c: i === 2 ? [1] : [],
+nav: [['The season', 'Name, rules, dates, opponents'], ['Every round', 'Weekend, weather, conditions'], ['Music', 'Season, race day, result']].map((n, k) => ({ l: n[0], d: n[1], on: String(k === i), pick: () => this.setState({ i: k }) })) };
+}
+}
+
+return Component; })()];
+SCREENS.forEach((Component, i) => {
+  const host = document.getElementById('s' + (i + 1)), tpl = document.getElementById('t' + (i + 1));
+  const c = new Component({});
+  c._render = () => { const frag = document.createDocumentFragment(), vals = c.renderVals(); tpl.content.childNodes.forEach((n) => walk(n, vals, frag)); host.replaceChildren(frag); };
+  c._render();
+});
+const buttons = document.querySelectorAll('.nav button');
+function show(i) {
+  document.querySelectorAll('.screen').forEach((s, k) => (s.hidden = k + 1 !== i));
+  buttons.forEach((b) => b.setAttribute('aria-current', String(+b.dataset.i === i)));
+}
+buttons.forEach((b) => b.addEventListener('click', () => show(+b.dataset.i)));
+show(1);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Championship, Round, RoundView, WeatherChoice } from "./championship";
-import { currentReading, dayReading, defaultWeather, nextReading, readingNeeded, realReadings } from "./realWeather";
+import { currentReading, dayReading, defaultWeather, nextReading, raceSky, readingFailed, readingNeeded, realReadings } from "./realWeather";
 
 function round(): Round {
   return {
@@ -58,6 +58,50 @@ describe("a round's real weather", () => {
     expect(saturday?.date).toBe("1998-08-29");
     expect(saturday?.hours[0].code).toBe(0);
     expect(dayReading(r, -1, 0)?.hours[0].code).toBe(1);
+  });
+});
+
+describe("the sky a round's card shows", () => {
+  // CHAMP§5.1: what the race starts under, not what Friday did.
+  it("is the race's, at the hour it starts, on its day", () => {
+    const r = round();
+    r.sessions = [
+      { kind: "qualifying", duration: 60, grid: null },
+      { kind: "race", duration: null, grid: null },
+    ];
+    r.overrides.weather = { type: "real" };
+    const hour = (temperature_c: number) => ({ code: 0, temperature_c, wind_kmh: 0, wind_direction_deg: 0 });
+    // Two days: 100 and more on the race's, the hour in the figure.
+    r.real_weather = { ...reading, days_before: 1, hours: Array.from({ length: 48 }, (_, h) => hour(h < 24 ? h : 76 + h)) };
+    const span = (start_min: number, duration_min: number) => ({ start_min, duration_min, estimated: false });
+    const launch = {
+      sessions: [0, 1],
+      day: 0,
+      start_hours: 14,
+      time_multiplier: 1,
+      timeline: [span(0, 60), span(60, 90)],
+      weather_slots: [
+        { condition: "clear", duration_min: 60 },
+        { condition: "rain", duration_min: 90 },
+      ],
+    };
+    const status = { launches: [{ ...launch, sessions: [0], day: -1 }, launch] } as unknown as RoundView;
+    expect(raceSky(r, status)).toEqual({ condition: "rain", temperature_c: 115 });
+    const early = { launches: [{ ...launch, weather_slots: null }] } as unknown as RoundView;
+    expect(raceSky(r, early), "read, its slots not made yet").toBeNull();
+    r.real_weather = null;
+    expect(raceSky(r, status), "not read").toBeNull();
+  });
+
+  // Seen in the app: just read, the season not judged again, « Weather to fix ».
+  it("is a failure only once its reading failed", () => {
+    const r = round();
+    const real: WeatherChoice = { type: "real" };
+    const failed = { [readingNeeded(real, r, [0])!]: {} };
+    expect(readingFailed(real, r, undefined, {}), "being read").toBe(false);
+    expect(readingFailed(real, r, undefined, failed)).toBe(true);
+    r.real_weather = reading;
+    expect(readingFailed(real, r, undefined, failed), "read since").toBe(false);
   });
 });
 

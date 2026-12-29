@@ -26,6 +26,7 @@ const round = (launches: LaunchView[], left: number[] = []): RoundView => ({
   left_races: left,
   session_rules: [],
   knockouts: [],
+  grids: [],
 });
 
 const result = (session: number, laps = 10, simulated = false): StoredResult => ({

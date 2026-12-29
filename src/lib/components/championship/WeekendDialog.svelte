@@ -137,7 +137,9 @@
   }
 </script>
 
-<Modal title={t("championship.roundFormat.title")} width="820px" {onclose}>
+<!-- Held at the top: a session removed, the next one's ✕ comes under the
+     pointer; centred, the whole window moved. -->
+<Modal title={t("championship.roundFormat.title")} width="820px" top {onclose}>
   <RoundFormatChoice championship={c} {round} {started} />
   <fieldset disabled={waiting}>
     {#each days as d (d.day)}
@@ -234,14 +236,15 @@
                   >
                 {/if}
                 {#if isRace(s.kind) && !fixed}
+                  {@const { picked } = gridOf(c, s.grid, status?.grids[rank])}
                   <div class="grid">
                     <GridRulePicker
-                      rule={s.grid}
+                      rule={picked}
                       sessions={earlier(rank)}
                       inheritLabel={t("championship.format.gridInherited", { rule: t(GRID_KEYS[c.settings.grid.type]) })}
                       onchange={(rule) => void change((r) => (r.sessions[rank].grid = rule))}
                     />
-                    {#if gridOf(c, s.grid).inherited}<span class="origin mono">{t("championship.origin.season")}</span>{/if}
+                    {#if picked === null}<span class="origin mono">{t("championship.origin.season")}</span>{/if}
                   </div>
                 {/if}
               </div>

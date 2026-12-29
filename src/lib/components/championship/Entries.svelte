@@ -24,7 +24,7 @@
     type DriverCategory,
     type Entry,
   } from "$lib/championship/championship";
-  import { addEntry, setPlayer } from "$lib/championship/edit";
+  import { addEntry, putBack, setPlayer } from "$lib/championship/edit";
   import { categoryOf, isMulticlass, levelOutsideBand, setCategory } from "$lib/championship/classes";
   import { carClassName, categoryName } from "$lib/championship/labels";
   import { FIELD_COLUMNS, fieldGroups, fieldRow, patchEntry, putCar, type FieldGroup } from "$lib/championship/field";
@@ -127,6 +127,23 @@
   const shown = $derived(c.entries.find((e) => e.id === looked) ?? c.entries.find((e) => e.is_player) ?? c.entries[0]);
   const shownSkins = $derived(shown ? (skins.byCar[shown.car_id] ?? []) : []);
 
+  /** The last car taken out, until another is or the generator opens. */
+  let removed = $state.raw<{ entry: Entry; at: number } | null>(null);
+  function remove(e: Entry) {
+    removed = { entry: $state.snapshot(e), at: c.entries.indexOf(e) };
+    void edit((x) => (x.entries = x.entries.filter((y) => y.id !== e.id)));
+  }
+  function undoRemove() {
+    if (!removed) return;
+    const { entry, at } = removed;
+    removed = null;
+    looked = entry.id;
+    void edit((x) => putBack(x, entry, at));
+  }
+  const nameOf = (e: Entry) => e.driver_name.trim() || carName(e.car_id);
+  /** Why the player's car is not let go of, nor made a guest (CHAMP§7). */
+  const yours = (e: Entry) => (e.is_player ? t("championship.entries.yourCar") : null);
+
   /** A car without a team, the player's car by default, of `category` if given. */
   function addCar(category: DriverCategory | null) {
     void edit((x) => {
@@ -165,7 +182,10 @@
   <button class="btn" type="button" onclick={() => (dialog = "teams")}>{t("championship.entries.teams")}</button>
   <button class="btn" type="button" onclick={() => (dialog = "saved")}>{t("championship.field.savedTeamsOpen")}</button>
   <Frozen reason={generatorFrozen}
-      ><button class="btn" type="button" disabled={!!generatorFrozen} onclick={() => (dialog = "generator")}
+      ><button class="btn" type="button" disabled={!!generatorFrozen} onclick={() => {
+          removed = null;
+          dialog = "generator";
+        }}
         >{t("championship.entries.generate")}</button
       ></Frozen
     >
@@ -268,27 +288,37 @@
             </select>
           </label>
           <button class="btn" type="button" onclick={() => void pickCar()}>{t("launch.carSheet.replace")}</button>
-          {#if !e.is_player}
-            <button class="btn" type="button" onclick={() => void edit((x) => setPlayer(x, e.id))}>{t("launch.carSheet.drive")}</button>
-          {/if}
-          <button
-            class="btn"
-            type="button"
-            title={t("championship.entries.guestHint")}
-            aria-pressed={e.guest ?? false}
-            onclick={() => void change(e.id, (x) => (x.guest = !x.guest))}
-          >
-            {t(e.guest ? "championship.entries.unguest" : "championship.entries.makeGuest")}
-          </button>
-          <Frozen reason={ran.has(e.id) ? t("championship.frozen.entry") : null}>
+          <Frozen fill reason={yours(e)}>
+            <button class="btn" type="button" disabled={e.is_player} onclick={() => void edit((x) => setPlayer(x, e.id))}
+              >{t("launch.carSheet.drive")}</button
+            >
+          </Frozen>
+          <!-- A player already a guest, in an older season, can still be classified. -->
+          <Frozen fill reason={e.guest ? null : yours(e)}>
             <button
               class="btn"
               type="button"
-              disabled={ran.has(e.id)}
-              onclick={() => void edit((x) => (x.entries = x.entries.filter((y) => y.id !== e.id)))}
-              >{t("championship.entries.remove")}</button
+              title={e.is_player ? undefined : t("championship.entries.guestHint")}
+              aria-pressed={e.guest ?? false}
+              disabled={e.is_player && !e.guest}
+              onclick={() => void change(e.id, (x) => (x.guest = !x.guest))}
+              >{t(e.guest ? "championship.entries.unguest" : "championship.entries.makeGuest")}</button
             >
           </Frozen>
+          <div class="out">
+            <Frozen fill reason={yours(e) ?? (ran.has(e.id) ? t("championship.frozen.entry") : null)}>
+              <button class="btn" type="button" disabled={e.is_player || ran.has(e.id)} onclick={() => remove(e)}
+                >{t("championship.entries.remove")}</button
+              >
+            </Frozen>
+            <!-- Its room is kept: nothing moves when it comes. -->
+            <div class="undo" role="status">
+              {#if removed}
+                <span title={nameOf(removed.entry)}>{t("championship.entries.removed", { name: nameOf(removed.entry) })}</span>
+                <button class="link" type="button" onclick={undoRemove}>{t("championship.entries.undoRemove")}</button>
+              {/if}
+            </div>
+          </div>
         {/snippet}
       </CarSheet>
     </aside>
@@ -514,6 +544,34 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+  }
+  /* Removing stands apart from what is clicked every day. */
+  .out {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .undo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .undo span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .undo .link {
+    flex: none;
+    font-size: 12px;
+    color: var(--txt);
   }
   .link {
     background: none;

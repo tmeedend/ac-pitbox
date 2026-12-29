@@ -12,7 +12,7 @@
   import { GRID_KEYS, SESSION_KEYS, dayLabel, sessionLabel, sessionName } from "$lib/championship/labels";
   import { sessionMark, type Bar, type SessionMark } from "$lib/championship/roundRun";
   import { agendaDays, clock, dayBlocks, daysLater, type SessionClock, type SessionRow } from "$lib/championship/weekend";
-  import { intentOf, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
+  import { intentOf, skyIcon, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import { trackSun, type TrackSun } from "$lib/launch/launch";
   import { realSky, scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
   import { conditionLabelKey, tileOfPlan } from "$lib/weather/plans";
@@ -121,16 +121,13 @@
     return slot ? t("weatherPlan.atStart", { condition: t(conditionLabelKey(slot.condition)) }) : weatherName(w);
   }
 
-  const skyIcon = (w: WeatherChoice, first: LaunchView | undefined) =>
-    (w.type === "real" ? first?.weather_slots?.[0]?.condition : intentOf(w)) ?? null;
-
   const lengthUnit = (kind: SessionKind) => (isRace(kind) ? t("championship.format.laps") : t("championship.format.minutes"));
   const kindOf = (rank: number) => round.sessions[rank].kind;
   const lengthOf = (rank: number) => sessionLength(round.sessions[rank], round, season);
 
   /** A race's grid in words, the session it reads by its name. */
   function gridText(rank: number): string {
-    const { rule } = gridOf(c, round.sessions[rank].grid);
+    const { rule } = gridOf(c, round.sessions[rank].grid, status?.grids[rank]);
     const drawn = status?.drawn_reversals.find(([r]) => r === rank);
     const from = "session" in rule && round.sessions[rule.session] ? sessionLabel(view, round, rule.session, kindOf(rule.session)) : null;
     // The rules' names say « N » for their number, set beside them where they
@@ -184,6 +181,7 @@
   {#each days as d (d.day)}
     {@const first = d.launches[0]}
     {@const w = weatherOf(d.day)}
+    {@const icon = skyIcon(w, first?.weather_slots?.[0]?.condition)}
     <div class="day" class:sel={selected === d.day} class:dim={selected !== null && selected !== d.day}>
       <WeatherAmbience scenes={scenesOf(d.day, first)} />
       <div class="dh">
@@ -201,7 +199,7 @@
           <span class="pick">{dayLabel(round, d.day, true)}</span>
         {/if}
         <span class="sky mono">
-          {#if skyIcon(w, first)}<WeatherIcon id={skyIcon(w, first) ?? ""} size={16} />{/if}
+          {#if icon}<WeatherIcon id={icon} size={16} />{/if}
           <span class="wn">{skyLabel(w, first)}</span>
         </span>
       </div>

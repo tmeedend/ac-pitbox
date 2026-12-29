@@ -51,10 +51,14 @@ const CONTENT: IssueCode[] = ["track_missing", "layout_missing", "car_missing", 
  * rather than repeated on every round. */
 export const isMissingContent = (i: ChampionshipIssue) => CONTENT.includes(i.code);
 
+/** Being read, not to fix: the one word here that is no warning. */
+export const WEATHER_READING = "championship.card.weatherReading";
+
 /** The word a round card shows for what keeps it from running, the missing
  * content named first — track, cars, or both — then the other blockers.
- * `null` when nothing blocks it. */
-export function cardProblem(issues: ChampionshipIssue[], roundId: string): string | null {
+ * `null` when nothing blocks it. `reading`: its real weather is being read,
+ * which is no failure and comes after any other blocker. */
+export function cardProblem(issues: ChampionshipIssue[], roundId: string, reading = false): string | null {
   const mine = issuesOfRound(issues, roundId).filter((i) => i.severity === "blocking");
   if (mine.length === 0) return null;
   const track = mine.some((i) => i.code === "track_missing" || i.code === "layout_missing");
@@ -62,15 +66,16 @@ export function cardProblem(issues: ChampionshipIssue[], roundId: string): strin
   if (track && cars) return "championship.card.trackAndCarsMissing";
   if (track) return mine.some((i) => i.code === "track_missing") ? "championship.card.trackMissing" : "championship.card.layoutMissing";
   if (cars) return "championship.card.carMissing";
-  const first = mine[0].code;
-  switch (first) {
+  const first = (reading && mine.find((i) => i.code !== "real_weather_missing")) || mine[0];
+  switch (first.code) {
     case "car_in_showcase":
     case "track_in_showcase":
       return "championship.card.inShowcase";
     case "grid_exceeds_track":
       return "championship.card.gridExceedsTrack";
-    case "weather":
     case "real_weather_missing":
+      return reading ? WEATHER_READING : "championship.card.weather";
+    case "weather":
       return "championship.card.weather";
     case "player_not_entered":
     case "no_entries":

@@ -14,7 +14,7 @@ use pitbox_weather::validate::WeatherPlanIssue;
 
 use crate::conditions::WeatherChoice;
 use crate::format::SessionKind;
-use crate::grid::{effective_rule, qualifies_in_launch, GridRule};
+use crate::grid::{qualifies_in_launch, stated_rule, GridRule};
 use crate::model::{Championship, Entry, ResultLine, Round};
 use crate::playoffs::Playoffs;
 use crate::ruleset::Ruleset;
@@ -411,7 +411,7 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
             .copied()
             .filter(|r| round.sessions[*r].kind.is_race())
         {
-            let rule = effective_rule(&champ.settings, round, rank);
+            let rule = stated_rule(&champ.settings, round, rank);
             if let GridRule::QualifyingAfterTop { top } = rule {
                 if champ.entries.iter().filter(|e| !e.is_player).count() <= top as usize {
                     out.push(at(QualifyingRaceWithoutField, Warning));

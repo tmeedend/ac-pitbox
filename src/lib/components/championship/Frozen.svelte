@@ -5,11 +5,20 @@
   import type { Snippet } from "svelte";
   import Tooltip from "$lib/components/ui/Tooltip.svelte";
 
-  let { reason, children }: { reason: string | null; children: Snippet } = $props();
+  let {
+    reason,
+    fill = false,
+    children,
+  }: {
+    reason: string | null;
+    /** The control takes the whole width it is given. */
+    fill?: boolean;
+    children: Snippet;
+  } = $props();
 </script>
 
 {#if reason}
-  <span class="frozen"><Tooltip text={reason} align="left">{@render children()}</Tooltip></span>
+  <span class="frozen"><Tooltip text={reason} align="left" {fill}>{@render children()}</Tooltip></span>
 {:else}
   {@render children()}
 {/if}

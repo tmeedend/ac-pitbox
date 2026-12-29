@@ -9,6 +9,7 @@ import type {
   GridRule,
   LaunchView,
   Playoffs,
+  RaceRule,
   Round,
   Recommended,
   Ruleset,
@@ -415,9 +416,30 @@ export function sessionLength(s: Session, round: Pick<Round, "overrides">, seaso
   return s.duration ?? round.overrides[key] ?? season[key];
 }
 
-/** The grid rule a race of the round reads: its own, else the season's. */
-export function gridOf(c: Championship, own: GridRule | null): { rule: GridRule; inherited: boolean } {
-  return own ? { rule: own, inherited: false } : { rule: c.settings.grid, inherited: true };
+/** The grid of a race whose rule is `own` (`null`: the season's): the rule it
+ * will really start on, and the one to show as picked (`null`: the season's) —
+ * its own, until the sessions that one reads are gone (CHAMP§8.1). `judged` is
+ * the crate's word on it, left out while it is still about an earlier rule. */
+export function gridOf(
+  c: Championship,
+  own: GridRule | null,
+  judged: RaceRule | null | undefined,
+): { rule: GridRule; picked: GridRule | null } {
+  const asked = own ?? c.settings.grid;
+  if (!judged || !sameRule(judged.asked, asked)) return { rule: asked, picked: own };
+  const season = sameRule(judged.runs, c.settings.grid);
+  return { rule: judged.runs, picked: judged.lost ? (season ? null : judged.runs) : own };
+}
+
+/** The same rule with the same numbers; a number absent or `null` is one. */
+function sameRule(a: GridRule, b: GridRule): boolean {
+  const flat = (r: GridRule) =>
+    JSON.stringify(
+      Object.entries(r)
+        .filter(([, v]) => v != null)
+        .sort(([x], [y]) => x.localeCompare(y)),
+    );
+  return flat(a) === flat(b);
 }
 
 /** A class or category table renamed to `to`, or gone (`null`): its own
@@ -577,9 +599,18 @@ export function setCategoryShift(c: Championship, shift: number): void {
   c.settings.category_shift = shift;
 }
 
-/** The player's line: only one. */
+/** The player's line: only one, and never a guest's (CHAMP§7). */
 export function setPlayer(c: Championship, id: string): void {
-  for (const e of c.entries) e.is_player = e.id === id;
+  for (const e of c.entries) {
+    e.is_player = e.id === id;
+    if (e.is_player) e.guest = false;
+  }
+}
+
+/** A car taken out, put back as it was: same id, same rank, same settings.
+ * Past the end of a field that shrank since, it goes last. */
+export function putBack(c: Championship, removed: Entry, at: number): void {
+  if (!c.entries.some((e) => e.id === removed.id)) c.entries.splice(at, 0, removed);
 }
 
 /** Round `i`'s label: `R5`. */

@@ -218,7 +218,7 @@ fn with_days(template: &[Session]) -> Vec<Session> {
 }
 
 /// A grid read from a session follows it to its new rank.
-fn renumber(grid: GridRule, moved: &dyn Fn(usize) -> Option<usize>) -> Option<GridRule> {
+pub(crate) fn renumber(grid: GridRule, moved: &dyn Fn(usize) -> Option<usize>) -> Option<GridRule> {
     Some(match grid {
         GridRule::SessionResult { session } => GridRule::SessionResult {
             session: moved(session)?,

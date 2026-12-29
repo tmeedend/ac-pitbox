@@ -4078,6 +4078,7 @@
       "qualifyingByExit": "Single-car qualifying",
       "race": "Race",
       "sprintRace": "Sprint race",
+      "sprintQualifying": "Sprint qualifying",
       "oneLapQualifying": "One-lap qualifying"
     },
     "grid": {
@@ -4157,6 +4158,9 @@
       "entries": "Entries to fix",
       "inShowcase": "In showcase",
       "ownFormat": "Own format",
+      "weatherReading": "Reading the weather…",
+      "weatherToRead": "To read",
+      "sprint": "Sprint",
       "days": "days: {count}"
     },
     "round": {
@@ -4267,6 +4271,9 @@
       "balance": "Balance classes",
       "guest": "Guest · unclassified",
       "makeGuest": "Guest",
+      "yourCar": "This is the car you drive",
+      "removed": "Car removed: {name}",
+      "undoRemove": "Undo",
       "unguest": "Classify",
       "guestHint": "A guest races without scoring: its points go to the next car",
       "ballastBeyond": "Over {max} kg with the success ballast: the game only gets {max}",

@@ -156,7 +156,7 @@
 
   function moment(i: Incident): string {
     return t("championship.incidents.moment", {
-      session: t(SESSION_KEYS[i.kind]),
+      session: label(i.session) || t(SESSION_KEYS[i.kind]),
       lap: i.lap + 1,
       time: fmtDuration(i.time_ms / 1000),
     });
