@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { RaceSetup } from "$lib/launch/launch";
 import { listLibrary, type ModCard } from "$lib/library/library";
-import type { SessionSpan, WeatherArchive, WeatherPlanIssue, WeatherSlot } from "$lib/weather/weather";
+import type { SessionSpan, WeatherArchive, WeatherCondition, WeatherPlanIssue, WeatherSlot } from "$lib/weather/weather";
 
 /** The installed tracks a round can run on, by name. */
 export async function installedTracks(): Promise<ModCard[]> {
@@ -848,6 +848,26 @@ export interface RoundView {
   /** The grid each race will really start on, by session rank; `null` for the
    * other sessions (CHAMP§8.1). */
   grids: (RaceRule | null)[];
+  brief: RoundBrief;
+}
+
+/** A round in a few words (CHAMP§14.2). */
+export interface RoundBrief {
+  /** The first day first. */
+  days: DaySky[];
+  /** Its races, by rank, with their hour and laps. */
+  races: { session: number; hour: number; laps: number }[];
+}
+
+/** The sky of a day of the weekend: at its race's hour, or its first
+ * session's on a day without a race. */
+export interface DaySky {
+  day: number;
+  hour: number;
+  weather: WeatherChoice;
+  /** What a real weather, once read, has at that hour. */
+  condition: WeatherCondition | null;
+  air_c: number | null;
 }
 
 /** A race's grid rule, as the crate judges it. */

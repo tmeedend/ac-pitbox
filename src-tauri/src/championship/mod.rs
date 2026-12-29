@@ -8,6 +8,7 @@
 //! - `library`: the library as validation and import see it.
 //! - `launch`: one launch of a round as a Quick Drive setup.
 //! - `results`: what the game wrote, as result lines of the round.
+//! - `brief`: a round in a few words, for the banners (CHAMP§14.1).
 //! - `names`: the one name of each driver (CHAMP§9.3).
 //! - `import`: a Content Manager `.champ` read into a draft.
 //! - `generator`: an entry list drawn from the library (CHAMP§7.1).
@@ -16,6 +17,7 @@
 //! - `sources`: where to find what a season lacks, as proposed (MCP§8).
 //! - `referee`: the Pit Box app in the game, and its journal (DISC§6).
 
+pub mod brief;
 pub mod classes;
 pub mod generator;
 pub mod import;
@@ -293,6 +295,8 @@ pub struct RoundView {
     pub knockouts: Vec<Vec<Stage>>,
     /// The grid each race will really start on, by session rank (CHAMP§8.1).
     pub grids: Vec<Option<RaceRule>>,
+    /// Its days' skies and its races' starts (CHAMP§14.2).
+    pub brief: brief::RoundBrief,
 }
 
 /// Everything the championship screen shows (CHAMP§14.2).
@@ -523,6 +527,7 @@ fn round_views(
                 session_rules,
                 knockouts: knockouts(champ, r),
                 grids: race_rules(&champ.settings, r),
+                brief: brief::brief(champ, r),
             }
         })
         .collect()

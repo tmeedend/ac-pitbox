@@ -278,7 +278,7 @@
       {#if shown === "preparation"}
         <PreparationTab {view} ontab={(x) => (tab = x)} />
       {:else if shown === "season"}
-        <SeasonTab {view} ontab={(x) => (tab = x)} />
+        <SeasonTab {view} {picture} ontab={(x) => (tab = x)} />
       {:else if shown === "calendar"}
         <Calendar {view} />
       {:else if shown === "entries"}

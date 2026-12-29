@@ -92,7 +92,7 @@ impl WeatherArchive {
     /// The condition at this clock time. An hour without a code takes the
     /// nearest earlier one that has one, then the nearest later one; `None`
     /// when no hour has any — nothing is invented.
-    fn condition_at(&self, clock_hours: f32) -> Option<WeatherCondition> {
+    pub fn condition_at(&self, clock_hours: f32) -> Option<WeatherCondition> {
         let last = self.hours.len().checked_sub(1)?;
         let index = (clock_hours.max(0.0).floor() as usize).min(last);
         let of = |h: &ArchiveHour| h.code.and_then(condition_of_wmo);

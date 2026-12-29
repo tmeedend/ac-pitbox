@@ -1185,6 +1185,24 @@ manche est rejouable à l'identique.
 
 ## 14. Les écrans
 
+**Une image montre la voiture du joueur, son circuit ou sa course, sinon elle
+n'y est pas** : aucune illustration générique, rien de téléchargé. La liste,
+l'accueil d'une saison et le retour de course partagent **un seul bandeau** :
+le circuit à gauche, assombri et fondu vers le noir, la voiture du joueur à
+droite dans sa livrée, le texte par-dessus à gauche.
+
+- **La voiture** est l'image de l'onglet Plateau : la vignette régénérée quand
+  l'option est allumée (`GRILLE§5.6`), sinon l'aperçu de sa livrée, sinon celui
+  du mod. Ses bords se fondent. Absente ou sans aperçu, la silhouette de la
+  discipline la remplace ; sans discipline, rien.
+- **Le circuit** est la photo de son layout. Sans photo, son tracé sur le ciel
+  de la manche ; absent de la bibliothèque, le ciel seul.
+- **L'image propre au championnat** (§14.1) remplace la photo du circuit sur la
+  liste et l'accueil.
+- **Aucune image n'est agrandie au-delà de sa taille**, sauf comme arrière-plan
+  flouté d'elle-même. Le bandeau n'attend aucune image et ne change pas de
+  hauteur quand elle arrive ; une image illisible laisse la place à la suivante.
+
 ### 14.1 L'entrée
 
 La marque de l'entrée dans le rail se calcule sans la météo : elle ne lit aucun
@@ -1538,9 +1556,10 @@ champs grisés). Il est désactivé,
 avec sa raison, sans manche ou quand la manche 1 ne peut pas courir ; une
 manche suivante bloquée ne l'empêche pas.
 
-**L'onglet Saison** est l'accueil d'une saison lancée : en tête la prochaine
-manche — le tracé de son layout, son nom, sa date avec le jour, la météo de
-son jour de course, ses courses — et « Préparer la manche », le seul bouton
+**L'onglet Saison** est l'accueil d'une saison lancée : en tête le bandeau de
+la prochaine manche — son nom, son circuit, ses jours avec leur ciel, l'heure
+et la longueur de ses courses, un jour sans course étant dit au ciel de sa
+première séance — et « Préparer la manche », le seul bouton
 plein de l'écran, qui l'ouvre ; puis le calendrier en une rangée de cartes
 (§5.1) ; puis le classement des cinq premiers, et du joueur s'il est plus
 loin, avec le lien vers l'onglet Classement. Une saison terminée montre à la

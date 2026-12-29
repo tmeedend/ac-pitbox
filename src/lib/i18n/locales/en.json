@@ -5023,7 +5023,8 @@
       "points": "{n} pts",
       "next": "Next round · {n} of {count}",
       "prepare": "Prepare the round",
-      "allStandings": "Full standings"
+      "allStandings": "Full standings",
+      "raceAt": "{session} at {time}, {laps} laps"
     },
     "classAbout": {
       "hypercar": "The top prototypes of endurance, hybrid or not, balanced against each other.",

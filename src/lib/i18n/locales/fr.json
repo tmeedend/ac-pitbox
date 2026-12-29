@@ -5023,7 +5023,8 @@
       "points": "{n} pts",
       "next": "Prochaine manche · {n} sur {count}",
       "prepare": "Préparer la manche",
-      "allStandings": "Tout le classement"
+      "allStandings": "Tout le classement",
+      "raceAt": "{session} à {time}, {laps} tours"
     },
     "classAbout": {
       "hypercar": "Les prototypes de tête de l’endurance, hybrides ou non, équilibrés entre eux.",

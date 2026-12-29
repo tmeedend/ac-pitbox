@@ -5,9 +5,10 @@ import { t } from "$lib/i18n/index.svelte";
 import { weatherOptions, type WeatherOption } from "$lib/launch/launch";
 import { WEATHER_LABEL_KEYS } from "$lib/launch/weatherIntents";
 import { intentInName } from "./weatherIntent";
-import { conditionLabelKey } from "$lib/weather/plans";
+import { conditionLabelKey, tileOfPlan } from "$lib/weather/plans";
 import { listWeatherPlans, type WeatherCondition, type WeatherPlan } from "$lib/weather/weather";
-import type { WeatherChoice } from "./championship";
+import { ambienceOf, type AmbienceScene } from "$lib/weather/ambience";
+import type { DaySky, WeatherChoice } from "./championship";
 
 export const weathers = $state<{ options: WeatherOption[]; plans: WeatherPlan[]; loaded: boolean }>({
   options: [],
@@ -60,6 +61,17 @@ export const skyIcon = (w: WeatherChoice, real: WeatherCondition | null | undefi
 /** Its name, on the same terms: a real weather not read yet has only its own. */
 export const skyName = (w: WeatherChoice, real: WeatherCondition | null | undefined): string =>
   w.type === "real" && real ? t(conditionLabelKey(real)) : weatherName(w);
+
+/** The scene of a day's sky, on a generic day's sun: behind a circuit without
+ * a photo (CHAMP§14). */
+export function dayScenes(d: DaySky | undefined, date: string | null): AmbienceScene[] {
+  if (!d) return [];
+  const w = d.weather;
+  const plan = w.type === "plan" ? weathers.plans.find((p) => p.id === w.id) : undefined;
+  const condition = skyIcon(w, d.condition) ?? (plan ? tileOfPlan(plan) : null);
+  const around = { sun: null, windKmh: null, windDeg: null, season: null, airC: d.air_c, date };
+  return [{ ambience: ambienceOf({ ...around, condition: condition ?? "few_clouds", hour: d.hour }), from: 0, to: 1 }];
+}
 
 /** The intent of a weather folder: the one this installation sends for it,
  * else the one its name carries (`intentInName`). */

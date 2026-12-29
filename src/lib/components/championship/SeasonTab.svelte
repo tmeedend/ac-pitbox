@@ -1,55 +1,31 @@
 <script lang="ts">
-  // The home of a launched season (CHAMP§14.2): the next round in front — its
-  // circuit's outline, its date, its weather, its races, « Prepare the
-  // round » —, the calendar in one row, the first five and the player. A
+  // The home of a launched season (CHAMP§14.2): the next round's banner —
+  // its circuit, the player's car, its days, « Prepare the round » —, the calendar in one row, the first five and the player. A
   // finished season shows the title's podium in place of the next round.
-  import { t, i18n } from "$lib/i18n/index.svelte";
+  import { t } from "$lib/i18n/index.svelte";
   import { nav } from "$lib/shell/nav.svelte";
-  import { getModDetail, previewSrc } from "$lib/library/library";
   import type { ChampionshipView } from "$lib/championship/championship";
-  import { isRace } from "$lib/championship/edit";
-  import { SESSION_KEYS } from "$lib/championship/labels";
+  import { dayScenes } from "$lib/championship/weatherNames.svelte";
   import DriverCell from "./DriverCell.svelte";
   import RoundCard from "./RoundCard.svelte";
-  import WeatherBadge from "./WeatherBadge.svelte";
+  import RoundBrief from "./RoundBrief.svelte";
+  import SeasonBanner from "./SeasonBanner.svelte";
 
-  let { view, ontab }: { view: ChampionshipView; ontab: (tab: "standings") => void } = $props();
+  let {
+    view,
+    picture,
+    ontab,
+  }: {
+    view: ChampionshipView;
+    /** The season's own picture (CHAMP§14.1). */
+    picture: string | null;
+    ontab: (tab: "standings") => void;
+  } = $props();
   const c = $derived(view.championship);
 
   const nextIndex = $derived(view.rounds.findIndex((r) => r.state !== "run"));
   const next = $derived(nextIndex >= 0 && c.state !== "finished" ? c.rounds.find((r) => r.id === view.rounds[nextIndex].round_id) : undefined);
-  const nextTrack = $derived(next ? view.tracks[next.track_id] : undefined);
-  const layoutName = $derived(next?.track_layout ? (nextTrack?.layouts.find((l) => l.id === next.track_layout)?.name ?? next.track_layout) : null);
-  const weather = $derived(next ? (next.days["0"]?.weather ?? next.overrides.weather ?? c.settings.conditions.weather) : null);
-  const races = $derived(next ? next.sessions.filter((s) => isRace(s.kind)).map((s) => t(SESSION_KEYS[s.kind])) : []);
-  const dateText = $derived(
-    next?.date
-      ? new Date(`${next.date}T00:00:00Z`).toLocaleDateString(i18n.locale, {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        })
-      : null,
-  );
-
-  // The outline of the round's layout, as the sheets show it.
-  let outline = $state<string | null>(null);
-  const trackId = $derived(next?.track_id ?? null);
-  const layout = $derived(next?.track_layout ?? "");
-  $effect(() => {
-    const id = trackId;
-    const lay = layout;
-    outline = null;
-    if (!id) return;
-    getModDetail(id)
-      .then((d) => {
-        const l = d?.track?.layouts.find((x) => x.id === lay);
-        outline = previewSrc(l?.outline ?? d?.outline ?? null);
-      })
-      .catch((e) => console.warn("round outline not read", e));
-  });
+  const player = $derived(c.entries.find((e) => e.is_player));
 
   const isPlayer = (entryId: string) => c.entries.find((e) => e.id === entryId)?.is_player ?? false;
   const drivers = $derived(view.standings.drivers);
@@ -71,20 +47,20 @@
     </ol>
   </section>
 {:else if next}
-  <section class="lead">
-    {#if outline}<img class="outline" src={outline} alt="" />{/if}
-    <div class="what">
-      <div class="lbl">{t("championship.home.next", { n: nextIndex + 1, count: c.rounds.length })}</div>
-      <div class="name">{next.name ?? nextTrack?.name ?? next.track_id}</div>
-      <div class="meta">
-        {#if next.name && nextTrack}{nextTrack.name} · {/if}{#if layoutName}{layoutName}{/if}
-      </div>
-      {#if dateText}<div class="meta">{dateText}</div>{/if}
-      {#if races.length}<div class="meta">{races.join(" · ")}</div>{/if}
+  {@const status = view.rounds[nextIndex]}
+  <SeasonBanner
+    {picture}
+    track={{ id: next.track_id, layout: next.track_layout }}
+    scenes={dayScenes(status.brief.days.at(-1), next.date)}
+    car={player ? { id: player.car_id, skin: player.skin } : null}
+    discipline={view.ruleset.discipline}
+  >
+    <RoundBrief index={nextIndex} count={c.rounds.length} round={next} track={view.tracks[next.track_id]} brief={status.brief} />
+    <span class="fill"></span>
+    <div class="gestures">
+      <button class="btn btn-primary" type="button" onclick={() => (nav.openPack = next.id)}>{t("championship.home.prepare")}</button>
     </div>
-    {#if weather}<span class="weather"><WeatherBadge {weather} round={next} status={view.rounds[nextIndex]} size={28} /></span>{/if}
-    <button class="btn btn-primary" type="button" onclick={() => (nav.openPack = next.id)}>{t("championship.home.prepare")}</button>
-  </section>
+  </SeasonBanner>
 {/if}
 
 <section class="row">
@@ -120,24 +96,15 @@
     border: 1px solid var(--line);
     background: var(--panel);
   }
-  .outline {
-    width: 140px;
-    height: 96px;
-    object-fit: contain;
-  }
-  .what {
+  .fill {
     flex: 1;
-    min-width: 0;
+    min-height: 16px;
+  }
+  .gestures {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .name {
-    font-size: 18px;
-    font-weight: 600;
-  }
-  .meta {
-    color: var(--txt2);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
   }
   .row {
     display: grid;
