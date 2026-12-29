@@ -219,20 +219,23 @@ pub enum RaceGrid {
 /// A session's place in the season: the round, the session's rank in it.
 pub(crate) type Key = (usize, usize);
 
-/// The rule a race is given: its own, else the season's; a reversed rule
-/// in the first race of a round becomes the qualifying when the season says
-/// to reverse only the second. Its sessions may be gone from the round
+/// `rule`, unless it reverses the first race of a round when the season says
+/// to reverse only the second: the qualifying then.
+fn reversed_when_allowed(rule: GridRule, settings: &SeasonSettings, round: &Round, rank: usize) -> GridRule {
+    let first_race = || round.sessions.iter().position(|s| s.kind.is_race());
+    if settings.reverse_second_race_only && rule.is_reversed() && first_race() == Some(rank) {
+        return GridRule::Qualifying;
+    }
+    rule
+}
+
+/// The rule a race is given: its own, else the season's, reversed only where
+/// the season allows it. Its sessions may be gone from the round
 /// (`effective_rule`).
 pub fn stated_rule(settings: &SeasonSettings, round: &Round, rank: usize) -> GridRule {
     let own = round.sessions.get(rank).and_then(|s| s.grid.clone());
     let rule = own.unwrap_or_else(|| settings.grid.clone());
-    if settings.reverse_second_race_only && rule.is_reversed() {
-        let first_race = round.sessions.iter().position(|s| s.kind.is_race());
-        if first_race == Some(rank) {
-            return GridRule::Qualifying;
-        }
-    }
-    rule
+    reversed_when_allowed(rule, settings, round, rank)
 }
 
 /// Whether the round still runs the sessions `rule` reads before race
@@ -271,13 +274,13 @@ fn has_its_sessions(rule: &GridRule, round: &Round, rank: usize) -> bool {
 
 /// The rule a race really follows (CHAMP§8.1). The one it is given, while the
 /// round runs the sessions it reads; else the season's, on the same
-/// condition; else the qualifying, if the round still runs one before it;
+/// conditions; else the qualifying, if the round still runs one before it;
 /// else the standings. Nothing stored changes: the sessions put back, the
 /// rule is.
 pub fn effective_rule(settings: &SeasonSettings, round: &Round, rank: usize) -> GridRule {
     [
         stated_rule(settings, round, rank),
-        settings.grid.clone(),
+        reversed_when_allowed(settings.grid.clone(), settings, round, rank),
         GridRule::Qualifying,
     ]
     .into_iter()
@@ -1112,6 +1115,27 @@ mod tests {
             RaceGrid::Ordered { order, .. } => assert_eq!(order, ["c", "b", "a"], "standings reversed"),
             other => panic!("{other:?}"),
         }
+    }
+
+    /// CHAMP§8.1: « reverse only for the second race » holds for the season's rule
+    /// a race falls back on: without a qualifying, the first one starts in the
+    /// standings' order.
+    #[test]
+    fn without_qualifying_the_first_race_still_does_not_reverse() {
+        let mut c = champ(
+            vec![entry("a", None), entry("b", None), entry("c", None)],
+            vec![round("r1"), round("r2")],
+        );
+        c.rounds[1].sessions = vec![
+            Session::new(SessionKind::Race, None),
+            Session::new(SessionKind::Race, None),
+        ];
+        c.settings.grid = GridRule::ReverseStandings;
+        c.settings.reverse_second_race_only = true;
+        let results = race("r1", &["b", "a", "c"]);
+        let order = |rank| ordered(race_grid(&c, &results, &[], &f1(), (1, rank))).0;
+        assert_eq!(order(0), ["b", "a", "c"], "the first follows the standings");
+        assert_eq!(order(1), ["c", "a", "b"], "the second reverses them");
     }
 
     /// Grid penalties from the previous session push the car back.

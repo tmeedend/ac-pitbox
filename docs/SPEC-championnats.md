@@ -845,7 +845,7 @@ Ce que Pit Box fait quand il construit une grille :
 - Les pénalités de grille reportées sont celles de la dernière session courue
   avant la course.
 - « N'inverser que pour la seconde course » fait partir la première course de la
-  manche de sa qualification.
+  manche de sa qualification, sinon du classement.
 
 La grille construite part au jeu dans son ordre, le joueur au rang que la règle
 lui donne.
