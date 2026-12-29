@@ -1293,7 +1293,8 @@ rend l'étape où on l'avait laissée.
   une voiture des classes du règlement quand il en déclare (une GT3 pour une
   saison GT3) : par défaut la première voiture conseillée installée, sinon
   celle de la discipline la plus proche de l'année de la saison. Elle se
-  choisit dans une fenêtre : recherche par nom, vignettes, « Correspond à la
+  choisit dans la fenêtre d'une session (`SESSION§3`), ses filtres et sa
+  recherche, avec les vignettes et « Correspond à la
   saison » coché par défaut (ce qui va avec la discipline et les classes du
   règlement), **de la plus ancienne à la plus récente** (sans année en
   dernier), la liste ouverte sur la voiture choisie, sinon sur la plus proche

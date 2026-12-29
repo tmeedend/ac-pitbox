@@ -987,8 +987,8 @@ pastille `livery.png` ni de « dont N ajouté ».
       engagé et une ligne, et le seul point d'extension est `extra` (classe,
       équipage, marques). La fiche complète est `nav.overCar`, rendue par la
       coquille à côté de l'écran masqué et non démonté : c'est ce qui garde
-      l'assistant et le défilement. L'assistant garde son propre choix de
-      voiture (`CarPicker`), presque un double d'`OpponentPicker`. Lest :
+      l'assistant et le défilement. L'assistant choisit ses voitures dans la même
+      fenêtre (`OpponentPicker`, sa prop `choice`). Lest :
       le lecteur de presets de CM ne borne pas celui d'un adversaire (lu dans
       ses sources, sa cellule s'arrête à 100), d'où 200 partout ; **à voir en
       jeu**.
@@ -1147,7 +1147,7 @@ pastille `livery.png` ni de « dont N ajouté ».
       acceptés, familles et tags des voitures) ; le calendrier proposé n'y
       prend que des circuits acceptés et préfère moins de manches à un mauvais
       circuit ; la voiture du joueur se choisit dans une fenêtre
-      (`CarPicker`) ; les adversaires dans l'étape Plateau, vivier compté
+      (`OpponentPicker`) ; les adversaires dans l'étape Plateau, vivier compté
       avant la création ; écuries par discipline (assistant, panneau du
       plateau, fenêtre « Écuries… » avec recherche) ; météo fixe, tirée par
       manche (un plan généré « Pit Box · sec / variable / humide », enregistré

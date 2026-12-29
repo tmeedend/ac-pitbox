@@ -56,6 +56,8 @@
     POOL_CHOICES,
     defaultPool,
     disciplinePick,
+    carFits,
+    chronological,
     closestYearFirst,
     poolPlaces,
     liveryOrder,
@@ -101,7 +103,8 @@
   import Slider from "$lib/components/ui/Slider.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import DisciplineCar from "./DisciplineCar.svelte";
-  import CarPicker from "./CarPicker.svelte";
+  import OpponentPicker from "$lib/components/launch/OpponentPicker.svelte";
+  import type { FilterMap } from "$lib/library/filters";
   import WizardSeason from "./WizardSeason.svelte";
   import CategoryExplainer from "./CategoryExplainer.svelte";
   import OpponentStrength from "./OpponentStrength.svelte";
@@ -164,6 +167,16 @@
   let chosenPool = $state<PoolChoice | null>(null);
   let manualPool = $state<string[]>([]);
   let picking = $state<"player" | "pool" | "team" | null>(null);
+  let filters = $state<FilterMap>({});
+  let pinned = $state<string[]>([]);
+  let query = $state("");
+  /** The next choice starts from the whole list again. */
+  function closePicker() {
+    picking = null;
+    filters = {};
+    pinned = [];
+    query = "";
+  }
   let numbersOpen = $state(false);
   // The cars put in a team by hand, by the team's key, and the team looked at;
   // `null`: the player's (CHAMP§14.1bis).
@@ -361,6 +374,8 @@
   });
   /** A car the ruleset's classes take; any, for a ruleset without classes. */
   const ofRuleset = (m: ModCard) => !memberOf || m.id_interne in memberOf;
+  /** What goes with the discipline and the ruleset's classes. */
+  const goesWithSeason = (m: ModCard) => !!fit && (tagged(m) || carFits(m, fit)) && ofRuleset(m);
   // The player's car once the classes are known: the one picked by default
   // may be of none (a GT2 for a GT3 season).
   $effect(() => {
@@ -1124,25 +1139,41 @@
 </div>
 
 {#if picking && ruleset}
-  <CarPicker
-    cars={picking === "team" && classRows.length ? cars.filter((m) => classOf[m.id_interne] === shown.classId) : cars}
-    {fit}
-    season={ruleset.season}
-    also={tagged}
-    within={ofRuleset}
-    suggested={installedSuggested(ruleset)}
-    selected={picking === "player" ? [playerCar] : picking === "team" ? [shown.car] : manualPool}
-    multiple={picking === "pool"}
-    onpick={(ids) => {
-      if (picking === "player") playerCar = ids[0];
-      else if (picking === "team") {
-        looked = shown.key;
-        byHand[shown.key] = ids[0];
-      }
-      else manualPool = ids;
-      picking = null;
+  {@const suggested = installedSuggested(ruleset)}
+  <OpponentPicker
+    pool={picking === "team" && classRows.length ? cars.filter((m) => classOf[m.id_interne] === shown.classId) : cars}
+    mode={picking === "pool" ? "add" : "replace"}
+    bind:filters
+    bind:pinned
+    bind:query
+    perfRefId={playerCar}
+    currentCarId={picking === "player" ? playerCar || null : shown.car}
+    prefilter={fit ? { label: t("championship.wizard.fitsSeason"), test: goesWithSeason } : undefined}
+    choice={{
+      title: t(picking === "pool" ? "championship.wizard.pickOpponents" : "championship.wizard.pickCar"),
+      order: chronological,
+      openOn: fit ? (seasonCars(cars, fit, ruleset.season, tagged).find(ofRuleset)?.id_interne ?? null) : null,
+      chosen: manualPool,
+      noteOf: (m) =>
+        suggested.includes(m.id_interne)
+          ? t("championship.wizard.suggestedCar")
+          : m.year === null && ruleset?.season != null
+            ? t("championship.wizard.unknownYear")
+            : null,
     }}
-    onclose={() => (picking = null)}
+    onadd={(list) => {
+      manualPool = list;
+      closePicker();
+    }}
+    onreplace={(id) => {
+      if (picking === "player") playerCar = id;
+      else {
+        looked = shown.key;
+        byHand[shown.key] = id;
+      }
+      closePicker();
+    }}
+    onclose={closePicker}
   />
 {/if}
 

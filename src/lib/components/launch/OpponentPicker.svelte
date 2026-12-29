@@ -14,6 +14,9 @@
   // that duplication. There is one pool now, and this modal is its detailed
   // view: narrowing here narrows the draw too, which is what one means.
   //
+  // The championship wizard picks its cars here too: `choice` is what its
+  // pick adds to the list (CHAMP§14.1bis).
+  //
   // One component, two modes. "Replace" is not a second modal: it drops the
   // tick column, selects one row, and opens scrolled to the car already there.
   import { onMount, tick, untrack } from "svelte";
@@ -23,7 +26,7 @@
   import { buildCardIndex, buildPredicate, filterDefs, type FilterMap } from "$lib/library/filters";
   import { withCountryLabels } from "$lib/flags.svelte";
   import { shownClass, withClassLabels } from "$lib/library/carClasses.svelte";
-  import type { ModCard } from "$lib/library/library";
+  import { previewSrc, type ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
   import FilterBar from "$lib/components/filters/FilterBar.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
@@ -50,6 +53,17 @@
     currentCarId?: string | null;
     /** A narrowing the grid's own screen brings, on when the picker opens. */
     prefilter?: { label: string; test: (car: ModCard) => boolean };
+    /** A choice made for a season being created rather than for a grid: its
+     * title, the cars in its order with their pictures, those already chosen
+     * ticked, and the car the list opens on when none is. */
+    choice?: {
+      title: string;
+      order: (cars: ModCard[]) => ModCard[];
+      openOn: string | null;
+      chosen: string[];
+      /** Said beside a car's name. */
+      noteOf: (car: ModCard) => string | null;
+    };
     onadd: (carIds: string[]) => void;
     onreplace: (carId: string) => void;
     onclose: () => void;
@@ -66,6 +80,7 @@
     slotNumber = 1,
     currentCarId = null,
     prefilter,
+    choice,
     onadd,
     onreplace,
     onclose,
@@ -77,18 +92,23 @@
 
   const index = $derived(buildCardIndex(pool, defs, true, hasOwnDriver, perfRefId));
   const matchesFilters = $derived(buildPredicate(defs, filters, index.ctx));
-  const results = $derived(
-    pool
-      .filter((c) => matchesFilters(c) && matchesQuery(c, query) && (!prefilter || !narrowed || prefilter.test(c)))
-      .sort((a, b) =>
-        `${a.brand ?? ""} ${a.display_name ?? a.id_interne}`.localeCompare(
-          `${b.brand ?? ""} ${b.display_name ?? b.id_interne}`,
-        ),
+  const byBrand = (cars: ModCard[]) =>
+    cars.sort((a, b) =>
+      `${a.brand ?? ""} ${a.display_name ?? a.id_interne}`.localeCompare(
+        `${b.brand ?? ""} ${b.display_name ?? b.id_interne}`,
       ),
+    );
+  const results = $derived(
+    (choice?.order ?? byBrand)(
+      pool.filter((c) => matchesFilters(c) && matchesQuery(c, query) && (!prefilter || !narrowed || prefilter.test(c))),
+    ),
+  );
+  const title = $derived(
+    choice?.title ?? (mode === "add" ? t("launch.pickerAddTitle") : t("launch.pickerReplaceTitle", { n: slotNumber })),
   );
 
   // --- Selection ---
-  let selected = $state<Set<string>>(new Set());
+  let selected = $state<Set<string>>(new Set(untrack(() => choice?.chosen)));
   let single = $state<string | null>(untrack(() => currentCarId));
   /** Anchor of a Shift+click range — the last row toggled on its own. */
   let anchor: string | null = null;
@@ -133,6 +153,9 @@
       if (single) onreplace(single);
       return;
     }
+    // A choice is given back whole, in the order it was made: a car a filter
+    // hides now is still chosen.
+    if (choice) return onadd([...selected]);
     // In the order displayed, which is the order they were read in.
     const chosen = results.filter((c) => selected.has(c.id_interne)).map((c) => c.id_interne);
     if (chosen.length) onadd(chosen);
@@ -149,7 +172,9 @@
       // `scrollIntoContainer` and never `scrollIntoView`: the latter scrolls
       // every scrollable ancestor up to the document, which is deliberately
       // `overflow: hidden` — an offset landed there cannot be scrolled back.
-      const on = root?.querySelector<HTMLElement>(".row.on");
+      const on =
+        root?.querySelector<HTMLElement>(".row.on") ??
+        (choice?.openOn ? root?.querySelector<HTMLElement>(`[data-car="${CSS.escape(choice.openOn)}"]`) : null);
       if (on) scrollIntoContainer(on, "center");
       root?.querySelector<HTMLElement>("input, button")?.focus();
     });
@@ -193,14 +218,12 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div class="backdrop">
-  <div class="modal" bind:this={root} role="dialog" aria-modal="true" aria-label={t("launch.opponentPickTitle")}>
+  <div class="modal" bind:this={root} role="dialog" aria-modal="true" aria-label={choice?.title ?? t("launch.opponentPickTitle")}>
     <header>
-      <span class="title">
-        {mode === "add" ? t("launch.pickerAddTitle") : t("launch.pickerReplaceTitle", { n: slotNumber })}
-      </span>
+      <span class="title">{title}</span>
       <span class="ctx">
         {#if mode === "add"}
-          {t("launch.pickerGridCount", { count: gridCount, target: gridTarget })}
+          {#if !choice}{t("launch.pickerGridCount", { count: gridCount, target: gridTarget })}{/if}
         {:else}
           {t("launch.pickerCurrently", { car: pool.find((c) => c.id_interne === currentCarId)?.display_name ?? "—" })}
         {/if}
@@ -231,6 +254,7 @@
     <div class="list">
       <div class="head">
         {#if mode === "add"}<span class="c-tick"></span>{/if}
+        {#if choice}<span class="c-thumb"></span>{/if}
         <span class="lbl-key c-brand">{t("columns.brand")}</span>
         <span class="lbl-key c-model">{t("columns.name")}</span>
         <span class="lbl-key c-cat">{t("columns.class")}</span>
@@ -239,9 +263,12 @@
       </div>
       {#each results as c (c.id_interne)}
         {@const on = mode === "add" ? selected.has(c.id_interne) : single === c.id_interne}
+        {@const note = choice?.noteOf(c)}
         <div
           class="row"
           class:on
+          class:tall={choice}
+          data-car={c.id_interne}
           role="button"
           tabindex="0"
           onclick={(e) => onRowClick(c, e)}
@@ -256,8 +283,11 @@
           {#if mode === "add"}
             <span class="c-tick"><input type="checkbox" checked={on} tabindex="-1" /></span>
           {/if}
+          {#if choice}
+            <span class="c-thumb">{#if c.preview}<img src={previewSrc(c.preview)} alt="" loading="lazy" />{/if}</span>
+          {/if}
           <span class="c-brand">{c.brand ?? "—"}</span>
-          <span class="c-model">{c.display_name ?? c.id_interne}</span>
+          <span class="c-model">{c.display_name ?? c.id_interne}{#if note}<span class="note">{note}</span>{/if}</span>
           <span class="c-cat mono">{shownClass(c) ?? "—"}</span>
           <span class="c-year mono">{c.year ?? "—"}</span>
           <span class="c-state"><StateBadge active={c.active} stock={c.is_stock} unmanaged={c.is_unmanaged} /></span>
@@ -278,7 +308,11 @@
       <span class="sp"></span>
       <button class="btn" type="button" onclick={onclose}>{t("common.cancel")}</button>
       <button class="btn go" type="button" disabled={!canConfirm} onclick={confirm}>
-        {mode === "add" ? t("launch.pickerAddN", { count: selected.size }) : t("launch.pickerReplace")}
+        {#if mode === "add"}
+          {t(choice ? "championship.wizard.pickCount" : "launch.pickerAddN", { count: selected.size })}
+        {:else}
+          {t(choice ? "championship.wizard.pickThis" : "launch.pickerReplace")}
+        {/if}
       </button>
     </footer>
   </div>
@@ -371,6 +405,28 @@
     font-size: 11.5px;
     border-bottom: 1px solid var(--panel2);
     cursor: pointer;
+  }
+  .row.tall {
+    height: 42px;
+  }
+  .c-thumb {
+    width: 64px;
+    flex: none;
+  }
+  .row .c-thumb {
+    height: 36px;
+    background: var(--raised);
+    overflow: hidden;
+  }
+  .c-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .note {
+    margin-left: 8px;
+    color: var(--muted);
   }
   .row:hover:not(.on) {
     background: var(--raised);
