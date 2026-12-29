@@ -130,6 +130,17 @@ describe("the field drawn by teams (CHAMP§14.1bis)", () => {
     expect(draw.unused).toEqual(["g2"]);
   });
 
+  it("every class at 0 car still seats a player whose car has no class", () => {
+    const plan = {
+      counts: { gt3: 0, hyper: 0 },
+      perTeam: 2,
+      teamed: null,
+      classes: { gt3: { teams: 2, cars_per_team: 2, others: {} }, hyper: { teams: 1, cars_per_team: 2, others: {} } },
+    };
+    const draw = drawField(field({ mine: 2, g1: 2 }, { classOf: { g1: "gt3" }, plan }));
+    expect(draw.units.map((u) => [u.classId, u.entries.map((e) => e.car_id)])).toEqual([["gt3", ["mine"]]]);
+  });
+
   it("only the category in teams is in teams, the independents take the cars left", () => {
     const categories = ["works", "independent"].map((id) => ({ id, ai_level: [80, 90] }) as DriverCategory);
     const plan = { counts: { works: 4, independent: 2 }, perTeam: 2, teamed: "works" };

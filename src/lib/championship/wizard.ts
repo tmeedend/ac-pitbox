@@ -381,9 +381,14 @@ export function defaultPlayerCategory(
   return (c && pairCategory(categories, c)) ?? categories[0]?.id ?? null;
 }
 
+/** The class a car of no class goes with: the first that has cars, else the
+ * first. */
+export const firstClass = (counts: Readonly<Record<string, number>>): string | undefined =>
+  Object.keys(counts).find((k) => counts[k] > 0) ?? Object.keys(counts)[0];
+
 /** The field's groups (CHAMP§14.1bis): one, or two per car class — its pairs,
  * then its lone cars —, the player's first. A car of no class (`classOf`, by
- * car id) goes with the first class that has cars. A player who took a lone
+ * car id) goes with `firstClass`. A player who took a lone
  * car's category drives alone. */
 export function fieldGroups(
   categories: DriverCategory[],
@@ -394,7 +399,7 @@ export function fieldGroups(
 ): FieldGroup[] {
   const { counts, teamed, perTeam, classes } = plan;
   if (!classes) return [{ entries, counts, teamed, perTeam, inTurn: false }];
-  const first = Object.keys(counts).find((k) => counts[k] > 0);
+  const first = firstClass(counts);
   const playerFirst = (a: Entry, b: Entry) => Number(b.is_player) - Number(a.is_player);
   return Object.entries(classes)
     .flatMap(([id, c]) => {

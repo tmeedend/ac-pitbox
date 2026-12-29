@@ -8,6 +8,7 @@ import { classDraws } from "./generator";
 import {
   dealField,
   fieldGroups,
+  firstClass,
   teamChunks,
   teamedEntries,
   teamNameOf,
@@ -87,13 +88,12 @@ export function drawField(input: FieldInput): FieldDraw {
   dealField(categories, groups, playerCategory);
 
   const units: FieldUnit[] = [];
-  const firstClass = Object.keys(counts).find((k) => counts[k] > 0) ?? "";
   const add = (classId: string, team: boolean, of: Entry[]) => {
     const rank = units.filter((u) => u.classId === classId && u.team === team).length;
     units.push({ key: `${classId}/${team ? "team" : "car"}${rank}`, classId, team, car: of[0].car_id, entries: of });
   };
   for (const g of groups) {
-    const classId = classes ? (classOf[g.entries[0].car_id] ?? firstClass) : "";
+    const classId = classes ? (classOf[g.entries[0].car_id] ?? firstClass(counts) ?? "") : "";
     const teamed = input.inTeams ? teamedEntries(g.entries, g.teamed, g.counts[""] ?? 0) : [];
     const byId = new Map(teamed.map((e) => [e.id, e]));
     for (const ids of teamChunks([...byId.keys()], player.id, g.perTeam)) add(classId, true, ids.map((id) => byId.get(id)!));
