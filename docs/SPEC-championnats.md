@@ -1577,6 +1577,16 @@ chacun « centre ± écart », le même composant que l'écran de session) sont 
 de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en donne
 pas d'autres. La musique s'y ajoute quand elle est allumée (§14.6).
 
+**L'onglet Classement** montre, pour chaque pilote, sa place et ce qu'il a
+gagné ou perdu depuis la manche précédente, ses points et son retard sur le
+premier, ses victoires, puis une colonne par manche **courue**. « Places »
+ou « Points » dit ce que ces colonnes montrent. Une victoire et un podium de
+course principale s'y voient à leur cadre, plein ou vide, pas à la seule
+couleur. Quand les manches débordent, le pilote et ses points restent en vue
+et la table s'ouvre sur la plus récente. Une phase finale qui remet les points
+à zéro (`DISC§4.9`) n'affiche pas de retard là où les points ne suivent plus
+les places.
+
 **Un brouillon n'a pas d'onglet Classement** : il n'a rien couru — il devient
 actif à son premier lancement (§3) —, donc chacun y serait à zéro point.
 

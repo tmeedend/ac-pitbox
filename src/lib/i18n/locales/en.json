@@ -4388,7 +4388,13 @@
       "playoffEliminated": "out after part {n}",
       "playoffFinalist": "finalist",
       "unofficial": "unofficial",
-      "makes": "Makes"
+      "makes": "Makes",
+      "places": "Places",
+      "points": "Points",
+      "movedFull": "Places gained or lost since the previous round",
+      "gapFull": "Points behind the leader",
+      "win": "Win",
+      "podium": "Podium"
     },
     "return": {
       "you": "you: P{n} · {points} pts (+{gained})",

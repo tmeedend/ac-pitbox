@@ -19,6 +19,9 @@ pub struct RoundScore {
     pub points: f64,
     /// Best finish of the round's races, if the driver finished one.
     pub best_position: Option<u32>,
+    /// The same among its main races alone: a sprint won is no win (CHAMP§9.3).
+    #[serde(default)]
+    pub main_position: Option<u32>,
     /// Dropped from the total at the end of the season (CHAMP§9.1).
     pub dropped: bool,
 }
@@ -144,6 +147,31 @@ pub fn standings(
     table
 }
 
+/// The standings as they were before the last round run, whose results and
+/// penalties are left out: what the evolution of each line is counted from
+/// (CHAMP§14.2). `None` until a second round is run. Without its sessions:
+/// those of the full standings say them already.
+pub fn before_last_round(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> Option<Standings> {
+    let mut run = champ.rounds.iter().rev().filter(|r| {
+        results
+            .iter()
+            .any(|l| l.round_id == r.id && l.kind.determines() == Determines::Points)
+    });
+    let last = &run.next()?.id;
+    run.next()?;
+    let lines: Vec<ResultLine> = results.iter().filter(|l| l.round_id != *last).cloned().collect();
+    let given: Vec<Penalty> = penalties.iter().filter(|p| p.round_id != *last).cloned().collect();
+    Some(Standings {
+        sessions: Vec::new(),
+        ..standings(champ, &lines, &given, ruleset, false)
+    })
+}
+
 /// The class tables (CHAMP§9.3): each class scored alone, its cars placed
 /// among themselves in the overall result, with the same ruleset. Each car's
 /// place and points in the finest class it is in are copied onto its overall
@@ -235,11 +263,15 @@ pub(crate) fn within_class(results: &[ResultLine], class: &Championship) -> Vec<
 fn round_score(sessions: &[ScoredSession], round_id: &str, entry_id: &str) -> RoundScore {
     let mut points = 0.0;
     let mut best = None::<u32>;
+    let mut main = None::<u32>;
     for s in sessions.iter().filter(|s| s.round_id == round_id) {
         for c in s.cars.iter().filter(|c| c.entry_id == entry_id) {
             points += c.points;
             if s.kind.is_race() && !c.dnf && !c.disqualified {
                 best = Some(best.map_or(c.position, |b| b.min(c.position)));
+                if s.kind == SessionKind::Race {
+                    main = Some(main.map_or(c.position, |b| b.min(c.position)));
+                }
             }
         }
     }
@@ -247,6 +279,7 @@ fn round_score(sessions: &[ScoredSession], round_id: &str, entry_id: &str) -> Ro
         round_id: round_id.to_string(),
         points: crate::scoring::round_points(points),
         best_position: best,
+        main_position: main,
         dropped: false,
     }
 }
@@ -406,6 +439,7 @@ fn team_rounds(
             round_id: r.id.clone(),
             points: 0.0,
             best_position: None,
+            main_position: None,
             dropped: false,
         })
         .collect();
@@ -849,6 +883,41 @@ pub(crate) mod tests {
             l
         }));
         (c, results)
+    }
+
+    /// CHAMP§14.2: the evolution is counted from before the last round run,
+    /// whatever rounds are still to come; one round alone has none.
+    #[test]
+    fn the_standings_before_the_last_round_leave_it_out() {
+        let c = champ(
+            vec![entry("a", None), entry("b", None)],
+            vec![round("r1"), round("r2"), round("r3")],
+        );
+        let r = Ruleset {
+            points: vec![10.0, 6.0],
+            ..Ruleset::default()
+        };
+        let mut results = race("r1", &["a", "b"]);
+        assert!(before_last_round(&c, &results, &[], &r).is_none(), "nothing before it");
+        results.extend(race("r2", &["b", "a"]));
+        let before = before_last_round(&c, &results, &[], &r).expect("a round before");
+        assert_eq!((points_of(&before, "a"), points_of(&before, "b")), (10.0, 6.0));
+        assert_eq!(before.rounds_run, 1);
+    }
+
+    /// CHAMP§9.3: a sprint won is not a win, on the line of a round either.
+    #[test]
+    fn a_sprint_won_is_no_main_race_won() {
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![round("r1")]);
+        let mut results = race("r1", &["b", "a"]);
+        results.extend(race("r1", &["a", "b"]).into_iter().map(|mut l| {
+            l.session = 1;
+            l.kind = SessionKind::SprintRace;
+            l
+        }));
+        let s = standings(&c, &results, &[], &Ruleset::default(), false);
+        let a = &s.drivers.iter().find(|d| d.entry_id == "a").unwrap().rounds[0];
+        assert_eq!((a.best_position, a.main_position), (Some(1), Some(2)));
     }
 
     fn points_of(s: &Standings, id: &str) -> f64 {

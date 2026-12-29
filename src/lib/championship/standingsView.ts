@@ -1,7 +1,8 @@
 // What the standings and results screens compute from the view (CHAMP§9.3,
 // CHAMP§14.4): the points a launch gave, the move in the standings, the value
 // written after a penalty's type.
-import type { PenaltyKind, Standings } from "./championship";
+import type { ChampionshipView, DriverStanding, PenaltyKind, Round, RoundScore, Standings } from "./championship";
+import { isRace } from "./edit";
 
 /** The value shown after a penalty's type: ` +5 s`, ` −3`, nothing for a
  * disqualification. The unit is the type's label's business. */
@@ -42,6 +43,34 @@ export function moves(before: Standings, after: Standings): Move[] {
       moved: was ? was.position - d.position : 0,
     };
   });
+}
+
+/** Places gained or lost since before the last round run, by entry
+ * (CHAMP§14.2), in the overall table (`-1`) or a class's; empty before a
+ * second round. */
+export function evolution(view: Pick<ChampionshipView, "standings" | "previous">, i: number): Record<string, number> {
+  const { previous, standings } = view;
+  if (!previous) return {};
+  return Object.fromEntries(moves(tableOf(previous, i), tableOf(standings, i)).map((m) => [m.entry_id, m.moved]));
+}
+
+/** The rounds that have a column (CHAMP§14.2): those with a race run. */
+export function roundsRun(rounds: readonly Round[], s: Standings): Round[] {
+  return rounds.filter((r) => s.sessions.some((x) => x.round_id === r.id && isRace(x.kind)));
+}
+
+/** Points behind the first of the table; `null` for the first, and where a
+ * final phase has set the points apart from the places (DISC§4.9). */
+export function gapToLeader(s: Pick<Standings, "drivers">, d: DriverStanding): number | null {
+  const gap = (s.drivers[0]?.points ?? 0) - d.points;
+  return d === s.drivers[0] || gap < 0 ? null : Math.round(gap * 100) / 100;
+}
+
+/** What a round stands out for on a driver's line: its main race won, or
+ * on its podium. */
+export function honour(r: Pick<RoundScore, "main_position">): "win" | "podium" | null {
+  if (r.main_position === null || r.main_position > 3) return null;
+  return r.main_position === 1 ? "win" : "podium";
 }
 
 /** The table the result screen follows (CHAMP§14.4): in a multiclass season,

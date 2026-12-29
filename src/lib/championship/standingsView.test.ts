@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Standings } from "./championship";
-import { carBeside, driverName, moves, penaltyValue, playerTable } from "./standingsView";
+import { carBeside, driverName, evolution, gapToLeader, honour, moves, penaltyValue, playerTable } from "./standingsView";
 
 const table = (rows: [string, number, number][]): Standings => ({
   drivers: rows.map(([entry_id, position, points]) => ({ entry_id, position, points, wins: 0, rounds: [], penalties: [] })),
@@ -24,6 +24,37 @@ describe("the standings after a launch", () => {
     const m = moves(before, after);
     expect(m[0]).toEqual({ entry_id: "b", position: 1, points: 43, gained: 25, moved: 1 });
     expect(m[1]).toEqual({ entry_id: "a", position: 2, points: 43, gained: 18, moved: -1 });
+  });
+});
+
+describe("the standings tab", () => {
+  // CHAMP§14.2: the evolution since the round before, none after one round.
+  it("counts the places moved since the round before", () => {
+    const standings = table([
+      ["b", 1, 43],
+      ["a", 2, 43],
+    ]);
+    const previous = table([
+      ["a", 1, 25],
+      ["b", 2, 18],
+    ]);
+    expect(evolution({ standings, previous }, -1)).toEqual({ b: 1, a: -1 });
+    expect(evolution({ standings, previous: null }, -1)).toEqual({});
+  });
+
+  // DISC§4.9: a final phase resets points, the places no longer follow them.
+  it("gives a gap to all but the first, and none where the points say otherwise", () => {
+    const s = table([
+      ["a", 1, 50.5],
+      ["b", 2, 40],
+      ["c", 3, 90],
+    ]);
+    expect(s.drivers.map((d) => gapToLeader(s, d))).toEqual([null, 10.5, null]);
+  });
+
+  // CHAMP§9.3: a sprint won is no win, its main position is another.
+  it("marks the main race's win and podium", () => {
+    expect([1, 3, 4, null].map((main_position) => honour({ main_position }))).toEqual(["win", "podium", null, null]);
   });
 });
 

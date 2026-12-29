@@ -44,7 +44,7 @@ use pitbox_championship::model::{Championship, ChampionshipState, Penalty, Resul
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::{self, RetainedRounds, Ruleset};
 use pitbox_championship::session_rules::{session_rules, SessionRules};
-use pitbox_championship::standings::{standings, Standings};
+use pitbox_championship::standings::{before_last_round, standings, Standings};
 use pitbox_championship::validate::{validate, ChampionshipIssue, IssueCode, Severity};
 use pitbox_weather::plan::{SessionSpan, WeatherSlot};
 use pitbox_weather::validate::PlanUsage;
@@ -305,6 +305,8 @@ pub struct ChampionshipView {
     pub championship: Championship,
     pub ruleset: Ruleset,
     pub standings: Standings,
+    /// The standings before the last round run (CHAMP§14.2).
+    pub previous: Option<Standings>,
     /// The car class of each entry that does not set one, deduced from its
     /// car (CHAMP§7.3).
     pub deduced_classes: BTreeMap<String, String>,
@@ -638,6 +640,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         &ruleset,
         champ.state == ChampionshipState::Finished,
     );
+    let previous = before_last_round(&classed, &lines, &penalties, &ruleset);
     let rounds = round_views(&champ, &ruleset, &lines, &issues, &table, timelines);
     let success_ballast = rounds
         .iter()
@@ -683,6 +686,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         championship: champ,
         ruleset,
         standings: table,
+        previous,
         deduced_classes,
         results,
         penalties,

@@ -733,6 +733,8 @@ export interface RoundScore {
   round_id: string;
   points: number;
   best_position: number | null;
+  /** The same among its main races alone: a sprint won is no win. */
+  main_position: number | null;
   dropped: boolean;
 }
 
@@ -948,6 +950,8 @@ export interface ChampionshipView {
   championship: Championship;
   ruleset: Ruleset;
   standings: Standings;
+  /** The standings before the last round run; `null` before a second one. */
+  previous: Standings | null;
   deduced_classes: Record<string, string>;
   results: StoredResult[];
   penalties: Penalty[];
