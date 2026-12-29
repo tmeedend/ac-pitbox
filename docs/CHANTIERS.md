@@ -1594,8 +1594,8 @@ pastille `livery.png` ni de « dont N ajouté ».
         glissant dans Claude ; un championnat de Formule 1 1991 demandé en
         langage courant est arrivé en brouillon avec sa météo, ses pilotes et
         ses écuries. **Restent** ChatGPT de bureau et Gemini CLI ;
-        **à vérifier** : que l'installateur NSIS pose bien `pitbox-mcp.exe` à
-        côté de `pitbox.exe` (lu dans les sources du bundler, jamais vu) ;
+        l'installateur NSIS embarque bien `pitbox-mcp.exe` à côté de
+        `pitbox.exe` (contenu du paquet lu le 2026-12-29) ;
       - **piège** : `cargo run` et `tauri dev` ne savent plus quel binaire
         lancer sans le `default-run = "pitbox"` de `Cargo.toml` ;
       - **piège payé** (2026-11-29) : `tauri dev` ne construit que ce binaire
@@ -1603,8 +1603,7 @@ pastille `livery.png` ni de « dont N ajouté ».
         le pont manquant. `beforeDevCommand` passe donc par `npm run
         dev:tauri`, qui construit `pitbox-mcp` avant de lancer Vite. Sur la
         machine de développement, il existait par hasard (construit par les
-        tests). Que `tauri build` le construise et le pose dans
-        l'installateur reste à voir sur un vrai paquet ;
+        tests). `tauri build`, lui, le construit et l'embarque ;
       - **lot 2 fait** (2026-11-29) : les sources dans la proposition (une
         absence couverte ne refuse plus le brouillon), gardées dans
         `championship.proposed_sources`, montrées sous le contenu manquant
