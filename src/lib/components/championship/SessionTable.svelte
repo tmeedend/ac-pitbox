@@ -59,6 +59,8 @@
         return fmtGap(b.ms);
       case "laps":
         return t("championship.results.lapsBehind", { n: b.laps });
+      case "absent":
+        return t("championship.results.absent");
       case "dnf":
         return t("championship.results.dnfLap", { n: b.lap });
       case "dsq":

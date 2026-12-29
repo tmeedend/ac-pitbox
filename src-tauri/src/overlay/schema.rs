@@ -233,6 +233,12 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         "ALTER TABLE championship_result ADD COLUMN second_best_lap_ms INTEGER",
         [],
     );
+    // The player of a race drawn without them (CHAMP§14.4bis); a retirement
+    // for the rows before, as they were scored.
+    let _ = conn.execute(
+        "ALTER TABLE championship_result ADD COLUMN absent INTEGER NOT NULL DEFAULT 0",
+        [],
+    );
     // The class the user filed a car under, in an id of the class catalogue
     // (SPEC-classes.md section 6), beside `forced`, the category of before the
     // classes: that one is copied here once (below) and never read again.

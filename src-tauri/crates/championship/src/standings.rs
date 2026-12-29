@@ -554,6 +554,7 @@ pub(crate) mod tests {
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
                 stage_laps: Vec::new(),
+                absent: false,
             })
             .collect()
     }
@@ -854,6 +855,7 @@ pub(crate) mod tests {
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
                 stage_laps: Vec::new(),
+                absent: false,
             });
         }
         let r = Ruleset {
@@ -1385,6 +1387,24 @@ pub(crate) mod tests {
             vec![round("r1")],
         );
         standings(&c, lines, &[], r, false)
+    }
+
+    /// CHAMP§14.4bis: a player who skipped the round scores nothing, even
+    /// where every starter does, a participation is paid, or heats give a
+    /// classification of their own.
+    #[test]
+    fn a_driver_absent_from_a_race_scores_nothing() {
+        let mut lines = race("r1", &["a", "b", "c"]);
+        (lines[2].dnf, lines[2].absent) = (true, true);
+        for reach in [ScaleReach::RepeatLast, ScaleReach::FieldSize] {
+            let r = Ruleset {
+                points: vec![50.0, 40.0],
+                participation_points: 1,
+                reach,
+                ..Ruleset::default()
+            };
+            assert_eq!(points_of(&scored(&lines, &r), "c"), 0.0, "{reach:?}");
+        }
     }
 
     /// DISC§4.2: when every starter scores, a place past the scale takes its

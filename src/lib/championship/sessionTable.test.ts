@@ -11,6 +11,7 @@ const car = (entry_id: string, position: number, more: Partial<Classified> = {})
   total_ms: 1_800_000 + position * 1000,
   dnf: false,
   disqualified: false,
+  absent: false,
   laps_led: 0,
   points: 0,
   class_position: null,
@@ -18,7 +19,7 @@ const car = (entry_id: string, position: number, more: Partial<Classified> = {})
   ...more,
 });
 const session = (rank: number, kind: SessionKind, cars: Classified[]): ScoredSession => ({ round_id: "r", session: rank, kind, cars });
-const view = (sessions: ScoredSession[], more: { stages?: number[]; start?: string[] } = {}) =>
+const view = (sessions: ScoredSession[], more: { stages?: number[]; start?: string[]} = {}) =>
   ({
     standings: { sessions },
     starts: more.start ? [{ round_id: "r", session: sessions[0].session, order: more.start }] : [],
@@ -52,6 +53,12 @@ describe("a race's table", () => {
     const lines = tableLines(view([s], { start: ["c", "b", "a"] }), s);
     expect(lines.map((l) => l.moved)).toEqual([2, 0, -2, null]);
     expect(lines.filter((l) => l.fastest).map((l) => l.car.entry_id)).toEqual(["b"]);
+  });
+
+  // CHAMP§14.4bis: a round skipped is no retirement of the player's.
+  it("says the player was not at the start of a race drawn without them", () => {
+    const s = session(2, "race", [car("a", 1), car("b", 2, { dnf: true, laps: 0 }), car("me", 3, { dnf: true, laps: 0, absent: true })]);
+    expect(tableLines(view([s]), s).map((l) => l.behind?.kind)).toEqual(["ran", "dnf", "absent"]);
   });
 
   it("no lap timed: no best lap, no gap", () => {

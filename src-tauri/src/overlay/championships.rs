@@ -627,7 +627,7 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
     let mut stmt = conn.prepare(
         "SELECT id, round_id, round_session, kind, entry_id, position, laps, best_lap_ms,
                 total_ms, dnf, session_id, launch_seed, recorded_at, laps_led, lap_ends, simulated,
-                second_best_lap_ms, stage_laps
+                second_best_lap_ms, stage_laps, absent
          FROM championship_result WHERE championship_id = ?1
          ORDER BY round_id, round_session, position",
     )?;
@@ -655,6 +655,7 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
                     .get::<_, Option<String>>(17)?
                     .map(|raw| parse(&raw, "result stage laps"))
                     .unwrap_or_default(),
+                absent: r.get(18)?,
             },
             session_id: r.get(10)?,
             launch_seed: r.get(11)?,
@@ -706,8 +707,8 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
     conn.execute(
         "INSERT OR REPLACE INTO championship_result (id, championship_id, round_id, launch_rank, session_rank,
              round_session, kind, entry_id, position, laps, best_lap_ms, total_ms, dnf, session_id, launch_seed,
-             recorded_at, laps_led, lap_ends, simulated, second_best_lap_ms, stage_laps)
-         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+             recorded_at, laps_led, lap_ends, simulated, second_best_lap_ms, stage_laps, absent)
+         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
         params![
             s.id,
             championship,
@@ -728,6 +729,7 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
             s.simulated,
             s.line.second_best_lap_ms,
             (!s.line.stage_laps.is_empty()).then(|| json(&s.line.stage_laps)),
+            s.line.absent,
         ],
     )?;
     Ok(())
@@ -1197,6 +1199,7 @@ mod tests {
         .unwrap();
         let got = list_championship_results(&conn, "c1").unwrap();
         assert_eq!(got[0].line.second_best_lap_ms, None, "no lap invented");
+        assert!(!got[0].line.absent, "a result of before was a start");
     }
 
     /// CHAMP§6.3: where a session's hour comes from survives saving; a base
@@ -1320,6 +1323,7 @@ mod tests {
                 lap_ends_ms: vec![100_000, 200_000, 300_000],
                 second_best_lap_ms: Some(80_500),
                 stage_laps: Vec::new(),
+                absent: false,
             },
             session_id: Some(4),
             launch_seed: Some("18446744073709551000".into()),

@@ -34,6 +34,7 @@
   function result(l: TableLine | undefined): string {
     if (!l) return "–";
     if (l.car.disqualified) return t("championship.results.dsq");
+    if (l.behind?.kind === "absent") return t("championship.results.absent");
     if (l.behind?.kind === "dnf") return t("championship.results.dnfLap", { n: l.behind.lap });
     return `P${l.position}`;
   }

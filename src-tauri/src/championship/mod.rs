@@ -981,6 +981,7 @@ mod tests {
             lap_ends_ms: Vec::new(),
             second_best_lap_ms: None,
             stage_laps: Vec::new(),
+            absent: false,
         };
         let lines = vec![line("a", 1, 90_000), line("me", 2, 91_000), line("slow", 3, 120_000)];
 
@@ -1065,6 +1066,7 @@ mod tests {
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
                 stage_laps: Vec::new(),
+                absent: false,
             };
             let stored = StoredResult {
                 id: new_id("res"),
@@ -1171,6 +1173,7 @@ mod tests {
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
                 stage_laps: Vec::new(),
+                absent: false,
             },
             session_id: None,
             launch_seed: None,
@@ -1392,6 +1395,7 @@ mod tests {
             lap_ends_ms: Vec::new(),
             second_best_lap_ms: None,
             stage_laps: Vec::new(),
+            absent: false,
         };
         overlay::insert_championship_results(
             &conn,

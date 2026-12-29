@@ -46,6 +46,7 @@
   const place = $derived.by(() => {
     if (!line) return "";
     if (line.car.disqualified) return t("championship.results.dsq");
+    if (line.behind?.kind === "absent") return t("championship.results.absent");
     if (line.behind?.kind === "dnf") return t("championship.results.dnfLap", { n: line.behind.lap });
     return `P${line.position}`;
   });

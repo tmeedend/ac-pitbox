@@ -181,6 +181,8 @@ pub fn simulate_race(
     // crossed the line within a lap of it; one whose last lap is further back
     // had already retired, though the game marks every car out once left.
     let clock = start.iter().filter(|l| l.laps > 0).map(|l| l.total_ms).max();
+    // Lines, even of zero laps: the race was run, and the player in it.
+    let run = results.iter().any(|l| l.round_id == r.id && l.session == rank);
     let mut out: Vec<ResultLine> = start
         .into_iter()
         .enumerate()
@@ -190,7 +192,9 @@ pub fn simulate_race(
                 * (1.0 + gap_of(champ, &qualifying, best, &line.entry_id) + PACE_SPREAD * draw.normal());
             let (retire, at) = (draw.unit(), draw.unit());
             let out_already = clock.is_some_and(|c| c.saturating_sub(line.total_ms) as f64 > STOPPED_LAPS * pace);
-            if !out_already && !champ.entry(&line.entry_id).is_some_and(|e| e.is_player) {
+            let player = champ.entry(&line.entry_id).is_some_and(|e| e.is_player);
+            line.absent = player && !run;
+            if !out_already && !player {
                 drive_on(&mut line, laps, slot, pace, rate, retire, at);
             }
             line.dnf = line.laps * 10 < laps * CLASSIFIED_TENTHS;
@@ -241,6 +245,7 @@ fn starting_lines(
             lap_ends_ms: Vec::new(),
             second_best_lap_ms: None,
             stage_laps: Vec::new(),
+            absent: false,
         })
         .collect()
 }
@@ -375,6 +380,7 @@ mod tests {
             lap_ends_ms: Vec::new(),
             second_best_lap_ms: None,
             stage_laps: Vec::new(),
+            absent: false,
         }
     }
 

@@ -128,6 +128,7 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
                 lap_ends_ms: s.lap_ends_ms.clone(),
                 second_best_lap_ms: s.second_best_lap_ms,
                 stage_laps: Vec::new(),
+                absent: false,
             });
         }
     }
@@ -829,6 +830,7 @@ mod tests {
             lap_ends_ms: ends,
             second_best_lap_ms: None,
             stage_laps: Vec::new(),
+            absent: false,
         };
         let mut lines = vec![
             line(1, SessionKind::Qualifying, "a", vec![90_000, 180_000]),
@@ -950,6 +952,7 @@ mod tests {
                     lap_ends_ms: Vec::new(),
                     second_best_lap_ms: None,
                     stage_laps: Vec::new(),
+                    absent: false,
                 },
                 session_id: Some(7),
                 launch_seed: None,
@@ -1050,6 +1053,7 @@ mod tests {
                     lap_ends_ms: Vec::new(),
                     second_best_lap_ms: None,
                     stage_laps: Vec::new(),
+                    absent: false,
                 },
                 session_id: Some(7),
                 launch_seed: None,
@@ -1213,6 +1217,7 @@ mod tests {
                     lap_ends_ms: Vec::new(),
                     second_best_lap_ms: None,
                     stage_laps: Vec::new(),
+                    absent: false,
                 },
                 session_id: None,
                 launch_seed: None,
@@ -1236,7 +1241,7 @@ mod tests {
             assert_eq!(race.len(), 3, "every car once");
             assert!(race.iter().all(|s| s.simulated && s.session_id.is_none()));
             let me = race.iter().find(|s| s.line.entry_id == "me").unwrap();
-            assert!(me.line.dnf && me.line.laps == 0, "not at the start");
+            assert!(me.line.dnf && me.line.laps == 0 && me.line.absent, "not at the start");
         }
         assert!(
             all.iter().all(|s| s.line.kind == SessionKind::Race),
@@ -1288,6 +1293,7 @@ mod tests {
                         lap_ends_ms: Vec::new(),
                         second_best_lap_ms: None,
                         stage_laps: Vec::new(),
+                        absent: false,
                     },
                     session_id: Some(1),
                     launch_seed: None,

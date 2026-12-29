@@ -517,6 +517,10 @@ pub struct ResultLine {
     /// early. Empty, or short: the stage's scheduled lap.
     #[serde(default)]
     pub stage_laps: Vec<u32>,
+    /// The player, in a race drawn without them (CHAMP§14.4bis): not a
+    /// retirement, and no points, even where every starter scores.
+    #[serde(default)]
+    pub absent: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

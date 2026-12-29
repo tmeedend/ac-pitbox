@@ -716,6 +716,8 @@ export interface Classified {
   total_ms: number;
   dnf: boolean;
   disqualified: boolean;
+  /** Not at the start of a race drawn without them: scores nothing. */
+  absent: boolean;
   laps_led: number;
   points: number;
   class_position: number | null;

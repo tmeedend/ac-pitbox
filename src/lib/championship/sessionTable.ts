@@ -11,6 +11,8 @@ export type Behind =
   | { kind: "laps"; laps: number }
   /** Stopped on this lap. */
   | { kind: "dnf"; lap: number }
+  /** The player, in a race drawn without them (CHAMP§14.4bis). */
+  | { kind: "absent" }
   | { kind: "dsq" }
   | null;
 
@@ -33,6 +35,7 @@ export interface TableLine {
  * the times carry the time penalties already. */
 function raceBehind(car: Classified, first: Classified): Behind {
   if (car.disqualified) return { kind: "dsq" };
+  if (car.absent) return { kind: "absent" };
   if (car.dnf) return { kind: "dnf", lap: car.laps + 1 };
   if (car === first) return { kind: "ran", laps: car.laps };
   if (car.laps !== first.laps) return { kind: "laps", laps: first.laps - car.laps };

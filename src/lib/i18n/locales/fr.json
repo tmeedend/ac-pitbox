@@ -4247,7 +4247,8 @@
       "gap": "Écart",
       "lapsBehind": "+{n} t.",
       "dnfLap": "Abandon, tour {n}",
-      "sessionBest": "Meilleur tour de la séance"
+      "sessionBest": "Meilleur tour de la séance",
+      "absent": "Non partant"
     },
     "penalty": {
       "title": "Pénalité : {driver}",
@@ -5076,7 +5077,7 @@
     "skip": {
       "action": "Passer cette manche…",
       "title": "Passer cette manche",
-      "confirm": "À tirer sans vous : {sessions}. Vous n'êtes pas au départ et vous ne marquez aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé »."
+      "confirm": "À tirer sans toi : {sessions}. Tu n'es pas au départ et tu ne marques aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé »."
     },
     "count": {
       "roundsOne": "{count} manche",

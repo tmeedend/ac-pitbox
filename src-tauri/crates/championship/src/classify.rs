@@ -17,6 +17,9 @@ pub struct Classified {
     pub total_ms: u64,
     pub dnf: bool,
     pub disqualified: bool,
+    /// Not at the start (CHAMP§14.4bis): scores nothing.
+    #[serde(default)]
+    pub absent: bool,
     /// Laps led in a race (DISC§10.2).
     pub laps_led: u32,
     /// Its place and points in its class, the finest it is in (CHAMP§9.3);
@@ -108,6 +111,7 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
             total_ms: l.total_ms + added(&l.entry_id),
             dnf: l.dnf,
             disqualified: disqualified(&l.entry_id),
+            absent: l.absent,
             laps_led: l.laps_led,
             class_position: None,
             class_points: 0.0,

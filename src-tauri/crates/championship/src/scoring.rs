@@ -195,7 +195,7 @@ fn score_session(
     // DISC§4.2: when every starter scores, a car that retired scores its place.
     let field = cars.len() as u32;
     let all_score = matches!(ruleset.reach, ScaleReach::RepeatLast | ScaleReach::FieldSize);
-    for c in cars.iter_mut().filter(|c| !c.disqualified) {
+    for c in cars.iter_mut().filter(|c| !c.disqualified && !c.absent) {
         c.points = if c.dnf && !all_score {
             f64::from(ruleset.participation_points)
         } else {
@@ -520,7 +520,11 @@ fn award_classifications(
             let carrier = sessions
                 .iter_mut()
                 .filter(|s| &s.round_id == round_id && ranks.contains(&s.session))
-                .filter_map(|s| s.cars.iter_mut().find(|c| &c.entry_id == id && !c.disqualified))
+                .filter_map(|s| {
+                    s.cars
+                        .iter_mut()
+                        .find(|c| &c.entry_id == id && !c.disqualified && !c.absent)
+                })
                 .last();
             if let Some(c) = carrier {
                 c.points += points;

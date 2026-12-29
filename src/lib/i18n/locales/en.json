@@ -4247,7 +4247,8 @@
       "gap": "Gap",
       "lapsBehind": "+{n} L",
       "dnfLap": "DNF, lap {n}",
-      "sessionBest": "Session's best lap"
+      "sessionBest": "Session's best lap",
+      "absent": "Did not start"
     },
     "penalty": {
       "title": "Penalty: {driver}",
@@ -5076,7 +5077,7 @@
     "skip": {
       "action": "Skip this round…",
       "title": "Skip this round",
-      "confirm": "To be drawn without you: {sessions}. You are not on the grid and score no points. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the « simulated » mark."
+      "confirm": "To be drawn without you: {sessions}. You are not on the grid and score no points. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the “simulated” mark."
     },
     "count": {
       "roundsOne": "{count} round",

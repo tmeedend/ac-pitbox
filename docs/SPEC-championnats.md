@@ -1222,9 +1222,11 @@ courue ; aucune ne l'a été : la dernière modifiée.
 Dessous, une carte par championnat, avec les images du bandeau : les autres
 saisons démarrées, puis les brouillons, puis les terminées. Un brouillon dit
 qu'il est prêt, ou **ce qui le bloque** — d'abord « Ta voiture n'est pas
-installée » ; une terminée dit la place finale. Une saison dans le jeu garde
-sa marque. La liste s'affiche sans attendre les images, et ne lit pas la
-météo : une météo à régler ne se voit que dans la saison.
+installée » ; une saison en cours ne le dit que de sa prochaine manche ; une
+terminée dit la place finale. Une saison dans le jeu garde
+sa marque. La liste s'affiche sans attendre les images, et ne prépare aucune
+météo : une météo que le jeu ne saurait pas jouer ne se voit que dans la
+saison.
 
 **Un seul bouton plein par écran** : celui du bandeau, ou « Nouveau
 championnat » sans saison en cours. Sans aucun championnat, l'écran montre la
@@ -1717,7 +1719,8 @@ table, la même qu'au retour de course** (§14.4) :
 - **une course** : place, places gagnées ou perdues depuis le départ, pilote,
   voiture, écart au premier, meilleur tour, points. L'écart est en secondes
   dans le même tour, en tours au-delà, pénalités de temps comprises ; un
-  abandon dit son tour, et le premier le nombre de tours courus. La place de
+  abandon dit son tour, et le premier le nombre de tours courus ; le joueur
+  est « Non partant » d'une course tirée sans lui. La place de
   départ vient de la grille réellement partie, celle que Pit Box a envoyée ou
   celle que le jeu a faite ; une course simulée n'en a pas, et la colonne reste
   vide ;
@@ -1823,7 +1826,9 @@ couru : la manche est courue sans lui.
 cours, tire toutes les courses qu'il lui reste, dans l'ordre, comme une course
 simulée (§14.4ter) — toutes, ou aucune. Une qualification non courue est
 passée, la grille vient du classement ; une séance déjà courue ne change pas.
-Le joueur n'est pas au départ et ne marque rien : la confirmation le dit.
+Le joueur n'est pas au départ : il est **non partant**, pas en abandon, et ne
+marque rien, même sous un barème qui paie tous les partants ; la confirmation
+le dit.
 Refusé pendant que le jeu tourne, et quand ce qui bloque tient aux engagés
 (pas de joueur, une voiture absente) ; une manche que le jeu ne peut pas lancer
 — un circuit absent ou trop petit pour la grille — se passe quand même.

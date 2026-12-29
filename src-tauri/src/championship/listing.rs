@@ -1,7 +1,6 @@
 //! The list of championships (CHAMP§14.1): each season read once, for its
 //! card and for the banner of the one in progress.
 
-use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, ChampionshipState, ResultLine, Round};
 use pitbox_championship::standings::{standings, DriverStanding, Standings};
 use pitbox_championship::validate::{validate, ChampionshipIssue, Severity};
@@ -162,8 +161,8 @@ fn shown_round(champ: &Championship, lines: &[ResultLine]) -> Option<usize> {
         .or(champ.rounds.len().checked_sub(1))
 }
 
-/// The latest race the player covered a lap of: one they skipped is no
-/// result of theirs.
+/// The latest race the player started: one they skipped is no result of
+/// theirs.
 fn last_result(
     champ: &Championship,
     table: &Standings,
@@ -176,7 +175,7 @@ fn last_result(
         .filter(|s| s.kind.is_race())
         .filter_map(|s| {
             let round = champ.rounds.iter().position(|r| r.id == s.round_id)?;
-            let car = s.cars.iter().find(|c| c.entry_id == player && c.laps > 0)?;
+            let car = s.cars.iter().find(|c| c.entry_id == player && !c.absent)?;
             Some(((round, s.session), car))
         })
         .max_by_key(|(at, _)| *at)
@@ -201,7 +200,7 @@ fn last_result(
 mod tests {
     use super::*;
     use crate::overlay::StoredResult;
-    use pitbox_championship::format::Template;
+    use pitbox_championship::format::{SessionKind, Template};
     use pitbox_championship::model::Entry;
 
     fn entry(id: &str) -> Entry {
@@ -231,6 +230,7 @@ mod tests {
                     lap_ends_ms: Vec::new(),
                     second_best_lap_ms: None,
                     stage_laps: Vec::new(),
+                    absent: *id == "me" && laps_of_me == 0,
                 },
                 session_id: None,
                 launch_seed: None,
