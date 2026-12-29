@@ -124,7 +124,7 @@
                     <span
                       class={mark}
                       title={mark && t(mark === "win" ? "championship.standings.win" : "championship.standings.podium")}
-                      >{cells === "places" ? (r.best_position ?? "–") : r.points || (r.best_position ? "0" : "–")}</span
+                      >{cells === "places" ? (r.main_position ?? "–") : r.points || (r.best_position ? "0" : "–")}</span
                     >
                   {/if}
                 </td>
@@ -233,7 +233,9 @@
   }
   table {
     width: 100%;
-    border-collapse: collapse;
+    /* Collapsed borders do not follow the sticky columns. */
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 12px;
   }
   th {

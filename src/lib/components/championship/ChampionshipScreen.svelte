@@ -236,8 +236,8 @@
         <div class="info">
           <div class="meta mono">
             {[counted("rounds", c.rounds.length), counted("entries", c.entries.length), counted("teams", c.team_ids.length)].join(" · ")}{#if c.source}
-              · {t("championship.season.fromCm")}{/if}{#if c.author}
-              · {c.author}{/if}
+              {" · "}{t("championship.season.fromCm")}{/if}{#if c.author}
+              {" · "}{c.author}{/if}
           </div>
           {#if c.description}<p class="desc">{c.description}</p>{/if}
           <div class="chips">
@@ -259,7 +259,7 @@
           <span class="lbl">{t("championship.season.progress")}</span>
           <span class="mono">
             {t("championship.list.progress", { run: runCount, count: c.rounds.length })}{#if player && runCount > 0}
-              · {t("championship.list.position", { n: player.position, points: player.points })}{/if}
+              {" · "}{t("championship.list.position", { n: player.position, points: player.points })}{/if}
           </span>
           {#if c.rounds.length > 0}
             <span class="bar"><i style:width="{(runCount / c.rounds.length) * 100}%"></i></span>

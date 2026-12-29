@@ -296,6 +296,12 @@
       opacity: 0.35;
     }
   }
+  /* Beside the car, not over it. */
+  @container (min-width: 721px) {
+    .text > :global(*) {
+      max-width: 56%;
+    }
+  }
   .progress {
     position: absolute;
     left: 0;

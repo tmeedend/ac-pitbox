@@ -125,7 +125,7 @@
 
 {#if first}
   <p class="warnbox">
-    {#if firstRound >= 0}<span class="mono">{roundTag(firstRound)}</span> · {/if}{t(issueKey(first), {
+    {#if firstRound >= 0}<span class="mono">{roundTag(firstRound)}</span>{" · "}{/if}{t(issueKey(first), {
       subject: first.subject ?? "",
     })}
   </p>

@@ -206,7 +206,7 @@
             <span class="big mono">P{c.player_position}</span>
             <span class="small">
               {t("championship.home.points", { n: c.player_points })}{#if c.player_gap != null}
-                · {t("championship.list.behind", { points: c.player_gap })}{/if}
+                {" · "}{t("championship.list.behind", { points: c.player_gap })}{/if}
             </span>
           </div>
         {/if}
@@ -229,15 +229,16 @@
             <div class="body">
               <button class="name" type="button" onclick={() => openOne(c.id)}>{c.name}</button>
               <span class="meta mono">
-                {#if c.proposed_by}{t("championship.list.proposedBy", { client: c.proposed_by })} ·
-                {:else if c.author}{c.author} · {/if}{counted("rounds", c.rounds)}
+                {[c.proposed_by ? t("championship.list.proposedBy", { client: c.proposed_by }) : c.author, counted("rounds", c.rounds)]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
               <span class="foot">
                 {@render status(c)}
                 {#if c.state === "active"}
                   <span class="mono">
                     {t("championship.list.progress", { run: c.rounds_run, count: c.rounds })}{#if c.player_position != null}
-                      · {t("championship.list.position", { n: c.player_position, points: c.player_points })}{/if}
+                      {" · "}{t("championship.list.position", { n: c.player_position, points: c.player_points })}{/if}
                   </span>
                 {/if}
               </span>

@@ -238,8 +238,12 @@
   .s3 {
     order: 3;
   }
+  .step :global(.driver .name) {
+    min-width: 0;
+  }
   .step :global(.driver) {
-    max-width: 100%;
+    width: 100%;
+    justify-content: center;
     padding: 0 8px;
   }
   .block {

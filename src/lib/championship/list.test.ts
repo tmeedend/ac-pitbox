@@ -22,11 +22,18 @@ describe("the list of championships (CHAMP§14.1)", () => {
 
   it("says what blocks a season, the player's own car first", () => {
     const player = { entry_id: "me", car_id: "car", skin: null };
-    expect(seasonProblem({ blocking: [], player })).toBeNull();
-    expect(seasonProblem({ blocking: [issue("track_missing", null, "r1"), issue("car_missing", "me")], player })).toBe(
+    expect(seasonProblem({ state: "draft", round: null, blocking: [], player })).toBeNull();
+    expect(seasonProblem({ state: "draft", round: null, blocking: [issue("track_missing", null, "r1"), issue("car_missing", "me")], player })).toBe(
       "championship.list.yourCarMissing",
     );
-    expect(seasonProblem({ blocking: [issue("car_missing", "a")], player })).toBe("championship.card.carMissing");
-    expect(seasonProblem({ blocking: [issue("grid_exceeds_track", null, "r1")], player })).toBe("championship.card.gridExceedsTrack");
+    expect(seasonProblem({ state: "draft", round: null, blocking: [issue("car_missing", "a")], player })).toBe("championship.card.carMissing");
+    expect(seasonProblem({ state: "draft", round: null, blocking: [issue("real_weather_missing", null, "r0"), issue("grid_exceeds_track", null, "r1")], player })).toBe("championship.card.gridExceedsTrack");
+  });
+
+  it("says of a season under way what blocks its next round, not a later one", () => {
+    const at = (id: string) => ({ round: { id } }) as ListItem["round"];
+    const c = { state: "active" as const, player: null, blocking: [issue("grid_exceeds_track", null, "r9")] };
+    expect(seasonProblem({ ...c, round: at("r2") })).toBeNull();
+    expect(seasonProblem({ ...c, round: at("r9") })).toBe("championship.card.gridExceedsTrack");
   });
 });

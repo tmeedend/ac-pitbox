@@ -25,13 +25,15 @@ export function arrange(list: ListItem[]): Arranged {
   };
 }
 
-/** What keeps a season from running, in a word; `null` when nothing does.
+/** What keeps a season from running, in a word; `null` when nothing does. A
+ * season under way answers for its next round alone, the one it is shown on.
  * The player's own car comes first: without it, nothing else matters. */
-export function seasonProblem(c: Pick<ListItem, "blocking" | "player">): string | null {
-  const first = c.blocking[0];
-  if (!first) return null;
+export function seasonProblem(c: Pick<ListItem, "blocking" | "player" | "state" | "round">): string | null {
   if (c.blocking.some((i) => i.code === "car_missing" && i.entry_id === c.player?.entry_id)) {
     return "championship.list.yourCarMissing";
   }
-  return cardProblem(c.blocking, first.round_id ?? "");
+  // A real weather not read yet reads itself: what needs a hand goes first.
+  const first = c.blocking.find((i) => i.code !== "real_weather_missing") ?? c.blocking[0];
+  const round = c.state === "active" ? c.round?.round.id : first?.round_id;
+  return cardProblem(c.blocking, round ?? "");
 }

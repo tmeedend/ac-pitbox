@@ -232,7 +232,7 @@
     {#each shown as i, k (k)}
       {@const at = i.session != null ? round.sessions[i.session] : undefined}
       <p class="warnbox">
-        {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)} · {/if}{t(issueKey(i), {
+        {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)}{" · "}{/if}{t(issueKey(i), {
           subject: i.subject ?? "",
         })}
       </p>

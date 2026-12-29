@@ -37,19 +37,30 @@
     const say = new Intl.DateTimeFormat(i18n.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     return say.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
   });
-  const races = $derived(
-    brief.races.map((r) =>
-      t("championship.home.raceAt", { session: t(SESSION_KEYS[round.sessions[r.session].kind]), time: clock(r.hour), laps: r.laps }),
-    ),
-  );
+  /** The races in order; those of one kind in a row — a karting's heats — as
+   * a number. */
+  const races = $derived.by(() => {
+    const kind = (r: RoundBrief["races"][number]) => t(SESSION_KEYS[round.sessions[r.session].kind]);
+    const runs: RoundBrief["races"][] = [];
+    for (const r of brief.races) {
+      const last = runs.at(-1);
+      if (last && kind(last[0]) === kind(r)) last.push(r);
+      else runs.push([r]);
+    }
+    return runs.flatMap((run) =>
+      run.length > 2
+        ? [`${run.length} × ${kind(run[0])}`]
+        : run.map((r) => t("championship.home.raceAt", { session: kind(r), time: clock(r.hour), laps: r.laps })),
+    );
+  });
 </script>
 
 <div class="kick">
-  {#if season}<b>{season}</b> · {/if}{t("championship.home.next", { n: index + 1, count })}{#if dates}&nbsp;· {dates}{/if}
+  {#if season}<b>{season}</b>{" · "}{/if}{t("championship.home.next", { n: index + 1, count })}{#if dates}&nbsp;· {dates}{/if}
 </div>
 <h2>{round.name ?? trackName}</h2>
 <div class="line">
-  {[round.name ? trackName : null, layout].filter(Boolean).join(" · ")}
+  {[round.name ? trackName : null, layout === trackName ? null : layout].filter(Boolean).join(" · ")}
 </div>
 <div class="line">{races.join(" · ")}</div>
 <ul>

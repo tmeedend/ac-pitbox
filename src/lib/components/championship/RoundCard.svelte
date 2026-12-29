@@ -108,7 +108,7 @@
   </span>
   <span class="trk">{round.name ?? track?.name ?? round.track_id}</span>
   <span class="lay mono">
-    {#if round.name && track}{t("championship.card.at", { track: track.name })} · {/if}{#if layoutName}{layoutName} · {/if}{counted("laps", laps)}
+    {#if round.name && track}{t("championship.card.at", { track: track.name })}{" · "}{/if}{#if layoutName && layoutName !== track?.name}{layoutName}{" · "}{/if}{counted("laps", laps)}
   </span>
   {#if formatChip || span}
     <span class="chips mono">
