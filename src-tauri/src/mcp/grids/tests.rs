@@ -71,6 +71,18 @@ fn a_grid_is_saved_beside_the_users() {
     assert!(g["opponents"][1]["car_skin"].is_null(), "the missing livery dropped");
 }
 
+/// The ballast goes as far as a launch sends it (SESSION§3.2).
+#[test]
+fn a_ballast_past_the_bound_refuses_the_grid() {
+    let (base, conn) = library();
+    let mut grid = input("Heavy");
+    grid.opponents[0].ballast = 200;
+    run(&base, &conn, |ctx| create_saved_grid(ctx, "Claude", &grid).unwrap());
+    grid.opponents[0].ballast = 201;
+    let refused = run(&base, &conn, |ctx| create_saved_grid(ctx, "Claude", &grid).unwrap_err());
+    assert_eq!(refused, ToolError::about("OutOfRange", "ks_ferrari_488_gt3"));
+}
+
 /// MCP§9: a car the library lacks refuses the grid, nothing written.
 #[test]
 fn a_missing_car_refuses_the_grid() {

@@ -33,6 +33,7 @@
     type SkinItem,
   } from "$lib/launch/launch";
   import type { OpponentColumn } from "$lib/launch/opponent";
+  import { BALLAST_MAX, RESTRICTOR_MAX } from "$lib/launch/playerHandicap.svelte";
   import { previewSrc, type ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
   import AnchoredPopover from "$lib/components/filters/AnchoredPopover.svelte";
@@ -148,8 +149,8 @@
     return skinOf(opp)?.country ?? t("launch.autoCell");
   }
 
-  /** Lest et bride : 0 à 100, jamais d'`Auto` — « rien » s'y dit par 0. */
-  const clamp100 = (v: string): number => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  /** Ballast and restrictor: never `Auto`, "none" is 0. */
+  const clampCell = (v: string, max: number): number => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
   function opponentName(carId: string): string {
     return carPool.find((c) => c.id_interne === carId)?.display_name ?? carId;
@@ -384,10 +385,10 @@
           class:is-zero={!opp.ballast}
           type="number"
           min="0"
-          max="100"
+          max={BALLAST_MAX}
           value={opp.ballast}
           onclick={(e) => e.stopPropagation()}
-          onchange={(e) => onsetcell(i, { ballast: clamp100(e.currentTarget.value) })}
+          onchange={(e) => onsetcell(i, { ballast: clampCell(e.currentTarget.value, BALLAST_MAX) })}
         />
       {/if}
       {#if shows("restrictor")}
@@ -396,10 +397,10 @@
           class:is-zero={!opp.restrictor}
           type="number"
           min="0"
-          max="100"
+          max={RESTRICTOR_MAX}
           value={opp.restrictor}
           onclick={(e) => e.stopPropagation()}
-          onchange={(e) => onsetcell(i, { restrictor: clamp100(e.currentTarget.value) })}
+          onchange={(e) => onsetcell(i, { restrictor: clampCell(e.currentTarget.value, RESTRICTOR_MAX) })}
         />
       {/if}
       {#if onlook && onopenpicker}
@@ -664,11 +665,6 @@
   }
   .oppo-driver {
     width: 156px;
-  }
-  /* Only the car's name shrinks: each row shrank its cells to their own text,
-     and the columns no longer stood under one another. */
-  .oppo-row > :not(.oppo-n) {
-    flex: none;
   }
   /* Le drapeau, l'écart, et de quoi écrire un nom de pays lisible ; les plus
      longs s'élident, le drapeau reprenant alors la reconnaissance. */

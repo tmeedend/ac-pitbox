@@ -4257,6 +4257,7 @@
       "makeGuest": "Guest",
       "unguest": "Classify",
       "guestHint": "A guest races without scoring: its points go to the next car",
+      "ballastBeyond": "Over {max} kg with the success ballast: the game only gets {max}",
       "handicapByHand": "Ballast or restrictor typed by hand"
     },
     "teams": {

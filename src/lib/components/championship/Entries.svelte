@@ -16,6 +16,7 @@
   import { onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { CarSkins } from "$lib/launch/carSkins.svelte";
   import type { OpponentColumn } from "$lib/launch/opponent";
+  import { BALLAST_MAX } from "$lib/launch/playerHandicap.svelte";
   import {
     championshipCarClasses,
     disciplineFits,
@@ -357,6 +358,9 @@
     {#if e && !e.is_player && levelOutsideBand(view.ruleset, e)}
       <span title={t("championship.entries.levelOutsideBand")}>!</span>
     {/if}
+    {#if e && e.ballast + (view.success_ballast[e.id] ?? 0) > BALLAST_MAX}
+      <span title={t("championship.entries.ballastBeyond", { max: BALLAST_MAX })}>!</span>
+    {/if}
     {#if e && (["ballast", "restrictor"] as const).some((k) => shows(k) && e.hand_edited.includes(k))}
       <span title={t("championship.entries.handicapByHand")}>•</span>
     {/if}
@@ -445,6 +449,11 @@
   /* One header for the whole field: every group's columns are the same. */
   section:has(:global(.oppo-th)) ~ section :global(.oppo-th) {
     display: none;
+  }
+  /* Only the car's name shrinks: each row shrank its cells to their own text,
+     and the columns no longer stood under one another. */
+  section :global(.oppo-row > :not(.oppo-n)) {
+    flex: none;
   }
   /* The page scrolls, not each team. */
   section :global(.oppo-rows) {

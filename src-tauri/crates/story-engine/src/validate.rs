@@ -804,13 +804,14 @@ impl Checker<'_> {
                     self.error(file, format!("{at}: driver `{d}` is already on this grid"));
                 }
             }
-            for (key, value) in [
-                ("ai_level", o.ai_level.unwrap_or(0)),
-                ("ballast", o.ballast),
-                ("restrictor", o.restrictor),
+            // The ballast bound is the app's (SESSION§3.2, `quickdrive.rs`).
+            for (key, value, max) in [
+                ("ai_level", o.ai_level.unwrap_or(0), 100),
+                ("ballast", o.ballast, 200),
+                ("restrictor", o.restrictor, 100),
             ] {
-                if value > 100 {
-                    self.error(file, format!("{at}: `{key}` goes from 0 to 100"));
+                if value > max {
+                    self.error(file, format!("{at}: `{key}` goes from 0 to {max}"));
                 }
             }
         }

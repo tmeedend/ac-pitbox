@@ -633,7 +633,8 @@ Une ligne montre par défaut la voiture et sa livrée, le pilote, le niveau d'IA
 poids/puissance, le ballast, le restrictor et l'agressivité se montrent par le
 menu des colonnes, gardé d'une session à l'autre : la hiérarchie et
 l'équilibrage (§4.2) les règlent pour tous. Un ballast ou un restrictor saisi à
-la main est marqué quand sa colonne est montrée. La ligne du joueur dit
+la main est marqué quand sa colonne est montrée ; un ballast qui, lest de succès
+compris, dépasse les 200 kg que le jeu reçoit est toujours signalé. La ligne du joueur dit
 « Vous » et n'a ni niveau d'IA ni agressivité.
 
 **Cliquer une ligne montre la fiche rapide de sa voiture**, à droite (au-dessus

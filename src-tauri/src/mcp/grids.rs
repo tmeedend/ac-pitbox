@@ -106,7 +106,7 @@ pub(super) fn opponents(
                 }
                 found.then(|| s.to_string())
             });
-            if o.ballast > 100 || o.restrictor > 100 {
+            if o.ballast > crate::quickdrive::BALLAST_MAX || o.restrictor > 100 {
                 return Err(ToolError::about("OutOfRange", o.car_id.as_str()));
             }
             Ok(json!({

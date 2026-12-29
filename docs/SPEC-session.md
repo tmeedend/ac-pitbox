@@ -498,6 +498,9 @@ un tirage, et **vider le champ la rend à `Auto`**.
 - **Toutes les colonnes, tout le temps, sans abréviation** (`Nationalité`,
   `Force`, `Restrictor`) : il n'y a pas de menu de colonnes. Le nom est plafonné,
   la place restante va au vide en fin de ligne.
+- **Le lest va de 0 à 200 kg et la bride de 0 à 100**, pour un adversaire comme
+  pour le joueur. Une valeur enregistrée au-delà s'affiche telle quelle ; seul
+  ce qui part en jeu est coupé.
 - Le lest et la bride n'ont pas d'`Auto` : « rien » s'y dit par 0. Les en-têtes
   distinguent colonnes éditables et en lecture seule par les deux gris de l'app,
   dans une seule police pour toute la rangée.

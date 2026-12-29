@@ -989,7 +989,10 @@ pastille `livery.png` ni de « dont N ajouté ».
       équipage, marques). La fiche complète est `nav.overCar`, rendue par la
       coquille à côté de l'écran masqué et non démonté : c'est ce qui garde
       l'assistant et le défilement. L'assistant garde son propre choix de
-      voiture (`CarPicker`), presque un double d'`OpponentPicker`.
+      voiture (`CarPicker`), presque un double d'`OpponentPicker`. Lest :
+      le lecteur de presets de CM ne borne pas celui d'un adversaire (lu dans
+      ses sources, sa cellule s'arrête à 100), d'où 200 partout ; **à voir en
+      jeu**.
       **Reste** : 6, l'écran d'une manche.
       **Hors périmètre, à ne pas corriger en passant** : les six premières
       manches de 2005, l'Hyperpole, les week-ends mixtes du GT 2016.

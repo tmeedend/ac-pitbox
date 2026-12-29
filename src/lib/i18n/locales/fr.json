@@ -4257,6 +4257,7 @@
       "makeGuest": "Invité",
       "unguest": "Classer",
       "guestHint": "Un invité court sans marquer : ses points vont au suivant",
+      "ballastBeyond": "Lest de succès compris, plus de {max} kg : le jeu n'en reçoit que {max}",
       "handicapByHand": "Ballast ou restrictor saisi à la main"
     },
     "teams": {

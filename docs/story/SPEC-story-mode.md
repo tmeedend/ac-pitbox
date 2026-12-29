@@ -994,7 +994,7 @@ What is not visible in it:
   `start` and `opponents` on another type than a race are errors, as are an
   event without a track or a car. A grid names a driver once, never one the
   roster lacks, and never more opponents than `grid` holds beside the player.
-  Skills, aggression, ballast and restrictor go from 0 to 100. `weather` is
+  Skills, aggression and restrictor go from 0 to 100, ballast from 0 to 200. `weather` is
   a weather as Pit Box names it (`clear`, `rain`…), never a weather folder:
   those differ from one installation to the next.
 - `drivers/roster.yaml` is the only file of `drivers/` read today; the others
