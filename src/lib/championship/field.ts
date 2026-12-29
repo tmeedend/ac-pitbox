@@ -4,6 +4,8 @@
 // library's teams the season does not enter, by the seasons entering them.
 // Pure, for Vitest.
 import type { TableColumn } from "$lib/tableColumns";
+import { clampAiLevel, type Opponent } from "$lib/launch/opponent";
+import { markHand } from "./edit";
 import type { Entry, Team } from "./championship";
 
 export type FieldGroup =
@@ -105,6 +107,54 @@ export function teamsListed(
   const own = teams.filter((tm) => entered.includes(tm.id));
   const others = teamsOfDiscipline(teams, discipline, disciplines, all).filter((tm) => !entered.includes(tm.id));
   return [...own, ...others].filter((tm) => !q || tm.name.toLowerCase().includes(q));
+}
+
+/** An entry as a row of the session's opponents table (`OpponentTable`).
+ * `country`: the game's own name for what the entry says, which an imported
+ * season may write as a code. */
+export function fieldRow(e: Entry, country: (raw: string) => string): Opponent {
+  return {
+    car_id: e.car_id,
+    car_skin: e.skin,
+    ai_level: e.ai_level,
+    aggression: e.aggression,
+    driver_name: e.driver_name.trim() || null,
+    nationality: e.nationality ? country(e.nationality) : null,
+    ballast: e.ballast,
+    restrictor: e.restrictor,
+  };
+}
+
+/** What a cell of that table changed, written on the entry; what the hierarchy
+ * and the generator would write over is marked as typed (CHAMP§4.2, CHAMP§7.1). */
+export function patchEntry(e: Entry, patch: Partial<Opponent>): void {
+  if ("driver_name" in patch) {
+    e.driver_name = patch.driver_name ?? "";
+    markHand(e, "name");
+  }
+  if ("car_skin" in patch) {
+    e.skin = patch.car_skin ?? null;
+    markHand(e, "skin");
+  }
+  if (patch.ballast !== undefined) {
+    e.ballast = patch.ballast;
+    markHand(e, "ballast");
+  }
+  if (patch.restrictor !== undefined) {
+    e.restrictor = patch.restrictor;
+    markHand(e, "restrictor");
+  }
+  if ("nationality" in patch) e.nationality = patch.nationality ?? null;
+  if ("aggression" in patch) e.aggression = patch.aggression ?? null;
+  if ("ai_level" in patch) e.ai_level = patch.ai_level == null ? null : clampAiLevel(patch.ai_level);
+}
+
+/** Another car for an entry: the livery was the old car's, so it goes. */
+export function putCar(e: Entry, carId: string): void {
+  if (e.car_id === carId) return;
+  e.car_id = carId;
+  e.skin = null;
+  markHand(e, "car");
 }
 
 /** The field's columns (CHAMP§7): the driver, the car and its livery, the AI

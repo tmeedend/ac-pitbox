@@ -1233,7 +1233,21 @@
     "conditionsLabel": "Conditions",
     "tcShort": "TC",
     "practiceNeedsQualifying": "Free practice only exists alongside qualifying — Content Manager has no preparatory phase without it. Set a qualifying duration first.",
-    "proposedBy": "Proposed by {client}"
+    "proposedBy": "Proposed by {client}",
+    "carSheet": {
+      "year": "Year",
+      "power": "Declared power",
+      "weight": "Declared weight",
+      "driver": "Driver",
+      "livery": "Livery",
+      "you": "You",
+      "notDeclared": "Not declared",
+      "replace": "Replace this car…",
+      "driveTeam": "Drive for this team",
+      "drive": "Drive this car"
+    },
+    "you": "You",
+    "lookAtCar": "Look at this car"
   },
   "config": {
     "acInstallOk": "Assetto Corsa folder found.",
@@ -4714,18 +4728,6 @@
       "calendar": "Real calendar",
       "rounds": "{count} rounds",
       "calendarOf": "Real calendar {year}"
-    },
-    "carSheet": {
-      "year": "Year",
-      "power": "Declared power",
-      "weight": "Declared weight",
-      "driver": "Driver",
-      "livery": "Livery",
-      "you": "You",
-      "notDeclared": "Not declared",
-      "replace": "Replace this car…",
-      "driveTeam": "Drive for this team",
-      "drive": "Drive this car"
     },
     "wizard": {
       "changeNumbers": "Change the numbers…",

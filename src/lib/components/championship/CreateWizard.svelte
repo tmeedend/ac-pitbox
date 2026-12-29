@@ -9,6 +9,7 @@
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
   import { listModSkins, type SkinItem } from "$lib/launch/launch";
+  import { CarSkins } from "$lib/launch/carSkins.svelte";
   import { nearFirst } from "$lib/launch/gridRules";
   import ImageSelectDropdown from "$lib/components/ui/ImageSelectDropdown.svelte";
   import {
@@ -105,7 +106,7 @@
   import CategoryExplainer from "./CategoryExplainer.svelte";
   import OpponentStrength from "./OpponentStrength.svelte";
   import Calendar from "@lucide/svelte/icons/calendar";
-  import CarSheet from "./CarSheet.svelte";
+  import CarSheet from "$lib/components/launch/CarSheet.svelte";
   import WizardGrid from "./WizardGrid.svelte";
   import WizardNumbers from "./WizardNumbers.svelte";
   import { webSearchUrl } from "$lib/online/outside";
@@ -538,16 +539,9 @@
   const shown = $derived(draw.units.find((u) => u.key === looked) ?? draw.units.find(hasPlayer)!);
   const shownTeam = $derived(shown.team ? teamLabels[draw.units.filter((u) => u.team).indexOf(shown)] : null);
   // The drawn cars' liveries as they show, read once per car.
-  let skinsOf = $state<Record<string, SkinItem[]>>({});
+  const skins = new CarSkins();
   $effect(() => {
-    if (STEPS[step] !== "field") return;
-    for (const id of new Set(draw.entries.map((e) => e.car_id))) {
-      if (untrack(() => id in skinsOf)) continue;
-      skinsOf[id] = [];
-      listModSkins(id)
-        .then((sk) => (skinsOf[id] = sk))
-        .catch((e) => console.warn("liveries not read", id, e));
-    }
+    if (STEPS[step] === "field") skins.want(draw.entries.map((e) => e.car_id));
   });
   // The cars left out and why: the discipline's families in another category,
   // and the pool's cars no place was left for. One of no class of a per-class
@@ -956,7 +950,7 @@
             {draw}
             labels={teamLabels}
             {cardOf}
-            {skinsOf}
+            skinsOf={skins.byCar}
             {classRows}
             {classColor}
             shown={shown.key}
@@ -1068,15 +1062,15 @@
             seats={shown.entries.map((e) => ({
               player: e.is_player,
               car: e.car_id === shown.car ? null : carName(e.car_id),
-              livery: skinsOf[e.car_id]?.find((x) => x.id === e.skin) ?? null,
+              livery: skins.byCar[e.car_id]?.find((x) => x.id === e.skin) ?? null,
             }))}
           >
             {#snippet actions()}
               {#if hasPlayer(shown)}
-                <button class="btn" type="button" onclick={() => (picking = "player")}>{t("championship.carSheet.replace")}</button>
+                <button class="btn" type="button" onclick={() => (picking = "player")}>{t("launch.carSheet.replace")}</button>
               {:else if !sameCar}
-                <button class="btn" type="button" onclick={() => (picking = "team")}>{t("championship.carSheet.replace")}</button>
-                <button class="btn" type="button" onclick={drive}>{t(shown.team ? "championship.carSheet.driveTeam" : "championship.carSheet.drive")}</button>
+                <button class="btn" type="button" onclick={() => (picking = "team")}>{t("launch.carSheet.replace")}</button>
+                <button class="btn" type="button" onclick={drive}>{t(shown.team ? "launch.carSheet.driveTeam" : "launch.carSheet.drive")}</button>
               {/if}
             {/snippet}
           </CarSheet>

@@ -25,7 +25,7 @@
 
 {#snippet fact(label: string, value: string | null)}
   <dt>{label}</dt>
-  <dd class:none={value === null}>{value ?? t("championship.carSheet.notDeclared")}</dd>
+  <dd class:none={value === null}>{value ?? t("launch.carSheet.notDeclared")}</dd>
 {/snippet}
 
 <div class="sheet">
@@ -35,15 +35,15 @@
     {#if sub}<div class="sub">{sub}</div>{/if}
   </div>
   <dl>
-    {@render fact(t("championship.carSheet.year"), car?.year?.toString() ?? null)}
-    {@render fact(t("championship.carSheet.power"), declared(car?.bhp))}
-    {@render fact(t("championship.carSheet.weight"), declared(car?.weight))}
+    {@render fact(t("launch.carSheet.year"), car?.year?.toString() ?? null)}
+    {@render fact(t("launch.carSheet.power"), declared(car?.bhp))}
+    {@render fact(t("launch.carSheet.weight"), declared(car?.weight))}
   </dl>
   {#each seats as s, i (i)}
     <dl class="seat">
       {#if s.car}<dt></dt><dd>{s.car}</dd>{/if}
-      {@render fact(t("championship.carSheet.driver"), s.player ? t("championship.carSheet.you") : s.livery?.driver || null)}
-      {@render fact(t("championship.carSheet.livery"), s.livery?.name ?? null)}
+      {@render fact(t("launch.carSheet.driver"), s.player ? t("launch.carSheet.you") : s.livery?.driver || null)}
+      {@render fact(t("launch.carSheet.livery"), s.livery?.name ?? null)}
     </dl>
   {/each}
   <div class="actions">{@render actions()}</div>

@@ -1233,7 +1233,21 @@
     "conditionsLabel": "Conditions",
     "tcShort": "Antipat.",
     "practiceNeedsQualifying": "Les essais libres n'existent qu'à côté de la qualification — sans elle, Content Manager n'a pas de phase préparatoire. Posez d'abord une durée de qualification.",
-    "proposedBy": "Proposée par {client}"
+    "proposedBy": "Proposée par {client}",
+    "carSheet": {
+      "year": "Année",
+      "power": "Puissance déclarée",
+      "weight": "Poids déclaré",
+      "driver": "Pilote",
+      "livery": "Livrée",
+      "you": "Vous",
+      "notDeclared": "Non déclaré",
+      "replace": "Remplacer cette voiture…",
+      "driveTeam": "Courir pour cette écurie",
+      "drive": "Conduire cette voiture"
+    },
+    "you": "Vous",
+    "lookAtCar": "Voir cette voiture"
   },
   "config": {
     "acInstallOk": "Dossier Assetto Corsa trouvé.",
@@ -4714,18 +4728,6 @@
       "calendar": "Calendrier réel",
       "rounds": "{count} manches",
       "calendarOf": "Calendrier réel {year}"
-    },
-    "carSheet": {
-      "year": "Année",
-      "power": "Puissance déclarée",
-      "weight": "Poids déclaré",
-      "driver": "Pilote",
-      "livery": "Livrée",
-      "you": "Vous",
-      "notDeclared": "Non déclaré",
-      "replace": "Remplacer cette voiture…",
-      "driveTeam": "Courir pour cette écurie",
-      "drive": "Conduire cette voiture"
     },
     "wizard": {
       "changeNumbers": "Changer les nombres…",
