@@ -15,8 +15,8 @@ réglages de la session.
 
 **La colonne est la session, et ses parties sont des destinations** (§7.2) : la
 carte circuit ouvre la fiche du circuit, la carte voiture celle de la voiture,
-leur bouton « Changer » la bibliothèque, la ligne `PILOTE` l'écran Pilote, un type de session ses réglages.
-Elle porte le type de session (SESSION§1.1), **deux blocs à l'anatomie
+leur bouton « Changer » la bibliothèque, la ligne `PILOTE` l'écran Pilote, un
+type de session ses réglages. Elle porte le type de session (SESSION§1.1), **deux blocs à l'anatomie
 identique** — vignette, nom, source, puis les champs — et le lancement :
 
 ```

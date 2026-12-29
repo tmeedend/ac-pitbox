@@ -793,7 +793,7 @@
     "triedYes": "Probado ✓",
     "triedNo": "Nunca probado",
     "engineSound": "Sonido del motor",
-    "engineSoundInScene": "Escuchar en la vista previa",
+    "engineSoundInScene": "Escuchar en el resumen",
     "engineSilent": "Este sonido de motor está mudo.",
     "viewExterior": "Exterior",
     "viewInterior": "Interior",
