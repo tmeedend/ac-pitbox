@@ -824,6 +824,7 @@
     "triedYes": "Essayée ✓",
     "triedNo": "Jamais essayée",
     "engineSound": "Son moteur",
+    "engineSoundInScene": "Écouter dans l'aperçu",
     "engineSilent": "Ce son moteur est muet.",
     "viewExterior": "Extérieur",
     "viewInterior": "Intérieur",

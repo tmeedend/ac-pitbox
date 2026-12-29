@@ -66,6 +66,7 @@
   import LayersBlock from "./LayersBlock.svelte";
   import ResourcesBlock from "./ResourcesBlock.svelte";
   import DecisionsBlock from "./DecisionsBlock.svelte";
+  import EngineSoundBlock from "./EngineSoundBlock.svelte";
   import ExtrasBlock from "./ExtrasBlock.svelte";
   import HistoryBlock from "./HistoryBlock.svelte";
   import UpdateBanner from "./UpdateBanner.svelte";
@@ -926,6 +927,16 @@
            temps que l'origine et les décisions d'import. -->
       <div class="tab-body install">
         <div class="col">
+          {#if isCar && !d.showcase}
+            <EngineSoundBlock
+              modId={d.id_interne}
+              {sounds}
+              onscene={() => {
+                sounds.panelOpen = true;
+                activeTab = "overview";
+              }}
+            />
+          {/if}
           <AttachedBlock rows={attached} onopen={(a) => void openAttachedFiche(a)} />
           <ExtrasBlock modId={id} ongamefolder={() => actions.showInGameFolder()} />
           <DecisionsBlock modId={id} />

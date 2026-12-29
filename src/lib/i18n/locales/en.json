@@ -824,6 +824,7 @@
     "triedYes": "Tried ✓",
     "triedNo": "Never tried",
     "engineSound": "Engine sound",
+    "engineSoundInScene": "Listen in the overview",
     "engineSilent": "This engine sound is silent.",
     "viewExterior": "Exterior",
     "viewInterior": "Interior",

@@ -509,7 +509,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 | **Mes temps et notes** | meilleurs temps (RESULTAT§10) et note de l'utilisateur (REFONTE§7.4) |
 | **Page Wikipédia** | l'article, ou de quoi en associer un (WIKI§7.1) |
 | **Médias et documents** | Screenshots, Replays, Ressources, Backgrounds (§6.1) |
-| **Installation** | ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
+| **Installation** | son moteur (§8.3), ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
 
 **Les étiquettes vivent dans Installation** : on les ouvre quand la dérivation de la catégorie s'est trompée ; le premier onglet montre le résultat, la **catégorie**, en puce près du titre. Les **extensions CSP** sont dans Installation : elles décrivent l'installation, pas le contenu.
 
@@ -921,6 +921,8 @@ Sur une install déjà moddée, les vrais dossiers de `content/` sont en majorit
 **Réinstaller une version depuis son archive** ne change pas de version : le mod actif est remis après la réinstallation, et l'original mis de côté est celui que l'archive vient de reposer.
 
 **Au démarrage**, les voitures qu'une version antérieure de l'app a laissées en décalage sont remises d'aplomb, mais seulement là où il n'y a pas de doute : un mod annoncé actif que la version active ne contient pas est marqué coupé (la base suit le disque, c'est ce que joue le jeu) ; une **seule** version qui contient encore les fichiers d'un mod retrouve l'original mis de côté, si celui-ci n'est ni un mod ni le son d'une autre version. Le reste est écrit au journal et laissé tel quel ; une version qui aurait reçu le son d'une autre ne se distingue pas d'une mise à jour qui n'a pas changé ses sons, et « Réinstaller depuis l'archive » la répare. Même limite pour un mod actif sur la nouvelle version alors que l'original mis de côté est encore celui de l'ancienne (mod essayé puis retiré avant la mise à jour, remis après, sous une version de l'app d'avant la règle) : « son d'origine » y remettra l'ancien, et la réinstallation depuis l'archive le répare.
+
+**Le son se choisit à deux endroits de la fiche**, dans la même liste : le panneau du son de l'aperçu, et l'onglet **Installation**, où le bloc « Son moteur » n'existe que si la voiture a au moins un mod de son ; son bouton « Écouter dans l'aperçu » mène au panneau, ouvert. L'icône du son de l'aperçu porte le nombre de sons au choix, celui d'origine compris, dès qu'il y a un choix.
 
 **Écouter sans lancer le jeu** : chaque ligne du cadre « Son du moteur » porte une **clé de contact**. Exclusif, et **l'écoute ne déploie rien** : le bouton radio de la ligne active, la clé n'est qu'un lecteur. « Origine » lit l'original mis de côté tant qu'un mod est actif, et le `sfx/` de la version active sinon.
 

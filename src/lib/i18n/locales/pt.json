@@ -793,6 +793,7 @@
     "triedYes": "Pilotado ✓",
     "triedNo": "Nunca pilotado",
     "engineSound": "Som do motor",
+    "engineSoundInScene": "Ouvir na prévia",
     "engineSilent": "Este som de motor está mudo.",
     "viewExterior": "Exterior",
     "viewInterior": "Interior",
