@@ -980,10 +980,17 @@ pastille `livery.png` ni de « dont N ajouté ».
       l'aperçu comme pour la création ; `CarSheet.svelte` est la fiche rapide
       que le lot 5 reprend (ses gestes viennent de l'écran). « Remplir depuis
       la bibliothèque » (onglet Plateau) tire encore côté Rust
-      (`generator.rs`), sans la règle d'une voiture par écurie : à trancher
-      au lot 5.
-      **Reste** : 5, la grille partagée et l'onglet Plateau ; 6, l'écran d'une
-      manche.
+      (`generator.rs`), sans la règle d'une voiture par écurie : **toujours à
+      trancher**, le générateur ne connaît pas les écuries.
+      **Lot 5 fait** (branche `claude/championnats-lot5-onglet-plateau`,
+      partie du lot 4) : l'onglet Plateau rend une `OpponentTable` par
+      écurie ; `fieldRow`/`patchEntry` (`field.ts`) sont l'adaptateur entre un
+      engagé et une ligne, et le seul point d'extension est `extra` (classe,
+      équipage, marques). La fiche complète est `nav.overCar`, rendue par la
+      coquille à côté de l'écran masqué et non démonté : c'est ce qui garde
+      l'assistant et le défilement. L'assistant garde son propre choix de
+      voiture (`CarPicker`), presque un double d'`OpponentPicker`.
+      **Reste** : 6, l'écran d'une manche.
       **Hors périmètre, à ne pas corriger en passant** : les six premières
       manches de 2005, l'Hyperpole, les week-ends mixtes du GT 2016.
 - [ ] **Refonte des écrans de championnat (2026-12-11).** Instruction :

@@ -1244,7 +1244,8 @@
       "notDeclared": "Non déclaré",
       "replace": "Remplacer cette voiture…",
       "driveTeam": "Courir pour cette écurie",
-      "drive": "Conduire cette voiture"
+      "drive": "Conduire cette voiture",
+      "fullPage": "Ouvrir la fiche complète"
     },
     "you": "Vous",
     "lookAtCar": "Voir cette voiture"
@@ -4237,19 +4238,10 @@
     },
     "entries": {
       "you": "Vous",
-      "player": "Joueur",
       "auto": "Pilote de la livrée",
-      "nationality": "Nationalité",
-      "driver": "Pilote",
       "team": "Écurie",
       "car": "Voiture · livrée",
-      "ballast": "Ballast",
-      "restrictor": "Restrict.",
-      "ai": "IA",
-      "aggression": "Agressivité",
       "anySkin": "Livrée par défaut",
-      "byHand": "Saisi à la main",
-      "makePlayer": "Piloter celle-ci",
       "remove": "Retirer",
       "add": "Engagé",
       "hierarchy": "Hiérarchie des écuries…",
@@ -4264,7 +4256,8 @@
       "guest": "Invité · hors classement",
       "makeGuest": "Invité",
       "unguest": "Classer",
-      "guestHint": "Un invité court sans marquer : ses points vont au suivant"
+      "guestHint": "Un invité court sans marquer : ses points vont au suivant",
+      "handicapByHand": "Ballast ou restrictor saisi à la main"
     },
     "teams": {
       "title": "Écuries",
@@ -4717,7 +4710,9 @@
       "fromSeason": "De « {name} »",
       "addTeam": "Écurie",
       "realShape": "La saison réelle : {shape}",
-      "realUnknown": "La forme réelle de cette saison n'est pas sourcée."
+      "realUnknown": "La forme réelle de cette saison n'est pas sourcée.",
+      "noSavedTeam": "Aucune autre écurie",
+      "savedTeamsOpen": "Écuries enregistrées…"
     },
     "real": {
       "minutes": "{n} min",

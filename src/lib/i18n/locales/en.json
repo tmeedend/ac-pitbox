@@ -1244,7 +1244,8 @@
       "notDeclared": "Not declared",
       "replace": "Replace this car…",
       "driveTeam": "Drive for this team",
-      "drive": "Drive this car"
+      "drive": "Drive this car",
+      "fullPage": "Open the full car page"
     },
     "you": "You",
     "lookAtCar": "Look at this car"
@@ -4237,19 +4238,10 @@
     },
     "entries": {
       "you": "You",
-      "player": "Player",
       "auto": "Livery's driver",
-      "nationality": "Nationality",
-      "driver": "Driver",
       "team": "Team",
       "car": "Car · livery",
-      "ballast": "Ballast",
-      "restrictor": "Restrict.",
-      "ai": "AI",
-      "aggression": "Aggression",
       "anySkin": "Default livery",
-      "byHand": "Typed by hand",
-      "makePlayer": "Drive this one",
       "remove": "Remove",
       "add": "Entry",
       "hierarchy": "Team hierarchy…",
@@ -4264,7 +4256,8 @@
       "guest": "Guest · unclassified",
       "makeGuest": "Guest",
       "unguest": "Classify",
-      "guestHint": "A guest races without scoring: its points go to the next car"
+      "guestHint": "A guest races without scoring: its points go to the next car",
+      "handicapByHand": "Ballast or restrictor typed by hand"
     },
     "teams": {
       "title": "Teams",
@@ -4717,7 +4710,9 @@
       "fromSeason": "From “{name}”",
       "addTeam": "Team",
       "realShape": "The real season: {shape}",
-      "realUnknown": "This season's real field is not sourced."
+      "realUnknown": "This season's real field is not sourced.",
+      "noSavedTeam": "No other team",
+      "savedTeamsOpen": "Saved teams…"
     },
     "real": {
       "minutes": "{n} min",

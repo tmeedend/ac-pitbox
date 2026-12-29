@@ -665,6 +665,11 @@
   .oppo-driver {
     width: 156px;
   }
+  /* Only the car's name shrinks: each row shrank its cells to their own text,
+     and the columns no longer stood under one another. */
+  .oppo-row > :not(.oppo-n) {
+    flex: none;
+  }
   /* Le drapeau, l'écart, et de quoi écrire un nom de pays lisible ; les plus
      longs s'élident, le drapeau reprenant alors la reconnaissance. */
   .oppo-nat {

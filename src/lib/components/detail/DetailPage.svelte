@@ -52,7 +52,7 @@
   import { DetailActions } from "$lib/detail/actions.svelte";
   import { SheetSounds } from "$lib/detail/sheetSounds.svelte";
   import { SheetTrackSkins } from "$lib/detail/sheetTrackSkins.svelte";
-  import { nav, pickSession, requestSection } from "$lib/shell/nav.svelte";
+  import { nav, openInSection, pickSession, requestSection } from "$lib/shell/nav.svelte";
   import { onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import {
     getPreferredSkin,
@@ -89,8 +89,13 @@
     kind: ModKind;
     onclose: () => void;
     onchange?: () => void;
+    /** Only to look: picking a livery changes neither the car of the session
+     * nor the livery kept for it (SESSION§1). */
+    browse?: boolean;
+    /** The livery to open on, else the one kept for the car. */
+    skin?: string | null;
   }
-  let { id, kind, onclose, onchange }: Props = $props();
+  let { id, kind, onclose, onchange, browse = false, skin = null }: Props = $props();
   const isCar = $derived(kind === "Car");
 
   let detail = $state<ModDetail | null>(null);
@@ -294,7 +299,11 @@
   // Ouvre la fiche du pack (§4.4). La fiche du mod reste dessous : la fermer
   // y ramène, ce qui est le seul chemin par lequel on arrive ici.
   function openPack() {
-    if (detail?.source_pack) nav.openPack = detail.source_pack;
+    if (!detail?.source_pack) return;
+    // Laid over a screen whose `openPack` is something else (a round): the
+    // pack's page is the library's.
+    if (browse) void openInSection("cars", detail.id_interne, detail.source_pack);
+    else nav.openPack = detail.source_pack;
   }
 
   async function openSibling(c: ModCard) {
@@ -575,7 +584,7 @@
       const wanted = untrack(() => {
         const w = nav.openSkin;
         nav.openSkin = null;
-        return w;
+        return skin ?? w;
       });
       listModSkins(current)
         .then((s) => {
@@ -682,7 +691,7 @@
   // le duo de session (visible dans le menu). Remplace l'ancienne « étoile ».
   function selectSkin(i: number) {
     previewSkin = i;
-    if (!detail) return;
+    if (!detail || browse) return;
     const sk = skins[i];
     if (sk) setPreferredSkin(detail.id_interne, sk);
     // In the showcase too (ESPACE§6): the session column then says what is

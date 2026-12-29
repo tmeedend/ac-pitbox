@@ -14,7 +14,7 @@
 // the history watches the triple change (the effect lives in `AppShell`) and
 // records what it sees, which no new caller can forget to do.
 import { tick } from "svelte";
-import { nav, requestSection } from "./nav.svelte";
+import { closeCarPage, nav, requestSection } from "./nav.svelte";
 import { ScreenHistory, type Screen } from "./screenHistory";
 
 /** Enough to walk back through a browsing session, small enough that the list
@@ -108,6 +108,8 @@ async function apply(target: Screen): Promise<boolean> {
 }
 
 export async function goBack(): Promise<boolean> {
+  // Laid over the screen without being one: it goes first.
+  if (closeCarPage()) return true;
   return step(-1);
 }
 

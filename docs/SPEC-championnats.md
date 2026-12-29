@@ -625,11 +625,34 @@ plateau — une barrette par voiture, groupées par écurie, le nombre de
 voitures, d'écuries (et leur taille quand elles l'ont toutes égale), de
 voitures sans écurie et d'invités — et qui marque pour une écurie selon le
 règlement ; il ajoute une écurie, ou une voiture sans écurie, de chaque
-catégorie de pilotes du règlement quand il en a (§7.3). Une ligne montre par
-défaut le pilote, la voiture et sa livrée, le niveau d'IA (et la classe d'une
-saison multiclasse) ; l'écurie, la nationalité, le ballast, le restrictor et
-l'agressivité se montrent par le menu des colonnes, gardé d'une session à
-l'autre : la hiérarchie et l'équilibrage (§4.2) les règlent pour tous.
+catégorie de pilotes du règlement quand il en a (§7.3). **Les lignes sont
+celles du plateau d'une session** (`SESSION§3.2`) : mêmes cellules, mêmes
+gestes, `Auto` compris, et un niveau d'IA saisi est ramené entre 70 et 100.
+Une ligne montre par défaut la voiture et sa livrée, le pilote, le niveau d'IA
+(et la classe d'une saison multiclasse) ; la nationalité, le rapport
+poids/puissance, le ballast, le restrictor et l'agressivité se montrent par le
+menu des colonnes, gardé d'une session à l'autre : la hiérarchie et
+l'équilibrage (§4.2) les règlent pour tous. Un ballast ou un restrictor saisi à
+la main est marqué quand sa colonne est montrée. La ligne du joueur dit
+« Vous » et n'a ni niveau d'IA ni agressivité.
+
+**Cliquer une ligne montre la fiche rapide de sa voiture**, à droite (au-dessus
+des lignes quand la place manque), celle du joueur d'abord : la photo dans sa
+livrée, l'année, la puissance et le poids **déclarés** par l'auteur du mod —
+une valeur absente est dite absente —, le pilote, la livrée et l'écurie à
+choisir (parmi celles de la saison), puis remplacer la voiture, la piloter,
+l'inviter ou la retirer. Une voiture remplacée perd sa livrée, qui était celle
+de l'ancienne. Le choix d'une voiture est celui d'une session, réduit
+d'office à ce qui va avec la saison : les voitures des classes du règlement,
+sinon celles de sa discipline ; un interrupteur les rend toutes.
+
+**« Ouvrir la fiche complète »** pose la fiche de la bibliothèque par-dessus
+l'écran, sur la livrée de l'engagé. **La regarder ne change ni la voiture de la
+session ni la livrée retenue pour elle** (`SESSION§1`). « ← », le bouton latéral
+de la souris et B de la manette reviennent exactement où l'on était : même
+onglet, même ligne, même défilement, et l'assistant garde ses choix.
+
+« Écuries enregistrées… » ouvre les écuries de la bibliothèque à engager.
 
 **Un règlement livré peut porter sa saison réelle** : son week-end (chaque
 séance, sa durée ou la fourchette de distance du règlement), son plateau (le

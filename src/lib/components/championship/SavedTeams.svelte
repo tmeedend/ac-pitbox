@@ -5,10 +5,11 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { savedTeams, teamsOfDiscipline } from "$lib/championship/field";
+  import Modal from "$lib/components/ui/Modal.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import { edit } from "$lib/championship/open.svelte";
 
-  let { view }: { view: ChampionshipView } = $props();
+  let { view, onclose }: { view: ChampionshipView; onclose: () => void } = $props();
 
   // Those of seasons of the same discipline, unless all are asked (CHAMP§14.1bis).
   let all = $state(false);
@@ -17,50 +18,40 @@
   );
 </script>
 
-{#if groups.length || all}
-  <aside class="saved">
-    <div class="head">
-      <p class="lbl">{t("championship.field.savedTeams")}</p>
-      <span class="all">{t("championship.wizard.allTeams")}</span>
-      <Switch on={all} label={t("championship.wizard.allTeams")} onclick={() => (all = !all)} />
-    </div>
-    {#each groups as g (g.season ?? "")}
-      <p class="season">{g.season ? t("championship.field.fromSeason", { name: g.season }) : t("championship.field.noSeason")}</p>
-      {#each g.teams as tm (tm.id)}
-        <div class="team">
-          <span class="swatch" style:background={tm.color}></span>
-          <span class="name">{tm.name}</span>
-          <button
-            class="btn btn-ghost"
-            type="button"
-            onclick={() =>
-              void edit((x) => {
-                if (!x.team_ids.includes(tm.id)) x.team_ids.push(tm.id);
-              })}
-            >{t("championship.field.takeTeam")}</button
-          >
-        </div>
-      {/each}
+<Modal title={t("championship.field.savedTeams")} {onclose} width="460px">
+  <div class="head">
+    <span class="all">{t("championship.wizard.allTeams")}</span>
+    <Switch on={all} label={t("championship.wizard.allTeams")} onclick={() => (all = !all)} />
+  </div>
+  {#if !groups.length}<p class="season">{t("championship.field.noSavedTeam")}</p>{/if}
+  {#each groups as g (g.season ?? "")}
+    <p class="season">{g.season ? t("championship.field.fromSeason", { name: g.season }) : t("championship.field.noSeason")}</p>
+    {#each g.teams as tm (tm.id)}
+      <div class="team">
+        <span class="swatch" style:background={tm.color}></span>
+        <span class="name">{tm.name}</span>
+        <button
+          class="btn btn-ghost"
+          type="button"
+          onclick={() =>
+            void edit((x) => {
+              if (!x.team_ids.includes(tm.id)) x.team_ids.push(tm.id);
+            })}
+          >{t("championship.field.takeTeam")}</button
+        >
+      </div>
     {/each}
-  </aside>
-{/if}
+  {/each}
+  {#snippet footer()}
+    <button class="btn" type="button" onclick={onclose}>{t("common.close")}</button>
+  {/snippet}
+</Modal>
 
 <style>
-  .saved {
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    background: var(--panel2);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
   .head {
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  .head .lbl {
-    flex: 1;
   }
   .all {
     font-size: 12px;

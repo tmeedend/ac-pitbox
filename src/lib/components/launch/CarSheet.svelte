@@ -1,22 +1,28 @@
 <script lang="ts">
-  // A car of a field at a glance (CHAMP§14.1bis): its livery, its year, the
+  // A car of a field at a glance (CHAMP§7): its livery, its year, the
   // power and weight its author declared, who drives it. What a file does not
   // say is said missing. What can be done with it is the screen's (`actions`).
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
+  import { openCarPage } from "$lib/shell/nav.svelte";
   import { previewSrc, type ModCard } from "$lib/library/library";
   import type { SkinItem } from "$lib/launch/launch";
 
   interface Props {
     /** Null: not in the library any more. */
     car: ModCard | null;
+    /** What to call it then. */
+    name?: string;
     /** The line under its name: its team. */
     sub: string | null;
-    /** Who runs it; `car` names another one than the sheet's. */
-    seats: { player: boolean; car: string | null; livery: SkinItem | null }[];
+    /** Who runs it; `driver`, when not the livery's own; `car` names another
+     * one than the sheet's. */
+    seats: { player: boolean; driver?: string | null; car: string | null; livery: SkinItem | null }[];
+    /** The livery to pick, in place of its name. */
+    livery?: Snippet;
     actions: Snippet;
   }
-  const { car, sub, seats, actions }: Props = $props();
+  const { car, name, sub, seats, livery, actions }: Props = $props();
 
   const image = $derived(seats[0]?.livery?.preview ?? car?.preview ?? null);
   // Authors write « -- » for a number they do not know.
@@ -31,22 +37,27 @@
 <div class="sheet">
   <div class="shot">{#if image}<img src={previewSrc(image)} alt="" />{/if}</div>
   <div>
-    <b>{car?.display_name ?? car?.id_interne ?? ""}</b>
+    <b>{car?.display_name ?? car?.id_interne ?? name ?? ""}</b>
     {#if sub}<div class="sub">{sub}</div>{/if}
   </div>
-  <dl>
+  <!-- Not said missing of a car the library has not, or not read yet. -->
+  {#if car}<dl>
     {@render fact(t("launch.carSheet.year"), car?.year?.toString() ?? null)}
     {@render fact(t("launch.carSheet.power"), declared(car?.bhp))}
     {@render fact(t("launch.carSheet.weight"), declared(car?.weight))}
-  </dl>
+  </dl>{/if}
   {#each seats as s, i (i)}
     <dl class="seat">
       {#if s.car}<dt></dt><dd>{s.car}</dd>{/if}
-      {@render fact(t("launch.carSheet.driver"), s.player ? t("launch.carSheet.you") : s.livery?.driver || null)}
-      {@render fact(t("launch.carSheet.livery"), s.livery?.name ?? null)}
+      {@render fact(t("launch.carSheet.driver"), s.player ? t("launch.carSheet.you") : s.driver || s.livery?.driver || null)}
+      {#if !livery}{@render fact(t("launch.carSheet.livery"), s.livery?.name ?? null)}{/if}
     </dl>
   {/each}
+  {@render livery?.()}
   <div class="actions">{@render actions()}</div>
+  {#if car}
+    <button class="full" type="button" onclick={() => openCarPage(car.id_interne, seats[0]?.livery?.id ?? null)}>{t("launch.carSheet.fullPage")}</button>
+  {/if}
 </div>
 
 <style>
@@ -88,6 +99,18 @@
   .seat {
     border-top: 1px solid var(--line);
     padding-top: 8px;
+  }
+  .full {
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--txt2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .full:hover {
+    color: var(--txt);
   }
   .actions {
     display: flex;

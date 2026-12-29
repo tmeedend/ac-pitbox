@@ -26,6 +26,7 @@
   import type { ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
   import FilterBar from "$lib/components/filters/FilterBar.svelte";
+  import Switch from "$lib/components/ui/Switch.svelte";
   import StateBadge from "$lib/components/ui/StateBadge.svelte";
 
   interface Props {
@@ -47,6 +48,8 @@
     /** "replace": which row, and what sits in it today. */
     slotNumber?: number;
     currentCarId?: string | null;
+    /** A narrowing the grid's own screen brings, on when the picker opens. */
+    prefilter?: { label: string; test: (car: ModCard) => boolean };
     onadd: (carIds: string[]) => void;
     onreplace: (carId: string) => void;
     onclose: () => void;
@@ -62,10 +65,13 @@
     gridTarget = 0,
     slotNumber = 1,
     currentCarId = null,
+    prefilter,
     onadd,
     onreplace,
     onclose,
   }: Props = $props();
+
+  let narrowed = $state(true);
 
   const defs = untrack(() => withClassLabels(withCountryLabels(filterDefs("Car"))));
 
@@ -73,7 +79,7 @@
   const matchesFilters = $derived(buildPredicate(defs, filters, index.ctx));
   const results = $derived(
     pool
-      .filter((c) => matchesFilters(c) && matchesQuery(c, query))
+      .filter((c) => matchesFilters(c) && matchesQuery(c, query) && (!prefilter || !narrowed || prefilter.test(c)))
       .sort((a, b) =>
         `${a.brand ?? ""} ${a.display_name ?? a.id_interne}`.localeCompare(
           `${b.brand ?? ""} ${b.display_name ?? b.id_interne}`,
@@ -214,6 +220,12 @@
         perfRef={index.ctx.perfRef}
         perfUnreadable={index.perfUnreadable}
       />
+      {#if prefilter}
+        <div class="pre">
+          <Switch on={narrowed} label={prefilter.label} onclick={() => (narrowed = !narrowed)} />
+          <span>{prefilter.label}</span>
+        </div>
+      {/if}
     </div>
 
     <div class="list">
@@ -325,6 +337,14 @@
   .filters {
     padding: 9px 14px;
     border-bottom: 1px solid var(--line);
+  }
+  .pre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--txt2);
   }
   .list {
     flex: 1;

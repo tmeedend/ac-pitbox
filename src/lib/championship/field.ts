@@ -157,17 +157,17 @@ export function putCar(e: Entry, carId: string): void {
   markHand(e, "car");
 }
 
-/** The field's columns (CHAMP§7): the driver, the car and its livery, the AI
- * level and the row's actions by default; the rest in the columns menu, the
+/** The field's columns (CHAMP§7): the car and its livery, the driver and the
+ * AI level by default; the rest in the columns menu, the
  * hierarchy and the balancing setting them for the whole field (CHAMP§4.2). */
 export const FIELD_COLUMNS: TableColumn[] = [
-  { key: "driver", labelKey: "championship.entries.driver", sortable: false, defaultVisible: true, fixed: true },
+  { key: "driver", labelKey: "launch.colDriver", sortable: false, defaultVisible: true, fixed: true },
   { key: "car", labelKey: "championship.entries.car", sortable: false, defaultVisible: true, fixed: true },
-  { key: "team", labelKey: "championship.entries.team", sortable: false, defaultVisible: false },
   { key: "class", labelKey: "championship.entries.class", sortable: false, defaultVisible: true },
-  { key: "nationality", labelKey: "championship.entries.nationality", sortable: false, defaultVisible: false },
-  { key: "ballast", labelKey: "championship.entries.ballast", sortable: false, defaultVisible: false },
-  { key: "restrictor", labelKey: "championship.entries.restrictor", sortable: false, defaultVisible: false },
-  { key: "ai", labelKey: "championship.entries.ai", sortable: false, defaultVisible: true },
-  { key: "aggression", labelKey: "championship.entries.aggression", sortable: false, defaultVisible: false },
+  { key: "nationality", labelKey: "launch.colNationality", sortable: false, defaultVisible: false },
+  { key: "ratio", labelKey: "launch.colRatio", sortable: false, defaultVisible: false },
+  { key: "ballast", labelKey: "launch.colBallast", sortable: false, defaultVisible: false },
+  { key: "restrictor", labelKey: "launch.colRestrictor", sortable: false, defaultVisible: false },
+  { key: "ai", labelKey: "launch.colStrength", sortable: false, defaultVisible: true },
+  { key: "aggression", labelKey: "launch.colAggression", sortable: false, defaultVisible: false },
 ];

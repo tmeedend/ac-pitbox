@@ -53,7 +53,10 @@ défilement (`noPad`), d'où le mode `full` de `Workshop`.
 `LayerDetail` (une couche) ou `OtherModDetail` (un mod greffé) **à sa place**
 quand l'une d'elles est ouverte, `Library` rend `PackDetail` par-dessus
 `DetailPage`, et `Inventory` rend `OtherModDetail`/`SoundDetail` par-dessus sa
-liste. Le retour ferme la fiche du dessus, jamais l'écran entier.
+liste. Le retour ferme la fiche du dessus, jamais l'écran entier. La fiche
+d'une voiture se pose aussi par-dessus **n'importe quel écran** sans le démonter
+(`openCarPage`, `nav.overCar`, rendue par `AppShell`), pour la regarder sans
+toucher à la session.
 
 **Une seule fiche** : `DetailPage.svelte`, la page pleine, ouverte par
 `Library` au double-clic sur une carte ou une ligne (`nav.openFull`). Le
