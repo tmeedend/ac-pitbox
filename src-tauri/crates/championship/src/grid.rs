@@ -409,18 +409,12 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
             (o, None)
         }
         GridRule::PreviousRaceOrder => or_standings(earlier.latest(|k, _| k.is_race())),
-        GridRule::ReverseTopOfPreviousRace { n } => or_standings(earlier.latest(|k, _| k.is_race()).map(|mut o| {
-            let n = (*n as usize).min(o.len());
-            o[..n].reverse();
-            o
-        })),
+        GridRule::ReverseTopOfPreviousRace { n } => {
+            or_standings(earlier.latest(|k, _| k.is_race()).map(|o| top_reversed(o, *n)))
+        }
         GridRule::ReverseDrawnTopOfPreviousRace { min, max } => {
             let n = drawn_reversed(&earlier.champ.rounds[round], rank, *min, *max);
-            or_standings(earlier.latest(|k, _| k.is_race()).map(|mut o| {
-                let n = (n as usize).min(o.len());
-                o[..n].reverse();
-                o
-            }))
+            or_standings(earlier.latest(|k, _| k.is_race()).map(|o| top_reversed(o, n)))
         }
         GridRule::Random => {
             let champ = earlier.champ;
@@ -440,11 +434,9 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         }
         GridRule::Fixed { entry_ids } => (entry_ids.clone(), None),
         GridRule::SessionResult { session } => or_standings(earlier.at((round, *session))),
-        GridRule::ReverseTopOfSession { session, n } => or_standings(earlier.at((round, *session)).map(|mut o| {
-            let n = (*n as usize).min(o.len());
-            o[..n].reverse();
-            o
-        })),
+        GridRule::ReverseTopOfSession { session, n } => {
+            or_standings(earlier.at((round, *session)).map(|o| top_reversed(o, *n)))
+        }
         GridRule::SecondBestQualifyingLap => {
             or_standings(earlier.latest_key(|k, r| k.is_qualifying() && r == round).map(|key| {
                 let second = |id: &String| {
@@ -482,6 +474,13 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         ),
         GridRule::Knockout { last } => or_standings(crate::knockout::grid(earlier, at, *last)),
     }
+}
+
+/// The first `n` of an order the other way round, all of it when it is shorter.
+fn top_reversed(mut order: Vec<String>, n: u32) -> Vec<String> {
+    let n = (n as usize).min(order.len());
+    order[..n].reverse();
+    order
 }
 
 /// The grid of `GridRule::TwoStageQualifying`; `None` without a qualifying.
