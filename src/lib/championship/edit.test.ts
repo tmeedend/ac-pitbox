@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Championship, Round, Ruleset, Session } from "./championship";
+import type { Championship, LaunchView, Placed, Round, Ruleset, Session, SessionKind } from "./championship";
 import {
   addEntry,
   addRound,
@@ -16,6 +16,9 @@ import {
   originLabelKey,
   ownWeekend,
   removeSession,
+  sessionDayChoices,
+  sessionDays,
+  setSessionStart,
   renameTable,
   originOf,
   readCondition,
@@ -181,6 +184,68 @@ describe("the days of a weekend", () => {
       ["qualifying", null],
       ["race", 0],
     ]);
+  });
+});
+
+// CHAMP§6.3: each session to come has its day and its hour, between its
+// neighbours'; an hour nobody typed waits for a season that spreads.
+describe("a session's own day and hour", () => {
+  const session = (kind: SessionKind, day: number, start: number | null, placed: Placed | null = "typical"): Session => ({
+    kind, duration: null, grid: null, day, start_hours: start, placed,
+  });
+  /** A start of one-hour sessions, chained. */
+  const start = (day: number, hour: number, ...sessions: number[]) =>
+    ({
+      sessions, day, start_hours: hour, time_multiplier: 1,
+      timeline: sessions.map((_, i) => ({ start_min: i * 60, duration_min: 60, estimated: false })),
+    }) as unknown as LaunchView;
+  /** Practice then a chained qualifying on Saturday, the race on Sunday. */
+  function weekend() {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    r.format_overridden = true;
+    r.sessions = [session("practice", -1, 11), session("qualifying", -1, null), session("race", 0, 14)];
+    return { r, launches: [start(-1, 11, 0, 1), start(0, 14, 2)] };
+  }
+  const placed = (r: Round) => r.sessions.map((s) => [s.day, s.start_hours, s.placed ?? null]);
+
+  it("offers the days between its neighbours', never after the race's", () => {
+    const { launches } = weekend();
+    const days = sessionDays(launches);
+    expect(sessionDayChoices(days, 0)).toEqual([-4, -3, -2, -1]);
+    expect(sessionDayChoices(days, 1)).toEqual([-1, 0]);
+    expect(sessionDayChoices(days, 2)).toEqual([-1, 0]);
+  });
+
+  it("moves one session, the one behind it keeping its day and its hour", () => {
+    const { r, launches } = weekend();
+    setSessionStart(r, launches, 0, -2, 11, true);
+    expect(placed(r)).toEqual([[-2, 11, null], [-1, 12, null], [0, 14, "typical"]]);
+  });
+
+  it("holds the hour between the previous session's end and the next start", () => {
+    const { r, launches } = weekend();
+    setSessionStart(r, launches, 1, -1, 9, true);
+    expect(r.sessions[1].start_hours, "not before the practice ends").toBe(12);
+    const other = weekend();
+    setSessionStart(other.r, other.launches, 1, 0, 16, true);
+    expect(placed(other.r)[1], "over an hour before the race").toEqual([0, 13, null]);
+  });
+
+  it("leaves the other sessions' waiting hours alone when the season does not spread", () => {
+    const { r } = weekend();
+    setSessionStart(r, [start(0, 13, 0, 1, 2)], 0, -1, 13, false);
+    expect(placed(r)).toEqual([[-1, 13, null], [0, 14, null], [0, 14, "typical"]]);
+  });
+
+  it("keeps a round's real hours when the season's weekend changes only its lengths", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    Object.assign(r.sessions[0], { day: -2, start_hours: 11.5, placed: "sourced" });
+    applySeasonFormat(c, c.settings.format.map((s) => ({ ...s, duration: 7 })));
+    expect(r.sessions[0]).toMatchObject({ day: -2, start_hours: 11.5, duration: 7 });
+    applySeasonFormat(c, c.settings.format.slice(1));
+    expect(r.sessions[0].day, "another weekend: the season's").toBeNull();
   });
 });
 

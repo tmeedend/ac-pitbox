@@ -525,7 +525,7 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 
 | Modèle | Sessions, avec leur jour et leur heure par défaut |
 | --- | --- |
-| Grand Prix | essais, qualification, course, enchaînés |
+| Grand Prix | essais sam. 11 h + qualification ; course dim. 14 h |
 | Grand Prix, trois essais | EL1 ven. 11 h 30, EL2 ven. 15 h, EL3 sam. 11 h 30, qualification sam. 15 h, course dim. 15 h |
 | Grand Prix à deux qualifications | essais ven. 10 h + qualification ; qualification sam. 13 h ; course dim. 14 h, grille au meilleur temps des deux (`DISC§9.2`) |
 | Grand Prix, course à part | essais sam. 11 h + qualification ; course dim. 14 h, grille construite par Pit Box (`DISC§9.3`) |
@@ -533,7 +533,7 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Sprint | essais sam. 11 h + qualification + sprint ; course dim. 14 h |
 | Sprint moderne | EL1 ven. 12 h 30, qualification sprint ven. 16 h 30, sprint sam. 11 h, qualification sam. 15 h, course dim. 14 h ; chaque course part de sa qualification (`GridRule::SessionResult`) |
 | Course seule | course |
-| Endurance | essais (60 min), qualification (20 min), course longue, enchaînés |
+| Endurance | essais (60 min) sam. 11 h + qualification (20 min) ; course longue dim. 14 h |
 | Endurance, une qualification par pilote | essais sam. 11 h (60 min), trois qualifications de 15 min à 15 h, 15 h 25 et 15 h 50, chacune la sienne ; course dim. 14 h (`DISC§11.3`) |
 | Oval | essais, qualification par sortie, course, enchaînés |
 | Coupe, deux courses | essais sam. 10 h, qualification, course ; qualification dim. 10 h, course (`DISC§10`) |
@@ -545,8 +545,9 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 
 Les jours et heures d'un modèle ne servent que **quand la saison étale son
 week-end** (§6.3) ; sinon tout s'enchaîne le jour de la course, et seuls les
-découpages imposés par le jeu demeurent. Les heures sont plausibles, pas
-historiques : aucun horaire n'est donné sans source.
+découpages imposés par le jeu demeurent. Ces heures sont **typiques**, pas
+historiques : la frise le dit, et une saison réelle met les siennes à la place
+(§6.3).
 
 **Une grille peut nommer une séance précise** : « résultat de la séance X »
 (`GridRule::SessionResult`), pour un week-end qui a deux qualifications et
@@ -574,10 +575,35 @@ essais, samedi la qualification, dimanche la course.
 **Étaler le week-end est un réglage de saison**, dans la carte « Week-end par
 défaut » : éteint, les jours et heures du modèle sont ignorés et tout
 s'enchaîne le jour de la course ; allumé, ils s'appliquent aux manches qui ne
-les surchargent pas. Il est éteint pour une saison neuve ou importée, et
-appliquer les réglages conseillés d'un règlement n'y touche pas. Une manche qui a son propre week-end porte ses jours et
-heures elle-même. Une saison d'une version antérieure dont le week-end avait
+les surchargent pas. Il est éteint pour une saison vide ou importée ;
+l'assistant le règle d'après la météo (§14.1bis), et ni un changement de météo
+ensuite, ni l'application des réglages conseillés n'y touchent. Une saison d'une version antérieure dont le week-end avait
 plusieurs lancements se relit étalée : elle court comme elle courait.
+
+**Le jour et l'heure d'une séance viennent de la manche réelle, sinon de la
+saison réelle, sinon du modèle**, séance par séance. L'app garde lequel, et
+la frise le dit au survol de l'heure :
+
+- **horaire de la saison réelle** : sourcé, à l'heure du circuit, tel que
+  programmé (un départ retardé le jour même garde l'heure prévue ; un départ
+  déplacé avant le week-end prend la nouvelle) ;
+- **horaire typique** : celui du modèle, poussé au besoin pour tenir entre les
+  horaires sourcés du même jour ;
+- **sans mention** : réglé à la main.
+
+Les deux premiers obéissent à l'étalement de la saison, même dans une manche
+qui a son propre week-end ; un horaire réglé à la main s'applique toujours.
+Quand la saison n'étale pas, une séance court le jour de la course, ou le
+premier jour réglé à la main après elle.
+
+**Les séances d'une saison réelle sont les siennes** : pour chaque sorte de
+séance que la source donne, son nombre et son ordre ; une sorte absente de la
+source garde celle du modèle (la qualification d'une saison dont on ne connaît
+que la course). Les règles de grille restent celles du format conseillé.
+Suivre la saison réelle n'est pas un écart (`DISC§3`). Une manche réelle dont
+le week-end diffère — un week-end de sprint — a le sien, avec ses grilles :
+en 2021 la qualification fait la grille du sprint et le sprint celle de la
+course, en 2026 chacun a sa qualification.
 
 C'est ce qui rend littéral le « samedi sec, dimanche pluie » du modèle météo
 (`METEO§1`) : chaque jour a sa journée. **La date complète part au jeu**
@@ -610,7 +636,8 @@ séance, sa durée ou la fourchette de distance du règlement), son plateau (le
 nombre d'écuries et leur taille, les voitures hors écuries par catégorie) et
 son calendrier (circuit et layout tels que la source les nomme, date, et la
 longueur de sa course quand la manche a la sienne, en minutes ou en km, qui
-passe devant celle du week-end : en endurance, chaque manche a la sienne —
+passe devant celle du week-end, ainsi que ses horaires ou son week-end entier
+quand il diffère, §6.3 : en endurance, chaque manche a la sienne —
 6 h, 1 812 km, 24 h, 8 h). Chaque
 pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
 règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
@@ -1177,7 +1204,8 @@ championnat créé s'ouvre sur son premier onglet.
   longueur en minutes se compte en distance, à 150 km/h.
   **La part** — réel, moitié, quart, sprint express (15 %), sur mesure de
   10 à 100 % — ne raccourcit **que les courses** (course, course sprint),
-  jamais sous un tour. **Les essais** (réels, courts, aucun) et **la
+  jamais sous un tour. **Les essais** (réels : toutes les séances ; courts :
+  une seule, la dernière avant la qualification ; aucun) et **la
   qualification** (réelle, courte) ont chacun leur choix, préréglé par la
   part et modifiable : réel → réels et réelle ; moitié, quart et sur mesure →
   courts et courte ; sprint express → aucun et courte. Une durée courte se
@@ -1388,7 +1416,11 @@ championnat créé s'ouvre sur son premier onglet.
   saison est datée et que toutes les manches qu'elle aura sont passées**
   (la veille UTC au plus tard, §5.5), fixe sinon. Le défaut suit le calendrier
   tant qu'aucune carte n'est cliquée ; un choix fait à la main ne cède qu'à un
-  changement de règlement. Pas de plan à l'échelle de la
+  changement de règlement. **Étaler sur le week-end**, un interrupteur sous la
+  météo, suit ce choix : allumé en météo réelle ou tirée, chaque jour ayant
+  son ciel ; éteint en météo fixe, où tout s'enchaîne le jour de la course
+  autant que le jeu le permet. Réglé à la main, il ne suit plus la météo. Il
+  n'est pas proposé quand le week-end tient en un jour (l'ovale). Pas de plan à l'échelle de la
   saison. Une ligne dit ce que l'installation permet, d'après la détection de
   la météo (`METEO§3`) : sans CSP un seul ciel, avec CSP la pluie, et Pure
   dont les plans se choisissent manche par manche.
@@ -1474,7 +1506,13 @@ jour porte :
   réelle se nomme par le ciel de son départ, et son plan se lit sur la
   bannière ;
 - ses séances dans l'ordre : leur sorte, leur durée modifiable sur place,
-  leur heure, et sous chacune ses règles (`DISC§7.5`). La première d'un
+  leur jour, leur heure, et sous chacune ses règles (`DISC§7.5`). Chaque
+  séance à venir change de jour — entre celui de la précédente et celui de la
+  suivante, jamais après la course — et d'heure, entre la fin de la
+  précédente et le départ suivant ; une heure hors de ces bornes y est
+  ramenée. Une séance déplacée part seule : celle qui la suivait garde son
+  jour et son heure. Une heure que personne n'a réglée dit au survol si elle
+  est typique ou celle de la saison réelle (§6.3). La première d'un
   départ a son heure, modifiable ; une séance enchaînée affiche « ≈ hh:mm »,
   calculée, et propose « Lui donner son heure », qui dit d'abord ce que ça
   coûte — le jeu redémarre, et pour une course dont la grille venait du jeu,

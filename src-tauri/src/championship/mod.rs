@@ -203,9 +203,7 @@ pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
         entries: Vec::new(),
     };
     c.settings.conditions = c.settings.conditions.for_new_season();
-    if let Some(advice) = ruleset_of(conn, &c.ruleset_id).recommended {
-        recommended::apply(&mut c.settings, &advice);
-    }
+    recommended::apply(&mut c.settings, &ruleset_of(conn, &c.ruleset_id));
     overlay::save_championship(conn, &c, &now()).map_err(|e| e.to_string())?;
     Ok(c)
 }
@@ -248,6 +246,8 @@ pub struct LaunchView {
     /// The game clock at its start, in hours, and how fast the clock runs:
     /// with the timeline, the hour of each session (CHAMP§6).
     pub start_hours: f32,
+    /// Where that start comes from when nobody typed it (CHAMP§6.3).
+    pub placed: Option<pitbox_championship::model::Placed>,
     pub time_multiplier: u32,
     /// Practice, qualifying and race on the minutes axis (METEO§2.2).
     pub timeline: Vec<SessionSpan>,
@@ -400,10 +400,12 @@ fn weather_issues(
                     .into_iter()
                     .map(|i| ChampionshipIssue::weather(&round.id, l.first(), i)),
             );
-            // CHAMP§6: a start of its own set before the previous launch of
-            // the day is over is said, not refused — the game simply restarts.
+            // CHAMP§6: a start typed before the previous launch of the day is
+            // over is said, not refused — the game simply restarts. A real or
+            // typical hour is a sky, not a promise: time running faster than
+            // the day overruns it on every round.
             if let Some(prev) = per_launch.last().filter(|p| p.launch.day == l.day) {
-                if l.start_hours.is_some() && start_hours < launch_end(prev) {
+                if l.start_hours.is_some() && l.placed.is_none() && start_hours < launch_end(prev) {
                     issues.push(
                         ChampionshipIssue::new(IssueCode::StartBeforePreviousEnds, Severity::Info)
                             .round(&round.id)
@@ -472,6 +474,7 @@ fn round_views(
                     sessions: w.launch.sessions,
                     day: w.launch.day,
                     start_hours: w.start_hours,
+                    placed: w.launch.placed,
                     time_multiplier: w.time_multiplier,
                     timeline: w.timeline,
                     weather_found: w.found,
@@ -643,11 +646,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         overlay::calendar_year(conn, &champ),
     ));
     let retained = ruleset.retained_rounds(champ.rounds.len() as u32);
-    let drift = ruleset
-        .recommended
-        .as_ref()
-        .map(|r| recommended::drift(&champ.settings, r))
-        .unwrap_or_default();
+    let drift = recommended::drift(&champ.settings, &ruleset);
     let (team_seasons, team_disciplines) = team_origins(conn, id)?;
     Ok(ChampionshipView {
         locks: lock::locks(&champ, &lines),

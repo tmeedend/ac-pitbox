@@ -52,7 +52,7 @@
 
   async function confirmChoice() {
     if (!choice) return;
-    const sessions: Session[] = await templateSessions(choice, championship.settings.spread);
+    const sessions: Session[] = await templateSessions(choice, true);
     await apply((r) => setRoundFormat(r, sessions));
   }
 </script>

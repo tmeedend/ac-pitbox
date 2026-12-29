@@ -21,6 +21,7 @@ import {
   type Generator,
   type PoolMode,
   type WeatherChoice,
+  type RoundWeekend,
   type Ruleset,
 } from "./championship";
 import { drawByClass } from "./generator";
@@ -29,12 +30,14 @@ import {
   dealField,
   fieldGroups,
   ESTIMATED_LAP_METRES,
+  keptSessions,
   layoutFacts,
   lapsOn,
+  ownHours,
   plannedWeekend,
   realWeekendOf,
   roundEvent,
-  roundWeekend,
+  roundPlan,
   roundDate,
   shiftedBands,
   teamChunks,
@@ -57,6 +60,10 @@ export interface WizardChoice {
   name: string;
   ruleset: Ruleset;
   weekend: WeekendChoice;
+  /** The real calendar's weekends, by date (CHAMP§6.3). */
+  roundWeekends: RoundWeekend[];
+  /** Each day of the weekend runs on its own day (CHAMP§6.3). */
+  spread: boolean;
   timeFollows: boolean;
   wearFollows: boolean;
   field: FieldPlan;
@@ -135,12 +142,12 @@ async function fill(
 
   // The season's weekend on the estimated lap; each round counts it again on
   // its own track. Dropped practices leave the format.
-  const kept = c.settings.format.filter(
-    (s) => !(w.weekend.practice === "none" && s.kind === "practice"),
-  );
+  const format = c.settings.format;
+  const kept = keptSessions(format, w.weekend.practice);
+  c.settings.spread = w.spread;
   const real = realWeekendOf(w.ruleset);
   const base = { ...c.settings.conditions };
-  const planned = plannedWeekend(kept, base, real, w.weekend);
+  const planned = plannedWeekend(format, base, real, w.weekend);
   applySeasonFormat(
     c,
     kept.map((s, i) => ({
@@ -172,10 +179,14 @@ async function fill(
     const { metres } = await trackFacts(p.track.id_interne, p.layout);
     // A round of its own length runs it, and scores at its event (CHAMP§7).
     round.event = roundEvent(w.ruleset.events, p.real) ?? round.event;
-    plannedWeekend(kept, base, roundWeekend(real, p.real), w.weekend, metres).forEach((s, i) => {
-      const d = durationOf(s, metres);
-      if (d !== null && round.sessions[i]) round.sessions[i].duration = d;
-    });
+    const plan = roundPlan(format, real, w.roundWeekends, p.real);
+    const lengths = plannedWeekend(plan.format, base, plan.real, w.weekend, metres);
+    round.format_overridden = plan.own;
+    round.sessions = keptSessions(plan.format, w.weekend.practice).map((s, i) => ({
+      ...s,
+      ...(plan.own ? {} : ownHours(s, kept[i])),
+      duration: durationOf(lengths[i], metres) ?? s.duration,
+    }));
   }
   const first = w.rounds.find((r) => r.track);
   c.settings.first_date = first ? roundDate(first) : null;

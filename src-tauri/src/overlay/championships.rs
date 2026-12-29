@@ -274,12 +274,15 @@ fn session_row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
             .map(|d| d.clamp(i64::from(i32::MIN), 0) as i32),
         start_hours: r.get::<_, Option<f64>>(4)?.map(|h| h as f32),
         groups: r.get::<_, Option<i64>>(5)?.map(|g| g.max(0) as u32),
+        placed: r
+            .get::<_, Option<String>>(6)?
+            .and_then(|p| serde_json::from_value(serde_json::Value::String(p)).ok()),
     })
 }
 
 fn load_sessions(conn: &Connection, round: &str) -> rusqlite::Result<Vec<Session>> {
     let mut stmt = conn.prepare(
-        "SELECT kind, duration, grid, day, start_hours, groups FROM championship_session
+        "SELECT kind, duration, grid, day, start_hours, groups, placed FROM championship_session
          WHERE round_id = ?1 ORDER BY round_rank",
     )?;
     let rows = stmt.query_map([round], session_row)?;
@@ -302,7 +305,7 @@ fn load_legacy_launches(conn: &Connection, round: &str) -> rusqlite::Result<Vec<
         .query_map([round], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
     let mut sessions = conn.prepare(
-        "SELECT kind, duration, grid, NULL, NULL, NULL FROM championship_session
+        "SELECT kind, duration, grid, NULL, NULL, NULL, NULL FROM championship_session
          WHERE round_id = ?1 AND launch_rank = ?2 ORDER BY rank",
     )?;
     heads
@@ -517,8 +520,8 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
         let kind = serde_json::to_value(s.kind).map_err(sql_err)?;
         conn.execute(
             "INSERT INTO championship_session (round_id, launch_rank, rank, round_rank, kind, duration, grid,
-                 day, start_hours, groups)
-             VALUES (?1, 0, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                 day, start_hours, groups, placed)
+             VALUES (?1, 0, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             params![
                 r.id,
                 rank as i64,
@@ -528,6 +531,12 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
                 s.day,
                 s.start_hours.map(f64::from),
                 s.groups,
+                s.placed
+                    .map(serde_json::to_value)
+                    .transpose()
+                    .map_err(sql_err)?
+                    .as_ref()
+                    .and_then(|p| p.as_str()),
             ],
         )?;
     }
@@ -1175,6 +1184,40 @@ mod tests {
         .unwrap();
         let got = list_championship_results(&conn, "c1").unwrap();
         assert_eq!(got[0].line.second_best_lap_ms, None, "no lap invented");
+    }
+
+    /// CHAMP§6.3: where a session's hour comes from survives saving; a base
+    /// without the column reads as hours typed by hand, which they were.
+    #[test]
+    fn an_hour_keeps_its_origin_and_an_older_base_has_none() {
+        use pitbox_championship::model::Placed;
+        let path = crate::testutil::temp_dir("champ-placed").join("overlay.sqlite");
+        let conn = open(&path).unwrap();
+        let mut c = season();
+        c.settings.spread = true;
+        let kept = [Some(Placed::Sourced), Some(Placed::Typical), None, None];
+        for (s, p) in c.rounds[0].sessions.iter_mut().zip(kept) {
+            (s.day, s.start_hours, s.placed) = (Some(-1), Some(11.0), p);
+        }
+        save_championship(&conn, &c, "t").unwrap();
+        let read = |conn: &Connection| {
+            load_championship(conn, "c1")
+                .unwrap()
+                .unwrap()
+                .rounds
+                .remove(0)
+                .sessions
+        };
+        assert_eq!(read(&conn), c.rounds[0].sessions, "as written");
+        conn.execute("ALTER TABLE championship_session DROP COLUMN placed", [])
+            .unwrap();
+        drop(conn);
+        let older = read(&open(&path).unwrap());
+        assert!(older.iter().all(|s| s.placed.is_none()), "typed");
+        assert!(
+            older.iter().all(|s| s.day == Some(-1) && s.start_hours == Some(11.0)),
+            "kept"
+        );
     }
 
     /// CHAMP§5.5: the real weather read for a round is kept with it, and a

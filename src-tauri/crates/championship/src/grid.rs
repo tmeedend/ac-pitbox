@@ -1170,7 +1170,8 @@ mod tests {
     fn the_modern_sprint_starts_each_race_from_its_own_qualifying() {
         let mut r = round("r1");
         r.sessions = Template::ModernSprint.sessions();
-        let c = champ(vec![entry("a", None), entry("b", None)], vec![r]);
+        let mut c = champ(vec![entry("a", None), entry("b", None)], vec![r]);
+        c.settings.spread = true;
         let mut results = quali(1, &[("b", Some(79_000)), ("a", Some(80_000))]);
         let order = |results: &[ResultLine], rank| match race_grid(&c, results, &[], &f1(), (0, rank)) {
             RaceGrid::Ordered { order, .. } => order,

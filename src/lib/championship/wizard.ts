@@ -2,6 +2,7 @@
 // lengths, the field's shape, the calendar matched against the installed
 // tracks. Pure: the wizard shows it, `wizardCreate.ts` writes it.
 import { dealCategories, setCategory } from "./classes";
+import { renumberGrids } from "./edit";
 import type {
   DriverCategory,
   Entry,
@@ -11,6 +12,7 @@ import type {
   RealRound,
   RealSession,
   Recommended,
+  RoundWeekend,
   Ruleset,
   SeasonConditions,
   Session,
@@ -120,6 +122,32 @@ function shortMinutes(laps: number, lapMetres: number, real: number): number {
   return Math.min(real, m);
 }
 
+/** The ranks a practice choice keeps of a weekend: « short » keeps one
+ * practice, the last before the qualifying (CHAMP§14.1bis). */
+function keptRanks(format: Pick<Session, "kind">[], practice: PracticeChoice): number[] {
+  const all = format.map((_, i) => i);
+  if (practice === "real") return all;
+  const practices = all.filter((i) => format[i].kind === "practice");
+  const qualifying = format.findIndex((s) => s.kind !== "practice" && !isRace(s.kind));
+  const one = practices.findLast((i) => i < qualifying) ?? practices.at(-1);
+  return all.filter((i) => format[i].kind !== "practice" || (practice === "short" && i === one));
+}
+
+/** The weekend without the practices a choice drops: a session that ran
+ * right behind one takes its place, a grid keeps reading the same session. */
+export function keptSessions(format: Session[], practice: PracticeChoice): Session[] {
+  const kept = keptRanks(format, practice);
+  const sessions = format.map((s) => ({ ...s }));
+  for (let i = sessions.length - 2; i >= 0; i--) {
+    const [gone, next] = [sessions[i], sessions[i + 1]];
+    if (kept.includes(i) || next.start_hours != null || (next.day != null && next.day !== gone.day)) continue;
+    Object.assign(next, { day: gone.day, start_hours: gone.start_hours, placed: gone.placed });
+  }
+  const out = { sessions: kept.map((i) => sessions[i]) };
+  renumberGrids(out, (rank) => (kept.includes(rank) ? kept.indexOf(rank) : null));
+  return out.sessions;
+}
+
 /** The format's sessions on a track whose lap is `lapMetres` long: the races
  * at the share of the real weekend, matched session by session in order of
  * kind, else of the format; the practices and qualifying real, short or
@@ -133,10 +161,11 @@ export function plannedWeekend(
 ): PlannedSession[] {
   const seen = new Map<SessionKind, number>();
   const planned: PlannedSession[] = [];
-  for (const s of format) {
+  const kept = keptRanks(format, choice.practice);
+  for (const [i, s] of format.entries()) {
     const nth = seen.get(s.kind) ?? 0;
     seen.set(s.kind, nth + 1);
-    if (choice.practice === "none" && s.kind === "practice") continue;
+    if (!kept.includes(i)) continue;
     const r = real.filter((x) => x.kind === s.kind)[nth];
     const p: PlannedSession = {
       kind: s.kind,
@@ -188,12 +217,13 @@ export function averageRoundMinutes(
   real: RealSession[],
   choice: WeekendChoice,
   rounds: { metres: number; real: RealRound | null }[],
+  weekends: RoundWeekend[] = [],
 ): number {
   const list = rounds.length ? rounds : [{ metres: ESTIMATED_LAP_METRES, real: null }];
-  const sum = list.reduce(
-    (t, r) => t + roundMinutes(plannedWeekend(format, base, roundWeekend(real, r.real), choice, r.metres)),
-    0,
-  );
+  const sum = list.reduce((t, r) => {
+    const own = roundPlan(format, real, weekends, r.real);
+    return t + roundMinutes(plannedWeekend(own.format, base, own.real, choice, r.metres));
+  }, 0);
   return Math.round(sum / list.length);
 }
 
@@ -209,6 +239,32 @@ export function roundWeekend(real: RealSession[], round: RealRound | null): Real
   const at = real.findIndex((x) => x.kind === "race");
   return at < 0 ? [...real, own] : real.map((x, i) => (i === at ? own : x));
 }
+
+/** What a round runs (CHAMP§6.3): its real weekend when it is not the
+ * season's, else the season's sessions at the real round's days and hours. */
+export function roundPlan(
+  format: Session[],
+  real: RealSession[],
+  weekends: RoundWeekend[],
+  round: RealRound | null,
+): { format: Session[]; real: RealSession[]; own: boolean } {
+  const w = round && weekends.find((x) => x.date === round.date);
+  if (w?.own) return { format: w.sessions, real: w.real, own: true };
+  const same = w && w.sessions.length === format.length && w.sessions.every((s, i) => s.kind === format[i].kind);
+  return { format: same ? w.sessions : format, real: roundWeekend(real, round), own: false };
+}
+
+/** The days and hours of `own` a round keeps over the season's: those that
+ * differ, and those its source gives. The others follow the season. */
+export function ownHours(own: Session, season: Session | undefined): Pick<Session, "day" | "start_hours" | "placed"> {
+  const same = own.day === season?.day && own.start_hours === season?.start_hours;
+  if (!own.placed || (same && own.placed === season?.placed)) return { day: null, start_hours: null, placed: null };
+  return { day: own.day, start_hours: own.start_hours, placed: own.placed };
+}
+
+/** Whether the season spreads its weekend until the player says
+ * (CHAMP§14.1bis): each day has its own sky to see, unless it is fixed. */
+export const spreadDefault = (weather: "fixed" | "drawn" | "real"): boolean => weather !== "fixed";
 
 /** The ruleset's event of a round's own race length (DISC§4.5), if any. */
 export function roundEvent(

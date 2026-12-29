@@ -382,6 +382,21 @@ pub struct Session {
     /// run together, and a grid read from it takes each group in turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub groups: Option<u32>,
+    /// Where its day and start come from when nobody typed them: they then
+    /// apply only while the season spreads its weekend (CHAMP§6.3). `None`:
+    /// set by hand, or by a version that did not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placed: Option<Placed>,
+}
+
+/// Where a session's day and start come from (CHAMP§6.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Placed {
+    /// The template's: a plausible hour no source gives.
+    Typical,
+    /// The real season's timetable.
+    Sourced,
 }
 
 impl Session {
@@ -393,6 +408,7 @@ impl Session {
             day: None,
             start_hours: None,
             groups: None,
+            placed: None,
         }
     }
 }

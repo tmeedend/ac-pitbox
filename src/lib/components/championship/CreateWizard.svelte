@@ -13,6 +13,8 @@
   import ImageSelectDropdown from "$lib/components/ui/ImageSelectDropdown.svelte";
   import {
     advisedSettings,
+    roundWeekends,
+    type RoundWeekend,
     championshipCarClasses,
     disciplineFits,
     generatorPool,
@@ -66,7 +68,8 @@
     recognizedCircuits,
     acceptedLayout,
     mainLayout,
-    roundWeekend,
+    roundPlan,
+    spreadDefault,
     lengthsRecap,
     type PlannedRound,
     averageRoundMinutes,
@@ -243,6 +246,7 @@
     manualPool = [];
     edited = null;
     chosenWeather = null;
+    chosenSpread = null;
     if (!nameTouched) name = rulesetName(r);
   }
 
@@ -266,14 +270,17 @@
   // The weekend a new season of the ruleset starts on, as the backend copies
   // its advice in: the advice names a weekend, not always a template.
   let advised = $state<SeasonSettings | null>(null);
+  // The real calendar's own weekends, a sprint one for one (CHAMP§6.3).
+  let weekends = $state<RoundWeekend[]>([]);
   $effect(() => {
     const id = rulesetId;
     if (!id) return;
     let current = true;
-    advisedSettings(id)
-      .then((s) => {
+    Promise.all([advisedSettings(id), roundWeekends(id)])
+      .then(([s, rounds]) => {
         if (!current) return;
         advised = s;
+        weekends = rounds;
         // The generator's defaults (CHAMP§7.1), the season's own advice.
         aiLevel = s.ai_level;
         aggression = s.aggression;
@@ -517,6 +524,11 @@
   const weatherKind = $derived<WeatherKind>(
     chosenWeather ?? defaultWeather(ruleset?.season ?? null, rounds.filter((r) => r.track).map(roundDate), new Date()),
   );
+  // The weekend over its days follows the weather until the player says
+  // (CHAMP§14.1bis); nothing to spread when it all runs on one day.
+  let chosenSpread = $state<boolean | null>(null);
+  const manyDays = $derived([format, ...weekends.map((w) => w.sessions)].some((f) => f.some((s) => (s.day ?? 0) < 0)));
+  const spread = $derived(manyDays && (chosenSpread ?? spreadDefault(weatherKind)));
   // The tracks read again each time the calendar shows, and when the window
   // comes back to it: the player looks for the missing ones, installs them,
   // and finds them proposed (CHAMP§14.1bis).
@@ -567,7 +579,7 @@
   const atReal = $derived(
     plannedWeekend(format, baseLengths, real, { share: 1, practice: practice === "none" ? "none" : "real", qualifying: "real" }, typicalLap),
   );
-  const perRound = $derived(averageRoundMinutes(format, baseLengths, real, choice, roundLaps));
+  const perRound = $derived(averageRoundMinutes(format, baseLengths, real, choice, roundLaps, weekends));
   const hasPractice = $derived(format.some((x) => x.kind === "practice"));
   const hasQualifying = $derived(format.some((x) => x.kind === "qualifying" || x.kind === "qualifying_by_exit"));
   // Each round's race length (CHAMP§14.1bis): its own when the real round
@@ -575,7 +587,8 @@
   function raceLength(r: PlannedRound): string | null {
     if (!r.track) return null;
     const lap = lapByTrack[trackKey(r)] ?? ESTIMATED_LAP_METRES;
-    const race = plannedWeekend(format, baseLengths, roundWeekend(real, r.real), choice, lap).findLast(
+    const plan = roundPlan(format, real, weekends, r.real);
+    const race = plannedWeekend(plan.format, baseLengths, plan.real, choice, lap).findLast(
       (p) => p.kind === "race" || p.kind === "sprint_race",
     );
     if (!race) return null;
@@ -606,7 +619,7 @@
   const shareItems = $derived<{ value: string; label: string }[]>([
     ...(["real", "half", "quarter", "express"] as const).map((k) => ({
       value: k,
-      label: `${t(`championship.wizard.share.${k}`)} · ≈ ${durationText(averageRoundMinutes(format, baseLengths, real, { share: SHARES[k], ...presetOf(k) }, roundLaps))}`,
+      label: `${t(`championship.wizard.share.${k}`)} · ≈ ${durationText(averageRoundMinutes(format, baseLengths, real, { share: SHARES[k], ...presetOf(k) }, roundLaps, weekends))}`,
     })),
     { value: "custom", label: t("championship.wizard.share.custom") },
   ]);
@@ -655,6 +668,8 @@
           name: name.trim() || rulesetName(ruleset),
           ruleset: $state.snapshot(ruleset),
           weekend: choice,
+          roundWeekends: $state.snapshot(weekends),
+          spread,
           timeFollows,
           wearFollows,
           field: { counts: $state.snapshot(counts), perTeam, teamed, classes: $state.snapshot(fieldPlan?.classes) },
@@ -982,6 +997,12 @@
             rounds={rounds.filter((r) => r.track).length}
             trackId={firstTrack?.id_interne ?? null}
           />
+          {#if manyDays}
+            <div class="spread">
+              <Switch on={spread} label={t("championship.season.spread")} onclick={() => (chosenSpread = !spread)} />
+              <span>{t("championship.season.spread")}</span>
+            </div>
+          {/if}
         {/if}
       </section>
 
@@ -1046,6 +1067,12 @@
 {/if}
 
 <style>
+  .spread {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
   .wizard {
     display: flex;
     flex-direction: column;

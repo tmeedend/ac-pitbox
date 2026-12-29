@@ -4446,6 +4446,9 @@
       "halvesTransposed": "{text}, transposed from {season}"
     },
     "agenda": {
+      "sessionDay": "Day of the session",
+      "typicalHour": "Typical time of day",
+      "realHour": "Time of the real season",
       "title": "Weekend",
       "dayOffset": "Day {n}",
       "pickDay": "Weather and conditions of this day",

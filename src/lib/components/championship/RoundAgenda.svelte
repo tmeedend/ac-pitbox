@@ -28,7 +28,9 @@
     moveDay,
     ownWeekend,
     removeSession,
+    sessionDayChoices,
     sessionDays,
+    setSessionStart,
   } from "$lib/championship/edit";
   import { GRID_KEYS, SESSION_KEYS, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { agendaDays, clock, daysLater, hoursOf, sessionClocks, splitCost } from "$lib/championship/weekend";
@@ -179,12 +181,23 @@
   /** Gives a chained session a start of its own, at the hour it would have
    * run — nothing moves on the clock — once its cost is accepted. */
   async function detach(l: LaunchView, at: number, hour: number | null) {
-    const rank = l.sessions[at];
-    const ok = await confirm(costHint(l, at), { title: t("championship.agenda.ownTime"), kind: "info" });
-    if (!ok) return;
-    const start = Math.round((hour ?? l.start_hours) * 12) / 12;
-    // A start stays on its day: past midnight, the last five minutes of it.
-    await change((r) => (r.sessions[rank].start_hours = Math.min(start, 23 + 55 / 60)));
+    if (await splitAccepted(l, at)) await place(l.sessions[at], l.day, hour ?? l.start_hours);
+  }
+
+  const splitAccepted = (l: LaunchView, at: number) =>
+    confirm(costHint(l, at), { title: t("championship.agenda.ownTime"), kind: "info" });
+
+  /** Session `rank` started by hand, between its neighbours (CHAMP§6.3). */
+  const place = (rank: number, day: number, hour: number) =>
+    change((r) => setSessionStart(r, launches, rank, day, hour, c.settings.spread));
+
+  /** A session to another day, at the hour it had: out of a chain, it costs
+   * what splitting it costs. */
+  async function toDay(l: LaunchView, at: number, hour: number | null, select: HTMLSelectElement) {
+    const day = Number(select.value);
+    if (at === 0 || (await splitAccepted(l, at))) await place(l.sessions[at], day, hour ?? l.start_hours);
+    // Refused, the list goes back to the day the session has.
+    select.value = String(dayOf.get(l.sessions[at]) ?? 0);
   }
 
   function costHint(l: LaunchView, at: number): string {
@@ -195,14 +208,24 @@
     );
   }
 
-  function setStart(rank: number, text: string) {
-    const h = hoursOf(text);
-    if (h !== null) void change((r) => (r.sessions[rank].start_hours = h));
+  function setStart(rank: number, l: LaunchView, input: HTMLInputElement) {
+    const h = hoursOf(input.value);
+    if (h !== null) void place(rank, l.day, h);
+    // Held between its neighbours, it may not be the hour typed: said at once,
+    // the round is changed before it is saved.
+    input.value = clock(h === null ? l.start_hours : (round.sessions[rank].start_hours ?? l.start_hours));
   }
+
+  /** Where a start nobody typed comes from. */
+  const hourHint = (l: LaunchView) =>
+    l.placed ? t(l.placed === "sourced" ? "championship.agenda.realHour" : "championship.agenda.typicalHour") : undefined;
 
   /** The start's hour is its first session's own, or the day's time. */
   function ownStart(rank: number): boolean {
-    return round.sessions[rank]?.start_hours != null || (!round.format_overridden && c.settings.spread && c.settings.format[rank]?.start_hours != null);
+    const { spread, format } = c.settings;
+    const s = round.sessions[rank];
+    if (s?.start_hours != null) return !s.placed || spread;
+    return !round.format_overridden && spread && format[rank]?.start_hours != null;
   }
 
   /** The day's weather by name; a real weather, by the sky it starts under. */
@@ -247,7 +270,7 @@
             value={String(d.day)}
             onchange={(e) => {
               const to = Number(e.currentTarget.value);
-              void change((r) => moveDay(r, dayOf, d.day, to));
+              void change((r) => moveDay(r, dayOf, d.day, to, c.settings.spread));
             }}
           >
             {#each movableDays(days.map((x) => x.day), d.day) as m (m)}
@@ -318,9 +341,10 @@
                             type="time"
                             step="300"
                             aria-label={t("championship.agenda.time")}
+                            title={hourHint(l)}
                             value={clock(l.start_hours)}
                             disabled={mark === "live"}
-                            onchange={(e) => setStart(rank, e.currentTarget.value)}
+                            onchange={(e) => setStart(rank, l, e.currentTarget)}
                           />
                         {:else}
                           <span class="calc mono" title={t("championship.agenda.computed")}>
@@ -328,6 +352,21 @@
                           </span>
                         {/if}
                       </div>
+                      {#if mark !== "live"}
+                        {@const choices = sessionDayChoices(dayOf, rank)}
+                        {#if choices.length > 1}
+                          <div class="line">
+                            <select
+                              class="input move"
+                              aria-label={t("championship.agenda.sessionDay")}
+                              value={String(d.day)}
+                              onchange={(e) => void toDay(l, at, ck.start, e.currentTarget)}
+                            >
+                              {#each choices as m (m)}<option value={String(m)}>{dayName(m)}</option>{/each}
+                            </select>
+                          </div>
+                        {/if}
+                      {/if}
                       {#if (s.groups ?? 1) > 1}
                         <!-- DISC§14.3: one session, classified in groups; the format sets them. -->
                         <span class="calc">{t("championship.agenda.inGroups", { n: s.groups ?? 1, size: groupSize(s.groups ?? 1) })}</span>

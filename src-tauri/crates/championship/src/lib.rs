@@ -12,6 +12,7 @@
 //! - `conditions`: season settings, round overrides, and where a value comes from.
 //! - `ruleset`: the points scales and what a ruleset advises and judges.
 //! - `discipline`: the built-in rulesets, one per real season (DISC§).
+//! - `real_weekend`: the weekend a real season ran, over the advised one.
 //! - `recommended`: a ruleset's advice copied into a season, and the drift.
 //! - `stewarding`: what the Pit Box app enforces, and the sanctions judged on return.
 //! - `classify`: a session's order once its penalties are applied.
@@ -47,6 +48,7 @@ pub mod knockout;
 pub mod lock;
 pub mod model;
 pub mod playoffs;
+pub mod real_weekend;
 pub mod recommended;
 pub mod ruleset;
 #[cfg(test)]

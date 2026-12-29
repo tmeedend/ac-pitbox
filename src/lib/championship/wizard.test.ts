@@ -40,7 +40,9 @@ import {
   lapsOn,
   matchTrack,
   plannedCalendar,
+  keptSessions,
   plannedWeekend,
+  spreadDefault,
   realWeekendOf,
   realLayout,
   realName,
@@ -104,6 +106,20 @@ const track = (
   year: number | null,
   layouts: string[] = [""],
 ) => ({ id_interne: id, display_name: name, year, layouts }) as ModCard;
+
+// CHAMP§14.1bis: « short » keeps one practice, the last before the qualifying.
+describe("keptSessions", () => {
+  it("keeps the last practice before the qualifying, and hands a dropped one's place on", () => {
+    const gp = [s("practice"), s("practice"), s("qualifying"), s("practice"), s("race")].map((x, i) => ({ ...x, duration: i }));
+    expect(keptSessions(gp, "short").map((x) => x.duration)).toEqual([1, 2, 4]);
+    const two = [{ ...s("practice"), day: -1, start_hours: 11 }, s("qualifying"), s("race")];
+    expect(keptSessions(two, "none")[0]).toMatchObject({ kind: "qualifying", day: -1, start_hours: 11 });
+  });
+
+  it("spreads the weekend unless the sky is fixed", () => {
+    expect((["real", "drawn", "fixed"] as const).map(spreadDefault)).toEqual([true, true, false]);
+  });
+});
 
 describe("plannedWeekend", () => {
   const realAll: WeekendChoice = {

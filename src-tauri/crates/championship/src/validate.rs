@@ -216,10 +216,8 @@ pub fn validate(
         track_issues(champ, round, library, ruleset.season, &mut out);
         launch_issues(champ, ri, results, &mut out);
     }
-    if let Some(advice) = &ruleset.recommended {
-        for s in crate::recommended::drift(&champ.settings, advice) {
-            out.push(ChampionshipIssue::new(IssueCode::SettingAwayFromRuleset, Severity::Info).subject(s.as_str()));
-        }
+    for s in crate::recommended::drift(&champ.settings, ruleset) {
+        out.push(ChampionshipIssue::new(IssueCode::SettingAwayFromRuleset, Severity::Info).subject(s.as_str()));
     }
     out
 }
@@ -560,7 +558,7 @@ mod tests {
 
     /// The season with its ruleset's advice, its rounds on the advised weekend.
     fn advised(mut c: Championship) -> Championship {
-        crate::recommended::apply(&mut c.settings, f1().recommended.as_ref().unwrap());
+        crate::recommended::apply(&mut c.settings, &f1());
         for r in &mut c.rounds {
             r.sessions = c.settings.format.clone();
         }
@@ -922,6 +920,7 @@ mod tests {
         assert!(!missing(&c), "the round's own reading");
 
         // A weekend over two days starts twice, and lacks one reading.
+        c.rounds[0].sessions = crate::format::Template::GrandPrix.chained();
         c.rounds[0].sessions[0].day = Some(-1);
         let sunday = Session {
             day: Some(0),

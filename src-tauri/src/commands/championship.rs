@@ -7,6 +7,7 @@ use crate::championship::{self, generator, import, launch, library::AppLibrary, 
 use pitbox_championship::format::Template;
 use pitbox_championship::hierarchy::{self, Gap};
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, Penalty, SeasonSettings, Session, Team};
+use pitbox_championship::real_weekend::{round_weekends, RoundWeekend};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::Ruleset;
 
@@ -175,9 +176,14 @@ pub fn championship_save_ruleset(db: State<Db>, mut ruleset: Ruleset) -> Result<
 #[tauri::command]
 pub fn championship_advised_settings(db: State<Db>, ruleset_id: String) -> Result<SeasonSettings, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    Ok(recommended::advised(
-        championship::ruleset_of(&conn, &ruleset_id).recommended.as_ref(),
-    ))
+    Ok(recommended::advised(&championship::ruleset_of(&conn, &ruleset_id)))
+}
+
+/// The weekend of each round of the ruleset's real calendar (CHAMP§6.3).
+#[tauri::command]
+pub fn championship_round_weekends(db: State<Db>, ruleset_id: String) -> Result<Vec<RoundWeekend>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    Ok(round_weekends(&championship::ruleset_of(&conn, &ruleset_id)))
 }
 
 /// The season settings with a ruleset's advice copied in: all of it, or the
@@ -191,11 +197,10 @@ pub fn championship_apply_recommended(
     setting: Option<recommended::Setting>,
 ) -> Result<SeasonSettings, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    if let Some(advice) = championship::ruleset_of(&conn, &ruleset_id).recommended {
-        match setting {
-            Some(s) => recommended::reset(&mut settings, &advice, s),
-            None => recommended::apply(&mut settings, &advice),
-        }
+    let rules = championship::ruleset_of(&conn, &ruleset_id);
+    match setting {
+        Some(s) => recommended::reset(&mut settings, &rules, s),
+        None => recommended::apply(&mut settings, &rules),
     }
     Ok(settings)
 }

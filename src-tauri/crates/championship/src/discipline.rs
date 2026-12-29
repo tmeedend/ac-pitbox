@@ -956,6 +956,10 @@ pub fn rulesets() -> &'static [Ruleset] {
 /// data is embedded, so a wrong one stops at load.
 fn checked(rulesets: Vec<Ruleset>) -> Vec<Ruleset> {
     for r in &rulesets {
+        if let Some(real) = &r.real {
+            real.check_hours()
+                .unwrap_or_else(|e| panic!("{}: real weekend: {e}", r.id));
+        }
         if let Some(f) = r.real.as_ref().and_then(|x| x.field.as_ref()) {
             f.check(&r.car_classes, &r.categories)
                 .unwrap_or_else(|e| panic!("{}: real field: {e}", r.id));

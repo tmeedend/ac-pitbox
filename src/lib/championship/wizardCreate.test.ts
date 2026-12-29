@@ -38,7 +38,7 @@ vi.mock("$lib/library/library", () => ({ getModDetail: async () => null, listLib
 
 const { createFromWizard } = await import("./wizardCreate");
 import { emptyRuleset } from "./edit";
-import type { Championship, RealRound } from "./championship";
+import type { Championship, RealRound, Session } from "./championship";
 import type { ModCard } from "$lib/library/library";
 import type { WizardChoice } from "./wizardCreate";
 
@@ -49,6 +49,8 @@ function choice(rounds: RealRound[]): WizardChoice {
     name: "Real season",
     ruleset: { ...emptyRuleset("r"), real: { weekend: [], field: null, calendar: rounds } },
     weekend: { share: 1, practice: "real", qualifying: "real" },
+    roundWeekends: [],
+    spread: false,
     timeFollows: false,
     wearFollows: false,
     field: { counts: { "": 1 }, perTeam: 2, teamed: null },
@@ -101,6 +103,44 @@ describe("createFromWizard", () => {
     expect((saved.at(-1)?.championship as Championship).generator, "to draw again").toMatchObject({
       mode: { type: "same_category" },
     });
+  });
+
+  // CHAMP§6.3: each round runs its real days and hours, a sprint round its
+  // own weekend; « short » keeps the one practice before the qualifying.
+  it("gives each round its real weekend, one practice at the short choice", async () => {
+    const at = (kind: string, day: number, start: number | null, placed = "sourced") =>
+      ({ kind, duration: null, grid: null, day, start_hours: start, placed }) as Session;
+    const calendar = [real("suzuka", "2026-03-29"), real("shanghai", "2026-03-15")];
+    const w = choice(calendar);
+    w.weekend.practice = "short";
+    w.spread = true;
+    w.roundWeekends = [
+      { date: "2026-03-29", real: [], own: false, sessions: [at("race", 0, 14)] },
+      {
+        date: "2026-03-15",
+        real: [],
+        own: true,
+        sessions: [
+          at("practice", -2, 11.5),
+          at("qualifying", -2, 15.5),
+          at("practice", -1, 9),
+          at("sprint_race", -1, 11),
+          { ...at("race", 0, 15), grid: { type: "session_result", session: 3 } },
+        ],
+      },
+    ];
+    await createFromWizard(w, (id) => id);
+    const c = saved.at(-1)?.championship as Championship;
+    expect(c.settings.spread).toBe(true);
+    expect(c.rounds.map((r) => r.format_overridden)).toEqual([false, true]);
+    expect(c.rounds[0].sessions[0], "the round's own hour").toMatchObject({ day: 0, start_hours: 14, placed: "sourced" });
+    expect(c.rounds[1].sessions.map((s) => [s.kind, s.day, s.start_hours])).toEqual([
+      ["practice", -2, 11.5],
+      ["qualifying", -2, 15.5],
+      ["sprint_race", -1, 11],
+      ["race", 0, 15],
+    ]);
+    expect(c.rounds[1].sessions[3].grid, "still read from the sprint").toEqual({ type: "session_result", session: 2 });
   });
 
   // CHAMP§7.1: the player's livery is never given to an opponent, chosen or not.
