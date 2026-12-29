@@ -3,7 +3,7 @@
 // hour of every session. The starts themselves are never deduced here — that
 // rule lives once, in the championship crate (`weekend::launches`); this only
 // lays them out. Pure, for Vitest.
-import type { GridRule, KnockoutStage, LaunchView, SessionKind } from "./championship";
+import type { GridRule, KnockoutStage, LaunchView, Session, SessionKind } from "./championship";
 
 export interface AgendaDay {
   day: number;
@@ -79,6 +79,17 @@ export function dayBlocks(day: AgendaDay, knockouts: readonly KnockoutStage[][])
  * names the same one in both. */
 export function sameSessions(a: readonly { kind: SessionKind }[], b: readonly { kind: SessionKind }[]): boolean {
   return a.length === b.length && a.every((s, r) => s.kind === b[r].kind);
+}
+
+/** Whether a session was moved by hand to a day its start is not read on yet:
+ * `read` is the weekend the starts were read with, `days` the day they run
+ * each session on. */
+export function daysUnread(
+  now: readonly Pick<Session, "day" | "placed">[],
+  read: readonly Pick<Session, "day">[],
+  days: ReadonlyMap<number, number>,
+): boolean {
+  return now.some((s, rank) => s.day != null && !s.placed && s.day !== read[rank]?.day && s.day !== days.get(rank));
 }
 
 /** Which of its kind session `rank` is, from 1; `null` when it is the only

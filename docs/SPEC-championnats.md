@@ -1598,7 +1598,9 @@ prochaine est bordée de rouge, celle en piste et l'interrompue ont leur marque.
 séances, dans une fenêtre tenue en haut de l'écran : une séance retirée, la
 croix de la suivante vient sous le pointeur. Chaque changement s'enregistre aussitôt. Tant que les départs d'un
 week-end qui vient de gagner ou de perdre une séance ne sont pas relus, la
-frise montre l'ancien et rien ne se règle ni ne se lance.
+frise montre l'ancien et rien ne se règle ni ne se lance. Tant que ceux d'une
+séance changée de jour ne le sont pas, la fenêtre attend aussi : un second
+réglage la remettait à son ancien jour.
 
 - **Le format** : un modèle (§6.1), ou « Revenir au week-end de la saison »
   quand la manche en a un à elle. Sur une manche entamée, il prévient que ses

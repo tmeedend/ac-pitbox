@@ -44,7 +44,8 @@
     round: Round;
     status: RoundView | undefined;
     bar: Bar;
-    /** The sessions just changed and their starts are not read back yet. */
+    /** Sessions just changed, or moved to another day: their starts are not
+     * read back yet. */
     waiting: boolean;
     onclose: () => void;
   } = $props();

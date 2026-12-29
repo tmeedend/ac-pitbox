@@ -11,7 +11,7 @@
   import { nav } from "$lib/shell/nav.svelte";
   import { goBackOr } from "$lib/shell/navHistory";
   import { installedTracks, type Round } from "$lib/championship/championship";
-  import { templateOf } from "$lib/championship/edit";
+  import { sessionDays, templateOf } from "$lib/championship/edit";
   import { TEMPLATE_KEYS, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
@@ -22,7 +22,7 @@
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { trackChoices } from "$lib/championship/trackChoice";
   import { loadWeathers } from "$lib/championship/weatherNames.svelte";
-  import { sameSessions } from "$lib/championship/weekend";
+  import { daysUnread, sameSessions } from "$lib/championship/weekend";
   import type { ModCard } from "$lib/library/library";
   import { libraryVersion, onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { reachRound } from "$lib/music/context.svelte";
@@ -70,6 +70,11 @@
   });
   const waiting = $derived(!!round && !!readWith && !sameSessions(round.sessions, readWith.sessions));
   const weekend = $derived(waiting ? readWith : round);
+  // Its settings wait for a session moved too: the next change is worked out
+  // from the days the starts were read on, and would put it back.
+  const moved = $derived(
+    !!round && !!readWith && daysUnread(round.sessions, readWith.sessions, sessionDays(status?.launches ?? [])),
+  );
   /** A round with a result keeps its sessions and its place (CHAMP§3.2). */
   const started = $derived(view?.locks.started_rounds.includes(roundId) ?? false);
   const shapeFrozen = $derived(started ? t("championship.frozen.round") : null);
@@ -243,7 +248,7 @@
   </div>
   <SteamPrompt sequence={play.sequence} />
   {#if weekendOpen}
-    <WeekendDialog {view} round={weekend} {status} {bar} {waiting} onclose={() => (weekendOpen = false)} />
+    <WeekendDialog {view} round={weekend} {status} {bar} waiting={waiting || moved} onclose={() => (weekendOpen = false)} />
   {/if}
   {#if menu}
     <!-- A round with a result keeps its place (CHAMP§3.2). -->

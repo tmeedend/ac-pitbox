@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { LaunchView, SessionKind } from "./championship";
-import { agendaDays, clock, dayBlocks, daysLater, hoursOf, sameSessions, sessionClocks, sessionNumber, splitCost, sprintQualifying } from "./weekend";
+import type { LaunchView, Placed, SessionKind } from "./championship";
+import { agendaDays, clock, dayBlocks, daysLater, daysUnread, hoursOf, sameSessions, sessionClocks, sessionNumber, splitCost, sprintQualifying } from "./weekend";
 
 function launch(day: number, sessions: number[], start: number, spans: [number, number, boolean?][], x = 1): LaunchView {
   return {
@@ -99,6 +99,18 @@ describe("the agenda of a weekend", () => {
     expect(sameSessions([practice, race], [{ ...practice }, race])).toBe(true);
     expect(sameSessions([practice, race], [practice, qualifying, race]), "one added").toBe(false);
     expect(sameSessions([practice, race], [qualifying, race]), "one replaced").toBe(false);
+  });
+
+  // The starts are read again seconds after a change: until then, another
+  // change would be worked out from the old days and undo it.
+  it("tells a session moved to a day its start was not read on", () => {
+    const s = (day: number | null, placed: Placed | null = null) => ({ day, placed });
+    const days = new Map([[0, -1], [1, 0]]);
+    expect(daysUnread([s(-2), s(0)], [s(-1), s(0)], days), "moved").toBe(true);
+    expect(daysUnread([s(-1), s(0)], [s(null), s(null)], days), "written where it already ran").toBe(false);
+    expect(daysUnread([s(-1), s(-1)], [s(-1), s(-1)], days), "read as it is, the days never going back").toBe(false);
+    const oneDay = new Map([[0, 0], [1, 0]]);
+    expect(daysUnread([s(-1, "typical"), s(0)], [s(null), s(null)], oneDay), "a day that waits for a spread season").toBe(false);
   });
 
   it("writes and reads clock hours", () => {
