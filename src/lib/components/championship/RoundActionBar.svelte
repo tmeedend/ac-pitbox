@@ -189,7 +189,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
+    /* Beside the return's banner there is room for one column. */
+    flex-wrap: wrap;
+    gap: 12px 16px;
     padding: 12px 14px;
     background: var(--panel);
     border: 1px solid var(--line);
@@ -218,9 +220,9 @@
   }
   .acts {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
-    flex-shrink: 0;
+    gap: 10px 14px;
   }
   .link {
     background: none;

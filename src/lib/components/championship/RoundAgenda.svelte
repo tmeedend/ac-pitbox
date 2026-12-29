@@ -29,7 +29,6 @@
     selected = null,
     onselect,
     onresult,
-    lit = [],
   }: {
     view: ChampionshipView;
     round: Round;
@@ -42,8 +41,6 @@
     onselect?: (day: number | null) => void;
     /** Shows the result of session `rank`. */
     onresult: (rank: number) => void;
-    /** Sessions put forward: the start just back from the game (CHAMP§14.4). */
-    lit?: readonly number[];
   } = $props();
 
   const c = $derived(view.championship);
@@ -216,7 +213,7 @@
               </div>
               {#each b.rows as row (row.rank)}
                 {@const mark = markOf(row.rank)}
-                <div class="part {mark}" class:lit={lit.includes(row.rank)}>
+                <div class="part {mark}">
                   {@render line(row, mark, sessionName(view, round, row.rank), b.knockout.find((s) => s.session === row.rank)?.cars ?? null)}
                 </div>
               {/each}
@@ -227,7 +224,7 @@
             {@const s = round.sessions[row.rank]}
             {#if s}
               {@const mark = markOf(row.rank)}
-              <div class="sess {mark}" class:lit={lit.includes(row.rank)} class:chained={row.at > 0}>
+              <div class="sess {mark}" class:chained={row.at > 0}>
                 {@render line(row, mark, sessionName(view, round, row.rank), null)}
                 {#if mark !== "run" && mark !== "simulated" && mark !== "live"}
                   <div class="sub">
@@ -431,9 +428,7 @@
     box-shadow: inset 2px 0 var(--rosso);
   }
   .sess.live,
-  .part.live,
-  .sess.lit,
-  .part.lit {
+  .part.live {
     background: var(--rosso-dim);
   }
   .sess.interrupted {

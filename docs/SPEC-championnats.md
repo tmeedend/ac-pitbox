@@ -1733,26 +1733,29 @@ pas ceux de la manche, est masquée. Le classement du jeu n'y figure pas : c'est
 celui d'un Quick Drive, sous les noms des livrées, avec la course d'un tour qui
 clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
 
-- **le titre** : le championnat et la manche, les séances du lancement, puis
-  la voiture, le circuit, la date et les conditions ;
-- **la frise du week-end** de la manche (§14.3), les séances du lancement mises
-  en avant : ce qui reste à courir s'y lit sous la même forme que sur la
-  manche ;
-- **chaque séance courue**, telle que le championnat la classe, avec ses
-  noms : pour une qualification, le meilleur tour et l'écart au premier ; pour
-  une course, les tours et les points ;
-
-- **la grille que la qualification donne** à la course suivante de la manche,
-  quand Pit Box la construit (§8.3), avec les voitures que le règlement en
-  écarte (107 %, `DISC§9.3` ; placées d'avance, `DISC§13.3`). Quand le jeu la
-  construit lui-même au lancement de cette course, rien ;
-
-- **le classement** avant et après, la position dans la classe et la pastille
-  de catégorie (§7.3), les points marqués ;
-- **le bloc Incidents** de chaque session (`DISC§7.3`) et les pénalités ;
-- le replay et les screenshots, comme pour toute session ;
-- **la barre d'action** de la manche (§14.3) : le départ suivant, la séance
-  à relancer ou à simuler (§14.4ter), ou la manche suivante.
+- **le bandeau** (§14), au circuit couru et avec la voiture du joueur : la
+  manche, la voiture, le circuit, la date et les conditions, puis ce que donne
+  la dernière séance du lancement — la place, les places gagnées depuis le
+  départ, les points ; pour une qualification, l'écart à la pole et l'étape
+  atteinte ; pour des essais, l'écart au meilleur tour ; l'abandon et son
+  tour —, et sa place au championnat avec ce qu'elle a gagné ou perdu ;
+- **à droite du bandeau, la suite** : la barre d'action de la manche (§14.3),
+  qui porte le seul bouton plein de l'écran — le départ suivant, la séance à
+  relancer ou à simuler (§14.4ter), ou la manche suivante. La saison finie,
+  c'est « Retour à la saison » ;
+- **les séances du week-end en onglets**, chacune avec la place du joueur,
+  dans la table des résultats (§14.3), celle qu'on vient de courir ouverte ;
+  une séance à venir se voit sans s'ouvrir ;
+- **un onglet Grille**, celle que la qualification donne à la course suivante
+  de la manche, quand Pit Box la construit (§8.3), avec les voitures que le
+  règlement en écarte (107 %, `DISC§9.3` ; placées d'avance, `DISC§13.3`).
+  Quand le jeu la construit lui-même au lancement de cette course, rien ;
+- **à côté, les incidents** (`DISC§7.3`), ce qui reste à juger d'abord, les
+  pénalités données ensuite ;
+- **le classement après la séance**, celui de la classe du joueur quand la
+  saison en a : les dix premiers et le joueur, les places prises et les points
+  marqués ;
+- le replay et les screenshots, comme pour toute session.
 
 Les noms sont partout ceux du championnat ; un pilote « Auto » y prend le nom
 que le jeu lui a donné dans ce lancement (celui de la livrée, le plus

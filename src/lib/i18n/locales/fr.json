@@ -4242,8 +4242,7 @@
       "gap": "Écart",
       "lapsBehind": "+{n} t.",
       "dnfLap": "Abandon, tour {n}",
-      "sessionBest": "Meilleur tour de la séance",
-      "dnf": "Abandon"
+      "sessionBest": "Meilleur tour de la séance"
     },
     "penalty": {
       "title": "Pénalité : {driver}",
@@ -4396,13 +4395,23 @@
       "openRound": "Ouvrir la manche",
       "grid": "Grille · {session}",
       "notQualified": "Non qualifié",
-      "sitsOut": "Ne court pas"
+      "sitsOut": "Ne court pas",
+      "season": "Retour à la saison",
+      "gainedFrom": "Places gagnées : {n}, parti P{from}",
+      "lostFrom": "Places perdues : {n}, parti P{from}",
+      "kept": "Place de départ gardée",
+      "points": "+{n} pts",
+      "reached": "Étape atteinte : {stage}",
+      "offPole": "{gap} sur la pole",
+      "offBest": "{gap} sur le meilleur tour",
+      "standing": "P{n} au championnat, {points} pts"
     },
     "incidents": {
       "title": "Incidents",
       "moment": "{session} · tour {lap} · {time}",
       "contact": "{a} et {b} se sont touchés",
-      "penalize": "Sanctionner {driver}…"
+      "penalize": "Sanctionner {driver}…",
+      "counts": "contacts : {incidents} · pénalités : {penalties}"
     },
     "import": {
       "title": "Importé : {name}",

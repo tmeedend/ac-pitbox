@@ -793,8 +793,6 @@ pub struct ReturnView {
     pub after: Standings,
     /// Entry id → driver, as this launch named them (`names::on_screen`).
     pub drivers: BTreeMap<String, String>,
-    /// Entry id → its car's name, beside the driver.
-    pub cars: BTreeMap<String, String>,
     pub player_id: Option<String>,
     /// The season is over with this launch: the Title music plays (CHAMP§14.6).
     pub finished: bool,
@@ -806,8 +804,6 @@ pub struct ReturnView {
     pub penalties: Vec<Penalty>,
     /// The season's ruleset: its classes name the class tables (CHAMP§7.3).
     pub ruleset: Ruleset,
-    /// Entry id → driver category, for the badges (CHAMP§7.3).
-    pub categories: BTreeMap<String, String>,
     /// The kinds of the round's sessions, by rank: what names a session of
     /// the launch (CHAMP§14.4).
     pub round_sessions: Vec<SessionKind>,
@@ -928,13 +924,7 @@ pub fn return_view(
         .map(|r| names::of_session(conn, &champ, r.id))
         .unwrap_or_default();
     let drivers = names::on_screen(&champ, names::driver_names(conn, cfg, &champ, &game));
-    let cars = champ
-        .entries
-        .iter()
-        .map(|e| (e.id.clone(), car_name(conn, &e.car_id)))
-        .collect();
     Ok(Some(ReturnView {
-        cars,
         championship_id: champ.id.clone(),
         name: champ.name.clone(),
         round_index: round_index.unwrap_or(0),
@@ -956,11 +946,6 @@ pub fn return_view(
         penalties: penalties
             .into_iter()
             .filter(|p| p.round_id == detail.round_id && ran.contains(&p.session))
-            .collect(),
-        categories: champ
-            .entries
-            .iter()
-            .filter_map(|e| Some((e.id.clone(), e.category.clone()?)))
             .collect(),
         round_sessions,
         next_grid,

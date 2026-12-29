@@ -234,7 +234,7 @@
   {/if}
 {/snippet}
 
-<div class="return">
+<div class="return" class:wide={championship != null}>
   {#if championship != null}
     <!-- The championship's screen in the place of the game's (CHAMP§14.4):
          the game's own classification is a Quick Drive's, under the livery
@@ -376,6 +376,10 @@
     flex-direction: column;
     gap: 18px;
     max-width: 760px;
+  }
+  /* As wide as the season's own screen (CHAMP§14.2). */
+  .return.wide {
+    max-width: 1180px;
   }
   .head {
     display: flex;

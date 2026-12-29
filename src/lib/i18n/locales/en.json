@@ -4242,8 +4242,7 @@
       "gap": "Gap",
       "lapsBehind": "+{n} L",
       "dnfLap": "DNF, lap {n}",
-      "sessionBest": "Session's best lap",
-      "dnf": "DNF"
+      "sessionBest": "Session's best lap"
     },
     "penalty": {
       "title": "Penalty: {driver}",
@@ -4396,13 +4395,23 @@
       "openRound": "Open the round",
       "grid": "Grid · {session}",
       "notQualified": "Not qualified",
-      "sitsOut": "Sits the race out"
+      "sitsOut": "Sits the race out",
+      "season": "Back to the season",
+      "gainedFrom": "Places gained: {n}, from P{from}",
+      "lostFrom": "Places lost: {n}, from P{from}",
+      "kept": "Starting place kept",
+      "points": "+{n} pts",
+      "reached": "Stage reached: {stage}",
+      "offPole": "{gap} to pole",
+      "offBest": "{gap} to the best lap",
+      "standing": "P{n} in the championship, {points} pts"
     },
     "incidents": {
       "title": "Incidents",
       "moment": "{session} · lap {lap} · {time}",
       "contact": "{a} and {b} touched",
-      "penalize": "Penalize {driver}…"
+      "penalize": "Penalize {driver}…",
+      "counts": "contacts: {incidents} · penalties: {penalties}"
     },
     "import": {
       "title": "Imported: {name}",

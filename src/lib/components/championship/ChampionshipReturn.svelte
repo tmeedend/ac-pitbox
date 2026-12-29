@@ -1,42 +1,40 @@
 <script lang="ts">
-  // The result screen of a championship launch (CHAMP§14.4), in the place of
-  // the game's own: the round's weekend strip on top, the sessions just run
-  // put forward — it shows what is left to run —; the sessions run as the
-  // championship classifies them, the grid its qualifying gives, the points
-  // and the standings before and after, and the way to the round — where
-  // penalties are added, line by line —; the incidents the Pit Box app noted
-  // and the penalties it gave (DISC§7.3); then the round's action bar, as on
-  // the round's screen: run on, run again, or simulate (CHAMP§14.4ter).
+  // The return from the game of a championship launch (CHAMP§14.4), in the
+  // place of the game's own: a banner with the player's result and what comes
+  // next — the round's own action bar —, the weekend's sessions as tabs, the
+  // one just run open, with the grid its qualifying gives; beside them the
+  // incidents the Pit Box app noted, to judge first (DISC§7.3), the penalties
+  // given, and the standings after the session.
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
-  import { fmtGap, fmtLap } from "$lib/results/returnView";
-  import { isMulticlass } from "$lib/championship/classes";
   import { openInSection } from "$lib/shell/nav.svelte";
   import {
     championshipReturn,
     deletePenalty,
     type Incident,
     type ReturnView,
-    type ScoredSession,
   } from "$lib/championship/championship";
-  import { PENALTY_KEYS, SESSION_KEYS, sessionName, penaltyReason } from "$lib/championship/labels";
+  import { PENALTY_KEYS, SESSION_KEYS, sessionLabel, sessionName, penaltyReason } from "$lib/championship/labels";
   import { penaltyValue } from "$lib/championship/standingsView";
   import { fmtDuration } from "$lib/format";
   import PenaltyDialog from "./PenaltyDialog.svelte";
   import { roundTag } from "$lib/championship/edit";
-  import { carBeside, driverName, moves, playerTable, tableOf } from "$lib/championship/standingsView";
+  import { tableLines } from "$lib/championship/sessionTable";
+  import { driverName, moves, playerTable, tableOf } from "$lib/championship/standingsView";
   import { classTitle } from "$lib/championship/labels";
-  import CategoryBadge from "./CategoryBadge.svelte";
   import { afterShell, sourcesOf } from "$lib/championship/music";
   import { reachView } from "$lib/music/context.svelte";
   import { untrack } from "svelte";
-  import { openChampionship, opened } from "$lib/championship/open.svelte";
+  import { openChampionship, opened, reload as reloadSeason } from "$lib/championship/open.svelte";
   import { RoundPlay } from "$lib/championship/roundPlay.svelte";
   import { issuesOfRound } from "$lib/championship/missing";
-  import { scrollIntoContainer } from "$lib/shell/shellScroll";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
-  import RoundAgenda from "./RoundAgenda.svelte";
+  import Tabs, { type TabItem } from "$lib/components/ui/Tabs.svelte";
+  import DriverCell from "./DriverCell.svelte";
+  import MovedPlaces from "./MovedPlaces.svelte";
+  import ReturnHead from "./ReturnHead.svelte";
   import RoundActionBar from "./RoundActionBar.svelte";
+  import SessionTable from "./SessionTable.svelte";
 
   let {
     launchId,
@@ -51,9 +49,12 @@
   } = $props();
 
   let view = $state<ReturnView | null>(null);
+  /** The tab the user opened; `null`: the session just run. */
+  let tab = $state<string | null>(null);
 
   $effect(() => {
     const id = launchId;
+    tab = null;
     // The result reaches the round a moment after the screen opens: the
     // game's file is read when the game closes, CM's copy a little later.
     let tries = 0;
@@ -64,6 +65,8 @@
           view = v;
           const empty = v && v.after.sessions.every((s) => !(s.round_id === v.round_id && v.sessions.includes(s.session)));
           if (v && empty && tries++ < 5) timer = setTimeout(read, 2000);
+          // The season was opened before its result came in.
+          else if (tries > 0) void reloadSeason();
         })
         .catch((e) => console.warn("championship return not read", e));
     };
@@ -71,7 +74,7 @@
     return () => clearTimeout(timer);
   });
 
-  // The season, opened as on its own screen: the strip and the action bar
+  // The season, opened as on its own screen: the tables and the action bar
   // read and change it there (CHAMP§14.3).
   // A value, not the view: reading the view again must not open it again.
   const championshipId = $derived(view?.championship_id ?? null);
@@ -106,13 +109,11 @@
   // A multiclass season follows the player's class (CHAMP§14.4).
   const shown = $derived(view ? playerTable(view.after, view.player_id) : -1);
   const all = $derived(view ? moves(tableOf(view.before, shown), tableOf(view.after, shown)) : []);
-  const lines = $derived(all.slice(0, 10));
+  const lines = $derived(all.filter((m, i) => i < 10 || m.entry_id === view?.player_id));
   const me = $derived(all.find((m) => m.entry_id === view?.player_id));
-  const categoryOf = (entryId: string) => view?.ruleset.categories.find((k) => k.id === view?.categories[entryId]);
 
   const name = (entryId: string) =>
     view ? driverName(view.drivers, entryId, view.player_id, t("championship.entries.you")) : entryId;
-  const carOf = (entryId: string) => carBeside(name(entryId), view?.cars[entryId] ?? "");
 
   let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
 
@@ -124,14 +125,6 @@
     }
   }
 
-  /** A session of the strip: its block here, or the round's screen for one
-   * this launch did not run. */
-  function showResult(rank: number) {
-    const block = document.querySelector<HTMLElement>(`[data-return-session="${rank}"]`);
-    if (block) scrollIntoContainer(block);
-    else openRound();
-  }
-
   function openNext() {
     const next = season?.championship.rounds[roundIndex + 1];
     if (view && next) void openInSection("championships", view.championship_id, next.id);
@@ -140,7 +133,7 @@
   async function cancel(id: string) {
     try {
       await deletePenalty(id);
-      await reload();
+      await reloadSeason();
     } catch (e) {
       console.warn("penalty not removed", e);
     }
@@ -163,184 +156,167 @@
     if (!kind) return "";
     return season && round ? sessionName(season, round, rank, kind) : t(SESSION_KEYS[kind]);
   };
-  const roundSession = (rank: number) =>
-    view?.after.sessions.find((s) => s.round_id === view?.round_id && s.session === rank);
 
-  /** The launch's sessions that gave a result, as the championship classifies them. */
-  const ran = $derived(
-    view ? view.sessions.map(roundSession).filter((s): s is ScoredSession => s !== undefined) : [],
+  const scored = (rank: number) =>
+    season?.standings.sessions.find((s) => s.round_id === view?.round_id && s.session === rank) ?? null;
+  /** The launch's last session with a result: what the banner tells. */
+  const last = $derived(view?.sessions.map(scored).findLast((s) => s !== null) ?? null);
+
+  const GRID = "grid";
+  /** The weekend's sessions, one to come shown but shut, then the grid. */
+  const tabs = $derived.by((): TabItem[] => {
+    if (!view || !season || !round) return [];
+    const [v, sn, r] = [view, season, round];
+    const out = v.round_sessions.map((kind, rank): TabItem => {
+      const s = scored(rank);
+      const at = s ? tableLines(sn, s).find((l) => l.car.entry_id === v.player_id)?.position : null;
+      const text = sessionLabel(sn, r, rank, kind);
+      return { id: String(rank), label: at ? `${text} · P${at}` : text, disabled: s === null };
+    });
+    if (v.next_grid) out.push({ id: GRID, label: t("championship.return.grid", { session: label(v.next_grid.race) }) });
+    return out;
+  });
+  const active = $derived(tabs.find((x) => x.id === tab && !x.disabled)?.id ?? (last ? String(last.session) : ""));
+  const open = $derived(active && active !== GRID ? scored(Number(active)) : null);
+  const drawn = $derived(
+    open !== null &&
+      !!season?.results.some((r) => r.simulated && r.line.round_id === open.round_id && r.line.session === open.session),
   );
-  const multiclass = $derived(view ? isMulticlass(view.ruleset) : false);
-
-  /** The `i`-th car's best lap behind the first's, in a qualifying's order. */
-  function gap(s: ScoredSession, i: number): string {
-    const pole = s.cars[0]?.best_lap_ms;
-    const best = s.cars[i].best_lap_ms;
-    return i > 0 && best != null && pole != null ? fmtGap(best - pole) : "";
-  }
+  const over = $derived(play.bar.kind === "done" && roundIndex === (season?.championship.rounds.length ?? 0) - 1);
 </script>
 
 <header class="head">
-  <h1 class="lbl-screen">{view ? `${view.name} · ${roundTag(view.round_index)}` : fallback}</h1>
+  <span class="lbl-screen">{view ? `${view.name} · ${roundTag(view.round_index)}` : fallback}</span>
   {#if view}
-    <p class="ran">{view.sessions.map(label).join(" · ")}</p>
+    <button class="btn" type="button" onclick={openRound}>{t("championship.return.openRound")}</button>
   {/if}
-  {@render details?.()}
 </header>
 
-{#if view}
-  {#if season && round}
-    <RoundAgenda view={season} {round} {status} bar={play.bar} lit={view.sessions} onresult={showResult} />
-  {/if}
+{#if view && season && round}
+  {@const [v, sn, r] = [view, season, round]}
+  {#if play.error}<p class="errbox">{play.error}</p>{/if}
+  <ReturnHead view={sn} result={v} round={r} s={last} {me} {details}>
+    {#snippet next()}
+      <RoundActionBar
+        view={sn}
+        round={r}
+        {status}
+        bar={play.bar}
+        disabled={play.busy || blocked}
+        onstart={(from) => play.start(from)}
+        onskip={(first) => play.skip(first)}
+        onnext={over ? undefined : openNext}
+      />
+      <button class="btn" class:btn-primary={over} type="button" onclick={() => void openInSection("championships", v.championship_id)}>
+        {t("championship.return.season")}
+      </button>
+    {/snippet}
+  </ReturnHead>
+  <SteamPrompt sequence={play.sequence} />
 
-  {#each ran as s (s.session)}
-    {@const qualifying = s.kind !== "race" && s.kind !== "sprint_race"}
-    <section class="blk" data-return-session={s.session}>
-      <div class="blk-h">
-        <span class="blk-t">{label(s.session)}</span>
-        <span class="blk-n">{t("championship.results.cars", { count: s.cars.length })}</span>
-      </div>
-      <div class="blk-b">
-        <table>
-          <tbody>
-            {#each s.cars as car, i (car.entry_id)}
-              <tr class:me={car.entry_id === view.player_id} class:out={car.dnf || car.disqualified}>
-                <td class="num mono">
-                  {car.disqualified ? t("championship.results.dsq") : car.dnf ? t("championship.results.dnf") : car.position}
-                </td>
-                <td>
-                  {name(car.entry_id)}{#if carOf(car.entry_id)}<span class="car">{carOf(car.entry_id)}</span>{/if}
-                  <CategoryBadge category={categoryOf(car.entry_id)} />
-                </td>
-                <td class="num mono">{fmtLap(car.best_lap_ms)}</td>
-                {#if qualifying}
-                  <td class="num mono faint">{gap(s, i)}</td>
-                {:else}
-                  <td class="num mono">{car.laps}</td>
-                  <td class="num mono gained">{(multiclass ? car.class_points : car.points) || ""}</td>
-                {/if}
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  {/each}
-
-  {#if view.next_grid}
-    {@const grid = view.next_grid}
+  <div class="cols">
     <section class="blk">
-      <div class="blk-h">
-        <span class="blk-t">{t("championship.return.grid", { session: label(grid.race) })}</span>
-        <span class="blk-n">{t("championship.results.cars", { count: grid.order.length })}</span>
-      </div>
-      <div class="blk-b">
+      <Tabs {tabs} {active} onselect={(id) => (tab = id)}>
+        {#snippet trailing()}
+          {#if drawn}<span class="pill">{t("championship.left.simulated")}</span>{/if}
+        {/snippet}
+      </Tabs>
+      {#if open}
+        <SessionTable view={sn} round={r} s={open} drivers={v.drivers} onchange={() => void reloadSeason()} />
+      {:else if active === GRID && v.next_grid}
+        {@const grid = v.next_grid}
         <table>
           <tbody>
             {#each grid.order as id, i (id)}
-              <tr class:me={id === view.player_id}>
+              <tr class:me={id === v.player_id}>
                 <td class="num mono">{i + 1}</td>
-                <td>{name(id)}{#if carOf(id)}<span class="car">{carOf(id)}</span>{/if}</td>
+                <td><DriverCell view={sn} {id} drivers={v.drivers} /></td>
+                <td></td>
               </tr>
             {/each}
-            {#each grid.not_qualified as id (id)}
+            {#each [...grid.not_qualified, ...grid.sits_out] as id (id)}
               <tr class="out">
                 <td class="num mono"></td>
-                <td>{name(id)} <span class="pill">{t("championship.return.notQualified")}</span></td>
-              </tr>
-            {/each}
-            {#each grid.sits_out as id (id)}
-              <tr class="out">
-                <td class="num mono"></td>
-                <td>{name(id)} <span class="pill">{t("championship.return.sitsOut")}</span></td>
+                <td><DriverCell view={sn} {id} drivers={v.drivers} /></td>
+                <td class="num">
+                  <span class="pill">
+                    {grid.not_qualified.includes(id) ? t("championship.return.notQualified") : t("championship.return.sitsOut")}
+                  </span>
+                </td>
               </tr>
             {/each}
           </tbody>
         </table>
-      </div>
-    </section>
-  {/if}
-
-  <section class="blk">
-    <div class="blk-h">
-      <span class="blk-t"
-        >{t("championship.standings.drivers")}{#if shown >= 0} · {classTitle(view.ruleset, view.after.classes[shown].key)}{/if}</span
-      >
-      {#if me}
-        <span class="blk-n">
-          {t("championship.return.you", { n: me.position, points: me.points, gained: me.gained })}
-        </span>
+      {:else}
+        <p class="none">{t("championship.results.none")}</p>
       {/if}
-    </div>
-    <div class="blk-b">
-      <table>
-        <tbody>
-          {#each lines as m (m.entry_id)}
-            <tr class:me={m.entry_id === view.player_id}>
-              <td class="num mono">{m.position}</td>
-              <td class="mv mono" class:up={m.moved > 0} class:down={m.moved < 0}>
-                {m.moved > 0 ? `▲${m.moved}` : m.moved < 0 ? `▼${-m.moved}` : ""}
-              </td>
-              <td>
-                {name(m.entry_id)}{#if carOf(m.entry_id)}<span class="car">{carOf(m.entry_id)}</span>{/if}
-                <CategoryBadge category={categoryOf(m.entry_id)} />
-              </td>
-              <td class="num mono gained">{m.gained > 0 ? `+${m.gained}` : ""}</td>
-              <td class="num mono">{m.points}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-      <button class="btn" type="button" onclick={openRound}>{t("championship.return.openRound")}</button>
-    </div>
-  </section>
+    </section>
 
-  {#if view.incidents.length > 0 || view.penalties.length > 0}
-    <section class="blk">
-      <div class="blk-h">
-        <span class="blk-t">{t("championship.incidents.title")}</span>
-        <span class="blk-n">{view.incidents.length + view.penalties.length}</span>
-      </div>
-      <div class="blk-b">
-        {#each view.penalties as p (p.id)}
-          <div class="row">
-            <span class="what">
-              {name(p.entry_id)} · {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if}
+    <div class="side">
+      {#if v.incidents.length > 0 || v.penalties.length > 0}
+        <section class="blk">
+          <div class="blk-h">
+            <span class="blk-t">{t("championship.incidents.title")}</span>
+            <span class="blk-n">
+              {t("championship.incidents.counts", { incidents: v.incidents.length, penalties: v.penalties.length })}
             </span>
-            <button class="btn" type="button" onclick={() => void cancel(p.id)}>{t("championship.penalty.remove")}</button>
           </div>
-        {/each}
-        {#each view.incidents as i, k (k)}
-          <div class="row">
-            <span class="what">
-              <span class="mono when">{moment(i)}</span>
-              {t("championship.incidents.contact", { a: name(i.entries[0]), b: name(i.entries[1]) })}
-            </span>
-            {#each i.entries as entry (entry)}
-              <button class="btn" type="button" onclick={() => (penalizing = { incident: i, entry })}>
-                {t("championship.incidents.penalize", { driver: name(entry) })}
-              </button>
+          <div class="blk-b">
+            {#each v.incidents as i, k (k)}
+              <div class="row">
+                <span class="what">
+                  {t("championship.incidents.contact", { a: name(i.entries[0]), b: name(i.entries[1]) })}
+                  <span class="mono when">{moment(i)}</span>
+                </span>
+                {#each i.entries as entry (entry)}
+                  <button class="btn" type="button" onclick={() => (penalizing = { incident: i, entry })}>
+                    {t("championship.incidents.penalize", { driver: name(entry) })}
+                  </button>
+                {/each}
+              </div>
+            {/each}
+            {#each v.penalties as p (p.id)}
+              <div class="row">
+                <span class="what">
+                  {name(p.entry_id)} · {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}
+                  {#if p.reason}<span class="when">{penaltyReason(p)}</span>{/if}
+                </span>
+                <button class="btn" type="button" onclick={() => void cancel(p.id)}>{t("championship.penalty.remove")}</button>
+              </div>
             {/each}
           </div>
-        {/each}
-      </div>
-    </section>
-  {/if}
-{/if}
+        </section>
+      {/if}
 
-{#if view && season && round}
-  {#if play.error}<p class="errbox">{play.error}</p>{/if}
-  <RoundActionBar
-    view={season}
-    {round}
-    {status}
-    bar={play.bar}
-    disabled={play.busy || blocked}
-    onstart={(from) => play.start(from)}
-    onskip={(first) => play.skip(first)}
-    onnext={roundIndex < season.championship.rounds.length - 1 ? openNext : undefined}
-  />
-  <SteamPrompt sequence={play.sequence} />
+      <section class="blk">
+        <div class="blk-h">
+          <span class="blk-t"
+            >{t("championship.standings.drivers")}{#if shown >= 0} · {classTitle(v.ruleset, v.after.classes[shown].key)}{/if}</span
+          >
+          {#if me}
+            <span class="blk-n">
+              {t("championship.return.you", { n: me.position, points: me.points, gained: me.gained })}
+            </span>
+          {/if}
+        </div>
+        <table>
+          <tbody>
+            {#each lines as m (m.entry_id)}
+              <tr class:me={m.entry_id === v.player_id}>
+                <td class="num mono">{m.position}</td>
+                <td class="num mono mv">{#if m.moved}<MovedPlaces moved={m.moved} />{/if}</td>
+                <td class="who"><DriverCell view={sn} id={m.entry_id} drivers={v.drivers} /></td>
+                <td class="num mono gained">{m.gained > 0 ? `+${m.gained}` : ""}</td>
+                <td class="num mono">{m.points}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+{:else if opened.error}
+  <p class="errbox">{opened.error}</p>
 {/if}
 
 {#if view && penalizing}
@@ -355,71 +331,87 @@
     onclose={() => (penalizing = null)}
     ondone={() => {
       penalizing = null;
-      void reload();
+      void reloadSeason();
     }}
   />
 {/if}
 
 <style>
-  .ran {
-    color: var(--muted);
-    margin: 4px 0 0;
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
   }
-  .car {
-    color: var(--muted);
-    margin-left: 8px;
+  .cols {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 18px;
   }
-  tr.out td,
-  .faint {
-    color: var(--faint);
+  .cols > .blk {
+    flex: 2 1 560px;
+    min-width: 0;
+  }
+  .side {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
   table {
     width: 100%;
     border-collapse: collapse;
     font-size: 12px;
-    margin-bottom: 12px;
   }
   td {
-    padding: 4px 8px;
+    padding: 6px 10px;
     border-bottom: 1px solid var(--line);
     color: var(--txt2);
+  }
+  tr.out td {
+    color: var(--faint);
+  }
+  tr.me td {
+    background: var(--rosso-dim);
   }
   .num {
     text-align: right;
     width: 1%;
     white-space: nowrap;
   }
+  .who {
+    width: 100%;
+    max-width: 0;
+  }
   .mv {
-    width: 1%;
     font-size: 10px;
-    color: var(--muted);
-  }
-  .up {
-    color: var(--green);
-  }
-  .down {
-    color: var(--rosso-bright);
   }
   .gained {
     color: var(--green);
   }
+  .none {
+    margin: 0;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 4px 0;
+    padding: 8px 0;
     border-bottom: 1px solid var(--line);
     font-size: 12px;
   }
   .what {
-    flex: 1;
+    flex: 1 0 100%;
     color: var(--txt2);
   }
   .when {
+    display: block;
     color: var(--muted);
-    margin-right: 6px;
-  }
-  tr.me td {
-    background: var(--rosso-dim);
   }
 </style>

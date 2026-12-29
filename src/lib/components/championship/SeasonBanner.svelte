@@ -28,6 +28,7 @@
     discipline,
     progress,
     card = false,
+    aside,
     children,
   }: {
     /** The season's own picture: it takes the circuit's place. */
@@ -41,6 +42,8 @@
     progress?: number;
     /** A card's pictures: low, nothing written over them. */
     card?: boolean;
+    /** Beside the pictures, on a ground of its own. */
+    aside?: Snippet;
     children?: Snippet;
   } = $props();
 
@@ -132,26 +135,29 @@
 </script>
 
 <section class="banner" class:card>
-  <div class="place" aria-hidden="true">
-    {#if photo}
-      <ImageBackdrop src={photo} />
-      <img class="photo" src={photo} alt="" onload={atMost} onerror={() => (broken[photo] = true)} />
-    {:else if scenes.length}
-      <WeatherAmbience {scenes} />
-    {/if}
-    {#if outline}
-      <img class="outline" src={outline} alt="" onload={atMost} onerror={() => (broken[outline] = true)} />
-    {/if}
+  <div class="stage">
+    <div class="place" aria-hidden="true">
+      {#if photo}
+        <ImageBackdrop src={photo} />
+        <img class="photo" src={photo} alt="" onload={atMost} onerror={() => (broken[photo] = true)} />
+      {:else if scenes.length}
+        <WeatherAmbience {scenes} />
+      {/if}
+      {#if outline}
+        <img class="outline" src={outline} alt="" onload={atMost} onerror={() => (broken[outline] = true)} />
+      {/if}
+    </div>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="car" aria-hidden="true">
+      {#if carSrc}
+        <img src={carSrc} class="own" alt="" onload={atMost} onerror={() => (broken[carSrc] = true)} />
+      {:else if silhouette}
+        <img src={silhouette} alt="" onload={atMost} />
+      {/if}
+    </div>
+    {#if children}<div class="text">{@render children()}</div>{/if}
   </div>
-  <div class="shade" aria-hidden="true"></div>
-  <div class="car" aria-hidden="true">
-    {#if carSrc}
-      <img src={carSrc} class="own" alt="" onload={atMost} onerror={() => (broken[carSrc] = true)} />
-    {:else if silhouette}
-      <img src={silhouette} alt="" onload={atMost} />
-    {/if}
-  </div>
-  {#if children}<div class="text">{@render children()}</div>{/if}
+  {#if aside}<div class="aside">{@render aside()}</div>{/if}
   {#if progress !== undefined}
     <span class="progress" aria-hidden="true" style:width="{Math.min(1, Math.max(0, progress)) * 100}%"></span>
   {/if}
@@ -165,12 +171,34 @@
     overflow: hidden;
     container-type: inline-size;
     display: flex;
+    flex-wrap: wrap;
     min-height: 280px;
     background: #000;
     border: 1px solid var(--line);
   }
+  .stage {
+    position: relative;
+    flex: 1 1 520px;
+    min-width: 0;
+    display: flex;
+  }
+  /* Beside the pictures, under them when the window is narrow. */
+  .aside {
+    flex: 1 0 280px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 18px;
+    background: var(--panel);
+  }
+  @container (min-width: 820px) {
+    .aside {
+      max-width: 320px;
+    }
+  }
   .banner.card {
-    display: block;
     min-height: 0;
     height: 150px;
     border: none;

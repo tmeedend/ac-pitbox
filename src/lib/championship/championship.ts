@@ -1062,16 +1062,12 @@ export interface ReturnView {
   after: Standings;
   /** Entry id → driver, as this launch named them: `driverName` (CHAMP§9.3). */
   drivers: Record<string, string>;
-  /** Entry id → its car's name, beside the driver. */
-  cars: Record<string, string>;
   player_id: string | null;
   /** This launch ends the season: the Title music plays (CHAMP§14.6). */
   finished: boolean;
   music: unknown | null;
   /** The season's ruleset: its classes name the class tables (CHAMP§7.3). */
   ruleset: Ruleset;
-  /** Entry id → driver category (CHAMP§7.3). */
-  categories: Record<string, string>;
   /** The kinds of the round's sessions, by rank (CHAMP§14.4). */
   round_sessions: SessionKind[];
   /** The grid the launch's qualifying gives the round's next race, when
