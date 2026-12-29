@@ -3820,7 +3820,6 @@
       "realWeatherReadingAt": "Archivo meteorológico de {place}, {date}…"
     },
     "format": {
-      "title": "Fin de semana",
       "backToSeason": "Volver al fin de semana de la temporada",
       "removeSession": "Quitar",
       "laps": "vueltas",
