@@ -11,7 +11,7 @@
   import { nav } from "$lib/shell/nav.svelte";
   import { goBackOr } from "$lib/shell/navHistory";
   import { installedTracks, type Round } from "$lib/championship/championship";
-  import { sessionDays, templateOf } from "$lib/championship/edit";
+  import { sessionDays, templateNamed } from "$lib/championship/edit";
   import { TEMPLATE_KEYS, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
@@ -136,7 +136,7 @@
   }
 
   // The weekend format (CHAMP§6.1), named in the header.
-  const currentTemplate = $derived(round ? templateOf(round.sessions, weekendTemplates()) : null);
+  const currentTemplate = $derived(round ? templateNamed(round.sessions, weekendTemplates(), view?.ruleset.recommended?.format) : null);
 
   /** The date with its weekday: the race's (CHAMP§6.3). */
   const raceDay = $derived(round ? weekdayLabel(round, 0, true) : null);

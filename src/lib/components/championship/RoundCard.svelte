@@ -9,7 +9,7 @@
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { countryLabel, flagFor, loadFlags } from "$lib/flags.svelte";
   import type { ChampionshipView, Round, RoundView } from "$lib/championship/championship";
-  import { roundLaps, roundTag, sameWeekend, templateOf } from "$lib/championship/edit";
+  import { roundLaps, roundTag, sameWeekend, templateNamed } from "$lib/championship/edit";
   import { ROUND_STATE_KEYS, TEMPLATE_KEYS, weekdayLabel } from "$lib/championship/labels";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { cardProblem, issuesOfRound, WEATHER_READING } from "$lib/championship/missing";
@@ -55,7 +55,7 @@
   // the season's (CHAMP§5.1): « Sprint », its template's name, else « Own format ».
   const formatChip = $derived.by(() => {
     if (!round.format_overridden || sameWeekend(round.sessions, view.championship.settings.format)) return null;
-    const mine = templateOf(round.sessions, weekendTemplates());
+    const mine = templateNamed(round.sessions, weekendTemplates(), view.ruleset.recommended?.format);
     const sprint = isSprintWeekend(round.sessions) && !isSprintWeekend(view.championship.settings.format);
     if (sprint && (!mine || mine === "modern_sprint")) return t("championship.card.sprint");
     return mine ? t(TEMPLATE_KEYS[mine]) : t("championship.card.ownFormat");

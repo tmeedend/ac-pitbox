@@ -104,6 +104,27 @@ export function templateOf(sessions: Session[], templates: Partial<Record<Templa
   return found ? (found[0] as Template) : null;
 }
 
+/** The template that names a weekend whose lengths were changed: the one it is,
+ * else one of the same sessions, else of the same ones but for the practices.
+ * Among several, the one the ruleset advises (`advised`), else the first. A
+ * name only: `templateOf` says whether applying it would change anything. */
+export function templateNamed(
+  sessions: Session[],
+  templates: Partial<Record<Template, Session[]>>,
+  advised: string | undefined,
+): Template | null {
+  const exact = templateOf(sessions, templates);
+  if (exact) return exact;
+  const all = Object.entries(templates) as [Template, Session[]][];
+  const kinds = (l: Session[], practices: boolean) =>
+    l.flatMap((s) => (practices || s.kind !== "practice" ? [s.kind] : [])).join();
+  for (const practices of [true, false]) {
+    const same = all.filter(([, l]) => kinds(l, practices) === kinds(sessions, practices)).map(([id]) => id);
+    if (same.length) return same.find((id) => id === advised) ?? same[0];
+  }
+  return null;
+}
+
 /** Two weekends are the same by their sessions' kinds and lengths. */
 export function sameWeekend(a: Session[], b: Session[]): boolean {
   return a.length === b.length && a.every((s, i) => s.kind === b[i].kind && (s.duration ?? null) === (b[i].duration ?? null));

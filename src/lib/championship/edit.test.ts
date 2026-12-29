@@ -34,6 +34,7 @@ import {
   setRoundDate,
   setRoundFormat,
   setRoundTrack,
+  templateNamed,
   templateOf,
 } from "./edit";
 
@@ -488,6 +489,18 @@ describe("templateOf", () => {
     const own = structuredClone(gp);
     own[0].duration = 45;
     expect(templateOf(own, templates)).toBeNull();
+  });
+
+  it("still names a weekend whose lengths were changed, by the ruleset's advice when two fit", () => {
+    const short = endurance.map((s) => ({ ...s, duration: 12 }));
+    expect(templateNamed(short, templates, "endurance")).toBe("endurance");
+    expect(templateNamed(short, templates, undefined)).toBe("grand_prix");
+    expect(templateNamed(endurance, templates, "grand_prix"), "its own lengths say it").toBe("endurance");
+    expect(templateNamed(short.slice(1), templates, "endurance"), "its practice dropped").toBe("endurance");
+  });
+
+  it("names no weekend whose sessions are the user's own", () => {
+    expect(templateNamed([...gp, gp[2]], templates, "grand_prix")).toBeNull();
   });
 });
 

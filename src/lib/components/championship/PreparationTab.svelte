@@ -14,7 +14,7 @@
   import { realReader, retryRealWeathers } from "$lib/championship/realWeatherReader.svelte";
   import { missingContent } from "$lib/championship/missing";
   import { SESSION_KEYS, TEMPLATE_KEYS, issueKey, rulesetName } from "$lib/championship/labels";
-  import { roundTag, templateOf } from "$lib/championship/edit";
+  import { roundTag, templateNamed } from "$lib/championship/edit";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import Frozen from "./Frozen.svelte";
 
@@ -42,7 +42,7 @@
   let error = $state<string | null>(null);
   let starting = $state(false);
 
-  const template = $derived(templateOf(c.settings.format, weekendTemplates()));
+  const template = $derived(templateNamed(c.settings.format, weekendTemplates(), view.ruleset.recommended?.format));
   const weekend = $derived(
     template ? t(TEMPLATE_KEYS[template]) : c.settings.format.map((s) => t(SESSION_KEYS[s.kind])).join(", "),
   );

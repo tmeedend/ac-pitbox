@@ -252,8 +252,9 @@ liste de lignes avec un panneau de réglages.
   l'anomalie qui empêche de la courir ;
 - son format de week-end, quand elle en a un à elle qui diffère de celui de
   la saison : « Sprint » quand elle a une course sprint et une course et que
-  la saison n'est pas faite de tels week-ends, sinon le nom de son modèle, ou
-  « Format à elle » ;
+  la saison n'est pas faite de tels week-ends, sinon le nom de son modèle —
+  reconnu même raccourci ou sans ses essais, entre plusieurs celui que le
+  règlement conseille —, ou « Format à elle » ;
 - les jours que couvre son week-end (« ven.–dim. »), quand il en court plus
   d'un.
 
