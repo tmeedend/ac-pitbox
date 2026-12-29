@@ -45,6 +45,10 @@ const APP: LuaApp = LuaApp {
             include_bytes!("../../resources/csp/pitbox_referee/onelap.lua"),
         ),
         (
+            "pacing.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/pacing.lua"),
+        ),
+        (
             "paint.lua",
             include_bytes!("../../resources/csp/pitbox_referee/paint.lua"),
         ),
@@ -1002,6 +1006,11 @@ mod tests {
         );
         assert!(link.join("windows.lua").is_file(), "the windows' module beside it");
         assert!(link.join("onelap.lua").is_file(), "the one-lap module beside it");
+        // A module left out of `APP.files` would only fail in the game.
+        let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/csp/pitbox_referee");
+        for file in std::fs::read_dir(modules).unwrap().map(|f| f.unwrap().file_name()) {
+            assert!(link.join(&file).exists(), "{file:?} is shipped with the app");
+        }
         let job_text = std::fs::read_to_string(docs.join("pitbox_referee").join("job.json")).unwrap();
         assert!(job_text.contains("\"gap_ms\":1000"), "the sanctions sent: {job_text}");
 

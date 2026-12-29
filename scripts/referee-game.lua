@@ -378,7 +378,7 @@ local function game(path, job, opts)
   -- What the game before said is kept for the checks over every message
   -- (`M.everSaid`) before its modules go.
   for _, m in ipairs(package.loaded.windows and package.loaded.windows.said or {}) do M.everSaid[m.text] = m.level end
-  for _, name in ipairs({ 'windows', 'alerts', 'layout', 'onelap', 'theme', 'paint', 'tv', 'lexicon' }) do
+  for _, name in ipairs({ 'windows', 'alerts', 'layout', 'onelap', 'pacing', 'theme', 'paint', 'tv', 'lexicon' }) do
     package.loaded[name] = nil
   end
   dofile(path)

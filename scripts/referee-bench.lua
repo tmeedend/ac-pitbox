@@ -1674,5 +1674,20 @@ for text, level in pairs(stand_in.everSaid) do
 end
 check(counted > 50, 'the bench said enough to be a check: ' .. counted)
 
+-- LuaJIT loads no file with more than 200 local variables at its top level:
+-- past it the app does not start at all. Said here while there is still room
+-- for the change under way; the way out is a module of its own (`pacing.lua`).
+current = 'every script keeps room for more top-level locals'
+local ROOM = 20
+local folder = SCRIPT:match('^(.*[/\\])')
+for _, name in ipairs({ 'pitbox_referee', 'windows', 'alerts', 'layout', 'onelap', 'pacing', 'theme', 'paint', 'tv',
+  'lexicon' }) do
+  local file = assert(io.open(folder .. name .. '.lua', 'rb'))
+  local source = file:read('*a')
+  file:close()
+  check(loadstring(('local _ '):rep(ROOM) .. source) ~= nil,
+    ('%s.lua: fewer than %d top-level locals left before it no longer loads'):format(name, ROOM))
+end
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)
