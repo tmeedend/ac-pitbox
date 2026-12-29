@@ -1,14 +1,20 @@
 <script lang="ts">
-  // The home of a launched season (CHAMP§14.2): the next round's banner —
-  // its circuit, the player's car, its days, « Prepare the round » —, the calendar in one row, the first five and the player. A
-  // finished season shows the title's podium in place of the next round.
+  // The home of a launched season (CHAMP§14.2): the next round's banner — its
+  // circuit, the player's car, its days, « Prepare the round » —, the calendar
+  // in one row opened on that round, the first five and the player, the last
+  // round run. A finished season keeps the banner, on its last circuit, for
+  // what the player did of it, then the title's podium.
+  import { untrack } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { nav } from "$lib/shell/nav.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { dayScenes } from "$lib/championship/weatherNames.svelte";
+  import { evolution, playerTable, podiums, roundsRun, tableOf } from "$lib/championship/standingsView";
   import DriverCell from "./DriverCell.svelte";
-  import RoundCard from "./RoundCard.svelte";
+  import LastRound from "./LastRound.svelte";
+  import MovedPlaces from "./MovedPlaces.svelte";
   import RoundBrief from "./RoundBrief.svelte";
+  import RoundCard from "./RoundCard.svelte";
   import SeasonBanner from "./SeasonBanner.svelte";
 
   let {
@@ -23,78 +29,119 @@
   } = $props();
   const c = $derived(view.championship);
 
-  const nextIndex = $derived(view.rounds.findIndex((r) => r.state !== "run"));
-  const next = $derived(nextIndex >= 0 && c.state !== "finished" ? c.rounds.find((r) => r.id === view.rounds[nextIndex].round_id) : undefined);
+  const nextIndex = $derived(c.state === "finished" ? -1 : view.rounds.findIndex((r) => r.state !== "run"));
+  const next = $derived(nextIndex < 0 ? undefined : c.rounds[nextIndex]);
   const player = $derived(c.entries.find((e) => e.is_player));
 
-  const isPlayer = (entryId: string) => c.entries.find((e) => e.id === entryId)?.is_player ?? false;
+  const isPlayer = (entryId: string) => entryId === player?.id;
   const drivers = $derived(view.standings.drivers);
   const top = $derived(drivers.slice(0, 5));
   const me = $derived(drivers.find((d) => isPlayer(d.entry_id) && d.position > 5));
+  const moved = $derived(evolution(view, -1));
+
+  // The table the player follows: their class's in a multiclass season.
+  const own = $derived(playerTable(view.standings, player?.id ?? null));
+  const mine = $derived(tableOf(view.standings, own).drivers.find((d) => isPlayer(d.entry_id)));
+  const last = $derived(roundsRun(c.rounds, view.standings).at(-1));
+
+  /** The banner's round: the next one, else the season's last. */
+  const shown = $derived(next ?? c.rounds.at(-1));
+  const brief = $derived(view.rounds.find((r) => r.round_id === shown?.id)?.brief);
+
+  // The row opens on the round to run, not on March.
+  let slots = $state<Record<string, HTMLElement>>({});
+  const nextId = $derived(next?.id);
+  $effect(() => {
+    const el = nextId ? slots[nextId] : undefined;
+    if (el) untrack(() => scrollRow(el));
+  });
+  /** Along the row alone: the page stays at its top. */
+  function scrollRow(el: HTMLElement) {
+    const row = el.parentElement;
+    if (row) row.scrollLeft = el.offsetLeft - row.offsetLeft;
+  }
 </script>
 
+{#if shown && brief}
+  <SeasonBanner
+    {picture}
+    track={{ id: shown.track_id, layout: shown.track_layout }}
+    scenes={dayScenes(brief.days.at(-1), shown.date)}
+    car={player ? { id: player.car_id, skin: player.skin } : null}
+    discipline={view.ruleset.discipline}
+  >
+    {#if next}
+      <RoundBrief index={nextIndex} count={c.rounds.length} round={next} track={view.tracks[next.track_id]} {brief} />
+      <span class="fill"></span>
+      <div class="gestures">
+        <button class="btn btn-primary" type="button" onclick={() => (nav.openPack = next.id)}>{t("championship.home.prepare")}</button>
+      </div>
+    {:else}
+      <span class="kick">{t("championship.home.over")}</span>
+      {#if mine && player}
+        <h2>{mine.position === 1 ? t("championship.home.champion") : t("championship.home.finalPlace", { n: mine.position })}</h2>
+        <span>
+          {t("championship.home.tally", { points: mine.points, wins: mine.wins, podiums: podiums(view.standings, player.id, own >= 0) })}
+        </span>
+      {/if}
+    {/if}
+  </SeasonBanner>
+{/if}
+
 {#if c.state === "finished"}
-  <section class="lead podium">
+  <section class="podium">
     <div class="lbl">{t("championship.home.podium")}</div>
-    <ol>
-      {#each drivers.slice(0, 3) as d (d.entry_id)}
-        <li class:me={isPlayer(d.entry_id)}>
+    <ol class="steps">
+      {#each drivers.slice(0, 3) as d, i (d.entry_id)}
+        <li class="step s{i + 1}" class:me={isPlayer(d.entry_id)}>
+          <DriverCell {view} id={d.entry_id} />
+          <span class="mono">{t("championship.home.points", { n: d.points })}</span>
+          <span class="block mono">{d.position}</span>
+        </li>
+      {/each}
+    </ol>
+  </section>
+{/if}
+
+<section class="row">
+  {#each c.rounds as r, i (r.id)}
+    <div class="slot" bind:this={slots[r.id]}>
+      <RoundCard {view} round={r} index={i} status={view.rounds.find((x) => x.round_id === r.id)} onopen={() => (nav.openPack = r.id)} />
+    </div>
+  {/each}
+</section>
+
+<div class="cols">
+  <section class="blk">
+    <div class="blk-h">
+      <span class="blk-t">{t("championship.tab.standings")}</span>
+      <button class="link" type="button" onclick={() => ontab("standings")}>{t("championship.home.allStandings")}</button>
+    </div>
+    <ol class="top">
+      {#each me ? [...top, me] : top as d (d.entry_id)}
+        <li class:me={isPlayer(d.entry_id)} class:gap={d === me}>
           <span class="pos mono">P{d.position}</span>
+          <span class="mv mono">{#if moved[d.entry_id]}<MovedPlaces moved={moved[d.entry_id]} />{/if}</span>
           <DriverCell {view} id={d.entry_id} />
           <span class="mono">{t("championship.home.points", { n: d.points })}</span>
         </li>
       {/each}
     </ol>
   </section>
-{:else if next}
-  {@const status = view.rounds[nextIndex]}
-  <SeasonBanner
-    {picture}
-    track={{ id: next.track_id, layout: next.track_layout }}
-    scenes={dayScenes(status.brief.days.at(-1), next.date)}
-    car={player ? { id: player.car_id, skin: player.skin } : null}
-    discipline={view.ruleset.discipline}
-  >
-    <RoundBrief index={nextIndex} count={c.rounds.length} round={next} track={view.tracks[next.track_id]} brief={status.brief} />
-    <span class="fill"></span>
-    <div class="gestures">
-      <button class="btn btn-primary" type="button" onclick={() => (nav.openPack = next.id)}>{t("championship.home.prepare")}</button>
-    </div>
-  </SeasonBanner>
-{/if}
-
-<section class="row">
-  {#each c.rounds as r, i (r.id)}
-    <div class="slot">
-      <RoundCard {view} round={r} index={i} status={view.rounds.find((x) => x.round_id === r.id)} onopen={() => (nav.openPack = r.id)} />
-    </div>
-  {/each}
-</section>
-
-<section class="standings">
-  <div class="blk-h">
-    <span class="lbl">{t("championship.tab.standings")}</span>
-    <button class="link" type="button" onclick={() => ontab("standings")}>{t("championship.home.allStandings")}</button>
-  </div>
-  <ol>
-    {#each me ? [...top, me] : top as d (d.entry_id)}
-      <li class:me={isPlayer(d.entry_id)} class:gap={d === me}>
-        <span class="pos mono">P{d.position}</span>
-        <DriverCell {view} id={d.entry_id} />
-        <span class="mono">{t("championship.home.points", { n: d.points })}</span>
-      </li>
-    {/each}
-  </ol>
-</section>
+  {#if last}
+    <LastRound {view} round={last} place={mine?.position} moved={player && evolution(view, own)[player.id]} />
+  {/if}
+</div>
 
 <style>
-  .lead {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    background: var(--panel);
+  .kick {
+    font-size: 13px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.12;
   }
   .fill {
     flex: 1;
@@ -117,34 +164,28 @@
   .slot {
     display: flex;
   }
-  .standings,
-  .podium {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
   }
-  .podium {
-    align-items: stretch;
-  }
-  .blk-h {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+  @container (max-width: 760px) {
+    .cols {
+      grid-template-columns: 1fr;
+    }
   }
   ol {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-width: 520px;
   }
-  li {
+  .top li {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 34px 34px minmax(0, 1fr) auto;
     gap: 10px;
-    padding: 4px 8px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--line);
   }
   li.me {
     background: var(--rosso-dim);
@@ -155,11 +196,68 @@
   .pos {
     color: var(--muted);
   }
+  .mv {
+    font-size: 10px;
+  }
   .link {
     background: none;
     border: none;
     padding: 0;
     color: var(--blue);
     cursor: pointer;
+  }
+  /* The title's podium: the first in the middle and highest, read first. */
+  .podium {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 6px;
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding-top: 8px;
+  }
+  .s1 {
+    order: 2;
+  }
+  .s2 {
+    order: 1;
+  }
+  .s3 {
+    order: 3;
+  }
+  .step :global(.driver) {
+    max-width: 100%;
+    padding: 0 8px;
+  }
+  .block {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 8px;
+    font-size: 26px;
+    color: var(--txt);
+    background: var(--panel2);
+    border-top: 3px solid var(--muted);
+  }
+  .s1 .block {
+    height: 96px;
+    border-top-color: var(--rosso);
+  }
+  .s2 .block {
+    height: 72px;
+  }
+  .s3 .block {
+    height: 54px;
   }
 </style>

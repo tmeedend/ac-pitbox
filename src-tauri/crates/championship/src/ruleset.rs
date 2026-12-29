@@ -525,6 +525,10 @@ impl RealField {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RealRound {
     pub track: String,
+    /// Its event's own name (« Chinese Grand Prix »), when its season gives
+    /// its rounds one: the round created from it takes it (CHAMP§5.1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     #[serde(default)]
     pub layout: Option<String>,
     /// `YYYY-MM-DD`.
@@ -1100,6 +1104,26 @@ mod tests {
         assert_eq!(six.race_minutes, Some(360), "six hours of its own");
         let qatar = read(serde_json::json!({ "track": "Lusail", "date": "2024-03-02", "race_km": 1812 }));
         assert_eq!(qatar.race_km, Some(1812), "1812 km of its own");
+    }
+
+    /// CHAMP§5.1: a real round saved before events had names reads without
+    /// one; every shipped Grand Prix has its own, no two alike in a season.
+    #[test]
+    fn a_real_round_reads_with_or_without_its_events_name() {
+        let old: RealRound =
+            serde_json::from_value(serde_json::json!({ "track": "Spa", "date": "2024-05-11" })).unwrap();
+        assert_eq!(old.name, None);
+        let gp = crate::discipline::rulesets()
+            .into_iter()
+            .filter(|r| r.id.starts_with("builtin-gp-"));
+        let mut calendars = 0;
+        for r in gp {
+            let rounds = r.real.as_ref().map(|real| real.calendar.as_slice()).unwrap_or_default();
+            let names: std::collections::BTreeSet<_> = rounds.iter().filter_map(|c| c.name.clone()).collect();
+            assert_eq!(names.len(), rounds.len(), "{}: a round without a name of its own", r.id);
+            calendars += usize::from(!rounds.is_empty());
+        }
+        assert!(calendars >= 9, "the Grand Prix calendars are there: {calendars}");
     }
 
     /// CHAMP§7: no shipped real round says its race length twice.

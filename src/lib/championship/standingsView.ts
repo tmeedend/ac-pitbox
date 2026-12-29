@@ -73,6 +73,19 @@ export function honour(r: Pick<RoundScore, "main_position">): "win" | "podium" |
   return r.main_position === 1 ? "win" : "podium";
 }
 
+/** The main races finished on the podium, in the overall result or among
+ * the driver's class. */
+export function podiums(s: Pick<Standings, "sessions">, id: string, inClass: boolean): number {
+  return s.sessions.filter(
+    (x) =>
+      x.kind === "race" &&
+      x.cars.some((c) => {
+        const place = inClass ? c.class_position : c.position;
+        return c.entry_id === id && !c.dnf && !c.disqualified && place !== null && place <= 3;
+      }),
+  ).length;
+}
+
 /** The table the result screen follows (CHAMP§14.4): in a multiclass season,
  * the finest class the player runs in, else the overall one (`-1`). */
 export function playerTable(s: Standings, player: string | null): number {

@@ -242,8 +242,10 @@ liste de lignes avec un panneau de réglages.
   (`INDEX§`) — le drapeau seul, le nom du pays au survol ;
 - la date de la manche (§5.6) : le jour et le mois, l'année quand la saison en
   couvre deux ; elle ne passe jamais à la ligne ;
-- le nom de la manche ;
-- le circuit et son layout, plus le nombre de tours de sa course : celui de la
+- le nom de la manche : celui de l'épreuve réelle (« Chinese Grand Prix »)
+  quand le calendrier réel le donne, copié à la création, sinon celui du
+  circuit ;
+- « sur » le circuit, quand la manche a son propre nom, et son layout, plus le nombre de tours de sa course : celui de la
   séance, sinon de la manche, sinon de la saison ;
 - la météo, en pictogramme ; une météo réelle lue montre le ciel de sa course :
   son pictogramme, son nom et l'air à l'heure où la course part (la dernière
@@ -1561,9 +1563,13 @@ la prochaine manche — son nom, son circuit, ses jours avec leur ciel, l'heure
 et la longueur de ses courses, un jour sans course étant dit au ciel de sa
 première séance — et « Préparer la manche », le seul bouton
 plein de l'écran, qui l'ouvre ; puis le calendrier en une rangée de cartes
-(§5.1) ; puis le classement des cinq premiers, et du joueur s'il est plus
-loin, avec le lien vers l'onglet Classement. Une saison terminée montre à la
-place de la prochaine manche le podium du titre.
+(§5.1), ouverte sur la prochaine ; puis le classement des cinq premiers, et du
+joueur s'il est plus loin, avec ce que chacun a gagné ou perdu et le lien vers
+l'onglet Classement ; à côté, la dernière manche courue — ce que le joueur a
+fait à chaque course, sa place au championnat avant et après —, avec le lien
+vers ses résultats. Une saison terminée garde le bandeau, à son dernier
+circuit : le titre ou la place finale, les points, les victoires, les podiums ;
+puis le podium du titre.
 
 **L'onglet Réglages** porte les réglages de saison du §5.3, en cartes à titre
 rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le

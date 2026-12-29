@@ -624,6 +624,8 @@ export interface RealClassField {
 
 export interface RealRound {
   track: string;
+  /** Its event's own name (« Chinese Grand Prix »), when it has one. */
+  name?: string | null;
   layout: string | null;
   /** `YYYY-MM-DD`. */
   date: string;

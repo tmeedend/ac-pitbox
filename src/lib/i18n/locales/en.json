@@ -4161,7 +4161,8 @@
       "weatherReading": "Reading the weather…",
       "weatherToRead": "To read",
       "sprint": "Sprint",
-      "days": "days: {count}"
+      "days": "days: {count}",
+      "at": "at {track}"
     },
     "round": {
       "run": "Run",
@@ -5039,7 +5040,14 @@
       "next": "Next round · {n} of {count}",
       "prepare": "Prepare the round",
       "allStandings": "Full standings",
-      "raceAt": "{session} at {time}, {laps} laps"
+      "raceAt": "{session} at {time}, {laps} laps",
+      "last": "Last round",
+      "inSeason": "Championship",
+      "seeResults": "See the results",
+      "over": "Season over",
+      "champion": "Champion",
+      "finalPlace": "P{n} in the final standings",
+      "tally": "{points} pts · wins: {wins} · podiums: {podiums}"
     },
     "classAbout": {
       "hypercar": "The top prototypes of endurance, hybrid or not, balanced against each other.",

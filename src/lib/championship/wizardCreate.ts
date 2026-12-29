@@ -148,6 +148,8 @@ async function fill(
   for (const p of w.rounds) {
     if (!p.track) continue;
     const round = addRound(c, p.track.id_interne, p.layout);
+    // The event keeps its name on another circuit (CHAMP§5.1).
+    round.name = p.real?.name ?? null;
     // A real round on its real date, an added one at the cadence; the others
     // are dated on save (CHAMP§5.6).
     round.date = roundDate(p);

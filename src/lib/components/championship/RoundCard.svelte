@@ -3,7 +3,8 @@
   // date, the name, track and layout with the laps, the weather, the state —
   // run with position and points, next, upcoming, or the anomaly that keeps
   // it from running —, its weekend format when it is not the season's, and
-  // the days its weekend spans when it runs on more than one. The country is a flag, its name on hover: the header is narrow, and
+  // the days its weekend spans when it runs on more than one. The country is
+  // a flag, its name on hover: the header is narrow, and
   // a name ("UNITED KINGDOM") took two lines and cut the weather's label.
   // No flag, no empty box.
   import { i18n, t } from "$lib/i18n/index.svelte";
@@ -107,7 +108,7 @@
   </span>
   <span class="trk">{round.name ?? track?.name ?? round.track_id}</span>
   <span class="lay mono">
-    {#if round.name && track}{track.name} · {/if}{#if layoutName}{layoutName} · {/if}{t("championship.card.laps", { count: laps })}
+    {#if round.name && track}{t("championship.card.at", { track: track.name })} · {/if}{#if layoutName}{layoutName} · {/if}{t("championship.card.laps", { count: laps })}
   </span>
   {#if formatChip || span}
     <span class="chips mono">

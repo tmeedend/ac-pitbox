@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Standings } from "./championship";
-import { carBeside, driverName, evolution, gapToLeader, honour, moves, penaltyValue, playerTable } from "./standingsView";
+import { carBeside, driverName, evolution, gapToLeader, honour, moves, penaltyValue, playerTable, podiums } from "./standingsView";
 
 const table = (rows: [string, number, number][]): Standings => ({
   drivers: rows.map(([entry_id, position, points]) => ({ entry_id, position, points, wins: 0, rounds: [], penalties: [] })),
@@ -50,6 +50,17 @@ describe("the standings tab", () => {
       ["c", 3, 90],
     ]);
     expect(s.drivers.map((d) => gapToLeader(s, d))).toEqual([null, 10.5, null]);
+  });
+
+  // CHAMP§14.2: the season's tally; a sprint and a retirement give none.
+  it("counts the podiums of the main races", () => {
+    const race = (kind: string, position: number, class_position: number, dnf = false) => ({
+      kind,
+      cars: [{ entry_id: "me", position, class_position, dnf, disqualified: false }],
+    });
+    const s = { sessions: [race("race", 2, 1), race("race", 5, 3), race("sprint_race", 1, 1), race("race", 3, 2, true)] };
+    const all = s as unknown as Standings;
+    expect([podiums(all, "me", false), podiums(all, "me", true)]).toEqual([1, 2]);
   });
 
   // CHAMP§9.3: a sprint won is no win, its main position is another.

@@ -935,58 +935,69 @@
         "calendar": [
           {
             "track": "Kyalami Grand Prix Circuit",
+            "name": "South African Grand Prix",
             "date": "1967-01-02",
             "race_km": 328
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "1967-05-07",
             "race_km": 315
           },
           {
             "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
             "date": "1967-06-04",
             "race_km": 383
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "layout": "Old",
             "date": "1967-06-18",
             "race_km": 395
           },
           {
             "track": "Circuit de la Sarthe",
+            "name": "French Grand Prix",
             "layout": "Bugatti",
             "date": "1967-07-02",
             "race_km": 354
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "1967-07-15",
             "race_km": 377
           },
           {
             "track": "Nordschleife",
+            "name": "German Grand Prix",
             "date": "1967-08-06",
             "race_km": 343
           },
           {
             "track": "Mosport International Raceway",
+            "name": "Canadian Grand Prix",
             "date": "1967-08-27",
             "race_km": 356
           },
           {
             "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
             "date": "1967-09-10",
             "race_km": 391
           },
           {
             "track": "Watkins Glen International",
+            "name": "United States Grand Prix",
             "date": "1967-10-01",
             "race_km": 408
           },
           {
             "track": "Ciudad Deportiva Magdalena Mixhuca",
+            "name": "Mexican Grand Prix",
             "date": "1967-10-22",
             "race_km": 325
           }
@@ -2045,21 +2056,25 @@
         "calendar": [
           {
             "track": "Phoenix Street Circuit",
+            "name": "United States Grand Prix",
             "date": "1990-03-11",
             "race_start": 14
           },
           {
             "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
             "date": "1990-03-25",
             "race_start": 13
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
             "date": "1990-05-13",
             "race_start": 14.5
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "1990-05-27",
             "weekend": [
               { "kind": "practice", "day": -3 },
@@ -2071,61 +2086,73 @@
           },
           {
             "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
             "date": "1990-06-10",
             "race_start": 13
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
+            "name": "Mexican Grand Prix",
             "date": "1990-06-24",
             "race_start": 14
           },
           {
             "track": "Circuit Paul Ricard",
+            "name": "French Grand Prix",
             "date": "1990-07-08",
             "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "1990-07-15",
             "race_start": 14
           },
           {
             "track": "Hockenheimring",
+            "name": "German Grand Prix",
             "date": "1990-07-29",
             "race_start": 14
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "1990-08-12",
             "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "1990-08-26",
             "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
             "date": "1990-09-09",
             "race_start": 15
           },
           {
             "track": "Autódromo do Estoril",
+            "name": "Portuguese Grand Prix",
             "date": "1990-09-23",
             "race_start": 14
           },
           {
             "track": "Circuito de Jerez",
+            "name": "Spanish Grand Prix",
             "date": "1990-09-30",
             "race_start": 14
           },
           {
             "track": "Suzuka International Racing Course",
+            "name": "Japanese Grand Prix",
             "date": "1990-10-21",
             "race_start": 13
           },
           {
             "track": "Adelaide Street Circuit",
+            "name": "Australian Grand Prix",
             "date": "1990-11-04",
             "race_start": 14
           }
@@ -2185,19 +2212,23 @@
         "calendar": [
           {
             "track": "Phoenix Street Circuit",
+            "name": "United States Grand Prix",
             "date": "1991-03-10"
           },
           {
             "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
             "date": "1991-03-24"
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
             "date": "1991-04-28",
             "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "1991-05-12",
             "weekend": [
               { "kind": "practice", "day": -3 },
@@ -2209,60 +2240,72 @@
           },
           {
             "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
             "date": "1991-06-02",
             "race_start": 14
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
+            "name": "Mexican Grand Prix",
             "date": "1991-06-16"
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
             "date": "1991-07-07",
             "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "1991-07-14",
             "race_start": 14
           },
           {
             "track": "Hockenheimring",
+            "name": "German Grand Prix",
             "date": "1991-07-28",
             "race_start": 14
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "1991-08-11",
             "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "1991-08-25",
             "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
             "date": "1991-09-08",
             "race_start": 15
           },
           {
             "track": "Autódromo do Estoril",
+            "name": "Portuguese Grand Prix",
             "date": "1991-09-22",
             "race_start": 14
           },
           {
             "track": "Circuit de Catalunya",
+            "name": "Spanish Grand Prix",
             "date": "1991-09-29",
             "race_start": 14
           },
           {
             "track": "Suzuka International Racing Course",
+            "name": "Japanese Grand Prix",
             "date": "1991-10-20",
             "race_start": 13
           },
           {
             "track": "Adelaide Street Circuit",
+            "name": "Australian Grand Prix",
             "date": "1991-11-03"
           }
         ]
@@ -2634,36 +2677,43 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
             "date": "2000-03-12",
             "race_start": 14
           },
           {
             "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
             "date": "2000-03-26",
             "race_start": 14
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
             "date": "2000-04-09",
             "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "2000-04-23",
             "race_start": 13
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
             "date": "2000-05-07",
             "race_start": 14
           },
           {
             "track": "Nürburgring",
+            "name": "European Grand Prix",
             "date": "2000-05-21",
             "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "2000-06-04",
             "weekend": [
               { "kind": "practice", "day": -3, "start": 11 },
@@ -2676,53 +2726,63 @@
           },
           {
             "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
             "date": "2000-06-18",
             "race_start": 14
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
             "date": "2000-07-02",
             "race_start": 14
           },
           {
             "track": "A1-Ring",
+            "name": "Austrian Grand Prix",
             "date": "2000-07-16",
             "race_start": 14
           },
           {
             "track": "Hockenheimring",
+            "name": "German Grand Prix",
             "layout": "Old",
             "date": "2000-07-30",
             "race_start": 14
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "2000-08-13",
             "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "2000-08-27",
             "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
             "date": "2000-09-10",
             "race_start": 14
           },
           {
             "track": "Indianapolis Motor Speedway",
+            "name": "United States Grand Prix",
             "layout": "Road",
             "date": "2000-09-24",
             "race_start": 13
           },
           {
             "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
             "date": "2000-10-08",
             "race_start": 14.5
           },
           {
             "track": "Sepang International Circuit",
+            "name": "Malaysian Grand Prix",
             "date": "2000-10-22",
             "race_start": 15
           }
@@ -2909,31 +2969,37 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
             "date": "2004-03-07",
             "race_start": 14
           },
           {
             "track": "Sepang International Circuit",
+            "name": "Malaysian Grand Prix",
             "date": "2004-03-21",
             "race_start": 15
           },
           {
             "track": "Bahrain International Circuit",
+            "name": "Bahrain Grand Prix",
             "date": "2004-04-04",
             "race_start": 14.5
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
             "date": "2004-04-25",
             "race_start": 14
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
             "date": "2004-05-09",
             "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "2004-05-23",
             "weekend": [
               { "kind": "practice", "day": -3, "start": 11 },
@@ -2946,11 +3012,13 @@
           },
           {
             "track": "Nürburgring",
+            "name": "European Grand Prix",
             "date": "2004-05-30",
             "race_start": 14
           },
           {
             "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
             "date": "2004-06-13",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11 },
@@ -2963,6 +3031,7 @@
           },
           {
             "track": "Indianapolis Motor Speedway",
+            "name": "United States Grand Prix",
             "date": "2004-06-20",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11 },
@@ -2975,46 +3044,55 @@
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
             "date": "2004-07-04",
             "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "2004-07-11",
             "race_start": 13
           },
           {
             "track": "Hockenheimring",
+            "name": "German Grand Prix",
             "date": "2004-07-25",
             "race_start": 14
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "2004-08-15",
             "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "2004-08-29",
             "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
             "date": "2004-09-12",
             "race_start": 14
           },
           {
             "track": "Shanghai International Circuit",
+            "name": "Chinese Grand Prix",
             "date": "2004-09-26",
             "race_start": 14
           },
           {
             "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
             "date": "2004-10-10",
             "race_start": 14.5
           },
           {
             "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
             "date": "2004-10-24",
             "race_start": 15
           }
@@ -3080,31 +3158,37 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
             "date": "2005-03-06",
             "race_start": 14
           },
           {
             "track": "Sepang International Circuit",
+            "name": "Malaysian Grand Prix",
             "date": "2005-03-20",
             "race_start": 15
           },
           {
             "track": "Bahrain International Circuit",
+            "name": "Bahrain Grand Prix",
             "date": "2005-04-03",
             "race_start": 14.5
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
             "date": "2005-04-24",
             "race_start": 14
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
             "date": "2005-05-08",
             "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "2005-05-22",
             "weekend": [
               { "kind": "practice", "day": -3, "start": 11 },
@@ -3117,66 +3201,79 @@
           },
           {
             "track": "Nürburgring",
+            "name": "European Grand Prix",
             "date": "2005-05-29",
             "race_start": 14
           },
           {
             "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
             "date": "2005-06-12",
             "race_start": 13
           },
           {
             "track": "Indianapolis Motor Speedway",
+            "name": "United States Grand Prix",
             "date": "2005-06-19",
             "race_start": 13
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
             "date": "2005-07-03",
             "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "2005-07-10",
             "race_start": 13
           },
           {
             "track": "Hockenheimring",
+            "name": "German Grand Prix",
             "date": "2005-07-24",
             "race_start": 14
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "2005-07-31",
             "race_start": 14
           },
           {
             "track": "Istanbul Park",
+            "name": "Turkish Grand Prix",
             "date": "2005-08-21",
             "race_start": 15
           },
           {
             "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
             "date": "2005-09-04",
             "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "2005-09-11",
             "race_start": 14
           },
           {
             "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
             "date": "2005-09-25",
             "race_start": 14
           },
           {
             "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
             "date": "2005-10-09",
             "race_start": 14
           },
           {
             "track": "Shanghai International Circuit",
+            "name": "Chinese Grand Prix",
             "date": "2005-10-16",
             "race_start": 14
           }
@@ -3577,6 +3674,7 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
             "date": "2013-03-17",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -3590,6 +3688,7 @@
           },
           {
             "track": "Sepang International Circuit",
+            "name": "Malaysian Grand Prix",
             "date": "2013-03-24",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3603,6 +3702,7 @@
           },
           {
             "track": "Shanghai International Circuit",
+            "name": "Chinese Grand Prix",
             "date": "2013-04-14",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3616,6 +3716,7 @@
           },
           {
             "track": "Bahrain International Circuit",
+            "name": "Bahrain Grand Prix",
             "date": "2013-04-21",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3629,6 +3730,7 @@
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
             "date": "2013-05-12",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3642,6 +3744,7 @@
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "2013-05-26",
             "weekend": [
               { "kind": "practice", "day": -3, "start": 10 },
@@ -3655,6 +3758,7 @@
           },
           {
             "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
             "date": "2013-06-09",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3668,6 +3772,7 @@
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "2013-06-30",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3681,6 +3786,7 @@
           },
           {
             "track": "Nürburgring",
+            "name": "German Grand Prix",
             "layout": "Grand Prix",
             "date": "2013-07-07",
             "weekend": [
@@ -3695,6 +3801,7 @@
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "2013-07-28",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3708,6 +3815,7 @@
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "2013-08-25",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3721,6 +3829,7 @@
           },
           {
             "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
             "date": "2013-09-08",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3734,6 +3843,7 @@
           },
           {
             "track": "Marina Bay Street Circuit",
+            "name": "Singapore Grand Prix",
             "date": "2013-09-22",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 18 },
@@ -3747,6 +3857,7 @@
           },
           {
             "track": "Korea International Circuit",
+            "name": "Korean Grand Prix",
             "date": "2013-10-06",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3760,6 +3871,7 @@
           },
           {
             "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
             "date": "2013-10-13",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3773,6 +3885,7 @@
           },
           {
             "track": "Buddh International Circuit",
+            "name": "Indian Grand Prix",
             "date": "2013-10-27",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -3786,6 +3899,7 @@
           },
           {
             "track": "Yas Marina Circuit",
+            "name": "Abu Dhabi Grand Prix",
             "date": "2013-11-03",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13 },
@@ -3799,6 +3913,7 @@
           },
           {
             "track": "Circuit of the Americas",
+            "name": "United States Grand Prix",
             "date": "2013-11-17",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 9 },
@@ -3812,6 +3927,7 @@
           },
           {
             "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
             "date": "2013-11-24",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
@@ -4262,6 +4378,7 @@
         "calendar": [
           {
             "track": "Bahrain International Circuit",
+            "name": "Bahrain Grand Prix",
             "date": "2021-03-28",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 14.5 },
@@ -4275,6 +4392,7 @@
           },
           {
             "track": "Imola Circuit",
+            "name": "Emilia Romagna Grand Prix",
             "date": "2021-04-18",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11 },
@@ -4288,6 +4406,7 @@
           },
           {
             "track": "Algarve International Circuit",
+            "name": "Portuguese Grand Prix",
             "date": "2021-05-02",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4301,6 +4420,7 @@
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
             "date": "2021-05-09",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4314,6 +4434,7 @@
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "2021-05-23",
             "weekend": [
               { "kind": "practice", "day": -3, "start": 11.5 },
@@ -4327,6 +4448,7 @@
           },
           {
             "track": "Baku City Circuit",
+            "name": "Azerbaijan Grand Prix",
             "date": "2021-06-06",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -4340,6 +4462,7 @@
           },
           {
             "track": "Circuit Paul Ricard",
+            "name": "French Grand Prix",
             "date": "2021-06-20",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4353,6 +4476,7 @@
           },
           {
             "track": "Red Bull Ring",
+            "name": "Styrian Grand Prix",
             "date": "2021-06-27",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4366,6 +4490,7 @@
           },
           {
             "track": "Red Bull Ring",
+            "name": "Austrian Grand Prix",
             "date": "2021-07-04",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4379,6 +4504,7 @@
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "2021-07-18",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 14.5 },
@@ -4392,6 +4518,7 @@
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "2021-08-01",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4405,6 +4532,7 @@
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "2021-08-29",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4418,6 +4546,7 @@
           },
           {
             "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
             "date": "2021-09-05",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4431,6 +4560,7 @@
           },
           {
             "track": "Monza Circuit",
+            "name": "Italian Grand Prix",
             "date": "2021-09-12",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 14.5 },
@@ -4444,6 +4574,7 @@
           },
           {
             "track": "Sochi Autodrom",
+            "name": "Russian Grand Prix",
             "date": "2021-09-26",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4457,6 +4588,7 @@
           },
           {
             "track": "Istanbul Park",
+            "name": "Turkish Grand Prix",
             "date": "2021-10-10",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4470,6 +4602,7 @@
           },
           {
             "track": "Circuit of the Americas",
+            "name": "United States Grand Prix",
             "date": "2021-10-24",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4483,6 +4616,7 @@
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
+            "name": "Mexico City Grand Prix",
             "date": "2021-11-07",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4496,6 +4630,7 @@
           },
           {
             "track": "Interlagos Circuit",
+            "name": "São Paulo Grand Prix",
             "date": "2021-11-14",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -4509,6 +4644,7 @@
           },
           {
             "track": "Lusail International Circuit",
+            "name": "Qatar Grand Prix",
             "date": "2021-11-21",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -4522,6 +4658,7 @@
           },
           {
             "track": "Jeddah Corniche Circuit",
+            "name": "Saudi Arabian Grand Prix",
             "date": "2021-12-05",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 16.5 },
@@ -4535,6 +4672,7 @@
           },
           {
             "track": "Yas Marina Circuit",
+            "name": "Abu Dhabi Grand Prix",
             "date": "2021-12-12",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -4884,6 +5022,7 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
             "date": "2026-03-08",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -4897,6 +5036,7 @@
           },
           {
             "track": "Shanghai International Circuit",
+            "name": "Chinese Grand Prix",
             "date": "2026-03-15",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4910,6 +5050,7 @@
           },
           {
             "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
             "date": "2026-03-29",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 11.5 },
@@ -4923,6 +5064,7 @@
           },
           {
             "track": "Miami International Autodrome",
+            "name": "Miami Grand Prix",
             "date": "2026-05-03",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12 },
@@ -4936,6 +5078,7 @@
           },
           {
             "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
             "date": "2026-05-24",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -4949,6 +5092,7 @@
           },
           {
             "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
             "date": "2026-06-07",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -4962,6 +5106,7 @@
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
+            "name": "Barcelona-Catalunya Grand Prix",
             "date": "2026-06-14",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -4975,6 +5120,7 @@
           },
           {
             "track": "Red Bull Ring",
+            "name": "Austrian Grand Prix",
             "date": "2026-06-28",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -4988,6 +5134,7 @@
           },
           {
             "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
             "date": "2026-07-05",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5001,6 +5148,7 @@
           },
           {
             "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
             "date": "2026-07-19",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -5014,6 +5162,7 @@
           },
           {
             "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
             "date": "2026-07-26",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -5027,6 +5176,7 @@
           },
           {
             "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
             "date": "2026-08-23",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5040,6 +5190,7 @@
           },
           {
             "track": "Monza Circuit",
+            "name": "Italian Grand Prix",
             "date": "2026-09-06",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5053,6 +5204,7 @@
           },
           {
             "track": "Madring",
+            "name": "Spanish Grand Prix",
             "date": "2026-09-13",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
@@ -5066,6 +5218,7 @@
           },
           {
             "track": "Baku City Circuit",
+            "name": "Azerbaijan Grand Prix",
             "date": "2026-09-26",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5079,6 +5232,7 @@
           },
           {
             "track": "Sepang International Circuit",
+            "name": "Bahrain Grand Prix in Malaysia",
             "date": "2026-10-04",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5092,6 +5246,7 @@
           },
           {
             "track": "Marina Bay Street Circuit",
+            "name": "Singapore Grand Prix",
             "date": "2026-10-11",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 16.5 },
@@ -5105,6 +5260,7 @@
           },
           {
             "track": "Circuit of the Americas",
+            "name": "United States Grand Prix",
             "date": "2026-10-25",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5118,6 +5274,7 @@
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
+            "name": "Mexico City Grand Prix",
             "date": "2026-11-01",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5131,6 +5288,7 @@
           },
           {
             "track": "Interlagos Circuit",
+            "name": "São Paulo Grand Prix",
             "date": "2026-11-08",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 12.5 },
@@ -5144,6 +5302,7 @@
           },
           {
             "track": "Las Vegas Strip Circuit",
+            "name": "Las Vegas Grand Prix",
             "date": "2026-11-21",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 16.5 },
@@ -5157,6 +5316,7 @@
           },
           {
             "track": "Lusail International Circuit",
+            "name": "Qatar Grand Prix",
             "date": "2026-11-29",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 16.5 },
@@ -5170,6 +5330,7 @@
           },
           {
             "track": "Yas Marina Circuit",
+            "name": "Abu Dhabi Grand Prix",
             "date": "2026-12-06",
             "weekend": [
               { "kind": "practice", "day": -2, "start": 13.5 },
