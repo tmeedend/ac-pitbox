@@ -130,7 +130,8 @@ export async function goBackOr(fallback: () => void): Promise<void> {
 }
 
 export async function goForward(): Promise<void> {
-  await step(1);
+  // A car's page would stay over a screen that is no longer the one left.
+  if (await step(1)) closeCarPage();
 }
 
 /**
