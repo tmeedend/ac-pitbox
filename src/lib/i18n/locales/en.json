@@ -4196,7 +4196,19 @@
       "changeForDay": "Change for this day",
       "backToSeason": "Back to the season",
       "backToRound": "Back to the round",
-      "startAt": "start {time}"
+      "startAt": "start {time}",
+      "more": "More actions",
+      "edit": "Edit",
+      "see": "See",
+      "done": "Done",
+      "sky": "Sky",
+      "place": "Place",
+      "air": "Air",
+      "setBy": "Set by",
+      "setBySeason": "the season",
+      "setByRound": "the round",
+      "setByDay": "this day",
+      "wearAndFuel": "Tyre wear and fuel"
     },
     "format": {
       "title": "Weekend",
@@ -4476,7 +4488,11 @@
       "drawnReversed": "{n} reversed, drawn",
       "seeResult": "See the result",
       "passed": "skipped",
-      "inGroups": "In {n} groups of {size}"
+      "inGroups": "In {n} groups of {size}",
+      "stage": "Q{n}",
+      "cars": "{count} cars",
+      "allRules": "All {n} race rules",
+      "gridRule": "Grid: {rule}"
     },
     "category": {
       "pro": "Pro",
@@ -4691,11 +4707,12 @@
       "nextRound": "Next round"
     },
     "roundFormat": {
-      "open": "Round format…",
-      "title": "Round format",
+      "open": "Edit the weekend…",
+      "title": "Edit the weekend",
       "clears": "This round has results: changing its format clears them, with its penalties, and the standings are worked out again.",
       "apply": "Apply",
-      "clearAndApply": "Clear and apply"
+      "clearAndApply": "Clear and apply",
+      "format": "Format"
     },
     "field": {
       "guestsTitle": "Guests",

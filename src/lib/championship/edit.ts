@@ -18,6 +18,8 @@ import type {
   Template,
 } from "./championship";
 import { clampAiLevel } from "$lib/launch/opponent";
+import { RATE_NORMAL } from "$lib/launch/simulationRates";
+import { appliedRates } from "$lib/launch/wearRates";
 import { sessionClocks } from "./weekend";
 
 /** A fresh id: random, never reused, never colliding with an imported season. */
@@ -342,6 +344,18 @@ export function readCondition<K extends ConditionKey>(
   return { value: season[key] ?? null, from: "season" };
 }
 
+/** What the time multiplier does to wear and fuel at a level: 1 when they do
+ * not follow it (SESSION§3.3). */
+export function timeFactor(season: SeasonConditions, round: Round | null, day: ConditionOverrides | null): number {
+  return appliedRates({
+    fuel_rate: RATE_NORMAL,
+    tyre_wear: RATE_NORMAL,
+    time_multiplier: (readCondition(season, round, day, "time_multiplier").value as number | null) ?? 1,
+    wear_follows_time: (readCondition(season, round, day, "wear_follows_time").value as boolean | null) ?? false,
+    weather_live: null,
+  }).factor;
+}
+
 /** The line under a field edited at `level` (CHAMP§5.3): "override" for a
  * value set here, else where it is inherited from. An i18n key. */
 export function originLabelKey(from: ConditionLevel, level: ConditionLevel): string {
@@ -393,6 +407,13 @@ export function setRoundCondition<K extends ConditionKey>(
 }
 
 export const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
+
+/** A session's length, in laps for a race and minutes otherwise: its own,
+ * else the round's, else the season's. */
+export function sessionLength(s: Session, round: Pick<Round, "overrides">, season: SeasonConditions): number {
+  const key = isRace(s.kind) ? "race_laps" : s.kind === "practice" ? "practice_min" : "qualifying_min";
+  return s.duration ?? round.overrides[key] ?? season[key];
+}
 
 /** The grid rule a race of the round reads: its own, else the season's. */
 export function gridOf(c: Championship, own: GridRule | null): { rule: GridRule; inherited: boolean } {

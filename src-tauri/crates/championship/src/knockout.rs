@@ -6,6 +6,8 @@
 
 use std::collections::HashMap;
 
+use serde::Serialize;
+
 use crate::grid::{effective_rule, Earlier, GridRule, Key};
 use crate::model::{Championship, Penalty, ResultLine, Round};
 use crate::ruleset::Ruleset;
@@ -35,6 +37,39 @@ pub fn stage_sizes(field: usize, stages: usize, last: usize) -> Vec<usize> {
             _ => last + (field - last) * (steps - i) / steps,
         })
         .collect()
+}
+
+/// A stage of a knockout as the round page shows it: the session's rank and
+/// how many cars run it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Stage {
+    pub session: usize,
+    pub cars: usize,
+}
+
+/// The knockouts of a round (DISC§9.4), each its stages in order: Q1, Q2, Q3.
+/// A qualifying is in one of them at most, and one stage alone is an ordinary
+/// qualifying.
+pub fn knockouts(champ: &Championship, round: &Round) -> Vec<Vec<Stage>> {
+    let mut out: Vec<Vec<Stage>> = Vec::new();
+    for race in (0..round.sessions.len()).filter(|&i| round.sessions[i].kind.is_race()) {
+        let GridRule::Knockout { last } = effective_rule(&champ.settings, round, race) else {
+            continue;
+        };
+        let ranks = stages(round, race);
+        if ranks.len() < 2 || out.iter().flatten().any(|s| ranks.contains(&s.session)) {
+            continue;
+        }
+        let sizes = stage_sizes(champ.entries.len(), ranks.len(), last as usize);
+        out.push(
+            ranks
+                .into_iter()
+                .zip(sizes)
+                .map(|(session, cars)| Stage { session, cars })
+                .collect(),
+        );
+    }
+    out
 }
 
 /// The order of each stage run so far, its runners only: the first stage's
@@ -162,6 +197,20 @@ mod tests {
             [8, 8, 8],
             "fewer cars than the last stage: nobody out"
         );
+    }
+
+    /// CHAMP§14.3: the round page groups the stages, each with its cars; a
+    /// weekend whose race takes the season's qualifying has none.
+    #[test]
+    fn a_round_gives_its_knockout_stages_with_the_cars_of_each() {
+        let mut c = knockout_champ(&["a", "b", "c", "d", "me", "f"], 2);
+        let stage = |session, cars| Stage { session, cars };
+        assert_eq!(
+            knockouts(&c, &c.rounds[0]),
+            [vec![stage(Q1, 6), stage(Q2, 4), stage(Q3, 2)]]
+        );
+        c.rounds[0].sessions[RACE].grid = Some(GridRule::Qualifying);
+        assert!(knockouts(&c, &c.rounds[0]).is_empty(), "an ordinary grid");
     }
 
     /// DISC§9.4: the template runs Q1, Q2 and Q3 in three launches, the

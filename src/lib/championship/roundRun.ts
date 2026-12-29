@@ -82,6 +82,12 @@ export function sessionMark(rank: number, status: RoundView, results: readonly S
 const isPractice = (k: SessionKind) => k === "practice";
 const isQualifying = (k: SessionKind) => !isPractice(k) && !isRace(k);
 
+/** The start ends on a qualifying (DISC§9.2): the game then runs a race of its
+ * own, which the player leaves. */
+export function endsOnQualifying(sessions: readonly number[], kinds: readonly SessionKind[]): boolean {
+  return sessions.some((r) => isQualifying(kinds[r])) && !sessions.some((r) => isRace(kinds[r]));
+}
+
 /** The second gesture of the next start (CHAMP§14.4bis): past its practice —
  * to the next session of the start, or, a lone practice, to the next start —,
  * or, a race first, simulated without the player. */

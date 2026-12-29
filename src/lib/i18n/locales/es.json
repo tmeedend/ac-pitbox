@@ -4035,8 +4035,6 @@
       "finishLater": "llegada ≈ {time} (D+{days})"
     },
     "roundFormat": {
-      "open": "Formato de la ronda…",
-      "title": "Formato de la ronda",
       "clears": "Esta ronda tiene resultados: cambiar su formato los borra, con sus sanciones, y la clasificación se recalcula.",
       "apply": "Aplicar",
       "clearAndApply": "Borrar y aplicar"

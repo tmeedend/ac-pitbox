@@ -33,6 +33,7 @@ use std::path::Path;
 
 use pitbox_championship::conditions::WeatherChoice;
 use pitbox_championship::format::SessionKind;
+use pitbox_championship::knockout::{knockouts, Stage};
 use pitbox_championship::lock::{self, Locks};
 use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Round, Team};
 use pitbox_championship::recommended;
@@ -285,6 +286,8 @@ pub struct RoundView {
     pub left_races: Vec<usize>,
     /// What each session's rules say, by rank (DISC§7.5).
     pub session_rules: Vec<SessionRules>,
+    /// Its knockout qualifyings, each its stages and the cars they run (DISC§9.4).
+    pub knockouts: Vec<Vec<Stage>>,
 }
 
 /// Everything the championship screen shows (CHAMP§14.2).
@@ -509,6 +512,7 @@ fn round_views(
                 drawn_reversals: drawn_reversals(champ, r),
                 left_races: pitbox_championship::simulate::left_races(champ, lines, i),
                 session_rules,
+                knockouts: knockouts(champ, r),
             }
         })
         .collect()

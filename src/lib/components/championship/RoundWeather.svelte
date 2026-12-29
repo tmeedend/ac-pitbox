@@ -15,6 +15,7 @@
   import { weatherTrackPlace } from "$lib/weather/weather";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import WeatherLengthField from "$lib/components/weather/WeatherLengthField.svelte";
+  import RoundBlock from "./RoundBlock.svelte";
   import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
 
   let {
@@ -106,52 +107,70 @@
   const weatherMinutes = $derived(
     readCondition(c.settings.conditions, round, dayEdited, "weather_minutes").value as number | null,
   );
+
+  const real = $derived((weather.value as WeatherChoice).type === "real");
+  const SET_BY = {
+    season: "championship.round.setBySeason",
+    round: "championship.round.setByRound",
+    day: "championship.round.setByDay",
+  } as const;
+  const rows = $derived.by((): [string, string][] => {
+    const air = readCondition(c.settings.conditions, round, dayEdited, "ambient_c").value as number | null;
+    return [
+      [t("championship.round.sky"), weatherName(weather.value as WeatherChoice)],
+      real
+        ? [t("championship.round.place"), place ?? track?.name ?? round.track_id]
+        : [t("championship.round.air"), air === null ? t("championship.cond.implied") : `${air} °C`],
+      [t("championship.round.setBy"), t(SET_BY[weather.from])],
+    ];
+  });
 </script>
 
-<section class="blk">
-  <div class="blk-h">
-    <span class="blk-t">{t("championship.cond.weather")}</span>
-    <span class="blk-n">{scope.label}</span>
-  </div>
-  <fieldset class="blk-b fixed" disabled={scope.fixed}>
-      {#snippet realInfo()}
-        {#if realKept}
-          <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
-          {#if startHour}
-            <p class="now">
-              {t("weatherPlan.pastAtStart", {
-                temp: Math.round(startHour.temperature_c),
-                speed: Math.round(startHour.wind_kmh),
-              })}
-            </p>
-          {/if}
-          {#if place}<p class="note">{t("weatherPlan.liveWhere", { place })}</p>{/if}
-        {:else if failure}
-          <p class="warnbox">
-            {failure.error}
-            {#if failure.nowhere}
-              <!-- No position, no point retrying: the track is placed
-                   first (§6.5), and coming back reads again. -->
-              <button class="link" type="button" onclick={() => void placeTrack(round.track_id)}>
-                {t("weatherPlan.placeTrack")}
-              </button>
-            {:else}
-              <button class="link" type="button" onclick={() => realNeeded && retryRealWeathers(realNeeded)}>
-                {t("championship.round.realWeatherRetry")}
-              </button>
-            {/if}
-          </p>
-        {:else}
-          <!-- CHAMP§5.5: the reading takes a moment; it shows, at
-               the height its result will take. -->
-          <LoadingState
-            label={t("championship.round.realWeatherReadingAt", {
-              place: place ?? track?.name ?? round.track_id,
-              date: round.date ?? "",
-            })}
-          />
-        {/if}
-      {/snippet}
+{#snippet realInfo()}
+  {#if realKept}
+    <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
+    {#if startHour}
+      <p class="now">
+        {t("weatherPlan.pastAtStart", {
+          temp: Math.round(startHour.temperature_c),
+          speed: Math.round(startHour.wind_kmh),
+        })}
+      </p>
+    {/if}
+    {#if place}<p class="note">{t("weatherPlan.liveWhere", { place })}</p>{/if}
+  {:else if failure}
+    <p class="warnbox">
+      {failure.error}
+      {#if failure.nowhere}
+        <!-- No position, no point retrying: the track is placed
+             first (§6.5), and coming back reads again. -->
+        <button class="link" type="button" onclick={() => void placeTrack(round.track_id)}>
+          {t("weatherPlan.placeTrack")}
+        </button>
+      {:else}
+        <button class="link" type="button" onclick={() => realNeeded && retryRealWeathers(realNeeded)}>
+          {t("championship.round.realWeatherRetry")}
+        </button>
+      {/if}
+    </p>
+  {:else}
+    <!-- CHAMP§5.5: the reading takes a moment; it shows, at
+         the height its result will take. -->
+    <LoadingState
+      label={t("championship.round.realWeatherReadingAt", {
+        place: place ?? track?.name ?? round.track_id,
+        date: round.date ?? "",
+      })}
+    />
+  {/if}
+{/snippet}
+
+<RoundBlock title={t("championship.cond.weather")} note={scope.label} {rows} readOnly={scope.fixed}>
+  {#snippet alert()}
+    <!-- A reading under way or failed is said without opening the block. -->
+    {#if real && !realKept}{@render realInfo()}{/if}
+  {/snippet}
+  <fieldset class="blk-b" class:fixed={real || weather.from === level} disabled={scope.fixed}>
     <!-- The value inherited reads as itself, with the way to change it here;
          a value of this round or day says so, with the way back (CHAMP§14.3). -->
     {#if weather.from !== level}
@@ -178,7 +197,7 @@
     {/if}
   </fieldset>
   {#if scope.started && !scope.fixed}<p class="foot">{t("championship.round.toComeOnly")}</p>{/if}
-</section>
+</RoundBlock>
 
 <style>
   fieldset.blk-b {

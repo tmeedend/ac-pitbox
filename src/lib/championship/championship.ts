@@ -843,6 +843,15 @@ export interface RoundView {
   left_races: number[];
   /** What each session's rules say, by rank (DISC§7.5). */
   session_rules: SessionRules[];
+  /** Its knockout qualifyings, each its stages in order (DISC§9.4). */
+  knockouts: KnockoutStage[][];
+}
+
+export interface KnockoutStage {
+  /** Its rank in the round. */
+  session: number;
+  /** How many cars run it. */
+  cars: number;
 }
 
 /** What a session's rules say to the player before it runs (DISC§7.5), as

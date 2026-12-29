@@ -19,7 +19,7 @@
     type ReturnView,
     type ScoredSession,
   } from "$lib/championship/championship";
-  import { PENALTY_KEYS, SESSION_KEYS, penaltyReason } from "$lib/championship/labels";
+  import { PENALTY_KEYS, SESSION_KEYS, sessionName, penaltyReason } from "$lib/championship/labels";
   import { penaltyValue } from "$lib/championship/standingsView";
   import { fmtDuration } from "$lib/format";
   import PenaltyDialog from "./PenaltyDialog.svelte";
@@ -168,7 +168,8 @@
 
   const label = (rank: number) => {
     const kind = view?.round_sessions[rank];
-    return kind ? t(SESSION_KEYS[kind]) : "";
+    if (!kind) return "";
+    return season && round ? sessionName(season, round, rank, kind) : t(SESSION_KEYS[kind]);
   };
   const roundSession = (rank: number) =>
     view?.after.sessions.find((s) => s.round_id === view?.round_id && s.session === rank);

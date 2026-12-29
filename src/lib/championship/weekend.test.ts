@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchView } from "./championship";
-import { agendaDays, clock, daysLater, hoursOf, sessionClocks, splitCost } from "./weekend";
+import { agendaDays, clock, dayBlocks, daysLater, hoursOf, sameSessions, sessionClocks, sessionNumber, splitCost } from "./weekend";
 
 function launch(day: number, sessions: number[], start: number, spans: [number, number, boolean?][], x = 1): LaunchView {
   return {
@@ -51,6 +51,33 @@ describe("the agenda of a weekend", () => {
       [60, 20],
     ]);
     expect(sessionClocks(after)[1].start).toBeNull();
+  });
+
+  // CHAMP§14.3: Q1, Q2 and Q3 read as one block, though each is a start.
+  it("puts the stages of a knockout in one block", () => {
+    const [day] = agendaDays([launch(0, [0], 11, [[0, 60]]), launch(0, [1], 15, [[0, 18]]), launch(0, [2], 15.5, [[0, 15]]), launch(0, [3], 16, [[0, 90]])]);
+    const knockout = [
+      { session: 1, cars: 20 },
+      { session: 2, cars: 10 },
+    ];
+    expect(dayBlocks(day, [knockout]).map((b) => [b.rows.map((r) => r.rank), b.knockout !== null])).toEqual([
+      [[0], false],
+      [[1, 2], true],
+      [[3], false],
+    ]);
+  });
+
+  it("numbers the sessions of a kind the round runs several times", () => {
+    const sessions = (["practice", "qualifying", "race", "race"] as const).map((kind) => ({ kind }));
+    expect(sessions.map((_, r) => sessionNumber(sessions, r))).toEqual([null, null, 1, 2]);
+  });
+
+  // A rank read on the starts of one weekend must not name a session of another.
+  it("tells a weekend whose ranks moved from one whose hours did", () => {
+    const [practice, qualifying, race] = (["practice", "qualifying", "race"] as const).map((kind) => ({ kind }));
+    expect(sameSessions([practice, race], [{ ...practice }, race])).toBe(true);
+    expect(sameSessions([practice, race], [practice, qualifying, race]), "one added").toBe(false);
+    expect(sameSessions([practice, race], [qualifying, race]), "one replaced").toBe(false);
   });
 
   it("writes and reads clock hours", () => {

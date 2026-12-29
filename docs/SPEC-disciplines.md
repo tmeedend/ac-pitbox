@@ -1002,7 +1002,8 @@ arbitrée.
 
 **Le joueur n'a pas à connaître le règlement pour savoir ce qui compte dans la
 séance qu'il lance.** Sur la page de la manche, sous chaque séance, la liste
-de ses règles, en phrases courtes :
+de ses règles, en phrases courtes ; une course montre la première et déplie les
+autres (`CHAMP§14.3`) :
 
 - dans une qualification, ce qui fait l'ordre (le meilleur tour, ou le seul
   tour lancé de la qualification sur un tour, §13.2) et ce qu'elle paie (la

@@ -1,50 +1,23 @@
 <script lang="ts">
-  // A round's weekend as a strip (CHAMP§6, CHAMP§14.3): the days from left to
-  // right, each over its own sky, its sessions side by side. The starts are
-  // the backend's (`RoundView.launches`, deduced once in the crate); this lays
-  // them out, marks each session with where it stands (`roundRun`), and edits
-  // the sessions still to run. A session run no longer changes: a click shows
-  // its result. Starting is the action bar's, under the strip.
-  //
-  // Only one gesture splits a day: giving a chained session its own time,
-  // which says what it costs at that moment (CHAMP§2). Between two starts,
-  // a mark says the game restarts there.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  // A round's weekend as a strip (CHAMP§6, CHAMP§14.3): one column per day, all
+  // the same size, each over its own sky, its sessions in lines — hour, name,
+  // length. It only reads: « Régler le week-end… » (`WeekendDialog`) changes
+  // it, and starting is the action bar's, under it. The starts are the
+  // backend's (`RoundView.launches`, deduced once in the crate); this lays
+  // them out and marks each session with where it stands (`roundRun`). A
+  // session run opens its result. Sessions the game chains are linked.
   import { t } from "$lib/i18n/index.svelte";
-  import type {
-    ChampionshipView,
-    LaunchView,
-    Round,
-    RoundView,
-    SessionKind,
-    StoredResult,
-    WeatherChoice,
-  } from "$lib/championship/championship";
-  import {
-    addSession,
-    gridOf,
-    isRace,
-    movableDays,
-    moveDay,
-    ownWeekend,
-    removeSession,
-    sessionDayChoices,
-    sessionDays,
-    setSessionStart,
-  } from "$lib/championship/edit";
-  import { GRID_KEYS, SESSION_KEYS, sessionLabel, weekdayLabel } from "$lib/championship/labels";
-  import { agendaDays, clock, daysLater, hoursOf, sessionClocks, splitCost } from "$lib/championship/weekend";
+  import type { ChampionshipView, LaunchView, Round, RoundView, SessionKind, WeatherChoice } from "$lib/championship/championship";
+  import { gridOf, isRace, sessionLength } from "$lib/championship/edit";
+  import { GRID_KEYS, SESSION_KEYS, dayLabel, sessionLabel, sessionName } from "$lib/championship/labels";
   import { sessionMark, type Bar, type SessionMark } from "$lib/championship/roundRun";
-  import { edit } from "$lib/championship/open.svelte";
+  import { agendaDays, clock, dayBlocks, daysLater, type SessionClock, type SessionRow } from "$lib/championship/weekend";
   import { intentOf, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import { trackSun, type TrackSun } from "$lib/launch/launch";
   import { realSky, scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
   import { conditionLabelKey, tileOfPlan } from "$lib/weather/plans";
-  import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
-  import Tooltip from "$lib/components/ui/Tooltip.svelte";
   import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
-  import WeatherBadge from "./WeatherBadge.svelte";
-  import GridRulePicker from "./GridRulePicker.svelte";
+  import WeatherIcon from "$lib/components/weather/WeatherIcon.svelte";
   import SessionRules from "./SessionRules.svelte";
   import LiveDot from "./LiveDot.svelte";
 
@@ -75,17 +48,11 @@
 
   const c = $derived(view.championship);
   const season = $derived(c.settings.conditions);
-  /** A round with a result keeps its sessions (CHAMP§3.2): none added, none
-   * removed; « Format de la manche… » is the way to another shape. */
-  const started = $derived(view.locks.started_rounds.includes(round.id));
   const launches = $derived(status?.launches ?? []);
   const days = $derived(agendaDays(launches));
-  const dayOf = $derived(sessionDays(launches));
   const several = $derived(days.length > 1);
   const results = $derived(view.results.filter((r) => r.line.round_id === round.id));
   const player = $derived(c.entries.find((e) => e.is_player)?.id ?? null);
-
-  const KINDS: SessionKind[] = ["practice", "qualifying", "qualifying_by_exit", "one_lap_qualifying", "race", "sprint_race"];
 
   function markOf(rank: number): SessionMark {
     return status ? sessionMark(rank, status, results, bar) : "upcoming";
@@ -96,27 +63,6 @@
     const s = view.standings.sessions.find((x) => x.round_id === round.id && x.session === rank);
     const car = s?.cars.find((x) => x.entry_id === player);
     return car && !car.dnf && !car.disqualified ? car.position : null;
-  }
-
-  /** Changes this round's own weekend: a round that followed the season's
-   * takes it first, its days and times included (CHAMP§6.3). */
-  function change(f: (r: Round) => void) {
-    return edit((x) => {
-      const r = x.rounds.find((y) => y.id === round.id);
-      if (!r) return;
-      ownWeekend(x, r);
-      f(r);
-    });
-  }
-
-  function inherited(kind: SessionKind): number {
-    if (kind === "practice") return round.overrides.practice_min ?? season.practice_min;
-    if (kind === "qualifying" || kind === "qualifying_by_exit" || kind === "one_lap_qualifying") return round.overrides.qualifying_min ?? season.qualifying_min;
-    return round.overrides.race_laps ?? season.race_laps;
-  }
-
-  function dayName(day: number, long = false): string {
-    return weekdayLabel(round, day, long) ?? t("championship.agenda.dayOffset", { n: day });
   }
 
   function weatherOf(day: number): WeatherChoice {
@@ -165,68 +111,9 @@
     });
   }
 
-  /** The earlier sessions a race's grid may be the result of: the
-   * qualifying sessions and the races before it. */
-  function earlier(rank: number) {
-    return round.sessions
-      .map((s, r) => ({ s, r }))
-      .filter(({ s, r }) => r < rank && s.kind !== "practice")
-      .map(({ s, r }) => ({
-        rank: r,
-        label: sessionLabel(view, round, r, s.kind),
-        race: s.kind === "race" || s.kind === "sprint_race",
-      }));
-  }
-
-  /** Gives a chained session a start of its own, at the hour it would have
-   * run — nothing moves on the clock — once its cost is accepted. */
-  async function detach(l: LaunchView, at: number, hour: number | null) {
-    if (await splitAccepted(l, at)) await place(l.sessions[at], l.day, hour ?? l.start_hours);
-  }
-
-  const splitAccepted = (l: LaunchView, at: number) =>
-    confirm(costHint(l, at), { title: t("championship.agenda.ownTime"), kind: "info" });
-
-  /** Session `rank` started by hand, between its neighbours (CHAMP§6.3). */
-  const place = (rank: number, day: number, hour: number) =>
-    change((r) => setSessionStart(r, launches, rank, day, hour, c.settings.spread));
-
-  /** A session to another day, at the hour it had: out of a chain, it costs
-   * what splitting it costs. */
-  async function toDay(l: LaunchView, at: number, hour: number | null, select: HTMLSelectElement) {
-    const day = Number(select.value);
-    if (at === 0 || (await splitAccepted(l, at))) await place(l.sessions[at], day, hour ?? l.start_hours);
-    // Refused, the list goes back to the day the session has.
-    select.value = String(dayOf.get(l.sessions[at]) ?? 0);
-  }
-
-  function costHint(l: LaunchView, at: number): string {
-    return t(
-      splitCost(l, at) === "restart_grid"
-        ? "championship.agenda.ownTimeGridCost"
-        : "championship.agenda.ownTimeCost",
-    );
-  }
-
-  function setStart(rank: number, l: LaunchView, input: HTMLInputElement) {
-    const h = hoursOf(input.value);
-    if (h !== null) void place(rank, l.day, h);
-    // Held between its neighbours, it may not be the hour typed: said at once,
-    // the round is changed before it is saved.
-    input.value = clock(h === null ? l.start_hours : (round.sessions[rank].start_hours ?? l.start_hours));
-  }
-
   /** Where a start nobody typed comes from. */
   const hourHint = (l: LaunchView) =>
     l.placed ? t(l.placed === "sourced" ? "championship.agenda.realHour" : "championship.agenda.typicalHour") : undefined;
-
-  /** The start's hour is its first session's own, or the day's time. */
-  function ownStart(rank: number): boolean {
-    const { spread, format } = c.settings;
-    const s = round.sessions[rank];
-    if (s?.start_hours != null) return !s.placed || spread;
-    return !round.format_overridden && spread && format[rank]?.start_hours != null;
-  }
 
   /** The day's weather by name; a real weather, by the sky it starts under. */
   function skyLabel(w: WeatherChoice, first: LaunchView | undefined): string {
@@ -234,12 +121,66 @@
     return slot ? t("weatherPlan.atStart", { condition: t(conditionLabelKey(slot.condition)) }) : weatherName(w);
   }
 
+  const skyIcon = (w: WeatherChoice, first: LaunchView | undefined) =>
+    (w.type === "real" ? first?.weather_slots?.[0]?.condition : intentOf(w)) ?? null;
+
   const lengthUnit = (kind: SessionKind) => (isRace(kind) ? t("championship.format.laps") : t("championship.format.minutes"));
+  const kindOf = (rank: number) => round.sessions[rank].kind;
+  const lengthOf = (rank: number) => sessionLength(round.sessions[rank], round, season);
+
+  /** A race's grid in words, the session it reads by its name. */
+  function gridText(rank: number): string {
+    const { rule } = gridOf(c, round.sessions[rank].grid);
+    const drawn = status?.drawn_reversals.find(([r]) => r === rank);
+    const from = "session" in rule && round.sessions[rule.session] ? sessionLabel(view, round, rule.session, kindOf(rule.session)) : null;
+    // The rules' names say « N » for their number, set beside them where they
+    // are picked: read, the number takes its place.
+    const n = "n" in rule ? rule.n : "last" in rule ? rule.last : "top" in rule ? rule.top : null;
+    const name = n === null ? t(GRID_KEYS[rule.type]) : t(GRID_KEYS[rule.type]).replace(/\bN\b/, String(n));
+    const text = rule.type === "session_result" && from ? from : [name, from].filter(Boolean).join(" · ");
+    return drawn ? `${text} · ${t("championship.agenda.drawnReversed", { n: drawn[1] })}` : text;
+  }
+
+  function finishText({ end }: SessionClock): string {
+    return end !== null && daysLater(end) > 0
+      ? t("championship.agenda.finishLater", { time: clock(end), days: daysLater(end) })
+      : t("championship.agenda.finish", { time: end === null ? "—" : clock(end) });
+  }
+
+  const hourOf = ({ at, launch, clock: ck }: SessionRow) =>
+    at === 0 ? clock(launch.start_hours) : `≈ ${ck.start === null ? "—" : clock(ck.start)}`;
+  const hourTitle = ({ at, launch }: SessionRow) => (at === 0 ? hourHint(launch) : t("championship.agenda.computed"));
+
   /** Cars per group of a qualifying classified in groups (DISC§14.3). */
   const groupSize = (groups: number) => Math.ceil(c.entries.length / groups);
 </script>
 
-<div class="agenda" class:several>
+<!-- Where a session stands, beside its name. -->
+{#snippet state(rank: number, mark: SessionMark)}
+  {#if mark === "live"}<LiveDot />{/if}
+  {#if mark === "passed"}<span class="state mono">{t("championship.agenda.passed")}</span>{/if}
+  {#if mark === "run" || mark === "simulated"}
+    {@const place = placeOf(rank)}
+    <span class="state ok mono">✓{#if place !== null} P{place}{/if}</span>
+  {/if}
+  {#if mark === "simulated"}<span class="pill">{t("championship.left.simulated")}</span>{/if}
+{/snippet}
+
+<!-- A session's line: a button to its result once it has one. -->
+{#snippet line(row: SessionRow, mark: SessionMark, name: string, cars: number | null)}
+  {#snippet cells()}
+    <span class="hour mono" title={hourTitle(row)}>{hourOf(row)}</span>
+    <span class="name">{name}{#if cars !== null}<span class="cars">{t("championship.agenda.cars", { count: cars })}</span>{/if}{@render state(row.rank, mark)}</span>
+    <span class="len mono">{lengthOf(row.rank)} {lengthUnit(kindOf(row.rank))}</span>
+  {/snippet}
+  {#if mark === "run" || mark === "simulated"}
+    <button class="line" type="button" title={t("championship.agenda.seeResult")} onclick={() => onresult(row.rank)}>{@render cells()}</button>
+  {:else}
+    <div class="line">{@render cells()}</div>
+  {/if}
+{/snippet}
+
+<div class="agenda" class:several style:--days={days.length}>
   {#each days as d (d.day)}
     {@const first = d.launches[0]}
     {@const w = weatherOf(d.day)}
@@ -254,215 +195,84 @@
             title={t("championship.agenda.pickDay")}
             onclick={() => onselect(selected === d.day ? null : d.day)}
           >
-            {dayName(d.day, true)}
+            {dayLabel(round, d.day, true)}
           </button>
         {:else}
-          <span class="pick">{dayName(d.day, true)}</span>
+          <span class="pick">{dayLabel(round, d.day, true)}</span>
         {/if}
         <span class="sky mono">
-          <WeatherBadge weather={w} size={16} band={false} />
+          {#if skyIcon(w, first)}<WeatherIcon id={skyIcon(w, first) ?? ""} size={16} />{/if}
           <span class="wn">{skyLabel(w, first)}</span>
         </span>
-        {#if (several || d.day !== 0) && d.launches.every((l) => !l.run)}
-          <select
-            class="input move"
-            aria-label={t("championship.agenda.moveDay")}
-            value={String(d.day)}
-            onchange={(e) => {
-              const to = Number(e.currentTarget.value);
-              void change((r) => moveDay(r, dayOf, d.day, to, c.settings.spread));
-            }}
-          >
-            {#each movableDays(days.map((x) => x.day), d.day) as m (m)}
-              <option value={String(m)}>{dayName(m)}</option>
-            {/each}
-          </select>
-        {/if}
       </div>
 
-      <div class="row">
-        {#each d.launches as l, li (l.sessions[0])}
-          {@const clocks = sessionClocks(l)}
-          <div class="start">
-            <div class="chain-row">
-              {#if li > 0}
-                <Tooltip text={t("championship.agenda.restart")} align="left">
-                  <button class="restart" type="button" aria-label={t("championship.agenda.restart")}>↻</button>
-                </Tooltip>
-              {/if}
-              {#each l.sessions as rank, at (rank)}
-                {@const s = round.sessions[rank]}
-                {@const ck = clocks[at]}
-                {@const mark = markOf(rank)}
-                {#if s}
-                  {#if at > 0}<span class="chain" aria-hidden="true"></span>{/if}
-                  {#if mark === "run" || mark === "simulated"}
-                    {@const place = placeOf(rank)}
-                    <button class="sess {mark}" class:lit={lit.includes(rank)} type="button" title={t("championship.agenda.seeResult")} onclick={() => onresult(rank)}>
-                      <span class="line">
-                        <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
-                        <span class="state mono">✓{#if place !== null} P{place}{/if}</span>
-                      </span>
-                      <span class="line calc mono">
-                        {s.duration ?? inherited(s.kind)} {lengthUnit(s.kind)} · {at === 0 ? clock(l.start_hours) : `≈ ${ck.start === null ? "—" : clock(ck.start)}`}
-                      </span>
-                      {#if mark === "simulated"}<span class="pill">{t("championship.left.simulated")}</span>{/if}
-                    </button>
-                  {:else}
-                    <div class="sess {mark}" class:lit={lit.includes(rank)}>
-                      <div class="line">
-                        <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
-                        {#if mark === "live"}<LiveDot />{/if}
-                        {#if mark === "passed"}<span class="state mono">{t("championship.agenda.passed")}</span>{/if}
-                        {#if !started}
-                          <button
-                            class="x"
-                            type="button"
-                            title={t("championship.format.removeSession")}
-                            disabled={round.sessions.length < 2}
-                            onclick={() => void change((r) => removeSession(r, dayOf, rank))}>✕</button
-                          >
-                        {/if}
-                      </div>
-                      <div class="line">
-                        <NumberStepper
-                          value={s.duration ?? inherited(s.kind)}
-                          min={1}
-                          max={isRace(s.kind) ? 999 : 600}
-                          variant="compact"
-                          width={64}
-                          disabled={mark === "live"}
-                          onchange={(n: number) => void change((r) => (r.sessions[rank].duration = n))}
-                        />
-                        <span class="unit mono">{lengthUnit(s.kind)}</span>
-                        {#if at === 0}
-                          <input
-                            class="input time"
-                            type="time"
-                            step="300"
-                            aria-label={t("championship.agenda.time")}
-                            title={hourHint(l)}
-                            value={clock(l.start_hours)}
-                            disabled={mark === "live"}
-                            onchange={(e) => setStart(rank, l, e.currentTarget)}
-                          />
-                        {:else}
-                          <span class="calc mono" title={t("championship.agenda.computed")}>
-                            ≈ {ck.start === null ? "—" : clock(ck.start)}
-                          </span>
-                        {/if}
-                      </div>
-                      {#if mark !== "live"}
-                        {@const choices = sessionDayChoices(dayOf, rank)}
-                        {#if choices.length > 1}
-                          <div class="line">
-                            <select
-                              class="input move"
-                              aria-label={t("championship.agenda.sessionDay")}
-                              value={String(d.day)}
-                              onchange={(e) => void toDay(l, at, ck.start, e.currentTarget)}
-                            >
-                              {#each choices as m (m)}<option value={String(m)}>{dayName(m)}</option>{/each}
-                            </select>
-                          </div>
-                        {/if}
-                      {/if}
-                      {#if (s.groups ?? 1) > 1}
-                        <!-- DISC§14.3: one session, classified in groups; the format sets them. -->
-                        <span class="calc">{t("championship.agenda.inGroups", { n: s.groups ?? 1, size: groupSize(s.groups ?? 1) })}</span>
-                      {/if}
-                      {#if mark !== "live"}
-                        <div class="line acts">
-                          {#if at > 0}
-                            <Tooltip text={costHint(l, at)} align="left">
-                              <button class="link" type="button" onclick={() => void detach(l, at, ck.start)}>
-                                {t("championship.agenda.ownTime")}
-                              </button>
-                            </Tooltip>
-                          {:else if li > 0 && ownStart(rank)}
-                            <button class="link" type="button" onclick={() => void change((r) => (r.sessions[rank].start_hours = null))}>
-                              {t("championship.agenda.chain")}
-                            </button>
-                          {/if}
-                          {#if isRace(s.kind)}
-                            <span class="calc mono">
-                              {#if ck.end !== null && daysLater(ck.end) > 0}
-                                {t("championship.agenda.finishLater", { time: clock(ck.end), days: daysLater(ck.end) })}
-                              {:else}
-                                {t("championship.agenda.finish", { time: ck.end === null ? "—" : clock(ck.end) })}
-                              {/if}
-                            </span>
-                          {/if}
-                        </div>
-                        {#if isRace(s.kind)}
-                          {@const g = gridOf(c, s.grid)}
-                          <div class="line">
-                            <GridRulePicker
-                              rule={s.grid}
-                              sessions={earlier(rank)}
-                              inheritLabel={t("championship.format.gridInherited", { rule: t(GRID_KEYS[c.settings.grid.type]) })}
-                              onchange={(rule) => void change((r) => (r.sessions[rank].grid = rule))}
-                            />
-                            {#if g.inherited}<span class="origin mono">{t("championship.origin.season")}</span>{/if}
-                            {#each status?.drawn_reversals.filter(([r]) => r === rank) ?? [] as [, n] (n)}
-                              <span class="calc mono">{t("championship.agenda.drawnReversed", { n })}</span>
-                            {/each}
-                          </div>
-                        {/if}
-                        <SessionRules rules={status?.session_rules[rank]} />
-                      {/if}
-                    </div>
-                  {/if}
-                {/if}
+      <div class="sessions">
+        {#each dayBlocks(d, status?.knockouts ?? []) as b (b.rows[0].rank)}
+          {#if b.knockout}
+            <!-- DISC§9.4: each stage is a start, all of them one qualifying. -->
+            <div class="sess">
+              <div class="line">
+                <span class="hour mono"></span>
+                <span class="name">{t(SESSION_KEYS[kindOf(b.rows[0].rank)])}</span>
+                <span class="len mono">{b.rows.reduce((sum, r) => sum + lengthOf(r.rank), 0)} {t("championship.format.minutes")}</span>
+              </div>
+              {#each b.rows as row (row.rank)}
+                {@const mark = markOf(row.rank)}
+                <div class="part {mark}" class:lit={lit.includes(row.rank)}>
+                  {@render line(row, mark, sessionName(view, round, row.rank), b.knockout.find((s) => s.session === row.rank)?.cars ?? null)}
+                </div>
               {/each}
+              <div class="sub"><SessionRules rules={status?.session_rules[b.rows[0].rank]} /></div>
             </div>
-            {#if !l.weather_found}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}
-            <!-- DISC§9.2: the game ends every Weekend on a race; after a lone
-                 qualifying the player leaves it unrun. -->
-            {#if !l.run && l.sessions.every((r) => !isRace(round.sessions[r]?.kind ?? "race")) && l.sessions.some((r) => round.sessions[r]?.kind !== "practice")}
-              <p class="quit">{t("championship.round.quitAfterQualifying")}</p>
+          {:else}
+            {@const row = b.rows[0]}
+            {@const s = round.sessions[row.rank]}
+            {#if s}
+              {@const mark = markOf(row.rank)}
+              <div class="sess {mark}" class:lit={lit.includes(row.rank)} class:chained={row.at > 0}>
+                {@render line(row, mark, sessionName(view, round, row.rank), null)}
+                {#if mark !== "run" && mark !== "simulated" && mark !== "live"}
+                  <div class="sub">
+                    {#if (s.groups ?? 1) > 1}
+                      <!-- DISC§14.3: one session, classified in groups; the format sets them. -->
+                      <span>{t("championship.agenda.inGroups", { n: s.groups ?? 1, size: groupSize(s.groups ?? 1) })}</span>
+                    {/if}
+                    {#if isRace(s.kind)}
+                      <span>{t("championship.agenda.gridRule", { rule: gridText(row.rank) })} · {finishText(row.clock)}</span>
+                    {/if}
+                    <SessionRules rules={status?.session_rules[row.rank]} fold={isRace(s.kind)} />
+                  </div>
+                {/if}
+              </div>
             {/if}
-          </div>
+          {/if}
         {/each}
-        {#if !started}
-          <select
-            class="input add"
-            value=""
-            aria-label={t("championship.agenda.addSession")}
-            onchange={(e) => {
-              const kind = e.currentTarget.value as SessionKind;
-              e.currentTarget.value = "";
-              void change((r) => addSession(r, dayOf, d.day, kind));
-            }}
-          >
-            <option value="" disabled>+ {t("championship.agenda.addSession")}</option>
-            {#each KINDS as k (k)}<option value={k}>{t(SESSION_KEYS[k])}</option>{/each}
-          </select>
-        {/if}
       </div>
+      {#if d.launches.some((l) => !l.weather_found)}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}
       {#if d === days[days.length - 1] && d.day < 0}
         <!-- Race day is the round's date: a weekend that does not end on it
              says so rather than moving the date behind the driver's back. -->
-        <p class="quit">{t("championship.agenda.notRaceDay")}</p>
+        <p class="note">{t("championship.agenda.notRaceDay")}</p>
       {/if}
     </div>
   {:else}
-    <p class="quit">{t("championship.agenda.reading")}</p>
+    <p class="note">{t("championship.agenda.reading")}</p>
   {/each}
 </div>
 
 <style>
+  /* One column per day, all as wide and as tall as each other. */
   .agenda {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
     gap: 10px;
-    overflow-x: auto;
   }
   /* A day over its own sky. Its own stacking context, so the ambience's
      `z-index: -1` stays above the block and below its controls. Over the
      sky, the same glass as the session's Conditions block: the app's ground
      and line tokens made translucent, the loose text shadowed. */
   .day {
-    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -506,12 +316,6 @@
   span.pick {
     cursor: default;
   }
-  .move {
-    width: auto;
-    margin-left: auto;
-    padding: 2px 4px;
-    font-size: 11px;
-  }
   .sky {
     display: flex;
     align-items: center;
@@ -525,143 +329,133 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* The sessions of a day, side by side: chained ones by a line, two starts
-     by the restart mark. */
-  .row {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 8px 0;
-  }
-  /* One start of the game: its chained sessions in a row, its notes under. */
-  .start {
+  .sessions {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    max-width: 100%;
+    gap: 8px;
   }
-  .chain-row {
-    display: flex;
-    align-items: flex-start;
-  }
-  .chain {
-    align-self: center;
-    flex-shrink: 0;
-    width: 10px;
-    border-top: 1px solid var(--line);
-  }
-  .restart {
-    align-self: center;
-    margin: 0 6px;
-    background: var(--panel2);
-    border: 1px dashed var(--line);
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 14px;
-    padding: 2px 6px;
-    cursor: help;
+  /* A round on one day has the whole width: its sessions side by side. */
+  .agenda:not(.several) .sessions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   }
   .sess {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    min-width: 150px;
-    max-width: 300px;
-    padding: 6px 8px;
     background: var(--panel2);
     border: 1px solid var(--line);
+  }
+  /* The game runs it straight after the one before: a link across the gap. */
+  .sess.chained::before {
+    content: "";
+    position: absolute;
+    top: -9px;
+    left: 24px;
+    height: 8px;
+    border-left: 1px solid var(--muted);
+  }
+  .agenda:not(.several) .sess.chained::before {
+    top: 16px;
+    left: -9px;
+    width: 8px;
+    height: 0;
+    border-left: none;
+    border-top: 1px solid var(--muted);
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px;
+    width: 100%;
+    padding: 7px 9px;
+    background: none;
+    border: none;
     font: inherit;
     color: inherit;
     text-align: left;
+    text-shadow: inherit;
+  }
+  button.line {
+    cursor: pointer;
+  }
+  button.line:hover {
+    background: var(--raised);
+  }
+  .part {
+    border-top: 1px solid var(--line);
+  }
+  .part .line {
+    padding-block: 4px;
+  }
+  .hour,
+  .len {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: 12px;
+    color: var(--txt);
+  }
+  .cars {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  /* Under the name, in its column. */
+  .sub {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 9px 8px 67px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .sub > span::first-letter {
+    text-transform: uppercase;
+  }
+  .sub:not(:has(*)) {
+    display: none;
   }
   /* Where each session stands (CHAMP§14.3). */
-  .sess.next {
+  .sess.next,
+  .sess.live {
     border-color: var(--rosso);
   }
-  .sess.live {
+  .part.next,
+  .part.live {
+    box-shadow: inset 2px 0 var(--rosso);
+  }
+  .sess.live,
+  .part.live,
+  .sess.lit,
+  .part.lit {
     background: var(--rosso-dim);
-    border-color: var(--rosso);
   }
   .sess.interrupted {
     border-color: var(--yellow);
   }
-  .sess.passed {
+  .part.interrupted {
+    box-shadow: inset 2px 0 var(--yellow);
+  }
+  .sess.passed,
+  .part.passed {
     opacity: 0.6;
-  }
-  .sess.lit {
-    background: var(--rosso-dim);
-  }
-  button.sess {
-    cursor: pointer;
-  }
-  button.sess:hover {
-    border-color: var(--muted);
-  }
-  .sess.run .state,
-  .sess.simulated .state {
-    color: var(--green);
-  }
-  .sess .pill {
-    align-self: flex-start;
-  }
-  .line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .kind {
-    flex: 1;
-    font-size: 12px;
-    color: var(--txt2);
   }
   .state {
     font-size: 10px;
     color: var(--muted);
   }
-  .unit,
-  .calc {
-    font-size: 10px;
-    color: var(--muted);
+  .state.ok {
+    color: var(--green);
   }
-  .time {
-    width: auto;
-    padding: 2px 4px;
-    font-size: 12px;
-  }
-  .acts:empty {
-    display: none;
-  }
-  .origin {
-    font-size: 9px;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .x,
-  .link {
-    background: none;
-    border: none;
-    padding: 0;
-    font-size: 11px;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .link {
-    text-decoration: underline;
-  }
-  .x:disabled {
-    visibility: hidden;
-  }
-  .add {
-    width: auto;
-    align-self: center;
-    margin-left: 10px;
-  }
-  .start .quit {
-    max-width: 320px;
-  }
-  .quit {
+  .note {
     margin: 0;
     font-size: 11px;
     color: var(--muted);

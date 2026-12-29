@@ -26,11 +26,10 @@
     SeasonConditions,
     WeatherChoice,
   } from "$lib/championship/championship";
-  import { originLabelKey, readCondition, type ConditionKey, type ConditionLevel } from "$lib/championship/edit";
+  import { originLabelKey, readCondition, timeFactor, type ConditionKey, type ConditionLevel } from "$lib/championship/edit";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
   import { RATE_NORMAL, SIMULATION_RATES, rateDisplay } from "$lib/launch/simulationRates";
-  import { appliedRates } from "$lib/launch/wearRates";
 
   let {
     season,
@@ -92,15 +91,7 @@
   // unset rate is the player's own, which this screen does not know: its
   // slider rests on the normal rate and says where the value will come from.
   // Only the time factor is read here: the rates beside it are the sliders'.
-  const factor = $derived(
-    appliedRates({
-      fuel_rate: RATE_NORMAL,
-      tyre_wear: RATE_NORMAL,
-      time_multiplier: (mult.value as number | null) ?? 1,
-      wear_follows_time: (follows.value as boolean | null) ?? false,
-      weather_live: null,
-    }).factor,
-  );
+  const factor = $derived(timeFactor(season, round, day));
 
   const current = $derived(findTrackState(states, (ts.value as TrackStateRef | null) ?? null));
 

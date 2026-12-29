@@ -1,8 +1,9 @@
 <script lang="ts">
-  // « Format de la manche… » (CHAMP§3.2, CHAMP§6.1): the weekend a round runs,
-  // the season's or one of its own. On a round with a result, the box first
-  // says what goes — the round's results and penalties, the standings worked
-  // out again —, and the change saves through the one path that clears them.
+  // The format a round's weekend runs (CHAMP§3.2, CHAMP§6.1), at the top of
+  // « Régler le week-end… »: the season's or one of its own. On a round with a
+  // result, it first says what goes — the round's results and penalties, the
+  // standings worked out again —, and the change saves through the one path
+  // that clears them.
   import { t } from "$lib/i18n/index.svelte";
   import {
     reformatRound,
@@ -16,19 +17,16 @@
   import { edit } from "$lib/championship/open.svelte";
   import { TEMPLATE_KEYS, TEMPLATES } from "$lib/championship/labels";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
-  import Modal from "$lib/components/ui/Modal.svelte";
 
   let {
     championship,
     round,
     started,
-    onclose,
   }: {
     championship: Championship;
     round: Round;
     /** The round has a result: changing its format clears it. */
     started: boolean;
-    onclose: () => void;
   } = $props();
 
   const current = $derived(templateOf(round.sessions, weekendTemplates()));
@@ -47,7 +45,7 @@
       started ? (x) => reformatRound(x, round.id) : undefined,
     );
     busy = false;
-    onclose();
+    picked = null;
   }
 
   async function confirmChoice() {
@@ -57,49 +55,48 @@
   }
 </script>
 
-<Modal title={t("championship.roundFormat.title")} {onclose}>
+<div class="row">
   <label class="cell">
-    <span class="lbl">{t("championship.format.title")}</span>
+    <span class="lbl">{t("championship.roundFormat.format")}</span>
     <select class="input" value={choice} onchange={(e) => (picked = e.currentTarget.value as Template)}>
       <option value="" disabled>{t("championship.season.applyTemplate")}</option>
       {#each TEMPLATES as tpl (tpl)}<option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>{/each}
     </select>
   </label>
+  {#if choice && choice !== current}
+    <button class="btn" type="button" disabled={busy} onclick={() => void confirmChoice()}>
+      {t(started ? "championship.roundFormat.clearAndApply" : "championship.roundFormat.apply")}
+    </button>
+  {/if}
   {#if round.format_overridden}
     <button class="link" type="button" disabled={busy} onclick={() => void apply((r, c) => resetRoundFormat(c, r))}>
       {t("championship.format.backToSeason")}
     </button>
   {/if}
-  {#if started}<p class="warnbox">{t("championship.roundFormat.clears")}</p>{/if}
-  {#snippet footer()}
-    <button class="btn" type="button" onclick={onclose}>{t("common.cancel")}</button>
-    <button
-      class="btn btn-primary"
-      type="button"
-      disabled={busy || !choice || choice === current}
-      onclick={() => void confirmChoice()}
-    >
-      {t(started ? "championship.roundFormat.clearAndApply" : "championship.roundFormat.apply")}
-    </button>
-  {/snippet}
-</Modal>
+</div>
+{#if started}<p class="warnbox">{t("championship.roundFormat.clears")}</p>{/if}
 
 <style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
   .cell {
     display: flex;
     flex-direction: column;
   }
   .link {
-    margin-top: 8px;
+    padding-bottom: 8px;
     background: none;
     border: none;
-    padding: 0;
     font-size: 12px;
     color: var(--muted);
     text-decoration: underline;
     cursor: pointer;
   }
   .warnbox {
-    margin: 12px 0 0;
+    margin: 0;
   }
 </style>

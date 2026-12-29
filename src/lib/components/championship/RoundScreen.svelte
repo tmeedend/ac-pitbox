@@ -1,12 +1,12 @@
 <script lang="ts">
   // A round (CHAMP§14.3): what it is — rank, date, track, weekend format — in
   // its header; its weekend as a strip, each session marked with where it
-  // stands; the one action bar under it (CHAMP§14.4bis); then what its
-  // sessions gave on the left, and on the right what the round is and the
-  // weather and conditions of the day picked — or of the sessions to come —,
-  // each value saying where it comes from.
+  // stands; the one action bar under it (CHAMP§14.4bis); what its sessions
+  // gave, once one has run; then, side by side and in a few lines, what the
+  // round is and the weather and conditions of the day picked — or of the
+  // sessions to come.
   import { confirm } from "@tauri-apps/plugin-dialog";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { nav } from "$lib/shell/nav.svelte";
   import { goBackOr } from "$lib/shell/navHistory";
@@ -22,18 +22,19 @@
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { trackChoices } from "$lib/championship/trackChoice";
   import { loadWeathers } from "$lib/championship/weatherNames.svelte";
+  import { sameSessions } from "$lib/championship/weekend";
   import type { ModCard } from "$lib/library/library";
   import { libraryVersion, onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { reachRound } from "$lib/music/context.svelte";
+  import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
-  import Frozen from "./Frozen.svelte";
   import RoundActionBar from "./RoundActionBar.svelte";
   import RoundAgenda from "./RoundAgenda.svelte";
   import RoundConditions from "./RoundConditions.svelte";
   import RoundEvent from "./RoundEvent.svelte";
-  import RoundFormatDialog from "./RoundFormatDialog.svelte";
   import RoundResults from "./RoundResults.svelte";
   import RoundWeather from "./RoundWeather.svelte";
+  import WeekendDialog from "./WeekendDialog.svelte";
 
   let { roundId }: { roundId: string } = $props();
 
@@ -60,6 +61,15 @@
   const index = $derived(c ? c.rounds.findIndex((r) => r.id === roundId) : -1);
   const round = $derived<Round | null>(c && index >= 0 ? c.rounds[index] : null);
   const status = $derived(view?.rounds.find((r) => r.round_id === roundId));
+  // A session added, removed or another format shows at once in `round`, its
+  // starts only once saved and read back, seconds later: until then a rank
+  // would name another session. The weekend waits for its starts.
+  const readWith = $derived.by(() => {
+    void status;
+    return untrack(() => round);
+  });
+  const waiting = $derived(!!round && !!readWith && !sameSessions(round.sessions, readWith.sessions));
+  const weekend = $derived(waiting ? readWith : round);
   /** A round with a result keeps its sessions and its place (CHAMP§3.2). */
   const started = $derived(view?.locks.started_rounds.includes(roundId) ?? false);
   const shapeFrozen = $derived(started ? t("championship.frozen.round") : null);
@@ -106,7 +116,16 @@
   const busy = $derived(play.busy);
   /** The session whose result is open below; `null`: the latest. */
   let shownResult = $state<number | null>(null);
-  let formatOpen = $state(false);
+  const hasResults = $derived(view?.standings.sessions.some((s) => s.round_id === roundId) ?? false);
+  let weekendOpen = $state(false);
+
+  let menu = $state<{ x: number; y: number } | null>(null);
+  function openMenu(e: MouseEvent) {
+    // Left to bubble, this very click would close the menu it opens.
+    e.stopPropagation();
+    const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { x: at.left, y: at.bottom + 4 };
+  }
 
   // The weekend format (CHAMP§6.1), named in the header.
   const currentTemplate = $derived(round ? templateOf(round.sessions, weekendTemplates()) : null);
@@ -130,7 +149,7 @@
   }
 </script>
 
-{#if view && c && round}
+{#if view && c && round && weekend}
   <div class="screen">
     <header class="head">
       <div class="title">
@@ -162,29 +181,31 @@
           disabled={index === c.rounds.length - 1}
           onclick={() => (nav.openPack = c.rounds[index + 1].id)}>→</button
         >
-        <button class="btn btn-ghost" type="button" disabled={busy} onclick={() => (formatOpen = true)}>
+        <button class="btn btn-ghost" type="button" disabled={busy} onclick={() => (weekendOpen = true)}>
           {t("championship.roundFormat.open")}
         </button>
-        <!-- A round with a result keeps its place (CHAMP§3.2). -->
-        <Frozen reason={shapeFrozen}>
-          <button class="btn btn-ghost" type="button" disabled={!!shapeFrozen} onclick={() => void remove()}
-            >{t("championship.round.delete")}</button
-          >
-        </Frozen>
+        <button
+          class="btn btn-ghost"
+          type="button"
+          aria-haspopup="menu"
+          title={t("championship.round.more")}
+          aria-label={t("championship.round.more")}
+          onclick={openMenu}>···</button
+        >
         <button class="btn" type="button" onclick={close}>{t("common.back")}</button>
       </div>
     </header>
 
     {#if play.error || opened.error}<p class="errbox">{play.error ?? opened.error}</p>{/if}
 
-    <RoundAgenda {view} {round} {status} {bar} selected={scope.day} onselect={(d) => scope.pick(d)} onresult={(r) => (shownResult = r)} />
+    <RoundAgenda {view} round={weekend} {status} {bar} selected={scope.day} onselect={(d) => scope.pick(d)} onresult={(r) => (shownResult = r)} />
 
     <RoundActionBar
       {view}
-      {round}
+      round={weekend}
       {status}
       {bar}
-      disabled={busy || blocked}
+      disabled={busy || blocked || waiting}
       onstart={(from) => play.start(from)}
       onskip={(first) => play.skip(first)}
       onnext={index < c.rounds.length - 1 ? () => (nav.openPack = c.rounds[index + 1].id) : undefined}
@@ -207,21 +228,36 @@
       </p>
     {/each}
 
-    <div class="cols">
-      <div class="col">
-        <RoundResults {view} {round} bind:shown={shownResult} disabled={busy} />
-      </div>
+    {#if hasResults}<RoundResults {view} {round} bind:shown={shownResult} disabled={busy} />{/if}
 
-      <div class="col">
+    {#key roundId}
+      <div class="blocks">
         <RoundEvent {view} {round} {tracks} trackLabel={roundTrackLabel} {realRuns} frozen={shapeFrozen} />
         <RoundWeather {view} {round} {status} {scope} {realRuns} />
         <RoundConditions {view} {round} {scope} />
       </div>
-    </div>
+    {/key}
   </div>
   <SteamPrompt sequence={play.sequence} />
-  {#if formatOpen}
-    <RoundFormatDialog championship={c} {round} {started} onclose={() => (formatOpen = false)} />
+  {#if weekendOpen}
+    <WeekendDialog {view} round={weekend} {status} {bar} {waiting} onclose={() => (weekendOpen = false)} />
+  {/if}
+  {#if menu}
+    <!-- A round with a result keeps its place (CHAMP§3.2). -->
+    <ContextMenu
+      x={menu.x}
+      y={menu.y}
+      onclose={() => (menu = null)}
+      items={[
+        {
+          label: t("championship.round.delete"),
+          danger: true,
+          disabled: !!shapeFrozen,
+          title: shapeFrozen ?? undefined,
+          onclick: () => void remove(),
+        },
+      ]}
+    />
   {/if}
 {/if}
 
@@ -240,18 +276,10 @@
     font-size: 11px;
     color: var(--muted);
   }
-  /* Results on the left, what the round is and its conditions on the right. */
-  .cols {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
-    gap: 14px;
-    align-items: start;
-  }
-  .col {
+  .blocks {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: 14px;
-    min-width: 0;
   }
   .head {
     display: flex;
@@ -260,6 +288,8 @@
     gap: 12px;
   }
   .actions {
+    flex-shrink: 0;
+    white-space: nowrap;
     display: flex;
     gap: 6px;
   }

@@ -10,13 +10,9 @@
   let {
     weather,
     size = 22,
-    band = true,
   }: {
     weather: WeatherChoice;
     size?: number;
-    /** A plan as its band; `false` where the band is drawn beside (a round's
-     * timeline): its name then. */
-    band?: boolean;
   } = $props();
 
   const plan = $derived(weather.type === "plan" ? weathers.plans.find((p) => p.id === weather.id) : undefined);
@@ -24,7 +20,7 @@
   const intent = $derived(intentOf(weather));
 </script>
 
-{#if weather.type === "plan" && band}
+{#if weather.type === "plan"}
   <span class="plan" title={weatherName(weather)}>
     <PlanBand {slots} intentLabel={slots ? null : weatherName(weather)} timeline={[]} />
   </span>

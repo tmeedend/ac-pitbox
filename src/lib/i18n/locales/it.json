@@ -4035,8 +4035,6 @@
       "finishLater": "arrivo ≈ {time} (G+{days})"
     },
     "roundFormat": {
-      "open": "Formato della tappa…",
-      "title": "Formato della tappa",
       "clears": "Questa tappa ha dei risultati: cambiarne il formato li cancella, con le penalità, e la classifica viene ricalcolata.",
       "apply": "Applica",
       "clearAndApply": "Cancella e applica"

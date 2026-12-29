@@ -1538,47 +1538,64 @@ calendrier ne se change pas ici : il suit les dates, et une manche se déplace
 en la faisant glisser dans le calendrier ou en changeant sa date (§5.7).
 
 **En tête, ce qu'est la manche** : son rang, sa date avec le jour de la
-semaine, son circuit et son layout, et son format de week-end. « Format de la
-manche… » ouvre le choix du format, et « Revenir au format de la saison » quand
-elle en a pris un à elle (§6.1) ; sur une manche entamée, il prévient que ses
-résultats seront effacés (§3.2).
+semaine, son circuit et son layout, et son format de week-end. « Régler le
+week-end… » ouvre son réglage ; le menu « ··· » porte « Supprimer la manche »,
+éteint avec sa raison une fois la manche entamée (§3.2).
 
-**Puis le week-end en frise**, les jours de gauche à droite. Le mot
-« lancement » n'apparaît pas à l'écran : on y voit des séances, côte à côte
-quand elles s'enchaînent, et le §6 en déduit les démarrages du jeu. Chaque
-jour porte :
+**Puis le week-end en frise, qui se lit et ne se règle pas** : une colonne par
+jour, toutes de même largeur et de même hauteur. Une manche sur un seul jour a
+une seule colonne, ses séances côte à côte. Le mot « lancement » n'apparaît pas
+à l'écran : on y voit des séances, reliées d'un trait quand le jeu les
+enchaîne. Chaque jour porte :
 
-- son nom (jour de la semaine, ou « Jour −n » pour une manche sans date) et
-  un choix qui déplace le jour entier, ses séances et ce qu'il surcharge,
-  sans jamais passer un jour voisin ni dépasser le jour de course — tant
-  qu'aucun de ses départs n'a couru ;
+- son nom (jour de la semaine, ou « Jour −n » pour une manche sans date) ;
 - son ciel, la bannière d'ambiance de l'écran de session (`SESSION§3.3`),
   mêmes règles : la météo du jour, à l'heure de son premier départ, sur la
   course du soleil du circuit à la date du jour — une journée générique quand
   elle est inconnue. Ni vent ni saison : une manche n'en porte pas. Une météo
   réelle se nomme par le ciel de son départ, et son plan se lit sur la
   bannière ;
-- ses séances dans l'ordre : leur sorte, leur durée modifiable sur place,
-  leur jour, leur heure, et sous chacune ses règles (`DISC§7.5`). Chaque
-  séance à venir change de jour — entre celui de la précédente et celui de la
-  suivante, jamais après la course — et d'heure, entre la fin de la
-  précédente et le départ suivant ; une heure hors de ces bornes y est
+- ses séances en lignes, dans l'ordre : heure, nom, durée. Une heure que
+  personne n'a réglée dit au survol si elle est typique ou celle de la saison
+  réelle (§6.3) ; celle d'une séance enchaînée est calculée, « ≈ hh:mm ».
+  Plusieurs séances de la même sorte sont numérotées, ici comme dans la barre
+  d'action et les résultats ;
+- sous une course, sa grille, son « arrivée ≈ » et ce qu'elle paie ; ses
+  autres règles se déplient (« Les n règles de course », `DISC§7.5`). Le
+  format dit « En n groupes de m » quand ses qualifications se courent en
+  groupes.
+
+**Une qualification éliminatoire est un seul bloc** (`DISC§9.4`) : la durée
+totale, puis Q1, Q2 et Q3 avec leur heure, leur nombre de voitures et leur
+durée. Chaque partie porte sa marque et ouvre son résultat.
+
+Une séance courue ou simulée porte sa marque (✓ et la place du joueur,
+« simulé ») et ouvre son résultat ; une séance passée (§14.4bis) le dit ; la
+prochaine est bordée de rouge, celle en piste et l'interrompue ont leur marque.
+
+**« Régler le week-end… »** ouvre le choix du format, puis les jours et leurs
+séances. Chaque changement s'enregistre aussitôt. Tant que les départs d'un
+week-end qui vient de gagner ou de perdre une séance ne sont pas relus, la
+frise montre l'ancien et rien ne se règle ni ne se lance.
+
+- **Le format** : un modèle (§6.1), ou « Revenir au week-end de la saison »
+  quand la manche en a un à elle. Sur une manche entamée, il prévient que ses
+  résultats seront effacés (§3.2).
+- **Un jour** se déplace entier, avec ses séances et ce qu'il surcharge, sans
+  jamais passer un jour voisin ni dépasser le jour de course, tant qu'aucun de
+  ses départs n'a couru.
+- **Une séance** change de durée, de jour — entre celui de la précédente et
+  celui de la suivante, jamais après la course — et d'heure, entre la fin de
+  la précédente et le départ suivant ; une heure hors de ces bornes y est
   ramenée. Une séance déplacée part seule : celle qui la suivait garde son
-  jour et son heure. Une heure que personne n'a réglée dit au survol si elle
-  est typique ou celle de la saison réelle (§6.3). La première d'un
-  départ a son heure, modifiable ; une séance enchaînée affiche « ≈ hh:mm »,
-  calculée, et propose « Lui donner son heure », qui dit d'abord ce que ça
-  coûte — le jeu redémarre, et pour une course dont la grille venait du jeu,
-  c'est Pit Box qui la fait. C'est le seul geste qui sépare deux séances. À
-  l'inverse, « Enchaîner à la précédente » rend une séance qui a son heure à
-  la séance d'avant du même jour. Une course affiche son « arrivée ≈ » ;
-- entre deux départs du même jour, une marque de redémarrage ;
-- une séance courue ou simulée ne se règle plus : elle porte sa marque (✓,
-  ou la place du joueur) et ouvre son résultat ; une séance passée (§14.4bis)
-  le dit ; la prochaine à courir est soulignée. Le format du week-end dit
-  « En n groupes de m » quand ses qualifications se courent en groupes ;
-- « + Séance » en fin de jour, et chaque séance se retire sur place, tant que
-  la manche n'est pas entamée.
+  jour et son heure. Une course a sa règle de grille.
+- **« Lui donner son heure »**, sur une séance enchaînée, dit d'abord ce que
+  ça coûte — le jeu redémarre, et pour une course dont la grille venait du
+  jeu, c'est Pit Box qui la fait. C'est, avec le changement de jour, le seul
+  geste qui sépare deux séances ; « Enchaîner à la précédente » fait
+  l'inverse. Une marque de redémarrage sépare deux départs du même jour.
+- **Ajouter et retirer une séance** se fait tant que la manche n'est pas
+  entamée. Une séance courue ou en piste s'y lit sans se régler.
 
 Modifier une séance d'une manche qui suit la saison lui fait prendre le
 week-end comme le sien, jours et heures compris, pour que rien ne bouge sous
@@ -1586,10 +1603,10 @@ le geste (§6.3).
 
 **Sous la frise, une seule barre d'action**, celle de l'état de la manche :
 
-- **la suivante** : les séances du prochain départ, leurs règles, et
-  « Courir » nommé d'après elles ; « Passer les essais » quand le départ
-  commence par des essais et qu'une séance plus tardive peut partir
-  (§14.4bis), « Simuler sans moi… » pour une course (§14.4ter) ;
+- **la suivante** : les séances du prochain départ et « Courir » nommé d'après
+  elles ; « Passer les essais » quand le départ commence par des essais et
+  qu'une séance plus tardive peut partir (§14.4bis), « Simuler sans moi… »
+  pour une course (§14.4ter) ;
 - **en piste**, tant que le jeu tourne sur un départ de la manche : depuis
   combien de temps, l'arrivée attendue, et « Revenir au jeu », qui le ramène
   au premier plan. La saison en piste porte la même marque dans la liste des
@@ -1599,20 +1616,31 @@ le geste (§6.3).
   l'issue de repli — la grille au classement, ou la simulation ;
 - **terminée** : « Manche suivante ».
 
-**Puis deux colonnes.** À gauche, **les résultats**, un onglet par séance
-courue, la plus récente d'abord ; « Recourir cette séance… » efface, après
-confirmation, le résultat et les pénalités de son départ (§14.4bis), sauf
-dans une saison terminée, qui garde ses résultats (§3.2). À droite,
-**l'épreuve** (nom, date, circuit, layout, figés une fois la manche entamée),
-puis **la météo et les conditions**. Cliquer un jour choisit ce qu'elles
-règlent : ce jour, les autres estompés, ou le week-end entier quand aucun
-n'est choisi — « Séances à venir » une fois la manche entamée, car une séance
-courue garde les conditions qu'elle a eues. Chaque valeur dit d'où elle vient
-(saison, manche, jour). La météo héritée se lit comme sa valeur
-(« Saison : Clair, 22 °C, départ 14:00 ») avec « Changer pour cette manche »
-(ou ce jour) sur place, qui la copie pour qu'elle se règle ; une météo propre à
-la manche dit « Cette manche : … » et « Revenir à la saison ». Un jour entièrement couru se lit sans se régler, et
-le bloc météo garde sa hauteur pendant la lecture d'une météo réelle.
+Quand ce qui va partir, ou repartir, finit sur une qualification sans course
+derrière, la barre dit de quitter le jeu à la fin de la qualification
+(`DISC§9.2`). C'est le seul endroit qui le dit.
+
+**Les résultats n'ont de bloc qu'une fois une séance courue**, sur toute la
+largeur : un onglet par séance courue, la plus récente d'abord ; « Recourir
+cette séance… » efface, après confirmation, le résultat et les pénalités de son
+départ (§14.4bis), sauf dans une saison terminée, qui garde ses résultats
+(§3.2).
+
+**Dessous, trois blocs côte à côte, en résumé** : l'épreuve (nom, date,
+circuit, layout, figés une fois la manche entamée), la météo et les conditions.
+« Modifier » ouvre un bloc sur toute la largeur, au-dessus des autres ;
+« Terminé » le referme. Une météo réelle en cours de lecture, ou qui n'a pas pu
+l'être, se dit sans ouvrir le bloc. Cliquer un jour de la frise choisit ce que
+la météo et les conditions règlent : ce jour, les autres estompés, ou le
+week-end entier quand aucun n'est choisi — « Séances à venir » une fois la
+manche entamée, car une séance courue garde les conditions qu'elle a eues.
+Chaque valeur dit d'où elle vient (saison, manche, jour). La météo héritée se
+lit comme sa valeur (« Saison : Clair, 22 °C, départ 14:00 ») avec « Changer
+pour cette manche » (ou ce jour) sur place, qui la copie pour qu'elle se
+règle ; une météo propre à la manche dit « Cette manche : … » et « Revenir à la
+saison ». Un jour entièrement couru se lit (« Voir ») sans se régler, et le
+bloc météo ouvert garde sa hauteur pendant la lecture d'une météo réelle.
+
 **Une course sans historique ni simulation n'a pas de durée estimée.** Le
 tour se simule sur la spline de l'IA (`METEO§2.2`) ; sans spline ni rapport
 poids/puissance, ce qui arrive à l'import, la course est indéterminée

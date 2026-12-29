@@ -4035,8 +4035,6 @@
       "finishLater": "chegada ≈ {time} (D+{days})"
     },
     "roundFormat": {
-      "open": "Formato da etapa…",
-      "title": "Formato da etapa",
       "clears": "Esta etapa tem resultados: mudar o formato os apaga, com as penalidades, e a classificação é recalculada.",
       "apply": "Aplicar",
       "clearAndApply": "Apagar e aplicar"

@@ -6,12 +6,13 @@
   import type { ModCard } from "$lib/library/library";
   import type { ChampionshipView, Round, TeammateQualifying } from "$lib/championship/championship";
   import { roundTag, setRoundDate, setRoundTrack } from "$lib/championship/edit";
-  import { eventName } from "$lib/championship/labels";
+  import { eventName, weekdayLabel } from "$lib/championship/labels";
   import { edit } from "$lib/championship/open.svelte";
   import { trackChoices } from "$lib/championship/trackChoice";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import SuggestInput from "$lib/components/ui/SuggestInput.svelte";
   import Frozen from "./Frozen.svelte";
+  import RoundBlock from "./RoundBlock.svelte";
 
   let {
     view,
@@ -95,12 +96,28 @@
     dateNotice = m ? t("championship.round.dateMoved", { from: roundTag(m.from), to: roundTag(m.to) }) : null;
   }
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+
+  const layoutName = $derived(
+    track && track.layouts.filter((l) => l.id).length > 1 ? track.layouts.find((l) => l.id === round.track_layout)?.name : null,
+  );
+  const rows = $derived.by(() => {
+    const event = view.ruleset.events.find((e) => e.id === round.event);
+    const out: [string, string][] = [
+      [t("championship.calendar.track"), [track?.name ?? trackLabel, layoutName].filter(Boolean).join(" · ")],
+      [t("championship.round.date"), weekdayLabel(round, 0, true) ?? rawDate ?? "—"],
+      [
+        t("championship.round.pointsFactor"),
+        round.points_factor == null
+          ? t("championship.round.pointsUsual")
+          : t("championship.round.pointsTimes", { n: round.points_factor }),
+      ],
+    ];
+    if (event) out.push([t("championship.event.title"), eventName(event)]);
+    return out;
+  });
 </script>
 
-<section class="blk">
-  <div class="blk-h">
-    <span class="blk-t">{t("championship.round.event")}</span>
-  </div>
+<RoundBlock title={t("championship.round.event")} {rows}>
   <div class="blk-b row">
     <label class="cell">
       <span class="lbl">{t("championship.round.name")}</span>
@@ -193,7 +210,7 @@
       </label>
     {/if}
   </div>
-</section>
+</RoundBlock>
 
 <style>
   .row {

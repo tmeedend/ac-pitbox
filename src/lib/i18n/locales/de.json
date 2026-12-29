@@ -4035,8 +4035,6 @@
       "finishLater": "Ziel ≈ {time} (T+{days})"
     },
     "roundFormat": {
-      "open": "Format des Laufs…",
-      "title": "Format des Laufs",
       "clears": "Dieser Lauf hat Ergebnisse: Ein anderes Format löscht sie samt Strafen, und die Tabelle wird neu berechnet.",
       "apply": "Übernehmen",
       "clearAndApply": "Löschen und übernehmen"

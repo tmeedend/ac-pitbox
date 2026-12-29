@@ -3,7 +3,7 @@
 // hour of every session. The starts themselves are never deduced here — that
 // rule lives once, in the championship crate (`weekend::launches`); this only
 // lays them out. Pure, for Vitest.
-import type { LaunchView } from "./championship";
+import type { KnockoutStage, LaunchView, SessionKind } from "./championship";
 
 export interface AgendaDay {
   day: number;
@@ -21,7 +21,7 @@ export function agendaDays(launches: LaunchView[]): AgendaDay[] {
   return out;
 }
 
-/** When a session of a start runs on the game clock, in hours; \`null\`
+/** When a session of a start runs on the game clock, in hours; `null`
  * where a length before it is unknown (METEO§2.2). */
 export interface SessionClock {
   rank: number;
@@ -46,7 +46,49 @@ export function sessionClocks(l: LaunchView): SessionClock[] {
   });
 }
 
-/** \`hh:mm\` of a clock hour, past midnight wrapped. */
+export interface SessionRow {
+  rank: number;
+  launch: LaunchView;
+  /** Its place in the start: past the first, it is chained to the one before. */
+  at: number;
+  clock: SessionClock;
+}
+
+/** What a day shows as one block: a session, or the stages of a knockout the
+ * day runs one after the other (DISC§9.4). */
+export interface DayBlock {
+  rows: SessionRow[];
+  knockout: KnockoutStage[] | null;
+}
+
+export function dayBlocks(day: AgendaDay, knockouts: readonly KnockoutStage[][]): DayBlock[] {
+  const out: DayBlock[] = [];
+  for (const launch of day.launches) {
+    sessionClocks(launch).forEach((clock, at) => {
+      const row = { rank: clock.rank, launch, at, clock };
+      const knockout = knockouts.find((k) => k.some((s) => s.session === row.rank)) ?? null;
+      const last = out.at(-1);
+      if (knockout && last?.knockout === knockout) last.rows.push(row);
+      else out.push({ rows: [row], knockout });
+    });
+  }
+  return out;
+}
+
+/** Two weekends run the same sessions in the same order: a session's rank
+ * names the same one in both. */
+export function sameSessions(a: readonly { kind: SessionKind }[], b: readonly { kind: SessionKind }[]): boolean {
+  return a.length === b.length && a.every((s, r) => s.kind === b[r].kind);
+}
+
+/** Which of its kind session `rank` is, from 1; `null` when it is the only
+ * one of the round. */
+export function sessionNumber(sessions: readonly { kind: SessionKind }[], rank: number): number | null {
+  const same = sessions.flatMap((s, r) => (s.kind === sessions[rank]?.kind ? [r] : []));
+  return same.length > 1 ? same.indexOf(rank) + 1 : null;
+}
+
+/** `hh:mm` of a clock hour, past midnight wrapped. */
 export function clock(hours: number): string {
   const minutes = Math.round((((hours % 24) + 24) % 24) * 60) % (24 * 60);
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -57,7 +99,7 @@ export function daysLater(hours: number): number {
   return Math.max(0, Math.floor(hours / 24));
 }
 
-/** \`hh:mm\` back to hours; \`null\` when it is not one. */
+/** `hh:mm` back to hours; `null` when it is not one. */
 export function hoursOf(text: string): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
   if (!m) return null;

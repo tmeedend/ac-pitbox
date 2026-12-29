@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchState, LaunchView, RoundView, SessionKind, StoredResult } from "./championship";
-import { barOf, fallbackOf, nextLaunch, sessionMark, skipOf } from "./roundRun";
+import { barOf, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipOf } from "./roundRun";
 
 const launch = (sessions: number[], run = false, passed = false): LaunchView => ({
   sessions,
@@ -25,6 +25,7 @@ const round = (launches: LaunchView[], left: number[] = []): RoundView => ({
   drawn_reversals: [],
   left_races: left,
   session_rules: [],
+  knockouts: [],
 });
 
 const result = (session: number, laps = 10, simulated = false): StoredResult => ({
@@ -143,5 +144,15 @@ describe("the fallback of an interrupted session", () => {
     expect(fallbackOf([0], SPRINT)).toEqual({ kind: "standings_grid", race: 1 });
     expect(fallbackOf([2], SPRINT)).toEqual({ kind: "simulate", race: 2 });
     expect(fallbackOf([0], ["practice", "race"]), "a practice has none").toBeNull();
+  });
+});
+
+describe("a start the game does not end where the round does", () => {
+  // DISC§9.2: Quick Drive closes a qualifying on a race that counts for nothing.
+  it("is one with a qualifying and no race", () => {
+    expect(endsOnQualifying([1], ["practice", "qualifying", "race"])).toBe(true);
+    expect(endsOnQualifying([0, 1], ["practice", "qualifying", "race"])).toBe(true);
+    expect(endsOnQualifying([1, 2], ["practice", "qualifying", "race"]), "the race is the round's").toBe(false);
+    expect(endsOnQualifying([0], ["practice", "qualifying", "race"]), "a practice alone").toBe(false);
   });
 });

@@ -4,7 +4,7 @@
 import { t } from "$lib/i18n/index.svelte";
 import type { ChampionshipView, ConditionOverrides, Round, RoundView } from "./championship";
 import { setRoundCondition, type ConditionKey } from "./edit";
-import { weekdayLabel } from "./labels";
+import { dayLabel } from "./labels";
 import { edit } from "./open.svelte";
 import { runDaysOf } from "./realWeather";
 
@@ -47,7 +47,7 @@ export class RoundScope {
   readonly label = $derived.by(() => {
     const target = this.#target();
     if (target && this.day !== null) {
-      return weekdayLabel(target.round, this.day, true) ?? t("championship.agenda.dayOffset", { n: this.day });
+      return dayLabel(target.round, this.day, true);
     }
     return t(this.started ? "championship.round.sessionsToCome" : "championship.round.wholeWeekend");
   });

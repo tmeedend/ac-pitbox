@@ -4196,7 +4196,19 @@
       "changeForDay": "Changer pour ce jour",
       "backToSeason": "Revenir à la saison",
       "backToRound": "Revenir à la manche",
-      "startAt": "départ {time}"
+      "startAt": "départ {time}",
+      "more": "Plus d'actions",
+      "edit": "Modifier",
+      "see": "Voir",
+      "done": "Terminé",
+      "sky": "Ciel",
+      "place": "Lieu",
+      "air": "Air",
+      "setBy": "Réglé par",
+      "setBySeason": "la saison",
+      "setByRound": "la manche",
+      "setByDay": "ce jour",
+      "wearAndFuel": "Usure et carburant"
     },
     "format": {
       "title": "Week-end",
@@ -4476,7 +4488,11 @@
       "drawnReversed": "{n} inversés, tirés au sort",
       "seeResult": "Voir le résultat",
       "passed": "passée",
-      "inGroups": "En {n} groupes de {size}"
+      "inGroups": "En {n} groupes de {size}",
+      "stage": "Q{n}",
+      "cars": "{count} voitures",
+      "allRules": "Les {n} règles de course",
+      "gridRule": "Grille : {rule}"
     },
     "category": {
       "pro": "Pro",
@@ -4691,11 +4707,12 @@
       "nextRound": "Manche suivante"
     },
     "roundFormat": {
-      "open": "Format de la manche…",
-      "title": "Format de la manche",
+      "open": "Régler le week-end…",
+      "title": "Régler le week-end",
       "clears": "Cette manche a des résultats : changer son format les efface, avec ses pénalités, et le classement est recalculé.",
       "apply": "Appliquer",
-      "clearAndApply": "Effacer et appliquer"
+      "clearAndApply": "Effacer et appliquer",
+      "format": "Format"
     },
     "field": {
       "guestsTitle": "Invités",

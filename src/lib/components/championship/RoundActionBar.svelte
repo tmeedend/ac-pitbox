@@ -1,6 +1,6 @@
 <script lang="ts">
   // The one action bar under a round's weekend (CHAMP§14.4bis): the session to
-  // run next, its rules, and the screen's only filled button; the start in the
+  // run next and the screen's only filled button; the start in the
   // game; a start back without its result, run again or its fallback; or the
   // round all run. Which one shows is `roundRun.barOf`'s, from the launch
   // journal — it survives a navigation.
@@ -14,11 +14,10 @@
     type Round,
     type RoundView,
   } from "$lib/championship/championship";
-  import { SESSION_KEYS, sessionLabel } from "$lib/championship/labels";
-  import { fallbackOf, skipOf, type Bar, type Interruption } from "$lib/championship/roundRun";
+  import { sessionLabel, sessionName } from "$lib/championship/labels";
+  import { endsOnQualifying, fallbackOf, skipOf, type Bar, type Interruption } from "$lib/championship/roundRun";
   import { clock, sessionClocks } from "$lib/championship/weekend";
   import { reload } from "$lib/championship/open.svelte";
-  import SessionRules from "./SessionRules.svelte";
   import LiveDot from "./LiveDot.svelte";
 
   let {
@@ -52,10 +51,15 @@
   };
 
   const kinds = $derived(round.sessions.map((s) => s.kind));
-  const names = (ranks: readonly number[]) => ranks.map((r) => t(SESSION_KEYS[kinds[r]])).join(" + ");
+  const names = (ranks: readonly number[]) => ranks.map((r) => sessionName(view, round, r)).join(" + ");
   const label = (rank: number) => sessionLabel(view, round, rank, kinds[rank]);
 
   const nextSessions = $derived(bar.kind === "next" ? bar.launch.sessions.filter((r) => r >= bar.from) : []);
+  /** What is about to start ends on a qualifying: the player is told to leave
+   * the game there, the one moment it helps (DISC§9.2). */
+  const leaves = $derived(
+    endsOnQualifying(bar.kind === "next" ? nextSessions : bar.kind === "interrupted" ? bar.sessions : [], kinds),
+  );
   const skip = $derived(bar.kind === "next" && status ? skipOf(bar.launch, kinds, status.launches) : null);
   const fallback = $derived(bar.kind === "interrupted" ? fallbackOf(bar.sessions, kinds) : null);
 
@@ -102,12 +106,16 @@
   }
 </script>
 
+{#snippet leave()}
+  {#if leaves}<span class="sub">{t("championship.round.quitAfterQualifying")}</span>{/if}
+{/snippet}
+
 <section class="bar" class:live={bar.kind === "live"} class:stop={bar.kind === "interrupted"}>
   {#if bar.kind === "next"}
     <div class="what">
       <span class="lbl">{t("championship.bar.next")}</span>
       <span class="name">{nextSessions.map(label).join(" · ")}</span>
-      {#each nextSessions as r (r)}<SessionRules rules={status?.session_rules[r]} />{/each}
+      {@render leave()}
     </div>
     <div class="acts">
       {#if skip?.kind === "practice"}
@@ -147,6 +155,7 @@
       <span class="lbl">{t("championship.bar.interrupted")}</span>
       <span class="name">{bar.sessions.map(label).join(" · ")}</span>
       <span class="sub">{t(WHY_KEYS[bar.why])}</span>
+      {@render leave()}
     </div>
     <div class="acts">
       {#if fallback?.kind === "standings_grid"}
