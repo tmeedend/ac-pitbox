@@ -317,14 +317,14 @@ devient un fourre-tout.
 | Page dédiée | les adversaires | filtres, générateur, plateau |
 
 **Communs aux quatre types** : « Simulation » (dégâts, consommation, usure, puis
-chauffe-pneus et ligne idéale) et les conditions. **Un double-clic sur
+chauffe-pneus, pénalités et ligne idéale) et les conditions. **Un double-clic sur
 l'un des trois curseurs le remet à 100 %**, la valeur réelle, qu'un glissé
 n'atteint qu'au hasard. **Options de
 session** ne porte que ce qui dépend du type : départ en Practice ; ghost car
-et son avance en Hotlap ; tours, qualification, essais libres et
-position de départ en Course ; tours en Track day. **Pas de pénalités
-ni de sanction du faux départ** : AC part toujours avec les deux désactivées
-(`DISC§5`). Ordre invariant :
+et son avance en Hotlap ; tours, qualification, essais libres, faux départ et
+position de départ en Course ; tours et faux départ en Track day. **Les
+pénalités et la sanction du faux départ sont celles du jeu**, désactivées par
+défaut ; un championnat ne les prend jamais (`DISC§5`). Ordre invariant :
 Options de session et Simulation **côte à côte** (la première, faite de
 champs courts, prend la part la plus étroite), puis Conditions **dessous, sur
 toute la largeur** : bandes météo, bande jour/nuit et état de piste sont ce

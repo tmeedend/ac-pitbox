@@ -325,13 +325,12 @@ mécanique.
 Pour une IA, l'app passe par ses arrêts aux stands quand la sanction en est un
 (drive-through), sinon la sanction devient un temps ajouté au retour.
 
-**Les pénalités d'AC ne servent plus.** Elles ne couvrent que les coupes de
-piste (ralentissement imposé) et le faux départ, et l'app Pit Box juge les
-deux selon la discipline. **Pit Box lance toujours AC avec les pénalités et la
-sanction du faux départ désactivées**, en championnat comme en session isolée,
-et les deux réglages disparaissent des écrans (« Pénalités du jeu », « Pénalité
-de faux départ »). Une session ou un championnat enregistré qui les portait
-les perd sans migration.
+**Les pénalités d'AC ne servent pas en championnat.** Elles ne couvrent que les
+coupes de piste (ralentissement imposé) et le faux départ, et l'app Pit Box juge
+les deux selon la discipline. **Une manche part toujours avec les pénalités et
+la sanction du faux départ désactivées**, quoi que dise l'écran de session : la
+même faute serait punie deux fois. Une session isolée, que rien n'arbitre,
+garde les deux réglages du jeu (`SESSION§3`).
 
 **Une règle dont le prérequis manque n'est pas arbitrée**, et la fiche le dit.
 Sans l'app Pit Box en état de marche (CSP trop ancien, accès à la physique

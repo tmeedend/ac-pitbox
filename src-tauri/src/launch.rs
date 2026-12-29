@@ -296,7 +296,12 @@ pub struct RaceSetup {
     #[serde(default)]
     pub season_date: Option<String>,
     // --- Options de course (SESSION§3, toutes visibles, pas de bloc repliable) ---
-    // No game penalties nor jump start: the game always runs without them (DISC§5).
+    /// The game's own penalties. A championship always sends them off (DISC§5).
+    #[serde(default)]
+    pub penalties: bool,
+    /// Jump start: 0 = none, 1 = teleport to pits, 2 = drive-through.
+    #[serde(default)]
+    pub jump_start_penalty: u32,
     /// L'état de piste retenu, **porté en entier** plutôt que désigné par un
     /// nombre (§4.6/L4§4.7).
     ///
@@ -971,6 +976,7 @@ FILE=../base_car/body.kn5
         assert_eq!(setup.weather, "3_clear");
         assert_eq!(setup.time_hours, 14.5);
         assert_eq!(setup.grip, 96, "the grip survives");
+        assert!(setup.penalties, "the flags survive");
 
         assert_eq!(setup.opponents.len(), 2, "the grid is the reason one saves a session");
         assert_eq!(
