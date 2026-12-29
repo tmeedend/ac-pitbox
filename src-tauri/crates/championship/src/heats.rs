@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use crate::grid::{Earlier, GridRule, HeatPart, Key};
+use crate::grid::{Earlier, GridRule, HeatPart, Key, Tables};
 use crate::model::{Championship, Penalty, ResultLine};
 use crate::ruleset::Ruleset;
 
@@ -58,7 +58,7 @@ impl Earlier<'_> {
             .max();
         let order = match quali {
             Some(q) => self.at(q).unwrap_or_default(),
-            None => self.standings_until((key.0, 0)),
+            None => self.standings_before(key.0),
         };
         self.with_every_entry(order)
     }
@@ -215,6 +215,7 @@ impl Earlier<'_> {
 /// run (DISC§18.2): the heats', then the super heats' when the ruleset
 /// counts them, with the ranks of the races that made it.
 pub(crate) fn complete_classifications(
+    tables: &Tables,
     champ: &Championship,
     results: &[ResultLine],
     penalties: &[Penalty],
@@ -240,7 +241,11 @@ pub(crate) fn complete_classifications(
         .filter(|s| !s.is_empty() && s.iter().all(|&k| ran(k)))
         .filter_map(|s| {
             let after = (round, s[s.len() - 1] + 1);
-            let order = Earlier::new(champ, results, penalties, ruleset, after).classification(after)?;
+            let earlier = Earlier {
+                tables: tables.clone(),
+                ..Earlier::new(champ, results, penalties, ruleset, after)
+            };
+            let order = earlier.classification(after)?;
             Some((s, order))
         })
         .collect()
@@ -261,10 +266,11 @@ pub(crate) fn scores_nothing(champ: &Championship, ruleset: &Ruleset, round: usi
 #[cfg(test)]
 mod tests {
     use crate::format::{SessionKind, Template};
-    use crate::grid::{race_grid, starters, GridRule, HeatPart, RaceGrid};
+    use crate::grid::{race_grid, starters, GridRule, HeatPart, RaceGrid, Tables};
     use crate::model::{ResultLine, Session};
     use crate::ruleset::{builtin_by_id, HeatScoring, Ruleset};
     use crate::scoring::score_sessions;
+    use crate::standings::standings;
     use crate::standings::tests::{champ, entry, race, round};
 
     /// The lines of session `rank` of round `r1`, finished in `ids`' order.
@@ -476,6 +482,37 @@ mod tests {
         assert_eq!(sits_out, ["c", "f", "g"]);
     }
 
+    /// DISC§14.4: a skipped round has no qualifying, so its heats split on the
+    /// standings before it. A whole season of them is scored at once: worked
+    /// out anew at each round, this test would not end.
+    #[test]
+    fn a_season_of_heats_without_qualifying_is_scored_at_once() {
+        let (mut c, one) = two_heats(vec![after(3, None, SessionKind::Race)]);
+        let mut results = Vec::new();
+        for i in 0..12 {
+            let id = format!("s{i}");
+            results.extend(one.iter().filter(|l| l.kind.is_race()).cloned().map(|l| ResultLine {
+                round_id: id.clone(),
+                ..l
+            }));
+            let r = crate::model::Round {
+                id,
+                ..c.rounds[0].clone()
+            };
+            c.rounds.push(r);
+        }
+        c.rounds.remove(0);
+        let rules = scored(&[10.0, 6.0], &[], false);
+        let table = standings(&c, &results, &[], &rules, false);
+        assert_eq!(table.rounds_run, 12, "every round scored");
+        let points: Vec<f64> = table.drivers[0].rounds.iter().map(|r| r.points).collect();
+        assert!(points[0] > 0.0, "its heats scored");
+        assert!(
+            points.iter().all(|p| *p == points[0]),
+            "the same round, the same points: {points:?}"
+        );
+    }
+
     /// DISC§18.2: the heats score no championship points race by race; once
     /// they have all run, their classification scores, carried by each car's
     /// last heat. A classification not complete yet scores nothing.
@@ -484,7 +521,7 @@ mod tests {
         let (c, results) = two_heats(vec![after(3, None, SessionKind::Race)]);
         let rules = scored(&[10.0, 6.0], &[], false);
         let points = |lines: &[ResultLine]| -> Vec<(String, usize, f64)> {
-            score_sessions(&c, lines, &[], &rules)
+            score_sessions(&Tables::default(), &c, lines, &[], &rules)
                 .into_iter()
                 .filter(|s| s.kind.is_race())
                 .flat_map(|s| s.cars.into_iter().map(move |x| (x.entry_id, s.session, x.points)))

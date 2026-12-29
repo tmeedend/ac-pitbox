@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::classes::{tables, ClassKey};
 use crate::format::{Determines, SessionKind};
+use crate::grid::Tables;
 use crate::model::{Championship, Penalty, PenaltyKind, ResultLine};
 use crate::ruleset::{RetainedRounds, Ruleset};
 use crate::scoring::{counted_sessions, score_sessions, ScoredSession};
@@ -93,8 +94,20 @@ pub fn standings(
     ruleset: &Ruleset,
     season_over: bool,
 ) -> Standings {
-    let sessions = score_sessions(champ, results, penalties, ruleset);
-    let counted = counted_sessions(champ, results, penalties, ruleset);
+    standings_with(&Tables::default(), champ, results, penalties, ruleset, season_over)
+}
+
+/// `standings`, sharing the standings already worked out for this season.
+pub(crate) fn standings_with(
+    tables: &Tables,
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+    season_over: bool,
+) -> Standings {
+    let sessions = score_sessions(tables, champ, results, penalties, ruleset);
+    let counted = counted_sessions(tables, champ, results, penalties, ruleset);
     let mut drivers: Vec<DriverStanding> = champ
         .entries
         .iter()

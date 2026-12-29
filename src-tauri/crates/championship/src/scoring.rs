@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::classify::{classify, Classified};
 use crate::format::{Determines, SessionKind};
+use crate::grid::Tables;
 use crate::model::{Championship, Penalty, ResultLine, Round};
 use crate::ruleset::{EventScale, Ruleset, ScaleReach};
 use crate::standings::within_class;
@@ -36,16 +37,17 @@ fn session_key(l: &ResultLine) -> (String, usize) {
 /// fastest of each qualifying, the most laps led of a race, the fastest lap
 /// of the round's races. A car that did not finish scores participation
 /// only; a disqualified car nothing.
-pub fn score_sessions(
+pub(crate) fn score_sessions(
+    tables: &Tables,
     champ: &Championship,
     results: &[ResultLine],
     penalties: &[Penalty],
     ruleset: &Ruleset,
 ) -> Vec<ScoredSession> {
-    let mut sessions = score_all(champ, results, penalties, ruleset);
+    let mut sessions = score_all(tables, champ, results, penalties, ruleset);
     if champ.entries.iter().any(|e| e.guest) {
         // The places stay as they were run, the points are the classification's.
-        let scored = counted_sessions(champ, results, penalties, ruleset);
+        let scored = counted_sessions(tables, champ, results, penalties, ruleset);
         for s in &mut sessions {
             let of = scored
                 .iter()
@@ -63,23 +65,32 @@ pub fn score_sessions(
 /// The sessions as the championship counts them (DISC§4.7): as if the guests
 /// had not run, so that every point, win and place goes to the next car.
 pub(crate) fn counted_sessions(
+    tables: &Tables,
     champ: &Championship,
     results: &[ResultLine],
     penalties: &[Penalty],
     ruleset: &Ruleset,
 ) -> Vec<ScoredSession> {
     if !champ.entries.iter().any(|e| e.guest) {
-        return score_all(champ, results, penalties, ruleset);
+        return score_all(tables, champ, results, penalties, ruleset);
     }
     let ranked = Championship {
         entries: champ.entries.iter().filter(|e| !e.guest).cloned().collect(),
         ..champ.clone()
     };
-    score_all(&ranked, &within_class(results, &ranked), penalties, ruleset)
+    // Another field: other standings.
+    score_all(
+        &Tables::default(),
+        &ranked,
+        &within_class(results, &ranked),
+        penalties,
+        ruleset,
+    )
 }
 
 /// `score_sessions`, every car of the results classified alike.
 fn score_all(
+    tables: &Tables,
     champ: &Championship,
     results: &[ResultLine],
     penalties: &[Penalty],
@@ -136,7 +147,7 @@ fn score_all(
         award_round_bonuses(&mut sessions, round, ruleset);
     }
     for round in 0..champ.rounds.len() {
-        award_classifications(&mut sessions, champ, results, penalties, ruleset, round);
+        award_classifications(tables, &mut sessions, champ, results, penalties, ruleset, round);
     }
     // DISC§4.2: a round counts its races' points this many times — its own
     // factor (DISC§14.2), its event's (the 24 h doubled, a short race
@@ -499,6 +510,7 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round: &Round, ruleset: &
 /// Each classification, once its races have all run, scores its places,
 /// carried by each car's line in the last of those races it ran.
 fn award_classifications(
+    tables: &Tables,
     sessions: &mut [ScoredSession],
     champ: &Championship,
     results: &[ResultLine],
@@ -515,7 +527,7 @@ fn award_classifications(
             s.cars.iter_mut().for_each(|c| c.points = 0.0);
         }
     }
-    for (ranks, order) in crate::heats::complete_classifications(champ, results, penalties, ruleset, round) {
+    for (ranks, order) in crate::heats::complete_classifications(tables, champ, results, penalties, ruleset, round) {
         for (id, points) in order.iter().zip(&scales.classification) {
             let carrier = sessions
                 .iter_mut()

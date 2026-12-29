@@ -37,7 +37,7 @@ pub fn success_ballast(
     let counts = |kind: SessionKind| {
         kind.is_race() && ruleset.finish_points(kind, None, 0, 1, 1, 20) > f64::from(ruleset.participation_points)
     };
-    for s in counted_sessions(champ, &results, penalties, ruleset)
+    for s in counted_sessions(&Default::default(), champ, &results, penalties, ruleset)
         .iter()
         .filter(|s| counts(s.kind))
     {

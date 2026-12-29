@@ -5,7 +5,9 @@
 //! earlier results, order the entries, send them to the game in that order
 //! (CHAMP§8.3).
 
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 
@@ -13,7 +15,7 @@ use crate::classify::classify;
 use crate::format::SessionKind;
 use crate::model::{Championship, Penalty, PenaltyKind, ResultLine, Round, SeasonSettings};
 use crate::ruleset::Ruleset;
-use crate::standings::standings;
+use crate::standings::{standings, standings_with};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -621,12 +623,21 @@ fn interleave(order: Vec<String>, base: &[String], n: usize) -> Vec<String> {
     out
 }
 
+/// The order of the standings before each round, once worked out. A round of
+/// heats without a qualifying splits them on the standings before it
+/// (DISC§14.4), which score the heats of every round before: worked out
+/// again at each step, a karting season of six rounds takes hours. It holds
+/// for one season, its results and its ruleset: another field or ruleset
+/// starts its own.
+pub(crate) type Tables = Rc<RefCell<HashMap<usize, Vec<String>>>>;
+
 /// The results run before a race, and what a grid reads from them.
 pub(crate) struct Earlier<'a> {
     pub(crate) champ: &'a Championship,
     pub(crate) penalties: &'a [Penalty],
     pub(crate) ruleset: &'a Ruleset,
     pub(crate) before: Vec<(Key, &'a ResultLine)>,
+    pub(crate) tables: Tables,
 }
 
 impl<'a> Earlier<'a> {
@@ -653,6 +664,7 @@ impl<'a> Earlier<'a> {
             penalties,
             ruleset,
             before,
+            tables: Tables::default(),
         }
     }
 
@@ -678,11 +690,7 @@ impl<'a> Earlier<'a> {
             .collect();
         let groups = self.champ.rounds[key.0].sessions.get(key.1).and_then(|s| s.groups);
         Some(match groups.filter(|g| *g > 1) {
-            Some(n) => interleave(
-                order,
-                &self.with_every_entry(self.standings_until((key.0, 0))),
-                n as usize,
-            ),
+            Some(n) => interleave(order, &self.with_every_entry(self.standings_before(key.0)), n as usize),
             None => order,
         })
     }
@@ -766,7 +774,7 @@ impl<'a> Earlier<'a> {
     }
 
     fn standings(&self) -> Vec<String> {
-        self.standings_until((usize::MAX, 0))
+        self.ranked_before((usize::MAX, 0))
     }
 
     /// The grid an earlier race of the round started on, as Pit Box built
@@ -810,15 +818,25 @@ impl<'a> Earlier<'a> {
         Some(order.into_iter().map(|d| d.entry_id).collect())
     }
 
+    /// The standings before round `round`, one this race's results reach.
+    pub(crate) fn standings_before(&self, round: usize) -> Vec<String> {
+        if let Some(known) = self.tables.borrow().get(&round) {
+            return known.clone();
+        }
+        let order = self.ranked_before((round, 0));
+        self.tables.borrow_mut().insert(round, order.clone());
+        order
+    }
+
     /// The standings from the sessions run before `key`.
-    pub(crate) fn standings_until(&self, key: Key) -> Vec<String> {
+    fn ranked_before(&self, key: Key) -> Vec<String> {
         let lines: Vec<ResultLine> = self
             .before
             .iter()
             .filter(|(k, _)| *k < key)
             .map(|(_, l)| (*l).clone())
             .collect();
-        standings(self.champ, &lines, self.penalties, self.ruleset, false)
+        standings_with(&self.tables, self.champ, &lines, self.penalties, self.ruleset, false)
             .drivers
             .into_iter()
             .map(|d| d.entry_id)
