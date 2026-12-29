@@ -421,8 +421,9 @@ pub fn championship_return(
     launch_id: i64,
 ) -> Result<Option<championship::ReturnView>, String> {
     let dir = crate::rules::config_dir(&app)?;
+    let cfg = crate::config::load(&app);
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    championship::return_view(&conn, &dir, launch_id)
+    championship::return_view(&conn, &cfg, &dir, launch_id)
 }
 
 /// The cars a generator would draw from, by id: the wizard shows the pool

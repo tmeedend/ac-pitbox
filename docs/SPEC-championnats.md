@@ -919,8 +919,15 @@ s'arrête là.
 Pilotes et écuries, recalculés après chaque session qui attribue des points.
 **Un équipage est une seule ligne** du classement des pilotes : ses pilotes
 ont toujours roulé ensemble, et le règlement réel leur donne la même place.
-La voiture est dite à côté du pilote, sauf là où son nom tient déjà lieu de
-celui d'un pilote « Auto ».
+
+**Un pilote a un seul nom, le même partout** (accueil, classement, résultats,
+retour de course, incidents, grille, messages en jeu) : « Vous » pour le
+joueur ; sinon le nom saisi ; sinon celui que le jeu lui a donné — au retour,
+dans ce lancement, ailleurs, dans le dernier de la saison — ; sinon le pilote
+que sa livrée déclare ; sinon sa voiture. Deux lignes encore identiques se
+distinguent par le numéro de leur livrée, à défaut par la livrée. Une ligne
+porte la couleur de l'écurie, le nom, puis la voiture, sauf là où son nom tient
+déjà lieu de celui du pilote.
 
 **Avec des classes (§7.3), chaque classe a son classement** : la position
 dans la classe se déduit du résultat général, et les points, la pole et le

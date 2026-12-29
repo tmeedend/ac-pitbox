@@ -216,6 +216,7 @@ pub fn prepare(ac: &Path, ac_documents: &Path, data_dir: &Path, job: &Job) -> Re
 /// minutes are brought (DISC§6.1); `None` keeps them as written.
 pub fn before_launch(
     conn: &Connection,
+    cfg: &crate::config::AppConfig,
     ac: &Path,
     data_dir: &Path,
     detail: &super::launch::LaunchDetail,
@@ -244,7 +245,7 @@ pub fn before_launch(
         sanctions: sanctions_of(&ruleset, &champ, detail, race_minutes),
         // `npm run tauri dev`: whoever runs it is testing; a shipped build never is.
         test: cfg!(debug_assertions),
-        context: context_of(conn, &champ, &ruleset, detail, &earlier),
+        context: context_of(conn, cfg, &champ, &ruleset, detail, &earlier),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
@@ -395,6 +396,7 @@ fn earlier_results(conn: &Connection, champ: &Championship, detail: &super::laun
 /// sessions pays.
 fn context_of(
     conn: &Connection,
+    cfg: &crate::config::AppConfig,
     champ: &Championship,
     ruleset: &Ruleset,
     detail: &super::launch::LaunchDetail,
@@ -404,7 +406,7 @@ fn context_of(
         .inspect_err(|e| log::warn!("referee: penalties of {} unread ({e})", champ.id))
         .unwrap_or_default();
     let table = pitbox_championship::standings::standings(champ, results, &penalties, ruleset, false);
-    let names = super::display_names(conn, champ);
+    let names = super::names::driver_names(conn, cfg, champ, &Default::default());
     let cars = detail
         .entries
         .iter()
@@ -939,6 +941,7 @@ mod tests {
 
         let next = context_of(
             &conn,
+            &Default::default(),
             &c,
             &ruleset,
             &detail("rd-2"),
@@ -956,6 +959,7 @@ mod tests {
         assert_eq!(next.season, ruleset.season, "and its season");
         let again = context_of(
             &conn,
+            &Default::default(),
             &c,
             &ruleset,
             &detail("rd-1"),

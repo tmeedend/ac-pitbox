@@ -8,6 +8,7 @@
 //! - `library`: the library as validation and import see it.
 //! - `launch`: one launch of a round as a Quick Drive setup.
 //! - `results`: what the game wrote, as result lines of the round.
+//! - `names`: the one name of each driver (CHAMP§9.3).
 //! - `import`: a Content Manager `.champ` read into a draft.
 //! - `generator`: an entry list drawn from the library (CHAMP§7.1).
 //! - `transfer`: the Championships part of a `.pitbox` archive (CHAMP§12).
@@ -21,6 +22,7 @@ pub mod import;
 pub mod journal;
 pub mod launch;
 pub mod library;
+mod names;
 pub mod referee;
 pub mod results;
 pub mod share;
@@ -332,6 +334,8 @@ pub struct ChampionshipView {
     /// When the season was created and last saved (RFC 3339).
     pub created_at: String,
     pub updated_at: String,
+    /// Entry id → driver, as the latest launch named them (`names::on_screen`).
+    pub drivers: BTreeMap<String, String>,
 }
 
 /// Where the screen's reads take place: the base, and the paths that a launch
@@ -656,6 +660,13 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let retained = ruleset.retained_rounds(champ.rounds.len() as u32);
     let drift = recommended::drift(&champ.settings, &ruleset);
     let (team_seasons, team_disciplines) = team_origins(conn, id)?;
+    let game = results
+        .iter()
+        .filter_map(|r| r.session_id)
+        .max()
+        .map(|s| names::of_session(conn, &champ, s))
+        .unwrap_or_default();
+    let drivers = names::on_screen(&champ, names::driver_names(conn, places.cfg, &champ, &game));
     Ok(ChampionshipView {
         locks: lock::locks(&champ, &lines),
         success_ballast,
@@ -678,6 +689,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         calendar_start,
         created_at,
         updated_at,
+        drivers,
     })
 }
 
@@ -770,8 +782,7 @@ pub struct ReturnView {
     pub sessions: Vec<usize>,
     pub before: Standings,
     pub after: Standings,
-    /// Entry id → driver shown, for the lines of the two standings: the
-    /// game's name for an entry with none of its own.
+    /// Entry id → driver, as this launch named them (`names::on_screen`).
     pub drivers: BTreeMap<String, String>,
     /// Entry id → its car's name, beside the driver.
     pub cars: BTreeMap<String, String>,
@@ -857,23 +868,12 @@ fn car_name(conn: &Connection, car_id: &str) -> String {
         .unwrap_or_else(|| car_id.to_string())
 }
 
-/// Entry id → the name shown for its driver. An `Auto` name is the livery's
-/// driver, which only the game knows: the car's name stands in.
-pub(crate) fn display_names(conn: &Connection, champ: &Championship) -> BTreeMap<String, String> {
-    champ
-        .entries
-        .iter()
-        .map(|e| {
-            let name = match e.driver_name.trim() {
-                "" => car_name(conn, &e.car_id),
-                n => n.to_string(),
-            };
-            (e.id.clone(), name)
-        })
-        .collect()
-}
-
-pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result<Option<ReturnView>, String> {
+pub fn return_view(
+    conn: &Connection,
+    cfg: &AppConfig,
+    data_dir: &Path,
+    launch_id: i64,
+) -> Result<Option<ReturnView>, String> {
     let Some(launch) = overlay::get_launch(conn, launch_id).map_err(|e| e.to_string())? else {
         return Ok(None);
     };
@@ -913,19 +913,12 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         })
         .unwrap_or_default();
     let next_grid = round_index.and_then(|i| next_grid(&classed, &lines, &penalties, &ruleset, i, &ran));
-    let mut drivers = display_names(conn, &champ);
-    // An entry with no name of its own drove under the one the game gave it.
     let game = overlay::session_of_launch(conn, launch_id)
         .ok()
         .flatten()
-        .and_then(|r| serde_json::from_str::<crate::raceresult::SessionResult>(&r.result).ok());
-    if let Some(game) = game {
-        for (id, name) in results::game_names(&champ, &detail, &game) {
-            if champ.entry(&id).is_some_and(|e| e.driver_name.trim().is_empty()) {
-                drivers.insert(id, name);
-            }
-        }
-    }
+        .map(|r| names::of_session(conn, &champ, r.id))
+        .unwrap_or_default();
+    let drivers = names::on_screen(&champ, names::driver_names(conn, cfg, &champ, &game));
     let cars = champ
         .entries
         .iter()

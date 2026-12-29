@@ -136,7 +136,7 @@ pub fn launch_session(
             let runs = match crate::rules::config_dir(&app) {
                 Ok(dir) => {
                     let race = crate::weather::plans::race_minutes(&conn, ac, &parsed);
-                    crate::championship::referee::before_launch(&conn, ac, &dir, detail, race)
+                    crate::championship::referee::before_launch(&conn, &cfg, ac, &dir, detail, race)
                 }
                 Err(e) => {
                     log::warn!("referee: no data folder ({e})");

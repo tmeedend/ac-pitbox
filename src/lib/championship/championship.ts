@@ -954,6 +954,9 @@ export interface ChampionshipView {
   locks: Locks;
   created_at: string;
   updated_at: string;
+  /** Entry id → driver, as the latest launch named them: read through
+   * `driverName` (CHAMP§9.3). */
+  drivers: Record<string, string>;
 }
 
 /** What a launched season keeps as it is (CHAMP§3.2). */
@@ -1034,6 +1037,7 @@ export interface ReturnView {
   sessions: number[];
   before: Standings;
   after: Standings;
+  /** Entry id → driver, as this launch named them: `driverName` (CHAMP§9.3). */
   drivers: Record<string, string>;
   /** Entry id → its car's name, beside the driver. */
   cars: Record<string, string>;

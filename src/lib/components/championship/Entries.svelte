@@ -132,7 +132,7 @@
   /** The last car taken out, until another is or the generator opens. Set and
    * cleared once saved: a removal that failed is not announced, an undo that
    * failed is still offered. */
-  let removed = $state.raw<{ entry: Entry; at: number } | null>(null);
+  let removed = $state.raw<{ entry: Entry; at: number; name: string } | null>(null);
   /** Saves, then `done`; a save that failed takes the change off the screen. */
   const saveThen = (done: () => void, back: (x: Championship) => void) => async (x: Championship) => {
     try {
@@ -147,7 +147,7 @@
     x.entries = x.entries.filter((y) => y.id !== id);
   };
   function remove(e: Entry) {
-    const out = { entry: $state.snapshot(e), at: c.entries.indexOf(e) };
+    const out = { entry: $state.snapshot(e), at: c.entries.indexOf(e), name: view.drivers[e.id] || carName(e.car_id) };
     void edit(
       (x) => takeOut(x, out.entry.id),
       saveThen(
@@ -170,7 +170,6 @@
       ),
     );
   }
-  const nameOf = (e: Entry) => e.driver_name.trim() || carName(e.car_id);
   /** Why the player's car is not let go of, nor made a guest (CHAMP§7). */
   const yours = (e: Entry) => (e.is_player ? t("championship.entries.yourCar") : null);
 
@@ -344,7 +343,7 @@
             <!-- Its room is kept: nothing moves when it comes. -->
             <div class="undo" role="status">
               {#if removed}
-                <span title={nameOf(removed.entry)}>{t("championship.entries.removed", { name: nameOf(removed.entry) })}</span>
+                <span title={removed.name}>{t("championship.entries.removed", { name: removed.name })}</span>
                 <button class="link" type="button" onclick={undoRemove}>{t("championship.entries.undoRemove")}</button>
               {/if}
             </div>

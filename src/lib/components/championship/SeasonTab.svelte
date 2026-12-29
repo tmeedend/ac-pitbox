@@ -9,6 +9,7 @@
   import type { ChampionshipView } from "$lib/championship/championship";
   import { isRace } from "$lib/championship/edit";
   import { SESSION_KEYS } from "$lib/championship/labels";
+  import DriverCell from "./DriverCell.svelte";
   import RoundCard from "./RoundCard.svelte";
   import WeatherBadge from "./WeatherBadge.svelte";
 
@@ -50,7 +51,6 @@
       .catch((e) => console.warn("round outline not read", e));
   });
 
-  const nameOf = (entryId: string) => c.entries.find((e) => e.id === entryId)?.driver_name ?? entryId;
   const isPlayer = (entryId: string) => c.entries.find((e) => e.id === entryId)?.is_player ?? false;
   const drivers = $derived(view.standings.drivers);
   const top = $derived(drivers.slice(0, 5));
@@ -64,7 +64,7 @@
       {#each drivers.slice(0, 3) as d (d.entry_id)}
         <li class:me={isPlayer(d.entry_id)}>
           <span class="pos mono">P{d.position}</span>
-          <span class="who">{nameOf(d.entry_id)}</span>
+          <DriverCell {view} id={d.entry_id} />
           <span class="mono">{t("championship.home.points", { n: d.points })}</span>
         </li>
       {/each}
@@ -104,7 +104,7 @@
     {#each me ? [...top, me] : top as d (d.entry_id)}
       <li class:me={isPlayer(d.entry_id)} class:gap={d === me}>
         <span class="pos mono">P{d.position}</span>
-        <span class="who">{nameOf(d.entry_id)}</span>
+        <DriverCell {view} id={d.entry_id} />
         <span class="mono">{t("championship.home.points", { n: d.points })}</span>
       </li>
     {/each}

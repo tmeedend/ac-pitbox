@@ -18,11 +18,11 @@
   } from "$lib/championship/championship";
   import { reload } from "$lib/championship/open.svelte";
   import { PENALTY_KEYS, penaltyReason, sessionLabel, sessionName } from "$lib/championship/labels";
-  import { driverCar, driverName, penaltyValue } from "$lib/championship/standingsView";
-  import { categoryOf, isMulticlass } from "$lib/championship/classes";
+  import { driverName, penaltyValue } from "$lib/championship/standingsView";
+  import { isMulticlass } from "$lib/championship/classes";
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import PenaltyDialog from "./PenaltyDialog.svelte";
-  import CategoryBadge from "./CategoryBadge.svelte";
+  import DriverCell from "./DriverCell.svelte";
 
   let {
     view,
@@ -71,8 +71,7 @@
   let penalizing = $state<{ s: ScoredSession; entry: string } | null>(null);
   let error = $state<string | null>(null);
 
-  const carName = (car: string) => view.cars[car]?.name ?? car;
-  const driverOf = (entryId: string) => driverName(c, entryId, t("championship.entries.you"), carName);
+  const driverOf = (entryId: string) => driverName(view.drivers, entryId, c.entries.find((e) => e.is_player)?.id, t("championship.entries.you"));
 
   function label(s: ScoredSession): string {
     return sessionLabel(view, round, s.session, s.kind);
@@ -144,10 +143,7 @@
               {/if}
             </td>
             <td>
-              {driverOf(car.entry_id)}{#if driverCar(c, car.entry_id, carName)}<span class="car"
-                  >{driverCar(c, car.entry_id, carName)}</span
-                >{/if}
-              {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}
+              <DriverCell {view} id={car.entry_id} />
               {#each penaltiesOf(s, car.entry_id) as p (p.id)}
                 <div class="pen mono">
                   {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if}
@@ -199,10 +195,6 @@
 {/if}
 
 <style>
-  .car {
-    color: var(--muted);
-    margin-left: 8px;
-  }
   .board {
     width: 100%;
     border-collapse: collapse;

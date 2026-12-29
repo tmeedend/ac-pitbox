@@ -1,7 +1,7 @@
 // What the standings and results screens compute from the view (CHAMP§9.3,
 // CHAMP§14.4): the points a launch gave, the move in the standings, the value
 // written after a penalty's type.
-import type { Championship, PenaltyKind, Standings } from "./championship";
+import type { PenaltyKind, Standings } from "./championship";
 
 /** The value shown after a penalty's type: ` +5 s`, ` −3`, nothing for a
  * disqualification. The unit is the type's label's business. */
@@ -56,19 +56,13 @@ export function playerTable(s: Standings, player: string | null): number {
 /** One table of the standings: the overall one (`-1`) or a class's. */
 export const tableOf = (s: Standings, i: number): Standings => (i < 0 ? s : { ...s, ...s.classes[i] });
 
-/** A driver's name as the screens show it: the player is "you", an `Auto`
- * name falls back on the car; a crew is one line, its drivers' names
- * together (CHAMP§9.3). */
-export function driverName(c: Pick<Championship, "entries">, entryId: string, you: string, carName: (id: string) => string): string {
-  const e = c.entries.find((x) => x.id === entryId);
-  if (!e) return entryId;
-  const own = e.is_player ? you : e.driver_name.trim() || carName(e.car_id);
-  return [own, ...e.crew.map((m) => m.name.trim()).filter(Boolean)].join(" / ");
+/** A driver's name, on every line of every championship screen (CHAMP§9.3):
+ * `drivers` comes with the view, never empty (`championship/names.rs`); the
+ * player's holds their crew alone, "you" goes in front. */
+export function driverName(drivers: Record<string, string>, id: string, player: string | null | undefined, you: string): string {
+  return id === player ? [you, drivers[id]].filter(Boolean).join(" / ") : drivers[id] || id;
 }
 
 /** The car beside a driver's name (CHAMP§9.3): none where the car's name
- * already stands for an `Auto` driver. */
-export function driverCar(c: Pick<Championship, "entries">, entryId: string, carName: (id: string) => string): string {
-  const e = c.entries.find((x) => x.id === entryId);
-  return e && (e.is_player || e.driver_name.trim()) ? carName(e.car_id) : "";
-}
+ * already stands for the driver's. */
+export const carBeside = (name: string, car: string): string => (name === car || name.startsWith(`${car} `) ? "" : car);

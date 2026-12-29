@@ -24,7 +24,7 @@
   import { fmtDuration } from "$lib/format";
   import PenaltyDialog from "./PenaltyDialog.svelte";
   import { roundTag } from "$lib/championship/edit";
-  import { moves, playerTable, tableOf } from "$lib/championship/standingsView";
+  import { carBeside, driverName, moves, playerTable, tableOf } from "$lib/championship/standingsView";
   import { classTitle } from "$lib/championship/labels";
   import CategoryBadge from "./CategoryBadge.svelte";
   import { afterShell, sourcesOf } from "$lib/championship/music";
@@ -110,17 +110,9 @@
   const me = $derived(all.find((m) => m.entry_id === view?.player_id));
   const categoryOf = (entryId: string) => view?.ruleset.categories.find((k) => k.id === view?.categories[entryId]);
 
-  function name(entryId: string): string {
-    if (!view) return entryId;
-    if (entryId === view.player_id) return t("championship.entries.you");
-    return view.drivers[entryId] || entryId;
-  }
-
-  // The car beside the driver, unless the driver is shown by the car's name.
-  function carOf(entryId: string): string {
-    const c = view?.cars[entryId] ?? "";
-    return c === name(entryId) ? "" : c;
-  }
+  const name = (entryId: string) =>
+    view ? driverName(view.drivers, entryId, view.player_id, t("championship.entries.you")) : entryId;
+  const carOf = (entryId: string) => carBeside(name(entryId), view?.cars[entryId] ?? "");
 
   let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
 

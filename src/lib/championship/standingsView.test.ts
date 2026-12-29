@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Entry, Standings } from "./championship";
-import { driverCar, driverName, moves, penaltyValue, playerTable } from "./standingsView";
+import type { Standings } from "./championship";
+import { carBeside, driverName, moves, penaltyValue, playerTable } from "./standingsView";
 
 const table = (rows: [string, number, number][]): Standings => ({
   drivers: rows.map(([entry_id, position, points]) => ({ entry_id, position, points, wins: 0, rounds: [], penalties: [] })),
@@ -62,31 +62,18 @@ describe("a penalty's value", () => {
 });
 
 describe("a driver's name", () => {
-  // CHAMP§9.3: a crew is one line, its drivers named together.
-  it("names a crew's drivers together", () => {
-    const entry = (id: string, is_player: boolean, crew: string[]): Entry => ({
-      id,
-      is_player,
-      driver_name: is_player ? "" : "Own",
-      nationality: null,
-      car_id: "car",
-      skin: null,
-      team_id: null,
-      ballast: 0,
-      restrictor: 0,
-      ai_level: null,
-      aggression: null,
-      hand_edited: [],
-      car_class: null,
-      category: null,
-      crew: crew.map((name) => ({ name, ai_level: null, human: false })),
-    });
-    const c = { entries: [entry("p", true, ["Mate", " "]), entry("a", false, [])] };
-    expect(driverName(c, "p", "You", (x) => x)).toBe("You / Mate");
-    expect(driverName(c, "a", "You", (x) => x)).toBe("Own");
-    expect(driverCar(c, "p", (x) => `car:${x}`)).toBe("car:car");
-    expect(driverCar(c, "a", (x) => `car:${x}`)).toBe("car:car");
-    const auto = { entries: [{ ...entry("b", false, []), driver_name: " " }] };
-    expect(driverCar(auto, "b", (x) => x)).toBe("");
+  // CHAMP§9.3: the view names everyone, the screen says "you".
+  it("says you for the player, their crew after, and the view's name for the others", () => {
+    const drivers = { p: "Mate", solo: "", a: "Own", b: "Car #12" };
+    expect(driverName(drivers, "p", "p", "You")).toBe("You / Mate");
+    expect(driverName(drivers, "solo", "solo", "You")).toBe("You");
+    expect(driverName(drivers, "a", "p", "You")).toBe("Own");
+    expect(driverName(drivers, "gone", "p", "You"), "never empty").toBe("gone");
+  });
+
+  it("says the car beside the name, unless it already stands for it", () => {
+    expect(carBeside("Own", "Car")).toBe("Car");
+    expect(carBeside("Car", "Car")).toBe("");
+    expect(carBeside("Car #12", "Car"), "told apart by its number").toBe("");
   });
 });
