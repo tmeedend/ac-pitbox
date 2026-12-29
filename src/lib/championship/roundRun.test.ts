@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchState, LaunchView, RoundView, SessionKind, StoredResult } from "./championship";
-import { barOf, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipOf } from "./roundRun";
+import { barOf, canSkip, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipOf } from "./roundRun";
 
 const launch = (sessions: number[], run = false, passed = false): LaunchView => ({
   sessions,
@@ -124,6 +124,14 @@ describe("a session's mark on the strip", () => {
     expect(sessionMark(2, status, results, live)).toBe("live");
     const passed = round([launch([0], false, true), launch([1], true)]);
     expect(sessionMark(0, passed, [result(1)], { kind: "done" })).toBe("passed");
+  });
+});
+
+describe("skipping a round (CHAMP§14.4bis)", () => {
+  it("is refused by what is wrong with the entries, not by a track too small", () => {
+    expect(canSkip([{ severity: "blocking", round_id: "r" }])).toBe(true);
+    expect(canSkip([{ severity: "warning", round_id: null }])).toBe(true);
+    expect(canSkip([{ severity: "blocking", round_id: null }])).toBe(false);
   });
 });
 

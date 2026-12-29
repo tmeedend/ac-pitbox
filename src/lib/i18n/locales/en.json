@@ -2078,7 +2078,8 @@
     "championshipHasResults": "A session already has a result: the season can no longer go back to a draft.",
     "championshipFrozenRoundPlace": "This round has a result: its date and track stay.",
     "championshipFrozenSession": "This session was run: it keeps the length it had.",
-    "championshipFrozenFinished": "The season is finished: only its name, description and music still change."
+    "championshipFrozenFinished": "The season is finished: only its name, description and music still change.",
+    "championshipGameRunning": "The game is running: close it first, its result is not written yet."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -5077,6 +5078,11 @@
       "gt": "Grand tourers racing beside the prototypes.",
       "g5_over_2000": "Silhouettes over two litres: road shapes over racing mechanics.",
       "g5_2000": "Silhouettes up to two litres."
+    },
+    "skip": {
+      "action": "Skip this round…",
+      "title": "Skip this round",
+      "confirm": "To be drawn without you: {sessions}. You are not on the grid and score no points. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the « simulated » mark."
     }
   },
   "linkList": {

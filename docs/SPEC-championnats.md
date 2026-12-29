@@ -1801,6 +1801,15 @@ séance aurait commencé ; les séances passées restent sans résultat. Un dép
 resté sans résultat est **passé** dès qu'un départ suivant de la manche a
 couru : la manche est courue sans lui.
 
+**« Passer cette manche… »**, sur la manche et à l'accueil d'une saison en
+cours, tire toutes les courses qu'il lui reste, dans l'ordre, comme une course
+simulée (§14.4ter) — toutes, ou aucune. Une qualification non courue est
+passée, la grille vient du classement ; une séance déjà courue ne change pas.
+Le joueur n'est pas au départ et ne marque rien : la confirmation le dit.
+Refusé pendant que le jeu tourne, et quand ce qui bloque tient aux engagés
+(pas de joueur, une voiture absente) ; une manche que le jeu ne peut pas lancer
+— un circuit absent ou trop petit pour la grille — se passe quand même.
+
 **Recourir** un départ efface d'abord son résultat et ses pénalités ; ce qui
 en venait — la grille d'une course suivante — se recalcule, et le départ
 revient le prochain à courir.
@@ -1824,7 +1833,8 @@ Elle se pose dans la barre d'action de la manche (§14.3), à l'écran de
 résultat comme sur la manche, tant qu'elle n'est pas tranchée. Deux voies :
 **Relancer la séance** ou **simuler** (« Simuler sans moi… » pour une course
 jamais lancée).
-Une course jamais lancée se simule aussi : c'est ainsi qu'on saute une manche.
+Une course jamais lancée se simule aussi ; une manche entière se passe d'un
+geste (§14.4bis).
 
 **Le tirage.** Une fonction pure de la crate, rejouable à l'identique :
 

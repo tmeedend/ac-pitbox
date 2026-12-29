@@ -494,6 +494,14 @@ pub fn blocks_round(issues: &[ChampionshipIssue], round_id: &str) -> bool {
         .any(|i| i.severity == Severity::Blocking && (i.round_id.is_none() || i.round_id.as_deref() == Some(round_id)))
 }
 
+/// Whether something that is no round's own — its entries: none, no player, a
+/// car missing — keeps the whole season from running.
+pub fn season_blocked(issues: &[ChampionshipIssue]) -> bool {
+    issues
+        .iter()
+        .any(|i| i.severity == Severity::Blocking && i.round_id.is_none())
+}
+
 /// A final phase that cannot work as written, or that this calendar of
 /// `rounds` rounds is too short to hold (DISC§4.9). With drivers let in
 /// within points of the leader, the field of the first part is unknown.

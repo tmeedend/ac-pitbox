@@ -34,6 +34,7 @@
   import RoundEvent from "./RoundEvent.svelte";
   import RoundResults from "./RoundResults.svelte";
   import RoundWeather from "./RoundWeather.svelte";
+  import SkipRound from "./SkipRound.svelte";
   import WeekendDialog from "./WeekendDialog.svelte";
 
   let { roundId }: { roundId: string } = $props();
@@ -189,6 +190,7 @@
           disabled={index === c.rounds.length - 1}
           onclick={() => (nav.openPack = c.rounds[index + 1].id)}>→</button
         >
+        <SkipRound {view} {round} disabled={busy || waiting} />
         <button class="btn btn-ghost" type="button" disabled={busy} onclick={() => (weekendOpen = true)}>
           {t("championship.roundFormat.open")}
         </button>

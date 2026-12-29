@@ -16,6 +16,7 @@
   import RoundBrief from "./RoundBrief.svelte";
   import RoundCard from "./RoundCard.svelte";
   import SeasonBanner from "./SeasonBanner.svelte";
+  import SkipRound from "./SkipRound.svelte";
 
   let {
     view,
@@ -75,6 +76,7 @@
       <span class="fill"></span>
       <div class="gestures">
         <button class="btn btn-primary" type="button" onclick={() => (nav.openPack = next.id)}>{t("championship.home.prepare")}</button>
+        <SkipRound {view} round={next} />
       </div>
     {:else}
       <span class="kick">{t("championship.home.over")}</span>

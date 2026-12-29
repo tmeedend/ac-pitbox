@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::launch::LaunchDetail;
+use crate::config::AppConfig;
 use crate::overlay::{self, Launch, StoredResult};
 use crate::raceresult::{SessionKind as GameKind, SessionResult};
 
@@ -449,6 +450,38 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
         })
         .collect();
     keep(conn, &champ, round_id, &[rank], &stored, &now)
+}
+
+/// Skips a round (CHAMP§14.4bis): every race it still has is drawn, in order,
+/// each on the grid the ones before it give; a qualifying left unrun leaves
+/// the race to start from the standings, and what was run stays. All of them
+/// or none. A round the game can't launch — a track too small, gone — is
+/// skipped like another: only entries at fault refuse it, the draw places them.
+pub fn skip_round(conn: &Connection, cfg: &AppConfig, championship_id: &str, round_id: &str) -> Result<(), String> {
+    use pitbox_championship::simulate::left_races;
+    use pitbox_championship::validate::{season_blocked, validate};
+    let champ = super::load(conn, championship_id)?;
+    let round = champ
+        .rounds
+        .iter()
+        .position(|r| r.id == round_id)
+        .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
+    let ruleset = super::season_ruleset(conn, &champ);
+    let classed = super::classes::with_deduced(conn, &champ, &ruleset);
+    let lib = super::library::AppLibrary::new(conn, cfg);
+    if season_blocked(&validate(&classed, &lib, &ruleset, &[])) {
+        return Err(crate::errors::CHAMPIONSHIP_ROUND_BLOCKED.into());
+    }
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    // Read again after each: a race drawn may have drawn those the player
+    // does not start (DISC§18.4).
+    while let Some(&rank) = left_races(&classed, &super::result_lines(conn, championship_id)?, round).first() {
+        simulate(conn, championship_id, round_id, rank)?;
+        if left_races(&classed, &super::result_lines(conn, championship_id)?, round).first() == Some(&rank) {
+            return Err(format!("round {round_id}: race {rank} could not be drawn"));
+        }
+    }
+    tx.commit().map_err(|e| e.to_string())
 }
 
 /// DISC§18.4: the races of a round the player does not start — a heat of
@@ -1132,6 +1165,87 @@ mod tests {
         assert!(
             simulate(&conn, &champ.id, "rd", 1).is_err(),
             "a qualifying is never simulated"
+        );
+    }
+
+    /// CHAMP§14.4bis: a round skipped has every race drawn on a grid from the
+    /// standings, the player last and without points; the race already run
+    /// keeps its lines, and nothing enters the history of sessions.
+    #[test]
+    fn a_round_skipped_draws_the_races_it_has_left() {
+        use pitbox_championship::format::Template;
+        let dir = crate::testutil::temp_dir("champ-skip");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig::default();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.entries = vec![
+            entry("me", true, "", "car", "1"),
+            entry("a", false, "A", "car", "2"),
+            entry("b", false, "B", "car", "3"),
+        ];
+        let mut next = round_of(Template::GrandPrix);
+        next.id = "rd2".into();
+        champ.rounds = vec![round_of(Template::TouringTwoRaces), next];
+        overlay::save_championship(&conn, &champ, "t").unwrap();
+        assert_eq!(
+            skip_round(&conn, &cfg, &champ.id, "rd"),
+            Err(crate::errors::CHAMPIONSHIP_ROUND_BLOCKED.to_string()),
+            "the entries' car is not installed"
+        );
+        overlay::upsert_mod(&conn, "car", "Car", None, None, "h", None, "t").unwrap();
+        // The first race run in the game: its lines stay.
+        let run: Vec<StoredResult> = ["b", "me", "a"]
+            .iter()
+            .enumerate()
+            .map(|(i, id)| StoredResult {
+                id: super::super::new_id("res"),
+                line: ResultLine {
+                    round_id: "rd".into(),
+                    session: 2,
+                    kind: SessionKind::Race,
+                    entry_id: (*id).into(),
+                    position: i as u32 + 1,
+                    laps: 10,
+                    best_lap_ms: Some(90_000),
+                    total_ms: 900_000 + i as u64 * 1000,
+                    dnf: false,
+                    laps_led: 0,
+                    lap_ends_ms: Vec::new(),
+                    second_best_lap_ms: None,
+                    stage_laps: Vec::new(),
+                },
+                session_id: None,
+                launch_seed: None,
+                recorded_at: "t".into(),
+                simulated: false,
+            })
+            .collect();
+        overlay::replace_launch_results(&conn, &champ.id, "rd", &[2], &run).unwrap();
+
+        // The track "spa" is not installed: the game could not launch it.
+        skip_round(&conn, &cfg, &champ.id, "rd").unwrap();
+        skip_round(&conn, &cfg, &champ.id, "rd2").unwrap();
+        let all = overlay::list_championship_results(&conn, &champ.id).unwrap();
+        let of = |round: &str, session: usize| -> Vec<&StoredResult> {
+            all.iter()
+                .filter(|s| s.line.round_id == round && s.line.session == session)
+                .collect()
+        };
+        assert!(of("rd", 2).iter().all(|s| !s.simulated), "the race run is untouched");
+        for race in [of("rd", 3), of("rd2", 2)] {
+            assert_eq!(race.len(), 3, "every car once");
+            assert!(race.iter().all(|s| s.simulated && s.session_id.is_none()));
+            let me = race.iter().find(|s| s.line.entry_id == "me").unwrap();
+            assert!(me.line.dnf && me.line.laps == 0, "not at the start");
+        }
+        assert!(
+            all.iter().all(|s| s.line.kind == SessionKind::Race),
+            "no qualifying is made up"
+        );
+        assert_eq!(
+            super::super::load(&conn, &champ.id).unwrap().state,
+            ChampionshipState::Finished,
+            "the last round skipped ends the season"
         );
     }
 

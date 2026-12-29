@@ -285,6 +285,23 @@ pub fn championship_simulate_race(
     championship::results::simulate(&conn, &championship_id, &round_id, rank)
 }
 
+/// Draws every race a round has left, without the player (CHAMP§14.4bis).
+#[tauri::command]
+pub fn championship_skip_round(
+    app: AppHandle,
+    db: State<Db>,
+    championship_id: String,
+    round_id: String,
+) -> Result<(), String> {
+    // A session under way still has its result to write.
+    if super::session::is_game_running() {
+        return Err(crate::errors::CHAMPIONSHIP_GAME_RUNNING.into());
+    }
+    let cfg = crate::config::load(&app);
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::results::skip_round(&conn, &cfg, &championship_id, &round_id)
+}
+
 /// Clears the launch of a round that `first` opens, for it to be run again
 /// (CHAMP§14.4).
 #[tauri::command]

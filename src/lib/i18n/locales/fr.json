@@ -2078,7 +2078,8 @@
     "championshipHasResults": "Une séance a déjà un résultat : la saison ne revient plus au brouillon.",
     "championshipFrozenRoundPlace": "Cette manche a un résultat : sa date et son circuit restent.",
     "championshipFrozenSession": "Cette séance a été courue : sa durée reste celle qu'elle a eue.",
-    "championshipFrozenFinished": "La saison est terminée : seuls son nom, sa description et sa musique changent encore."
+    "championshipFrozenFinished": "La saison est terminée : seuls son nom, sa description et sa musique changent encore.",
+    "championshipGameRunning": "Le jeu tourne : ferme-le d'abord, son résultat n'est pas encore écrit."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -5077,6 +5078,11 @@
       "gt": "Des grand tourisme qui courent aux côtés des prototypes.",
       "g5_over_2000": "Des silhouettes de plus de deux litres : la forme d’une voiture de route sur une mécanique de course.",
       "g5_2000": "Des silhouettes jusqu’à deux litres."
+    },
+    "skip": {
+      "action": "Passer cette manche…",
+      "title": "Passer cette manche",
+      "confirm": "À tirer sans vous : {sessions}. Vous n'êtes pas au départ et vous ne marquez aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé »."
     }
   },
   "linkList": {

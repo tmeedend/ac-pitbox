@@ -2,7 +2,7 @@
 // next, what each session shows on the weekend strip, and the one action bar
 // under it — next, in the game, interrupted, or all run. Pure: the round's
 // view, its results and the launch journal's last line come in, nothing is read.
-import type { LaunchState, LaunchView, RoundView, SessionKind, StoredResult } from "./championship";
+import type { ChampionshipIssue, LaunchState, LaunchView, RoundView, SessionKind, StoredResult } from "./championship";
 import { isRace } from "./edit";
 
 export type SessionMark = "upcoming" | "next" | "live" | "interrupted" | "run" | "simulated" | "passed";
@@ -103,6 +103,11 @@ export function skipOf(launch: LaunchView, kinds: readonly SessionKind[], launch
   }
   return isRace(kinds[first]) ? { kind: "simulate", race: first } : null;
 }
+
+/** Whether a round may be skipped (CHAMP§14.4bis): only what keeps the whole
+ * season from running, its entries, refuses it — not a track too small. */
+export const canSkip = (issues: readonly Pick<ChampionshipIssue, "severity" | "round_id">[]): boolean =>
+  !issues.some((i) => i.severity === "blocking" && i.round_id === null);
 
 /** The fallback of an interrupted session (CHAMP§14.4bis): a qualifying
  * leaves the race to start from the standings, a race is simulated. */
