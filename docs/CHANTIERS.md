@@ -1013,8 +1013,8 @@ pastille `livery.png` ni de « dont N ajouté ».
       **Revus avant fusion (2026-12-29)** : sept défauts corrigés, un commit
       chacun. **Discutable, laissé** : « Revenir au week-end de la saison »
       rend aussi les horaires réels propres à la manche ; un week-end « Court »
-      se lit « Format à elle » sur les cartes (`templateOf` compare les
-      durées) ; `grid.rs` et `championship/mod.rs` à découper.
+      n'est pas reconnu comme le modèle dont il vient (`templateOf` compare
+      les durées) ; `grid.rs` et `championship/mod.rs` à découper.
       **Reste** : la fusion des sept lots, puis les lots 8 et 9
       (résultats et classement, réglages), partis de `main`.
       **Hors périmètre, à ne pas corriger en passant** : les six premières
