@@ -151,6 +151,10 @@ pub struct Proof {
     pub unless_family: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unless_class: Option<String>,
+    /// Whole words of the name that refuse the proof: a tag the author puts on
+    /// every car of a range, this one included (« gp » on a car that is none).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless_name: Option<String>,
     /// A word of the name read like a tag: it competes with the tags in the
     /// order of the catalogue instead of waiting for them to prove nothing.
     /// For a word that names a model whatever its tags say ("GT3 Cup", a
@@ -205,6 +209,7 @@ impl Proof {
             && self.with_family.as_deref().is_none_or(in_family)
             && !self.unless_family.as_deref().is_some_and(in_family)
             && !self.unless_class.as_deref().is_some_and(|c| cat.proven(c, car))
+            && !self.unless_name.as_deref().is_some_and(|w| has_word(car.name, w))
     }
 }
 

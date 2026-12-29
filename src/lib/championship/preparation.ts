@@ -5,7 +5,7 @@
 import type { ChampionshipIssue, IssueCode } from "./championship";
 import { cardProblem, isMissingContent } from "./missing";
 
-export type CheckId = "ruleset" | "weekend" | "field" | "calendar" | "content" | "issue";
+export type CheckId = "ruleset" | "weekend" | "field" | "calendar" | "content" | "real_weather" | "issue";
 
 export interface Check {
   id: CheckId;
@@ -26,8 +26,8 @@ const OF: Partial<Record<IssueCode, CheckId>> = {
 };
 
 /** The checks, in the order the tab shows them: the four of the season's
- * shape, the missing content, then one line per anomaly left. A note (`info`)
- * is no point to look at. */
+ * shape, the missing content, then one line per kind of anomaly left, however
+ * many rounds have it. A note (`info`) is no point to look at. */
 export function checks(issues: ChampionshipIssue[]): Check[] {
   const fixed: Check[] = (["ruleset", "weekend", "field", "calendar", "content"] as const).map((id) => ({
     id,
@@ -38,7 +38,11 @@ export function checks(issues: ChampionshipIssue[]): Check[] {
     if (i.severity === "info") continue;
     const id = isMissingContent(i) ? "content" : OF[i.code];
     if (id) fixed.find((c) => c.id === id)!.issues.push(i);
-    else rest.push({ id: "issue", issues: [i] });
+    else {
+      const same = rest.find((c) => c.issues[0].code === i.code);
+      if (same) same.issues.push(i);
+      else rest.push({ id: i.code === "real_weather_missing" ? "real_weather" : "issue", issues: [i] });
+    }
   }
   return [...fixed, ...rest];
 }
@@ -47,8 +51,21 @@ export function checks(issues: ChampionshipIssue[]): Check[] {
 export const toLook = (list: Check[]): number => list.filter((c) => c.issues.length > 0).length;
 
 /** Why « Start the season » is refused, as a key: no round, or the round it
- * opens cannot run. `null` when it can start. */
-export function startBlocker(issues: ChampionshipIssue[], firstRound: string | null): string | null {
+ * opens cannot run. `null` when it can start. `reading`: that round's real
+ * weather is being read. */
+export function startBlocker(issues: ChampionshipIssue[], firstRound: string | null, reading = false): string | null {
   if (firstRound === null) return "championship.issue.noRounds";
-  return cardProblem(issues, firstRound);
+  return cardProblem(issues, firstRound, reading);
+}
+
+/** The rounds that share a line: « R1, R3 · its text », each round once; the
+ * text alone when it concerns the whole season. */
+export function linesByText(items: { round: string | null; text: string }[]): string[] {
+  const by = new Map<string, Set<string>>();
+  for (const { round, text } of items) {
+    const rounds = by.get(text) ?? new Set();
+    if (round) rounds.add(round);
+    by.set(text, rounds);
+  }
+  return [...by].map(([text, rounds]) => (rounds.size ? `${[...rounds].join(", ")} · ${text}` : text));
 }

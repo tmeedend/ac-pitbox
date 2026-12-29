@@ -3822,7 +3822,6 @@
       "realWeatherReadingAt": "Archivo meteorológico de {place}, {date}…"
     },
     "format": {
-      "title": "Fin de semana",
       "backToSeason": "Volver al fin de semana de la temporada",
       "removeSession": "Quitar",
       "laps": "vueltas",
@@ -3860,19 +3859,10 @@
     },
     "entries": {
       "you": "Tú",
-      "player": "Jugador",
       "auto": "Piloto de la decoración",
-      "nationality": "Nacionalidad",
-      "driver": "Piloto",
       "team": "Equipo",
       "car": "Coche · decoración",
-      "ballast": "Lastre",
-      "restrictor": "Restr.",
-      "ai": "IA",
-      "aggression": "Agresividad",
       "anySkin": "Decoración predeterminada",
-      "byHand": "Escrito a mano",
-      "makePlayer": "Conducir este",
       "remove": "Quitar",
       "add": "Inscrito",
       "hierarchy": "Jerarquía de equipos…",
@@ -4007,6 +3997,10 @@
       "change": "Cambiar",
       "seeField": "Ver la parrilla",
       "seeCalendar": "Ver el calendario",
+      "realWeatherTitle": "Meteorología real",
+      "realWeatherLeft": "Rondas por leer: {count}",
+      "realWeatherReading": "Leyendo los archivos: {read} de {total}",
+      "readAll": "Leer todas",
       "openRound": "Abrir la ronda",
       "start": "Empezar · Ronda 1, {round}"
     },
@@ -4042,8 +4036,6 @@
       "finishLater": "llegada ≈ {time} (D+{days})"
     },
     "roundFormat": {
-      "open": "Formato de la ronda…",
-      "title": "Formato de la ronda",
       "clears": "Esta ronda tiene resultados: cambiar su formato los borra, con sus sanciones, y la clasificación se recalcula.",
       "apply": "Aplicar",
       "clearAndApply": "Borrar y aplicar"
@@ -4178,9 +4170,7 @@
       },
       "pickCar": "Elegir el coche",
       "pickOpponents": "Elegir los rivales",
-      "searchCar": "Buscar un coche",
       "fitsSeason": "Encaja con la temporada",
-      "noCarFits": "Ningún coche encontrado",
       "suggestedCar": "Recomendado",
       "pickCount": "Tomar {count}",
       "poolTitle": "Rivales",
@@ -4193,7 +4183,7 @@
         "same_car": "Mismo coche"
       },
       "poolEmpty": "Ningún coche encontrado para {places} plazas: solo correría el tuyo.",
-      "poolRepeats": "{found} coches encontrados para {places} plazas: se repiten.",
+      "poolRepeats": "{found} decoraciones distintas para {places} plazas: se repiten.",
       "poolFound": "{found} coches encontrados para {places} plazas",
       "allTeams": "Todos los equipos",
       "noTrackFor": "ningún circuito para {track}",
@@ -4214,7 +4204,7 @@
         "wet": "Pit Box · mojado"
       },
       "liveryCount": "{count} decoraciones",
-      "takePool": "Tomar {choice} ({count} coches)",
+      "takePool": "Tomar {choice} ({count} decoraciones)",
       "playerLivery": "Tu decoración",
       "realSeason": "1 temporada real",
       "realSeasons": "{count} temporadas reales",

@@ -10,40 +10,33 @@ import {
 } from "$lib/weather/weather";
 import {
   applyRecommended,
-  championshipCarClasses,
-  generatorPool,
   createChampionship,
   deleteChampionship,
   deleteTeam,
   type Championship,
-  generateEntries,
   saveChampionship,
   saveTeam,
   type Generator,
   type PoolMode,
   type WeatherChoice,
+  type RoundWeekend,
   type Ruleset,
 } from "./championship";
-import { drawByClass } from "./generator";
-import { addRound, applySeasonFormat, fillCrews } from "./edit";
+import { addRound, applySeasonFormat, fillCrews, newId } from "./edit";
+import { drawField, drawnTeams, type FieldInput } from "./fieldDraw";
 import {
-  dealField,
-  fieldGroups,
   ESTIMATED_LAP_METRES,
+  keptSessions,
   layoutFacts,
   lapsOn,
+  ownHours,
   plannedWeekend,
   realWeekendOf,
   roundEvent,
-  roundWeekend,
+  roundPlan,
   roundDate,
-  shiftedBands,
-  teamChunks,
-  teamedEntries,
-  teamNameOf,
   type LiveryFacts,
   timeMultiplier,
-  type FieldPlan,
   type PlannedRound,
   type PlannedSession,
   type WeekendChoice,
@@ -58,18 +51,20 @@ export interface WizardChoice {
   name: string;
   ruleset: Ruleset;
   weekend: WeekendChoice;
+  /** The real calendar's weekends, by date (CHAMP§6.3). */
+  roundWeekends: RoundWeekend[];
+  /** Each day of the weekend runs on its own day (CHAMP§6.3). */
+  spread: boolean;
   timeFollows: boolean;
   wearFollows: boolean;
-  field: FieldPlan;
+  /** What the field is drawn from, as the field step showed it. */
+  field: FieldInput;
   teams: "create" | "saved" | "none";
   savedTeamIds: string[];
-  playerCar: string;
-  playerCategory: string | null;
-  /** Where the opponents are drawn from. */
+  /** Where the opponents are drawn from: what the championship keeps, to
+   * draw again. */
   poolMode: PoolMode;
-  /** In the same car, its liveries in the order the field takes them
-   * (`liveryOrder`), and what each declares, to name the teams. */
-  liveries: string[];
+  /** In the same car, what its liveries declare, to name the teams. */
   liveryFacts: LiveryFacts[];
   rounds: PlannedRound[];
   weather: WeatherKind;
@@ -85,17 +80,8 @@ export interface WizardChoice {
   bandShift: number;
 }
 
-/** Team colours, in turn: data of the user's teams, not of the interface. */
-const TEAM_COLORS = [
-  "#c8102e",
-  "#1f5fbf",
-  "#e8a317",
-  "#2e8b57",
-  "#7b3fa0",
-  "#d2691e",
-  "#20a0a0",
-  "#808080",
-];
+/** A created team is named after its car. */
+export const teamOfCar = (car: string): string => t("championship.wizard.teamOf", { car });
 
 /** Creates the draft and returns its id. A step that fails takes back what
  * was already written — the draft and the teams made for it —, so that a
@@ -133,12 +119,12 @@ async function fill(
 
   // The season's weekend on the estimated lap; each round counts it again on
   // its own track. Dropped practices leave the format.
-  const kept = c.settings.format.filter(
-    (s) => !(w.weekend.practice === "none" && s.kind === "practice"),
-  );
+  const format = c.settings.format;
+  const kept = keptSessions(format, w.weekend.practice);
+  c.settings.spread = w.spread;
   const real = realWeekendOf(w.ruleset);
   const base = { ...c.settings.conditions };
-  const planned = plannedWeekend(kept, base, real, w.weekend);
+  const planned = plannedWeekend(format, base, real, w.weekend);
   applySeasonFormat(
     c,
     kept.map((s, i) => ({
@@ -170,78 +156,40 @@ async function fill(
     const { metres } = await trackFacts(p.track.id_interne, p.layout);
     // A round of its own length runs it, and scores at its event (CHAMP§7).
     round.event = roundEvent(w.ruleset.events, p.real) ?? round.event;
-    plannedWeekend(kept, base, roundWeekend(real, p.real), w.weekend, metres).forEach((s, i) => {
-      const d = durationOf(s, metres);
-      if (d !== null && round.sessions[i]) round.sessions[i].duration = d;
-    });
+    const plan = roundPlan(format, real, w.roundWeekends, p.real);
+    const lengths = plannedWeekend(plan.format, base, plan.real, w.weekend, metres);
+    round.format_overridden = plan.own;
+    round.sessions = keptSessions(plan.format, w.weekend.practice).map((s, i) => ({
+      ...s,
+      ...(plan.own ? {} : ownHours(s, kept[i])),
+      duration: durationOf(lengths[i], metres) ?? s.duration,
+    }));
   }
   const first = w.rounds.find((r) => r.track);
   c.settings.first_date = first ? roundDate(first) : null;
 
-  // The field: the player's car against the pool, dealt over the categories.
-  const total = Object.values(w.field.counts).reduce((a, b) => a + b, 0);
-  const sameCar = w.poolMode.type === "same_car";
-  const generator: Generator = {
+  // The field the step showed: the same input draws the same one.
+  const draw = drawField(w.field);
+  for (const e of draw.entries) e.id = newId("e");
+  c.entries = draw.entries;
+  c.generator = {
     mode: w.poolMode,
-    opponents: Math.max(0, total - 1),
-    player_car: w.playerCar,
-    player_skin: sameCar ? (w.liveries[0] ?? null) : null,
-  };
-  let classOf: Record<string, string> = {};
-  if (w.field.classes) {
-    const pool = await generatorPool(generator);
-    classOf = await championshipCarClasses([...pool, w.playerCar], w.ruleset.car_classes);
-    c.entries = await drawByClass(generateEntries, generator, pool, w.field.counts, classOf);
-  } else c.entries = await generateEntries(generator);
-  // The same car: one livery each, in the order that keeps a team's together.
-  if (sameCar && w.liveries.length)
-    c.entries.forEach((e, k) => (e.skin = w.liveries[k % w.liveries.length]));
-  c.generator = generator;
-  // Each opponent at the middle of its category's band, moved by the level.
-  const categories = shiftedBands(w.ruleset.categories, w.bandShift);
-  const groups = fieldGroups(categories, w.field, c.entries, classOf, w.playerCategory);
-  dealField(categories, groups, w.playerCategory);
+    opponents: Math.max(0, Object.values(w.field.plan.counts).reduce((a, b) => a + b, 0) - 1),
+    player_car: w.field.playerCar,
+    player_skin: draw.entries[0].skin,
+  } satisfies Generator;
   fillCrews(c.entries, w.ruleset.crew);
 
-  if (w.teams !== "none") {
-    const player = c.entries.find((e) => e.is_player)?.id ?? null;
-    const chunks = groups.flatMap((g) =>
-      teamChunks(
-        teamedEntries(g.entries, g.teamed, g.counts[""] ?? 0).map((e) => e.id),
-        player,
-        g.perTeam,
-      ),
-    );
-    const names = new Set<string>();
-    for (const [i, chunk] of chunks.entries()) {
-      let id = w.teams === "saved" ? w.savedTeamIds[i] : undefined;
-      if (w.teams === "create") {
-        const first = c.entries.find((e) => e.id === chunk[0]);
-        const skins = c.entries
-          .filter((e) => chunk.includes(e.id))
-          .map((e) => e.skin ?? "");
-        let name =
-          (sameCar ? teamNameOf(skins, w.liveryFacts) : null) ??
-          t("championship.wizard.teamOf", {
-            car: carName(first?.car_id ?? ""),
-          });
-        const base = name;
-        for (let n = 2; names.has(name); n++) name = `${base} ${n}`;
-        names.add(name);
-        id = (
-          await saveTeam({
-            id: "",
-            name,
-            color: TEAM_COLORS[i % TEAM_COLORS.length],
-            has_logo: false,
-          })
-        ).id;
-        madeTeams.push(id);
-      }
-      if (!id) continue;
-      c.team_ids.push(id);
-      for (const e of c.entries) if (chunk.includes(e.id)) e.team_id = id;
+  const named = drawnTeams(draw.units, w.field.sameCar && w.liveryFacts, (id) => teamOfCar(carName(id)));
+  for (const [i, unit] of draw.units.filter((u) => u.team).entries()) {
+    let id = w.teams === "saved" ? w.savedTeamIds[i] : undefined;
+    if (w.teams === "create") {
+      id = (await saveTeam({ id: "", ...named[i], has_logo: false })).id;
+      madeTeams.push(id);
     }
+    if (!id) continue;
+    c.team_ids.push(id);
+    for (const e of unit.entries) e.team_id = id;
   }
 
   await saveChampionship(c);

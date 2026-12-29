@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::conditions::ConditionOverrides;
 use crate::format::SessionKind;
-use crate::model::{Round, SeasonSettings, Session};
+use crate::model::{Placed, Round, SeasonSettings, Session};
 
 /// One start of the game, deduced from the sessions. It has no id of its own:
 /// it is known by its first session.
@@ -31,6 +31,9 @@ pub struct Launch {
     pub day: i32,
     /// The start its first session sets; `None`: the day's time.
     pub start_hours: Option<f32>,
+    /// Where that start comes from, when nobody typed it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placed: Option<Placed>,
 }
 
 impl Launch {
@@ -78,6 +81,7 @@ pub fn launches(sessions: &[Session], pit_box_grid: &dyn Fn(usize) -> bool) -> V
                 sessions: vec![rank],
                 day,
                 start_hours: s.start_hours,
+                placed: s.placed.filter(|_| s.start_hours.is_some()),
             });
         } else if let Some(l) = out.last_mut() {
             l.sessions.push(rank);
@@ -90,9 +94,16 @@ impl Round {
     /// The round's sessions with what the season's weekend gives them by
     /// default (CHAMP§6.3): its days and start times when the season spreads
     /// its weekend and the round follows it, a day carried from the previous
-    /// session otherwise.
+    /// session otherwise. A day and a start nobody typed — a template's, the
+    /// real season's — apply only to a spread season, whatever the round; not
+    /// spread, such a session runs on race day, or on the first day typed
+    /// after it.
     pub fn weekend(&self, settings: &SeasonSettings) -> Vec<Session> {
         let defaults = (settings.spread && !self.format_overridden).then_some(&settings.format);
+        let typed_after = |i: usize| {
+            let typed = self.sessions[i..].iter().filter(|s| s.placed.is_none());
+            typed.filter_map(|s| s.day).min().unwrap_or(0).min(0)
+        };
         let mut day = 0;
         self.sessions
             .iter()
@@ -100,6 +111,12 @@ impl Round {
             .map(|(i, s)| {
                 let default = defaults.and_then(|f| f.get(i));
                 let mut s = s.clone();
+                if s.placed.is_some() && !settings.spread {
+                    (s.day, s.start_hours, s.placed) = (Some(typed_after(i)), None, None);
+                }
+                if s.start_hours.is_none() {
+                    s.placed = default.and_then(|d| d.placed);
+                }
                 day = s.day.or(default.and_then(|d| d.day)).unwrap_or(day);
                 s.day = Some(day);
                 s.start_hours = s.start_hours.or(default.and_then(|d| d.start_hours));
@@ -425,6 +442,43 @@ mod tests {
             (None, None),
             "none written: the season's"
         );
+    }
+
+    /// CHAMP§6.3: a day and a start nobody typed apply to a spread season
+    /// only, in a round with its own weekend too; one set by hand always does.
+    #[test]
+    fn a_typical_hour_follows_the_spread_and_a_typed_one_does_not() {
+        let mut settings = SeasonSettings::default();
+        let mut r: Round = serde_json::from_value(serde_json::json!({
+            "id": "r", "track_id": "spa", "weather_seed": "1", "format_overridden": true,
+            "sessions": Template::GrandPrixKnockout.sessions(),
+        }))
+        .unwrap();
+        let starts = |s: &SeasonSettings, r: &Round| {
+            let l = r.launches(s);
+            l.iter().map(|l| (l.day, l.start_hours, l.placed)).collect::<Vec<_>>()
+        };
+        assert!(
+            starts(&settings, &r).iter().all(|l| *l == (0, None, None)),
+            "not spread: all on the race's day"
+        );
+        settings.spread = true;
+        let spread = starts(&settings, &r);
+        assert_eq!(
+            spread[0],
+            (-2, Some(13.5), Some(Placed::Typical)),
+            "spread, and said typical"
+        );
+        settings.spread = false;
+        (r.sessions[0].day, r.sessions[0].start_hours, r.sessions[0].placed) = (Some(-1), Some(9.0), None);
+        let typed = starts(&settings, &r);
+        assert_eq!(typed[0], (-1, Some(9.0), None), "typed: whatever the season");
+        assert_eq!(typed.last().unwrap().0, 0, "the race does not follow it");
+        (r.sessions[0].day, r.sessions[0].placed) = (Some(-2), Some(Placed::Typical));
+        (r.sessions[3].day, r.sessions[3].placed) = (Some(-1), None);
+        let typed = starts(&settings, &r);
+        assert_eq!(typed[0].0, -1, "never after a day typed further on");
+        assert_eq!(typed.last().unwrap().0, 0);
     }
 
     /// CHAMP§14.2: a spread season gives its days and times to the rounds

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChampionshipIssue, IssueCode } from "./championship";
-import { cardProblem, missingContent } from "./missing";
+import { WEATHER_READING, cardProblem, missingContent } from "./missing";
 
 function issue(code: IssueCode, subject: string | null, round_id: string | null, severity: ChampionshipIssue["severity"] = "blocking"): ChampionshipIssue {
   return { code, severity, round_id, session: null, entry_id: null, subject, weather: null };
@@ -35,6 +35,14 @@ describe("a round card's problem", () => {
     expect(cardProblem([issue("layout_missing", "gp", "r1")], "r1")).toBe("championship.card.layoutMissing");
     expect(cardProblem([issue("skin_missing", "x", null, "warning")], "r1")).toBeNull();
     expect(cardProblem([issue("player_not_entered", null, null)], "r1")).toBe("championship.card.entries");
+  });
+
+  // CHAMP§5.5: a weather being read is no failure.
+  it("says a weather is being read, and any other blocker first", () => {
+    const weather = issue("real_weather_missing", null, "r1");
+    expect(cardProblem([weather], "r1")).toBe("championship.card.weather");
+    expect(cardProblem([weather], "r1", true)).toBe(WEATHER_READING);
+    expect(cardProblem([weather, issue("no_entries", null, null)], "r1", true)).toBe("championship.card.entries");
   });
 
   // CHAMP§13: content kept in showcase is not missing — the card says where

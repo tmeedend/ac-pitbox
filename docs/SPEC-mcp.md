@@ -217,6 +217,10 @@ montre : pas de second format à maintenir.
   lancement les perdrait en silence. La météo réelle elle-même se lit après
   l'enregistrement, comme pour une manche saisie à la main (`CHAMP§5.5`),
   jamais pendant l'appel ; son absence ne refuse donc pas la création.
+- **Un horaire que l'IA change est un horaire réglé à la main**, même quand
+  elle a recopié la séance d'une lecture : il s'applique, que la saison étale
+  son week-end ou non. Une séance recopiée telle quelle garde l'origine de son
+  horaire (`CHAMP§6.3`).
 - **Ce que l'IA n'envoie pas** : identifiants, graines, état, lecture de la
   météo réelle. Pit Box les tire ou les lit ; une proposition qui les
   inventerait n'a pas où les mettre.

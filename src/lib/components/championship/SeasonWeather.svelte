@@ -8,6 +8,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { WeatherKind } from "$lib/championship/wizardCreate";
   import { loadWeathers, optionName, weathers } from "$lib/championship/weatherNames.svelte";
+  import { optionOf } from "$lib/championship/weatherIntent";
   import { scenesFor, type AmbienceInput } from "$lib/weather/ambience";
   import { conditionLabelKey } from "$lib/weather/plans";
   import {
@@ -50,7 +51,9 @@
   });
 
   const around: Omit<AmbienceInput, "condition" | "hour"> = { sun: null, windKmh: null, windDeg: null, season: null, airC: null };
-  const fixedCondition = $derived(weathers.options.find((o) => o.weather === sky)?.id ?? "few_clouds");
+  // The advised sky names the game's folder; its chip is this installation's.
+  const fixedOption = $derived(sky ? optionOf(weathers.options, sky) : null);
+  const fixedCondition = $derived(fixedOption?.id ?? "few_clouds");
   const cards = $derived([
     { kind: "fixed" as const, scenes: scenesFor({ condition: fixedCondition }, hour, around) },
     {
@@ -115,7 +118,7 @@
     <div class="fixed">
       <div>
         <div class="lbl-key">{t("championship.wizard.fixedSky")}</div>
-        <Seg items={weathers.options.map((o) => ({ value: o.weather ?? o.id, label: optionName(o) }))} value={sky ?? ""} onselect={(v) => (sky = v)} />
+        <Seg items={weathers.options.map((o) => ({ value: o.weather ?? o.id, label: optionName(o) }))} value={fixedOption?.weather ?? ""} onselect={(v) => (sky = v)} />
       </div>
       <div>
         <Slider label={t("championship.cond.air")} value={airC} min={5} max={40} display="{airC} °C" oninput={(v) => (airC = v)} />

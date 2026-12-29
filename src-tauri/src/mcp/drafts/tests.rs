@@ -537,3 +537,26 @@ fn an_unknown_advised_weekend_is_refused() {
         Some(ToolError::about("OutOfRange", "ruleset.recommended.format"))
     );
 }
+
+/// CHAMP§6.3: an assistant copies back a session as Pit Box gave it, `placed`
+/// included. One whose hour it changed was set by hand: it applies whatever
+/// the season; one left as it was still waits for a spread season.
+#[test]
+fn an_hour_the_assistant_changes_is_no_longer_a_typical_one() {
+    let (_base, conn) = library();
+    let mut input = proposal();
+    let mut sessions = pitbox_championship::format::Template::GrandPrix.sessions();
+    let race = sessions.len() - 1;
+    sessions[race].start_hours = Some(17.0);
+    input.rounds[0].sessions = Some(sessions.clone());
+    let c = build(&conn, &input, None).unwrap().champ;
+    let own = &c.rounds[0].sessions;
+    assert_eq!(own[race].placed, None, "typed by the assistant");
+    assert_eq!(own[0].placed, sessions[0].placed, "left as given: still typical");
+    let last = c.rounds[0].launches(&c.settings).pop().unwrap();
+    assert_eq!(
+        last.start_hours,
+        Some(17.0),
+        "the hour asked for, in a season not spread"
+    );
+}

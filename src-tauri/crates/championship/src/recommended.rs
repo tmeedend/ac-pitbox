@@ -4,10 +4,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::format::Template;
+use crate::format::{SessionKind, Template};
 use crate::grid::GridRule;
-use crate::model::SeasonSettings;
-use crate::ruleset::Recommended;
+use crate::model::{SeasonSettings, Session};
+use crate::real_weekend::{advised_format, renumber};
+use crate::ruleset::{Recommended, Ruleset};
 
 /// The weekends a ruleset may advise (`Recommended::format`).
 pub const ADVISED_FORMATS: [&str; 27] = [
@@ -128,27 +129,28 @@ impl Recommended {
 
 /// The settings a new season of this ruleset starts from: the defaults with
 /// its advice copied in, as the creation wizard shows them (CHAMP§14.1bis).
-pub fn advised(r: Option<&Recommended>) -> SeasonSettings {
+pub fn advised(rules: &Ruleset) -> SeasonSettings {
     let mut settings = SeasonSettings::default();
-    if let Some(r) = r {
-        apply(&mut settings, r);
-    }
+    apply(&mut settings, rules);
     settings
 }
 
-/// Copies the recommended settings into the season (DISC§3).
-pub fn apply(settings: &mut SeasonSettings, r: &Recommended) {
+/// Copies the recommended settings into the season (DISC§3); a ruleset that
+/// advises nothing changes nothing.
+pub fn apply(settings: &mut SeasonSettings, rules: &Ruleset) {
     for s in Setting::ALL {
-        reset(settings, r, s);
+        reset(settings, rules, s);
     }
 }
 
 /// Puts one setting back to what the ruleset recommends.
-pub fn reset(settings: &mut SeasonSettings, r: &Recommended, setting: Setting) {
+pub fn reset(settings: &mut SeasonSettings, rules: &Ruleset, setting: Setting) {
+    let Some(r) = &rules.recommended else { return };
     match setting {
-        // The season keeps the template's days and times whether it spreads
+        // The real season's weekend over the template (CHAMP§6.3). The season
+        // keeps its days and times whether it spreads
         // its weekend or not: its switch decides whether they apply (CHAMP§6.3).
-        Setting::Format => settings.format = r.template().sessions(),
+        Setting::Format => settings.format = advised_format(rules),
         Setting::Grid => settings.grid = r.grid(),
         Setting::Rule107 => settings.rule_107 = r.rule_107,
         Setting::TyreBlankets => settings.conditions.tyre_blankets = Some(r.tyre_blankets),
@@ -156,17 +158,36 @@ pub fn reset(settings: &mut SeasonSettings, r: &Recommended, setting: Setting) {
 }
 
 /// The settings of the season that differ from the recommended ones.
-pub fn drift(settings: &SeasonSettings, r: &Recommended) -> Vec<Setting> {
+pub fn drift(settings: &SeasonSettings, rules: &Ruleset) -> Vec<Setting> {
+    let Some(r) = &rules.recommended else { return Vec::new() };
     Setting::ALL
         .into_iter()
         .filter(|s| match s {
-            Setting::Format => !r
-                .templates()
-                .iter()
-                .any(|t| crate::format::same_weekend(&settings.format, &t.sessions())),
+            Setting::Format => {
+                let mine = shape(&settings.format);
+                mine != shape(&advised_format(rules)) && !r.templates().iter().any(|t| mine == shape(&t.sessions()))
+            }
             Setting::Grid => settings.grid != r.grid(),
             Setting::Rule107 => settings.rule_107 != r.rule_107,
             Setting::TyreBlankets => settings.conditions.tyre_blankets != Some(r.tyre_blankets),
+        })
+        .collect()
+}
+
+/// What a weekend is judged on against the advised one (DISC§3): its
+/// qualifyings and races, their order and their grids. The practices and
+/// every length are the player's to choose — « Short », the wizard's default,
+/// is no drift.
+fn shape(format: &[Session]) -> Vec<(SessionKind, Option<GridRule>)> {
+    let kept: Vec<usize> = (0..format.len())
+        .filter(|&i| format[i].kind != SessionKind::Practice)
+        .collect();
+    // A grid names a session by its rank: counted without the practices too.
+    let moved = |rank: usize| kept.iter().position(|&k| k == rank);
+    kept.iter()
+        .map(|&i| {
+            let grid = format[i].grid.clone();
+            (format[i].kind, grid.and_then(|g| renumber(g, &moved)))
         })
         .collect()
 }
@@ -176,18 +197,16 @@ mod tests {
     use super::*;
     use crate::ruleset::builtin_by_id;
 
-    fn advice(year: u16) -> Recommended {
-        builtin_by_id(&format!("builtin-gp-{year}"))
-            .unwrap()
-            .recommended
-            .unwrap()
+    fn advice(year: u16) -> Ruleset {
+        builtin_by_id(&format!("builtin-gp-{year}")).unwrap()
     }
 
     /// CHAMP§14.1bis: a new season starts on its advised weekend, the one an
     /// advice that names no template of its own included.
     #[test]
     fn a_new_season_starts_on_the_advised_weekend() {
-        let gp = advice(2021);
+        let rules = advice(2021);
+        let gp = rules.recommended.clone().unwrap();
         assert_eq!(gp.format, "grand_prix_knockout_or_sprint", "a choice of two weekends");
         let own = Recommended {
             format: "grand_prix_or_sprint".into(),
@@ -199,13 +218,17 @@ mod tests {
             Template::GrandPrix,
             "the case the wizard missed: an advice that names no template of its own"
         );
-        let s = advised(Some(&gp));
+        let s = advised(&rules);
         let kinds: Vec<_> = s.format.iter().map(|x| x.kind).collect();
         let expected: Vec<_> = gp.template().sessions().iter().map(|x| x.kind).collect();
         assert_eq!(kinds, expected, "the template the advice stands for");
         assert!(!s.format.is_empty(), "never an empty weekend");
         assert_eq!(
-            advised(None).format,
+            advised(&Ruleset {
+                recommended: None,
+                ..rules
+            })
+            .format,
             SeasonSettings::default().format,
             "no advice: the defaults"
         );
@@ -230,6 +253,50 @@ mod tests {
         assert_eq!(drift(&s, &r), [Setting::TyreBlankets], "blankets from 1985");
         reset(&mut s, &r, Setting::TyreBlankets);
         assert!(drift(&s, &r).is_empty());
+    }
+
+    /// DISC§3: a length is no drift, nor is the player's choice of practices:
+    /// « Short », the wizard's default, is not announced as a change. A
+    /// qualifying dropped, or another grid, is.
+    #[test]
+    fn the_real_weekend_of_the_season_is_no_drift() {
+        let rules = advice(2026);
+        let mut s = advised(&rules);
+        assert!(drift(&s, &rules).is_empty(), "as advised");
+        let real = &rules.real.as_ref().unwrap().weekend;
+        for (x, r) in s.format.iter_mut().zip(real) {
+            x.duration = r.minutes.or(Some(58));
+        }
+        assert!(
+            drift(&s, &rules).is_empty(),
+            "at the source's lengths, its race in laps"
+        );
+        for x in &mut s.format {
+            x.duration = Some(9);
+        }
+        s.format.remove(0);
+        s.format.remove(0);
+        assert!(drift(&s, &rules).is_empty(), "« Short »: one practice, short sessions");
+        s.format.remove(0);
+        assert!(drift(&s, &rules).is_empty(), "« None »: no practice");
+        let mut other = s.clone();
+        other.format.last_mut().unwrap().grid = Some(GridRule::Random);
+        assert_eq!(drift(&other, &rules), [Setting::Format], "another grid");
+        s.format.remove(1);
+        assert_eq!(drift(&s, &rules), [Setting::Format], "Q2 dropped");
+    }
+
+    /// DISC§3: dropping the practices moves every rank after them; a grid that
+    /// names a session still reads the same one.
+    #[test]
+    fn dropping_the_practices_keeps_a_grid_that_names_a_session() {
+        let named = |rank| Session {
+            grid: Some(GridRule::SessionResult { session: rank }),
+            ..Session::new(SessionKind::Race, None)
+        };
+        let s = |kind| Session::new(kind, None);
+        let whole = [s(SessionKind::Practice), s(SessionKind::Qualifying), named(1)];
+        assert_eq!(shape(&whole), shape(&[s(SessionKind::Qualifying), named(0)]));
     }
 
     /// A season that may run sprints follows the advice with either weekend;

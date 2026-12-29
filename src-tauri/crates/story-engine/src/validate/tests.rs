@@ -283,7 +283,7 @@ session:
   grid: 3
   opponents:
     - { driver: rival }
-    - { driver: rival, ballast: 120 }
+    - { driver: rival, ballast: 220 }
     - { driver: ghost, ai_level: 101 }
 ";
     let d = diagnostics(&[
@@ -293,7 +293,7 @@ session:
     ]);
     for expected in [
         "event `r`, opponent 2: driver `rival` is already on this grid",
-        "event `r`, opponent 2: `ballast` goes from 0 to 100",
+        "event `r`, opponent 2: `ballast` goes from 0 to 200",
         "event `r`, opponent 3: unknown driver `ghost`",
         "event `r`, opponent 3: `ai_level` goes from 0 to 100",
         "event `r`: a grid of 3 cars cannot hold 3 opponents and the player",

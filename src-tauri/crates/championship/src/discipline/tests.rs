@@ -1007,10 +1007,10 @@ fn the_2005_grand_prix_carries_the_single_saturday_lap_and_nineteen_rounds() {
 }
 
 /// CHAMP§7, DISC§2: the 2013 Grand Prix ran two 90-minute and one
-/// 60-minute practice, a knockout qualifying of 18 + 15 + 12 minutes read
-/// as one, 19 rounds with the three a modern library lacks, 22 cars.
+/// 60-minute practice, a knockout qualifying of 20 + 15 + 10 minutes,
+/// one session each, 19 rounds with the three a modern library lacks, 22 cars.
 #[test]
-fn the_2013_grand_prix_has_a_forty_five_minute_knockout_and_nineteen_rounds() {
+fn the_2013_grand_prix_has_a_three_part_knockout_and_nineteen_rounds() {
     use crate::format::SessionKind::*;
     let real = gp_real(2013);
     assert_eq!(
@@ -1019,7 +1019,9 @@ fn the_2013_grand_prix_has_a_forty_five_minute_knockout_and_nineteen_rounds() {
             (Practice, Some(90), None),
             (Practice, Some(90), None),
             (Practice, Some(60), None),
-            (Qualifying, Some(45), None),
+            (Qualifying, Some(20), None),
+            (Qualifying, Some(15), None),
+            (Qualifying, Some(10), None),
             (Race, None, Some((305, 305))),
         ],
         "the weekend as read"
@@ -1042,6 +1044,22 @@ fn the_2013_grand_prix_has_a_forty_five_minute_knockout_and_nineteen_rounds() {
     );
     let field = real.field.expect("field");
     assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two");
+}
+
+/// DISC§9.4: a knockout qualifying is three sessions, each of its own length:
+/// a single one gave Q1 the whole knockout.
+#[test]
+fn a_real_knockout_ships_its_three_lengths() {
+    use crate::format::SessionKind::Qualifying;
+    for (year, lengths) in [(2013, [20, 15, 10]), (2021, [18, 15, 12]), (2026, [18, 15, 13])] {
+        let got: Vec<_> = gp_real(year)
+            .weekend
+            .iter()
+            .filter(|s| s.kind == Qualifying)
+            .map(|s| s.minutes)
+            .collect();
+        assert_eq!(got, lengths.map(Some), "{year}");
+    }
 }
 
 /// CHAMP§7, DISC§2: the 1967 Grand Prix ships its 11 rounds with the race

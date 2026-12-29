@@ -55,11 +55,13 @@ et le détail plus bas) dès qu'elle est faite.
 | **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
 | **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1997–1999, Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) fusionné dans `main` le 2026-12-13, sa suite (décalage des plages enregistré) aussi ; textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
+| **Revue des championnats : week-end réel, plateau visible, écran de manche** | une branche par lot ; lots 1 (les bugs), 2 (la météo réelle), 3 (le week-end réel), 4 (le plateau dans l'assistant), 5 (l'onglet Plateau), 6 (l'écran d'une manche) et 7 (corrections de la seconde revue) faits le 2026-12-29 ; revus et fusionnés dans `main` ; restent les lots 8 et 9 | `docs/maquettes/pitbox-championnats-revue.html`, `docs/CHANTIERS.md` |
 | **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent) et leurs saisons réelles 2021 (héritées de leur période, 2026-12-19 ; `mod_names` sans entrée sourcée, Hyperion 2020 hors stock-car, layouts d'ovale : voir le détail)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; GT mondial 1997 et 1998 (2026-12-19 ; week-end 1997 non sourcé, brides et temps de conduite non arbitrés) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
 | **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux bleus, dépassement sous drapeau jaune non jugé — les jaunes eux-mêmes, avant la voiture de sécurité, sont faits : voir « Sanctions d'époque », pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
-| **Saison à week-ends de formats différents** | à faire ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
+| **Saison à week-ends de formats différents** | en partie : une manche réelle porte son week-end (sprints 2021 et 2026) ; reste le mélange de formats et d'engagés ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
+| **Horaires réels sans source** | à compléter si une source se trouve : quatre courses de 1991, presque tout hors Grand Prix | `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; lot 7 fait (traduire les descriptions des mods, 2026-12-28), à essayer avec un vrai assistant ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
@@ -706,12 +708,27 @@ pastille `livery.png` ni de « dont N ajouté ».
 - [ ] **Saison à week-ends de formats différents (2026-12-14).** Évolution
       de l'assistant : des manches aux formats de week-end différents dans la
       même saison (sprint à deux courses et endurance), avec un classement
-      général. Aujourd'hui l'assistant applique un format à toutes les manches
-      et n'en fait varier que les durées. Elle permettrait le classement général
+      général. **Fait en partie (2026-12-29)** : une manche réelle porte son
+      propre week-end (`weekend` du calendrier, CHAMP§6.3), servi par les
+      week-ends de sprint 2021 et 2026. Reste le mélange de formats au barème
+      et aux engagés différents. Elle permettrait le classement général
       du GT européen 2016 (livré en deux saisons, DISC§11.4) et les autres
       séries du même genre ; une liste d'engagés par coupe est à prévoir avec.
       Restent aussi des saisons GT livrées : l'assistant à regarder à l'écran
       avec 1997, 1998, 2003 et 2016.
+
+- [ ] **Horaires réels sans source (2026-12-29).** Ces manches gardent des
+      horaires typiques (CHAMP§6.3), à compléter si une source se trouve :
+      - Grand Prix 1991 : Phoenix, Interlagos, Mexico, Adélaïde. 1967 : toutes ;
+      - Grand Prix 2013 : la troisième séance d'essais de Montréal. 1990 et
+        1991 : les essais (seules la qualification et la course sont
+        sourcées, la course par un seul site) ;
+      - endurance mondiale 2024 : Spa, Austin, Bahreïn ; ailleurs, l'heure de
+        la course seule. Groupe C 1989 : toutes ;
+      - GT mondial 1997 : tout sauf Silverstone et Donington ; 1998, 2003 et
+        GT européen 2016 : toutes ;
+      - tourisme (1991, 1992, 1997, 1998, 1999), stock-car 2021 et monoplaces
+        américaines 2021 : toutes.
 
 - [ ] **Disciplines et règlements — reste à faire (2026-12-09).** Ce que
       la v1 laisse de côté, une case par point ; la spec (DISC§19) n'en
@@ -939,6 +956,66 @@ pastille `livery.png` ni de « dont N ajouté ».
       d'engagés des championnats sait déjà faire, et la logique que le
       connecteur IA utilise pour composer une grille.
 
+- [ ] **Revue des championnats (2026-12-29).** Six lots, chacun livrable seul,
+      une branche et un compte rendu par lot ; maquette
+      `docs/maquettes/pitbox-championnats-revue.html` (UX seulement).
+      **Lot 1 fait** (branche `claude/championnats-lot1-bugs`) : trois durées
+      de qualification éliminatoire, layout par défaut, tours des cartes,
+      classe des Formula RSS 2, 3 et 4, vivier compté en livrées, saison
+      proposée, ciel fixe conseillé. Q2 de 2013 (15 min) n'est écrite par
+      aucune source : c'est ce qui reste des 45 minutes.
+      **Lot 2 fait** (branche `claude/championnats-lot2-meteo-reelle`, partie
+      du lot 1) : météo réelle par défaut, lue en arrière-plan dès l'ouverture
+      (`realWeatherReader.svelte.ts`), anomalies regroupées en Préparation.
+      La raison d'un échec ne vit que le temps de l'app : la réouverture
+      réessaie.
+      **Lot 3 fait** (branche `claude/championnats-lot3-week-end-reel`,
+      partie du lot 2) : `real_weekend.rs` de la crate pose le week-end réel
+      sur le modèle ; une séance sait d'où vient son horaire (`placed`) ;
+      les horaires sont dans les données livrées, vérifiés au chargement.
+      Seule l'heure de Q1 est sourcée, Q2 et Q3 gardent l'écart du modèle.
+      Les horaires qui manquent : « Horaires réels sans source ».
+      **Lot 4 fait** (branche `claude/championnats-lot4-plateau-assistant`,
+      partie du lot 3) : `drawField` (`fieldDraw.ts`) tire le plateau, pour
+      l'aperçu comme pour la création ; `CarSheet.svelte` est la fiche rapide
+      que le lot 5 reprend (ses gestes viennent de l'écran). « Remplir depuis
+      la bibliothèque » (onglet Plateau) tire par elle aussi depuis la revue ;
+      `generator.rs` ne donne plus que le vivier.
+      **Lot 5 fait** (branche `claude/championnats-lot5-onglet-plateau`,
+      partie du lot 4) : l'onglet Plateau rend une `OpponentTable` par
+      écurie ; `fieldRow`/`patchEntry` (`field.ts`) sont l'adaptateur entre un
+      engagé et une ligne, et le seul point d'extension est `extra` (classe,
+      équipage, marques). La fiche complète est `nav.overCar`, rendue par la
+      coquille à côté de l'écran masqué et non démonté : c'est ce qui garde
+      l'assistant et le défilement. L'assistant choisit ses voitures dans la même
+      fenêtre (`OpponentPicker`, sa prop `choice`). Lest :
+      le lecteur de presets de CM ne borne pas celui d'un adversaire (lu dans
+      ses sources, sa cellule s'arrête à 100), d'où 200 partout ; **à voir en
+      jeu**.
+      **Lot 6 fait** (branche `claude/championnats-lot6-ecran-manche`,
+      partie du lot 5) : la frise (`RoundAgenda`) ne fait plus que lire,
+      `WeekendDialog` règle ; le nombre de voitures de Q1, Q2 et Q3 vient de
+      la crate (`knockouts`), jamais recalculé côté front. Une relecture de la
+      saison prend ~3 s en build de dev (23 manches) : entre-temps la manche a
+      ses nouvelles séances et ses anciens départs, d'où `sameSessions`.
+      **Pas vu dans l'app** : l'écran de retour et l'état « en piste » avec la
+      nouvelle frise (il faut une vraie session de jeu).
+      **Lot 7 fait** (branche `claude/championnats-lot7-corrections`, partie
+      du lot 6), première partie de la seconde revue (maquette
+      `docs/maquettes/pitbox-championnats-resultats.html`, qui sert surtout aux
+      lots 8 et 9). La grille de repli est jugée dans la crate
+      (`grid::effective_rule`) et non à la suppression d'une séance : les
+      manches déjà enregistrées en profitent, et le choix d'origine revient
+      avec ses séances. Q1 à Q3 ne vont plus chercher une étape de l'autre côté
+      d'une course (`knockout::stages`) : la qualification du sprint y
+      devenait Q1.
+      **Revus avant fusion (2026-12-29)** : sept défauts corrigés, un commit
+      chacun. Les cinq points discutables aussi. **Laissé** : `grid.rs` et
+      `championship/mod.rs` à découper.
+      **Fusionnés dans `main` le 2026-12-29.** **Reste** : les lots 8 et 9
+      (résultats et classement, réglages), partis de `main`.
+      **Hors périmètre, à ne pas corriger en passant** : les six premières
+      manches de 2005, l'Hyperpole, les week-ends mixtes du GT 2016.
 - [ ] **Refonte des écrans de championnat (2026-12-11).** Instruction :
       `docs/LOT-refonte-championnats.md`, maquette
       `docs/maquettes/pitbox-championnats-refonte.html` (UX seulement).
@@ -1068,7 +1145,7 @@ pastille `livery.png` ni de « dont N ajouté ».
       acceptés, familles et tags des voitures) ; le calendrier proposé n'y
       prend que des circuits acceptés et préfère moins de manches à un mauvais
       circuit ; la voiture du joueur se choisit dans une fenêtre
-      (`CarPicker`) ; les adversaires dans l'étape Plateau, vivier compté
+      (`OpponentPicker`) ; les adversaires dans l'étape Plateau, vivier compté
       avant la création ; écuries par discipline (assistant, panneau du
       plateau, fenêtre « Écuries… » avec recherche) ; météo fixe, tirée par
       manche (un plan généré « Pit Box · sec / variable / humide », enregistré

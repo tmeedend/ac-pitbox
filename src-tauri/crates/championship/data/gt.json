@@ -195,7 +195,9 @@
         "https://en.wikipedia.org/wiki/1997_FIA_GT_Helsinki_3_Hours",
         "https://en.wikipedia.org/wiki/1997_FIA_GT_Sebring_3_Hours",
         "https://en.wikipedia.org/wiki/1997_FIA_GT_Laguna_Seca_3_Hours",
-        "https://www.speedsport-magazine.com/motorsport/grand-touring/gt1-world-championship-fia-gt/1997-points.html"
+        "https://www.speedsport-magazine.com/motorsport/grand-touring/gt1-world-championship-fia-gt/1997-points.html",
+        "https://www.racingsportscars.com/race/Silverstone-1997-05-11.html",
+        "https://www.racingsportscars.com/race/Donington-1997-09-14.html"
       ],
       "real": {
         "weekend": [
@@ -210,13 +212,13 @@
         },
         "calendar": [
           { "track": "Hockenheimring", "date": "1997-04-13" },
-          { "track": "Silverstone Circuit", "date": "1997-05-11" },
+          { "track": "Silverstone Circuit", "date": "1997-05-11", "race_start": 12 },
           { "track": "Helsinki Thunder", "date": "1997-05-25", "race_minutes": 180 },
           { "track": "Nürburgring", "date": "1997-06-29" },
           { "track": "Circuit de Spa-Francorchamps", "date": "1997-07-20" },
           { "track": "A1-Ring", "date": "1997-08-03" },
           { "track": "Suzuka Circuit", "date": "1997-08-24", "race_km": 1000 },
-          { "track": "Donington Park", "date": "1997-09-14" },
+          { "track": "Donington Park", "date": "1997-09-14", "race_start": 13 },
           { "track": "Mugello Circuit", "date": "1997-09-28" },
           { "track": "Sebring International Raceway", "date": "1997-10-18", "race_minutes": 180 },
           { "track": "Laguna Seca Raceway", "date": "1997-10-26", "race_minutes": 180 }

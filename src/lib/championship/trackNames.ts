@@ -75,22 +75,70 @@ export const yearInName = (name: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 
+/** What a layout says of itself in its `ui_track.json`. */
+export interface LayoutFact {
+  /** Its folder, empty for a track without layouts. */
+  id: string;
+  name: string;
+  length_m?: number | null;
+}
+
+/** A layout name's words, a source's « Grand Prix » as a mod's « gp »
+ * (`layout_gp`). By words, not by substring: « international » holds
+ * « national ». */
+export const layoutWords = (s: string): string[] =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/grand[^a-z0-9]*prix/g, "gp")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/** What the folder names of a track's layouts all start with
+ * (« suzuka » of `suzukagp`, `suzukaeast`): nothing when one of them is
+ * just that. */
+function commonPrefix(ids: string[]): string {
+  if (ids.length < 2) return "";
+  let n = 0;
+  while (ids.every((id) => id[n] !== undefined && id[n] === ids[0][n])) n++;
+  return ids.some((id) => id.length === n) ? "" : ids[0].slice(0, n);
+}
+
+/** The layouts whose names have every word of `want`, the fewest other words
+ * first (« gp » before « gp_short »), then the longest. A layout is named by
+ * its folder, by its folder without what the track's layouts share, and by
+ * its display name without the words they share: the track's own say nothing
+ * of a layout. */
+export function layoutsNamed(layouts: string[], want: string[], facts: readonly LayoutFact[] = []): string[] {
+  if (!want.length) return [];
+  const ids = layouts.filter((l) => l !== "");
+  const prefix = commonPrefix(ids);
+  const names = facts.map((f) => layoutWords(f.name));
+  const shared = new Set((names[0] ?? []).filter((w) => names.every((n) => n.includes(w))));
+  const extra = (id: string) => {
+    const at = facts.findIndex((f) => f.id === id);
+    const said = [layoutWords(id), layoutWords(id.slice(prefix.length)), (names[at] ?? []).filter((w) => !shared.has(w))];
+    return Math.min(...said.filter((ws) => want.every((w) => ws.includes(w))).map((ws) => ws.length));
+  };
+  return ids
+    .map((id) => ({ id, extra: extra(id), length: lengthOf(id, facts) }))
+    .filter((l) => l.extra !== Infinity)
+    .sort((a, b) => a.extra - b.extra || b.length - a.length)
+    .map((l) => l.id);
+}
+
+const lengthOf = (id: string, facts: readonly LayoutFact[]) => facts.find((f) => f.id === id)?.length_m ?? 0;
+
 /** Among `layouts`, the one a season takes when its source names none
  * (CHAMP§14.1bis): the default (`""`, returned as `null`), else the Grand
- * Prix one, else the full one, else the first. */
-export function preferredLayout(layouts: string[]): string | null {
+ * Prix one, else the full one, else the longest — the first when no length
+ * is known. */
+export function preferredLayout(layouts: string[], facts: readonly LayoutFact[] = []): string | null {
   if (layouts.length === 0 || layouts.includes("")) return null;
-  const words = (l: string) => l.toLowerCase().split(/[^a-z0-9]+/);
-  const says = (l: string, ...w: string[]) => {
-    const ws = words(l);
-    return (
-      w.some((x) => ws.includes(x)) ||
-      (ws.includes("grand") && ws.includes("prix"))
-    );
-  };
   return (
-    layouts.find((l) => says(l, "gp", "grandprix")) ??
-    layouts.find((l) => words(l).includes("full")) ??
-    layouts[0]
+    layoutsNamed(layouts, ["gp"], facts)[0] ??
+    layoutsNamed(layouts, ["full"], facts)[0] ??
+    layouts.reduce((best, l) => (lengthOf(l, facts) > lengthOf(best, facts) ? l : best))
   );
 }

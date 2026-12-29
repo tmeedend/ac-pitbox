@@ -2,6 +2,7 @@
 // lengths, the field's shape, the calendar matched against the installed
 // tracks. Pure: the wizard shows it, `wizardCreate.ts` writes it.
 import { dealCategories, setCategory } from "./classes";
+import { renumberGrids } from "./edit";
 import type {
   DriverCategory,
   Entry,
@@ -11,6 +12,7 @@ import type {
   RealRound,
   RealSession,
   Recommended,
+  RoundWeekend,
   Ruleset,
   SeasonConditions,
   Session,
@@ -20,7 +22,7 @@ import type { LayoutItem, ModCard } from "$lib/library/library";
 import { trackMetres } from "$lib/detail/trackLength";
 import { AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/opponent";
 import { provenClassOf, trackLevelRank } from "$lib/library/carClasses";
-import { preferredLayout, sameTrackName, yearInName } from "./trackNames";
+import { layoutsNamed, layoutWords, preferredLayout, sameTrackName, yearInName } from "./trackNames";
 
 /** The disciplines, in the order of their tiles; each has its car drawn in
  * `assets/disciplines/<id>.png`. */
@@ -120,6 +122,32 @@ function shortMinutes(laps: number, lapMetres: number, real: number): number {
   return Math.min(real, m);
 }
 
+/** The ranks a practice choice keeps of a weekend: « short » keeps one
+ * practice, the last before the qualifying (CHAMP§14.1bis). */
+function keptRanks(format: Pick<Session, "kind">[], practice: PracticeChoice): number[] {
+  const all = format.map((_, i) => i);
+  if (practice === "real") return all;
+  const practices = all.filter((i) => format[i].kind === "practice");
+  const qualifying = format.findIndex((s) => s.kind !== "practice" && !isRace(s.kind));
+  const one = practices.findLast((i) => i < qualifying) ?? practices.at(-1);
+  return all.filter((i) => format[i].kind !== "practice" || (practice === "short" && i === one));
+}
+
+/** The weekend without the practices a choice drops: a session that ran
+ * right behind one takes its place, a grid keeps reading the same session. */
+export function keptSessions(format: Session[], practice: PracticeChoice): Session[] {
+  const kept = keptRanks(format, practice);
+  const sessions = format.map((s) => ({ ...s }));
+  for (let i = sessions.length - 2; i >= 0; i--) {
+    const [gone, next] = [sessions[i], sessions[i + 1]];
+    if (kept.includes(i) || next.start_hours != null || (next.day != null && next.day !== gone.day)) continue;
+    Object.assign(next, { day: gone.day, start_hours: gone.start_hours, placed: gone.placed });
+  }
+  const out = { sessions: kept.map((i) => sessions[i]) };
+  renumberGrids(out, (rank) => (kept.includes(rank) ? kept.indexOf(rank) : null));
+  return out.sessions;
+}
+
 /** The format's sessions on a track whose lap is `lapMetres` long: the races
  * at the share of the real weekend, matched session by session in order of
  * kind, else of the format; the practices and qualifying real, short or
@@ -133,10 +161,11 @@ export function plannedWeekend(
 ): PlannedSession[] {
   const seen = new Map<SessionKind, number>();
   const planned: PlannedSession[] = [];
-  for (const s of format) {
+  const kept = keptRanks(format, choice.practice);
+  for (const [i, s] of format.entries()) {
     const nth = seen.get(s.kind) ?? 0;
     seen.set(s.kind, nth + 1);
-    if (choice.practice === "none" && s.kind === "practice") continue;
+    if (!kept.includes(i)) continue;
     const r = real.filter((x) => x.kind === s.kind)[nth];
     const p: PlannedSession = {
       kind: s.kind,
@@ -188,12 +217,13 @@ export function averageRoundMinutes(
   real: RealSession[],
   choice: WeekendChoice,
   rounds: { metres: number; real: RealRound | null }[],
+  weekends: RoundWeekend[] = [],
 ): number {
   const list = rounds.length ? rounds : [{ metres: ESTIMATED_LAP_METRES, real: null }];
-  const sum = list.reduce(
-    (t, r) => t + roundMinutes(plannedWeekend(format, base, roundWeekend(real, r.real), choice, r.metres)),
-    0,
-  );
+  const sum = list.reduce((t, r) => {
+    const own = roundPlan(format, real, weekends, r.real);
+    return t + roundMinutes(plannedWeekend(own.format, base, own.real, choice, r.metres));
+  }, 0);
   return Math.round(sum / list.length);
 }
 
@@ -209,6 +239,49 @@ export function roundWeekend(real: RealSession[], round: RealRound | null): Real
   const at = real.findIndex((x) => x.kind === "race");
   return at < 0 ? [...real, own] : real.map((x, i) => (i === at ? own : x));
 }
+
+/** What a round runs (CHAMP§6.3): its real weekend when it is not the
+ * season's, else the season's sessions at the real round's days and hours. */
+export function roundPlan(
+  format: Session[],
+  real: RealSession[],
+  weekends: RoundWeekend[],
+  round: RealRound | null,
+): { format: Session[]; real: RealSession[]; own: boolean } {
+  const w = round && weekends.find((x) => x.date === round.date);
+  if (w?.own) return { format: w.sessions, real: w.real, own: true };
+  const same = w && w.sessions.length === format.length && w.sessions.every((s, i) => s.kind === format[i].kind);
+  return { format: same ? w.sessions : format, real: roundWeekend(real, round), own: false };
+}
+
+/** The days and hours of `own` a round keeps over the season's: those that
+ * differ, and those its source gives. The others follow the season. */
+export function ownHours(own: Session, season: Session | undefined): Pick<Session, "day" | "start_hours" | "placed"> {
+  const same = own.day === season?.day && own.start_hours === season?.start_hours;
+  if (!own.placed || (same && own.placed === season?.placed)) return { day: null, start_hours: null, placed: null };
+  return { day: own.day, start_hours: own.start_hours, placed: own.placed };
+}
+
+/** The days and hours a round's real weekend gives it over the season's
+ * (CHAMP§6.3), found by its date, by session of `format`; none for a round of
+ * its own weekend, or whose sessions are not the season's. The practices the
+ * creation dropped are dropped here too. */
+export function realHours(
+  format: Session[],
+  weekends: RoundWeekend[],
+  date: string | null,
+): ReturnType<typeof ownHours>[] {
+  const w = weekends.find((x) => x.date === date && !x.own);
+  if (!w) return [];
+  const sessions = (["real", "short", "none"] as const)
+    .map((practice) => keptSessions(w.sessions, practice))
+    .find((l) => l.length === format.length && l.every((s, i) => s.kind === format[i].kind));
+  return (sessions ?? []).map((s, i) => ownHours(s, format[i]));
+}
+
+/** Whether the season spreads its weekend until the player says
+ * (CHAMP§14.1bis): each day has its own sky to see, unless it is fixed. */
+export const spreadDefault = (weather: "fixed" | "drawn" | "real"): boolean => weather !== "fixed";
 
 /** The ruleset's event of a round's own race length (DISC§4.5), if any. */
 export function roundEvent(
@@ -325,9 +398,14 @@ export function defaultPlayerCategory(
   return (c && pairCategory(categories, c)) ?? categories[0]?.id ?? null;
 }
 
+/** The class a car of no class goes with: the first that has cars, else the
+ * first. */
+export const firstClass = (counts: Readonly<Record<string, number>>): string | undefined =>
+  Object.keys(counts).find((k) => counts[k] > 0) ?? Object.keys(counts)[0];
+
 /** The field's groups (CHAMP§14.1bis): one, or two per car class — its pairs,
  * then its lone cars —, the player's first. A car of no class (`classOf`, by
- * car id) goes with the first class that has cars. A player who took a lone
+ * car id) goes with `firstClass`. A player who took a lone
  * car's category drives alone. */
 export function fieldGroups(
   categories: DriverCategory[],
@@ -338,7 +416,7 @@ export function fieldGroups(
 ): FieldGroup[] {
   const { counts, teamed, perTeam, classes } = plan;
   if (!classes) return [{ entries, counts, teamed, perTeam, inTurn: false }];
-  const first = Object.keys(counts).find((k) => counts[k] > 0);
+  const first = firstClass(counts);
   const playerFirst = (a: Entry, b: Entry) => Number(b.is_player) - Number(a.is_player);
   return Object.entries(classes)
     .flatMap(([id, c]) => {
@@ -440,39 +518,22 @@ function byYear(tracks: ModCard[], season: number | null): ModCard[] {
   return [...tracks].sort((a, b) => gap(a) - gap(b));
 }
 
-/** A layout name's words, a source's « Grand Prix » as a mod's « gp »
- * (`layout_gp`). By words, not by substring: « international » holds
- * « national ». */
-const layoutWords = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/grand[^a-z0-9]*prix/g, "gp")
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-
 /** The layout of `track` a source names (`Indy`): the one whose name has
  * its words, the fewest other words first (« gp » before « gp_short »), or
  * the main one of a track whose own name has them (« Silverstone
  * International »), or for the Grand Prix the one course of a track that
  * names none; `undefined` when the track does not have it. */
 export function realLayout(
-  track: Pick<ModCard, "layouts" | "display_name" | "id_interne">,
+  track: Pick<ModCard, "layouts" | "layout_facts" | "display_name" | "id_interne">,
   name: string,
 ): string | null | undefined {
   const want = layoutWords(name);
-  const has = (s: string) => {
-    const w = layoutWords(s);
-    return want.length > 0 && want.every((x) => w.includes(x));
-  };
-  const l = track.layouts
-    .filter((x) => x !== "" && has(x))
-    .sort((a, b) => layoutWords(a).length - layoutWords(b).length)[0];
+  const l = layoutsNamed(track.layouts, want, track.layout_facts)[0];
   if (l !== undefined) return l;
   const gp = want.join(" ") === "gp";
+  const own = layoutWords(track.display_name ?? track.id_interne);
   // A mod's own name says « GP » of the mod, not of a course: only another layout's name counts there.
-  const named = !gp && has(track.display_name ?? track.id_interne);
+  const named = !gp && want.length > 0 && want.every((x) => own.includes(x));
   // A track of one unnamed course is its full one: the Grand Prix, never a short one.
   const sole = gp && track.layouts.every((x) => x === "");
   return named || sole ? mainLayout(track) : undefined;
@@ -512,9 +573,9 @@ export function matchTrack(
   return named[0] ? { track: named[0], layout: mainLayout(named[0]), exact: false } : null;
 }
 
-/** A track's main layout: none named when it has one, else its first. */
-export const mainLayout = (m: Pick<ModCard, "layouts">): string | null =>
-  preferredLayout(m.layouts);
+/** A track's main layout (`preferredLayout`). */
+export const mainLayout = (m: Pick<ModCard, "layouts" | "layout_facts">): string | null =>
+  preferredLayout(m.layouts, m.layout_facts);
 
 export interface PlannedRound {
   track: ModCard | null;
@@ -597,12 +658,12 @@ export function trackFits(
 /** A track's layout the wizard may propose: its main one among those whose
  * name holds no excluded word; `false` when none is left. */
 export function acceptedLayout(
-  m: Pick<ModCard, "layouts">,
+  m: Pick<ModCard, "layouts" | "layout_facts">,
   fits: Fits,
 ): string | null | false {
   const ok = m.layouts.filter((l) => !saysAny(l, fits.excluded_words));
   if (ok.length === 0) return false;
-  return preferredLayout(ok);
+  return preferredLayout(ok, m.layout_facts);
 }
 
 /** The car facts the matching reads. */
@@ -630,6 +691,22 @@ export function seasonCars<T extends CarFacts>(
   return cars
     .filter((c) => also(c) || carFits(c, fit))
     .sort((a, b) => yearGap(a.year, season) - yearGap(b.year, season));
+}
+
+/** The cars of the discipline's own families that race in another category —
+ * the F2s beside a Grand Prix —, those of the era or, `allEras`, all of them,
+ * the closest to the season's year first (CHAMP§14.1bis). */
+export function otherCategories<T extends CarFacts & Pick<ModCard, "class_family">>(
+  cars: T[],
+  fit: Fit,
+  season: number | null,
+  familiesOf: (car: T) => string[],
+  allEras: boolean,
+): string[] {
+  const own = new Set(cars.filter((c) => carFits(c, fit)).map((c) => c.class_family));
+  return (allEras ? seasonCars : eraCars)(cars, fit, season, (c) => familiesOf(c).some((f) => own.has(f)))
+    .filter((c) => !carFits(c, fit))
+    .map((c) => c.id_interne);
 }
 
 /** The ids of a ruleset's suggested cars that are installed, in the order the
@@ -690,7 +767,31 @@ export type PoolChoice = (typeof POOL_CHOICES)[number];
 /** The choices a default or a repair may take: never by hand. */
 const DRAWN = POOL_CHOICES.filter((p) => p !== "manual");
 
-/** The default choice: the first that fills the places, else the one that
+/** The places a pool fills without showing a livery twice: every livery of
+ * its cars, one for a car that lists none, the player's own set aside from
+ * their car's (CHAMP§14.1bis). A pool that has a car fills at least one. */
+export function poolPlaces(pool: string[], liveries: Readonly<Record<string, number>>, playerCar: string): number {
+  if (!pool.length) return 0;
+  const of = (id: string) => (id === playerCar ? (liveries[id] ?? 1) - 1 : Math.max(1, liveries[id] ?? 1));
+  return Math.max(1, pool.reduce((n, id) => n + Math.max(0, of(id)), 0));
+}
+
+/** `ids` with the cars closest to the season's year first, the undated last;
+ * as they are for a season without a year. */
+export function closestYearFirst(
+  ids: string[],
+  yearOf: (id: string) => number | null | undefined,
+  season: number | null,
+): string[] {
+  if (season === null) return ids;
+  const gap = (id: string) => {
+    const y = yearOf(id);
+    return y == null ? Number.MAX_SAFE_INTEGER : Math.abs(y - season);
+  };
+  return [...ids].sort((a, b) => gap(a) - gap(b));
+}
+
+/** The default choice, `found` being what each fills (`poolPlaces`): the first that fills the places, else the one that
  * finds the most (CHAMP§14.1bis). */
 export function defaultPool(
   found: Record<PoolChoice, number>,
@@ -789,8 +890,9 @@ export function teamNameOf(
   return names.size === 1 ? only : null;
 }
 
-/** A pool smaller than the field, said before creation: an empty one leaves
- * the player alone, a short one repeats its cars. */
+/** A pool that fills fewer places (`poolPlaces`) than the field has, said
+ * before creation: an empty one leaves the player alone, a short one repeats
+ * its liveries. */
 export function fieldShortfall(
   found: number,
   places: number,
@@ -1170,6 +1272,13 @@ export function bandPick(
   const real = band.seasons.filter((s) => isReal(s.id));
   if (real.length) return real[real.length - 1].id;
   return band.whole ?? band.seasons[band.seasons.length - 1]?.id ?? null;
+}
+
+/** The ruleset picking a discipline picks: its most recent real season, else
+ * its most recent one, else its first format. */
+export function disciplinePick<T extends Pick<Ruleset, "season" | "real">>(rulesets: readonly T[]): T | null {
+  const latest = [...rulesets].sort((a, b) => (b.season ?? -1) - (a.season ?? -1));
+  return latest.find((r) => r.season != null && r.real) ?? latest[0] ?? null;
 }
 
 /** The driver categories' bands moved by `shift` together (CHAMP§14.1bis):

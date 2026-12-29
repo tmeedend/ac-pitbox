@@ -9,6 +9,7 @@ import type {
   GridRule,
   LaunchView,
   Playoffs,
+  RaceRule,
   Round,
   Recommended,
   Ruleset,
@@ -18,6 +19,9 @@ import type {
   Template,
 } from "./championship";
 import { clampAiLevel } from "$lib/launch/opponent";
+import { RATE_NORMAL } from "$lib/launch/simulationRates";
+import { appliedRates } from "$lib/launch/wearRates";
+import { sessionClocks } from "./weekend";
 
 /** A fresh id: random, never reused, never colliding with an imported season. */
 export function newId(prefix: string): string {
@@ -34,7 +38,16 @@ export function newSeed(): string {
  * times stay the season's, read from its format while it spreads its
  * weekend (CHAMP§6.3). */
 export function following(format: Session[]): Session[] {
-  return format.map((s) => ({ ...s, day: null, start_hours: null }));
+  return format.map((s) => ({ ...s, day: null, start_hours: null, placed: null }));
+}
+
+/** The laps a round races (CHAMP§5.1): its race's own length, else the
+ * round's, else the season's. The race is the last one, a sprint only when
+ * the weekend has no other. */
+export function roundLaps(round: Pick<Round, "sessions" | "overrides">, season: Pick<SeasonConditions, "race_laps">): number {
+  const race =
+    round.sessions.findLast((s) => s.kind === "race") ?? round.sessions.findLast((s) => s.kind === "sprint_race");
+  return race?.duration ?? round.overrides.race_laps ?? season.race_laps;
 }
 
 /** A new round at the end of the calendar, on the season's weekend. */
@@ -69,11 +82,17 @@ export function setRoundTrack(r: Round, trackId: string, layouts: string[]): voi
 }
 
 /** The season's weekend changes: every round that does not have its own
- * follows (CHAMP§6.1 — applied to the season, then the round that differs). */
+ * follows (CHAMP§6.1 — applied to the season, then the round that differs).
+ * A round keeps its real hours while its sessions stay the same. */
 export function applySeasonFormat(c: Championship, sessions: Session[]): void {
   c.settings.format = sessions.map((s) => ({ ...s }));
   for (const r of c.rounds) {
-    if (!r.format_overridden) r.sessions = following(sessions);
+    if (r.format_overridden) continue;
+    const old = r.sessions;
+    const same = old.length === sessions.length && old.every((s, i) => s.kind === sessions[i].kind);
+    r.sessions = following(sessions).map((s, i) =>
+      same && old[i].placed ? { ...s, day: old[i].day, start_hours: old[i].start_hours, placed: old[i].placed } : s,
+    );
   }
 }
 
@@ -83,6 +102,27 @@ export function applySeasonFormat(c: Championship, sessions: Session[]): void {
 export function templateOf(sessions: Session[], templates: Partial<Record<Template, Session[]>>): Template | null {
   const found = Object.entries(templates).find(([, list]) => list && sameWeekend(list, sessions));
   return found ? (found[0] as Template) : null;
+}
+
+/** The template that names a weekend whose lengths were changed: the one it is,
+ * else one of the same sessions, else of the same ones but for the practices.
+ * Among several, the one the ruleset advises (`advised`), else the first. A
+ * name only: `templateOf` says whether applying it would change anything. */
+export function templateNamed(
+  sessions: Session[],
+  templates: Partial<Record<Template, Session[]>>,
+  advised: string | undefined,
+): Template | null {
+  const exact = templateOf(sessions, templates);
+  if (exact) return exact;
+  const all = Object.entries(templates) as [Template, Session[]][];
+  const kinds = (l: Session[], practices: boolean) =>
+    l.flatMap((s) => (practices || s.kind !== "practice" ? [s.kind] : [])).join();
+  for (const practices of [true, false]) {
+    const same = all.filter(([, l]) => kinds(l, practices) === kinds(sessions, practices)).map(([id]) => id);
+    if (same.length) return same.find((id) => id === advised) ?? same[0];
+  }
+  return null;
 }
 
 /** Two weekends are the same by their sessions' kinds and lengths. */
@@ -98,9 +138,9 @@ export function setRoundFormat(r: Round, sessions: Session[]): void {
 }
 
 /** A round goes back to the season's weekend; its days keep what they
- * override. */
-export function resetRoundFormat(c: Championship, r: Round): void {
-  r.sessions = following(c.settings.format);
+ * override. `own`: the days and hours its real round ran at (`realHours`). */
+export function resetRoundFormat(c: Championship, r: Round, own: Pick<Session, "day" | "start_hours" | "placed">[] = []): void {
+  r.sessions = following(c.settings.format).map((s, i) => ({ ...s, ...own[i] }));
   r.format_overridden = false;
 }
 
@@ -109,12 +149,18 @@ export function resetRoundFormat(c: Championship, r: Round): void {
  * that nothing moves under the edit (CHAMP§6.3). */
 export function ownWeekend(c: Championship, r: Round): void {
   if (r.format_overridden) return;
-  const defaults = c.settings.spread ? c.settings.format : [];
-  r.sessions = r.sessions.map((s, i) => ({
-    ...s,
-    day: s.day ?? defaults[i]?.day ?? null,
-    start_hours: s.start_hours ?? defaults[i]?.start_hours ?? null,
-  }));
+  r.sessions = r.sessions.map((s, i) => {
+    const own = { ...s, day: s.day ?? null, start_hours: s.start_hours ?? null };
+    const d = c.settings.format[i];
+    // Not spread, only hours nobody typed are worth keeping: they wait.
+    if (!d || !(c.settings.spread || d.placed)) return own;
+    return {
+      ...own,
+      day: own.day ?? d.day ?? null,
+      start_hours: own.start_hours ?? d.start_hours ?? null,
+      placed: s.placed ?? (own.day === null && own.start_hours === null ? (d.placed ?? null) : null),
+    };
+  });
   r.format_overridden = true;
 }
 
@@ -136,13 +182,22 @@ export function movableDays(days: number[], day: number, span = 3): number[] {
   return out;
 }
 
+/** Session `s` set by hand on `day`: its hour stays, unless it waited for a
+ * season that spreads its weekend. */
+function pin(s: Session, day: number, spread: boolean): void {
+  if (s.placed && !spread) s.start_hours = null;
+  s.day = day;
+  s.placed = null;
+}
+
 /** Moves a whole day of the weekend: its sessions and what it overrides. */
-export function moveDay(r: Round, days: Map<number, number>, from: number, to: number): void {
+export function moveDay(r: Round, days: Map<number, number>, from: number, to: number, spread = false): void {
   if (from === to) return;
   // Every day pinned: a session after the moved day must not follow it.
   r.sessions.forEach((s, rank) => {
     const d = days.get(rank) ?? 0;
-    s.day = d === from ? to : d;
+    if (d === from) pin(s, to, spread);
+    else if (!s.placed) s.day = d;
   });
   const own = r.days[String(from)];
   if (own) {
@@ -150,6 +205,69 @@ export function moveDay(r: Round, days: Map<number, number>, from: number, to: n
     delete r.days[String(from)];
   }
 }
+
+/** The days session `rank` may go to (CHAMP§6.3): from the previous one's to
+ * the next one's, never after race day; the first, up to `span` earlier. */
+export function sessionDayChoices(days: Map<number, number>, rank: number, span = 3): number[] {
+  const day = days.get(rank) ?? 0;
+  const low = days.get(rank - 1) ?? day - span;
+  const high = Math.min(0, days.get(rank + 1) ?? 0);
+  return Array.from({ length: Math.max(0, high - low) + 1 }, (_, i) => low + i);
+}
+
+/** The hours session `rank` may start at on `day`: from the end of the
+ * previous one to the next start, less what it runs — with the sessions
+ * chained to it while it stays on its day, alone when it changes. The starts
+ * are read again only once the round is saved: an hour typed since moves its
+ * session, and those chained behind it. */
+function startHours(r: Round, launches: LaunchView[], rank: number, day: number): { low: number; high: number } {
+  const all = launches.flatMap((l, li) => {
+    let chain = li;
+    let by = 0;
+    return sessionClocks(l).map((k, at) => {
+      const s = r.sessions[k.rank];
+      if (s?.start_hours != null && !s.placed && k.start !== null) {
+        by = s.start_hours - k.start;
+        // A session given an hour is no longer chained to the one before.
+        if (at > 0) chain = li + at / l.sessions.length;
+      }
+      return { rank: k.rank, start: k.start === null ? null : k.start + by, end: k.end === null ? null : k.end + by, day: l.day, li: chain };
+    });
+  });
+  const at = all.findIndex((k) => k.rank === rank);
+  const me = all[at];
+  const last = me.day === day ? all.findLastIndex((k) => k.li === me.li) : at;
+  const [prev, next] = [all[at - 1], all[last + 1]];
+  const length = Math.max(0, (all[last].end ?? all[last].start ?? 0) - (me.start ?? 0));
+  const low = prev?.day === day ? (prev.end ?? prev.start ?? 0) : 0;
+  const high = next?.day === day && next.start !== null ? next.start - length : 23 + 55 / 60;
+  return { low: Math.ceil(low * 12 - 0.01) / 12, high: Math.floor(high * 12 + 0.01) / 12 };
+}
+
+/** Gives session `rank` a start by hand (CHAMP§6.3), on `day` and as near
+ * `hour` as its neighbours leave room for; after the previous one first. A
+ * session that was chained behind it and stays keeps the hour it ran at. */
+export function setSessionStart(r: Round, launches: LaunchView[], rank: number, day: number, hour: number, spread: boolean): void {
+  const days = sessionDays(launches);
+  const from = days.get(rank) ?? 0;
+  const { low, high } = startHours(r, launches, rank, day);
+  if (day !== from) {
+    const l = launches.find((x) => x.sessions.includes(rank));
+    const behind = l && sessionClocks(l)[l.sessions.indexOf(rank) + 1];
+    r.sessions.forEach((s, i) => {
+      if (!s.placed) s.day = days.get(i) ?? 0;
+    });
+    if (behind) {
+      pin(r.sessions[behind.rank], from, spread);
+      r.sessions[behind.rank].start_hours = behind.start === null ? null : onFive(behind.start);
+    }
+  }
+  pin(r.sessions[rank], day, spread);
+  r.sessions[rank].start_hours = Math.min(23 + 55 / 60, Math.max(low, Math.min(onFive(hour), high)));
+}
+
+/** A clock hour on five minutes, still on its day. */
+const onFive = (h: number) => Math.min(Math.round(h * 12) / 12, 23 + 55 / 60);
 
 /** A session added at the end of day `day`; its rank. */
 export function addSession(r: Round, days: Map<number, number>, day: number, kind: SessionKind): number {
@@ -162,7 +280,9 @@ export function addSession(r: Round, days: Map<number, number>, day: number, kin
     }
     at = rank;
   }
-  r.sessions.splice(at, 0, { kind, duration: null, grid: null, day });
+  // On a day nobody typed, it follows the season's spread as that day does.
+  const beside = r.sessions[at - 1] ?? r.sessions[at];
+  r.sessions.splice(at, 0, { kind, duration: null, grid: null, day, placed: beside?.placed ? "typical" : null });
   renumberGrids(r, (rank) => (rank >= at ? rank + 1 : rank));
   return at;
 }
@@ -170,7 +290,7 @@ export function addSession(r: Round, days: Map<number, number>, day: number, kin
 /** Keeps every grid that names a session — its result, or its first N
  * reversed (DISC§14.2), its own grid reversed (DISC§16.1) — on the same session once ranks move; one whose
  * session is gone falls back to the season's rule. */
-function renumberGrids(r: Round, to: (rank: number) => number | null): void {
+export function renumberGrids(r: Pick<Round, "sessions">, to: (rank: number) => number | null): void {
   for (const s of r.sessions) {
     const g = s.grid;
     if (g?.type !== "session_result" && g?.type !== "reverse_top_of_session" && g?.type !== "reverse_grid_of") continue;
@@ -182,7 +302,11 @@ function renumberGrids(r: Round, to: (rank: number) => number | null): void {
 /** A session removed; the next one keeps its day. */
 export function removeSession(r: Round, days: Map<number, number>, rank: number): void {
   const next = r.sessions[rank + 1];
-  if (next && next.day == null) next.day = days.get(rank + 1) ?? null;
+  if (next && next.day == null) {
+    next.day = days.get(rank + 1) ?? null;
+    // An hour typed on it stays one, whatever the day it gets.
+    if (next.start_hours == null) next.placed = r.sessions[rank].placed ?? null;
+  }
   r.sessions.splice(rank, 1);
   renumberGrids(r, (x) => (x === rank ? null : x > rank ? x - 1 : x));
 }
@@ -257,6 +381,18 @@ export function readCondition<K extends ConditionKey>(
   return { value: season[key] ?? null, from: "season" };
 }
 
+/** What the time multiplier does to wear and fuel at a level: 1 when they do
+ * not follow it (SESSION§3.3). */
+export function timeFactor(season: SeasonConditions, round: Round | null, day: ConditionOverrides | null): number {
+  return appliedRates({
+    fuel_rate: RATE_NORMAL,
+    tyre_wear: RATE_NORMAL,
+    time_multiplier: (readCondition(season, round, day, "time_multiplier").value as number | null) ?? 1,
+    wear_follows_time: (readCondition(season, round, day, "wear_follows_time").value as boolean | null) ?? false,
+    weather_live: null,
+  }).factor;
+}
+
 /** The line under a field edited at `level` (CHAMP§5.3): "override" for a
  * value set here, else where it is inherited from. An i18n key. */
 export function originLabelKey(from: ConditionLevel, level: ConditionLevel): string {
@@ -282,11 +418,64 @@ export function setOverride<K extends ConditionKey>(
   else o[key] = value;
 }
 
+/** Sets a condition of a round under way or to come, for one `day` or for the
+ * whole weekend (`null`). A change for the round reaches only the sessions to
+ * come: each day of `ran` keeps, as its own, the value it ran with
+ * (CHAMP§3.2). */
+export function setRoundCondition<K extends ConditionKey>(
+  season: SeasonConditions,
+  r: Round,
+  day: number | null,
+  ran: readonly number[],
+  key: K,
+  value: ConditionOverrides[K] | undefined,
+): void {
+  if (day !== null) {
+    const own = (r.days[String(day)] ??= {});
+    setOverride(own, key, value);
+    if (Object.keys(own).length === 0) delete r.days[String(day)];
+    return;
+  }
+  for (const d of ran) {
+    const own = (r.days[String(d)] ??= {});
+    if (own[key] === undefined) setOverride(own, key, readCondition(season, r, own, key).value as ConditionOverrides[K]);
+  }
+  setOverride(r.overrides, key, value);
+}
+
 export const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
 
-/** The grid rule a race of the round reads: its own, else the season's. */
-export function gridOf(c: Championship, own: GridRule | null): { rule: GridRule; inherited: boolean } {
-  return own ? { rule: own, inherited: false } : { rule: c.settings.grid, inherited: true };
+/** A session's length, in laps for a race and minutes otherwise: its own,
+ * else the round's, else the season's. */
+export function sessionLength(s: Session, round: Pick<Round, "overrides">, season: SeasonConditions): number {
+  const key = isRace(s.kind) ? "race_laps" : s.kind === "practice" ? "practice_min" : "qualifying_min";
+  return s.duration ?? round.overrides[key] ?? season[key];
+}
+
+/** The grid of a race whose rule is `own` (`null`: the season's): the rule it
+ * will really start on, and the one to show as picked (`null`: the season's) —
+ * its own, until the sessions that one reads are gone (CHAMP§8.1). `judged` is
+ * the crate's word on it, left out while it is still about an earlier rule. */
+export function gridOf(
+  c: Championship,
+  own: GridRule | null,
+  judged: RaceRule | null | undefined,
+): { rule: GridRule; picked: GridRule | null } {
+  const asked = own ?? c.settings.grid;
+  if (!judged || !sameRule(judged.asked, asked)) return { rule: asked, picked: own };
+  const season = sameRule(judged.runs, c.settings.grid);
+  return { rule: judged.runs, picked: judged.lost ? (season ? null : judged.runs) : own };
+}
+
+/** The same rule with the same numbers; a number absent or `null` is one. */
+function sameRule(a: GridRule, b: GridRule): boolean {
+  const flat = (r: GridRule) =>
+    JSON.stringify(
+      Object.entries(r)
+        .filter(([, v]) => v != null)
+        .sort(([x], [y]) => x.localeCompare(y)),
+    );
+  return flat(a) === flat(b);
 }
 
 /** A class or category table renamed to `to`, or gone (`null`): its own
@@ -399,9 +588,16 @@ export function markHand(e: Entry, field: Entry["hand_edited"][number]): void {
 
 /** A blank opponent at the end of the list, in the player's car. */
 export function addEntry(c: Championship, carId: string): Entry {
-  const e: Entry = {
-    id: newId("e"),
-    is_player: c.entries.length === 0,
+  const e = blankEntry(newId("e"), carId, c.entries.length === 0);
+  c.entries.push(e);
+  return e;
+}
+
+/** An entry that says nothing but its car. */
+export function blankEntry(id: string, carId: string, isPlayer: boolean): Entry {
+  return {
+    id,
+    is_player: isPlayer,
     driver_name: "",
     nationality: null,
     car_id: carId,
@@ -416,8 +612,6 @@ export function addEntry(c: Championship, carId: string): Entry {
     category: null,
     crew: [],
   };
-  c.entries.push(e);
-  return e;
 }
 
 /** Completes each crew to the ruleset's least (CHAMP§7.4): unnamed teammates
@@ -441,9 +635,18 @@ export function setCategoryShift(c: Championship, shift: number): void {
   c.settings.category_shift = shift;
 }
 
-/** The player's line: only one. */
+/** The player's line: only one, and never a guest's (CHAMP§7). */
 export function setPlayer(c: Championship, id: string): void {
-  for (const e of c.entries) e.is_player = e.id === id;
+  for (const e of c.entries) {
+    e.is_player = e.id === id;
+    if (e.is_player) e.guest = false;
+  }
+}
+
+/** A car taken out, put back as it was: same id, same rank, same settings.
+ * Past the end of a field that shrank since, it goes last. */
+export function putBack(c: Championship, removed: Entry, at: number): void {
+  if (!c.entries.some((e) => e.id === removed.id)) c.entries.splice(at, 0, removed);
 }
 
 /** Round `i`'s label: `R5`. */

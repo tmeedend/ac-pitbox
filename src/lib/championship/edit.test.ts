@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Championship, Round, Ruleset, Session } from "./championship";
+import type { Championship, GridRule, LaunchView, Placed, Round, Ruleset, Session, SessionKind } from "./championship";
 import {
   addEntry,
   addRound,
@@ -8,6 +8,7 @@ import {
   applySeasonFormat,
   emptyRuleset,
   fillCrews,
+  gridOf,
   setCategoryShift,
   movableDays,
   moveDay,
@@ -15,17 +16,25 @@ import {
   newSeed,
   originLabelKey,
   ownWeekend,
+  putBack,
   removeSession,
+  sessionDayChoices,
+  sessionDays,
+  setSessionStart,
   renameTable,
   originOf,
   readCondition,
   regenerateDates,
   resetRoundFormat,
+  roundLaps,
   scaleLabel,
   setOverride,
+  setPlayer,
+  setRoundCondition,
   setRoundDate,
   setRoundFormat,
   setRoundTrack,
+  templateNamed,
   templateOf,
 } from "./edit";
 
@@ -119,6 +128,17 @@ describe("the season's weekend", () => {
     expect(b.sessions.map((s) => s.kind)).toEqual(["race"]);
   });
 
+  it("gives a round that comes back to it its real hours again", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    setRoundFormat(r, raceOnly);
+    const sourced = { day: 0, start_hours: 15, placed: "sourced" as const };
+    const none = { day: null, start_hours: null, placed: null };
+    resetRoundFormat(c, r, [none, none, sourced]);
+    expect(r.sessions.map((s) => s.start_hours)).toEqual([null, null, 15]);
+    expect(r.sessions[2].placed, "still an hour nobody typed").toBe("sourced");
+  });
+
   // CHAMP§6.3: a round that follows the season carries no day of its own —
   // the season's spread decides — and takes them as its own before an edit.
   it("leaves the days to the season until the round edits its weekend", () => {
@@ -183,6 +203,88 @@ describe("the days of a weekend", () => {
   });
 });
 
+// CHAMP§6.3: each session to come has its day and its hour, between its
+// neighbours'; an hour nobody typed waits for a season that spreads.
+describe("a session's own day and hour", () => {
+  const session = (kind: SessionKind, day: number, start: number | null, placed: Placed | null = "typical"): Session => ({
+    kind, duration: null, grid: null, day, start_hours: start, placed,
+  });
+  /** A start of one-hour sessions, chained. */
+  const start = (day: number, hour: number, ...sessions: number[]) =>
+    ({
+      sessions, day, start_hours: hour, time_multiplier: 1,
+      timeline: sessions.map((_, i) => ({ start_min: i * 60, duration_min: 60, estimated: false })),
+    }) as unknown as LaunchView;
+  /** Practice then a chained qualifying on Saturday, the race on Sunday. */
+  function weekend() {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    r.format_overridden = true;
+    r.sessions = [session("practice", -1, 11), session("qualifying", -1, null), session("race", 0, 14)];
+    return { r, launches: [start(-1, 11, 0, 1), start(0, 14, 2)] };
+  }
+  const placed = (r: Round) => r.sessions.map((s) => [s.day, s.start_hours, s.placed ?? null]);
+
+  it("offers the days between its neighbours', never after the race's", () => {
+    const { launches } = weekend();
+    const days = sessionDays(launches);
+    expect(sessionDayChoices(days, 0)).toEqual([-4, -3, -2, -1]);
+    expect(sessionDayChoices(days, 1)).toEqual([-1, 0]);
+    expect(sessionDayChoices(days, 2)).toEqual([-1, 0]);
+  });
+
+  it("moves one session, the one behind it keeping its day and its hour", () => {
+    const { r, launches } = weekend();
+    setSessionStart(r, launches, 0, -2, 11, true);
+    expect(placed(r)).toEqual([[-2, 11, null], [-1, 12, null], [0, 14, "typical"]]);
+  });
+
+  it("holds the hour between the previous session's end and the next start", () => {
+    const { r, launches } = weekend();
+    setSessionStart(r, launches, 1, -1, 9, true);
+    expect(r.sessions[1].start_hours, "not before the practice ends").toBe(12);
+    const other = weekend();
+    setSessionStart(other.r, other.launches, 1, 0, 16, true);
+    expect(placed(other.r)[1], "over an hour before the race").toEqual([0, 13, null]);
+  });
+
+  it("leaves the other sessions' waiting hours alone when the season does not spread", () => {
+    const { r } = weekend();
+    setSessionStart(r, [start(0, 13, 0, 1, 2)], 0, -1, 13, false);
+    expect(placed(r)).toEqual([[-1, 13, null], [0, 14, null], [0, 14, "typical"]]);
+  });
+
+  it("holds an hour against the ones just typed, not the ones the starts were read with", () => {
+    const { r, launches } = weekend();
+    setSessionStart(r, launches, 0, -1, 9, true);
+    setSessionStart(r, launches, 1, -1, 10.5, true);
+    expect(r.sessions[1].start_hours, "the practice now ends at 10:00").toBe(10.5);
+    setSessionStart(r, launches, 0, -1, 10, true);
+    expect(r.sessions[0].start_hours, "an hour before the qualifying just typed").toBe(9.5);
+  });
+
+  it("keeps the hour typed on a session when the one before it is removed", () => {
+    const { r } = weekend();
+    r.sessions[1] = { ...session("qualifying", 0, 15, null), day: null };
+    removeSession(r, new Map([[0, -1], [1, -1], [2, 0]]), 0);
+    expect(placed(r)[0], "still typed").toEqual([-1, 15, null]);
+    const other = weekend();
+    other.r.sessions[1].day = null;
+    removeSession(other.r, new Map([[0, -1], [1, -1], [2, 0]]), 0);
+    expect(placed(other.r)[0], "no hour of its own: on the day of the one removed").toEqual([-1, null, "typical"]);
+  });
+
+  it("keeps a round's real hours when the season's weekend changes only its lengths", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    Object.assign(r.sessions[0], { day: -2, start_hours: 11.5, placed: "sourced" });
+    applySeasonFormat(c, c.settings.format.map((s) => ({ ...s, duration: 7 })));
+    expect(r.sessions[0]).toMatchObject({ day: -2, start_hours: 11.5, duration: 7 });
+    applySeasonFormat(c, c.settings.format.slice(1));
+    expect(r.sessions[0].day, "another weekend: the season's").toBeNull();
+  });
+});
+
 // CHAMP§8.2: a race on « the result of session X » keeps reading that
 // session when another is added or removed before it; one whose session is
 // removed goes back to the season's rule.
@@ -224,6 +326,19 @@ describe("a grid naming a session", () => {
     r.sessions[3].grid = { type: "reverse_grid_of", session: 2 };
     removeSession(r, days(0, 0, 0, 0), 0);
     expect(r.sessions[2].grid, "the heat moved from rank 2 to 1").toEqual({ type: "reverse_grid_of", session: 1 });
+  });
+});
+
+describe("the laps a card shows (CHAMP§5.1)", () => {
+  const race = (duration: number | null, kind: Session["kind"] = "race"): Session => ({ kind, duration, grid: null });
+  it("are those of the round's race, else of the round, else of the season", () => {
+    const of = (sessions: Session[], race_laps?: number) => roundLaps({ sessions, overrides: { race_laps } }, { race_laps: 10 });
+    expect(of([race(18, "qualifying"), race(53)]), "its race's own length").toBe(53);
+    expect(of([race(null)], 30), "the round's").toBe(30);
+    expect(of([race(null)]), "the season's").toBe(10);
+    expect(of([race(17, "sprint_race"), race(52)]), "the race, not the sprint before it").toBe(52);
+    expect(of([race(52), race(17, "sprint_race")]), "nor the one after").toBe(52);
+    expect(of([race(17, "sprint_race")]), "a sprint alone").toBe(17);
   });
 });
 
@@ -293,6 +408,27 @@ describe("where a value comes from", () => {
   });
 });
 
+describe("a condition set on a round", () => {
+  // CHAMP§3.2: what ran keeps the value it ran with.
+  it("leaves the days already run with the value they ran with", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    const cond = c.settings.conditions;
+    setRoundCondition(cond, r, null, [-1], "time_hours", 18);
+    expect(r.overrides.time_hours, "the sessions to come").toBe(18);
+    expect(r.days["-1"].time_hours, "the day run").toBe(cond.time_hours);
+  });
+
+  it("forgets a day whose last own value is given back", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    setRoundCondition(c.settings.conditions, r, -1, [], "time_hours", 9);
+    expect(r.days["-1"]).toEqual({ time_hours: 9 });
+    setRoundCondition(c.settings.conditions, r, -1, [], "time_hours", undefined);
+    expect(r.days["-1"]).toBeUndefined();
+  });
+});
+
 describe("the scale", () => {
   // CHAMP§9.2: shown up to the last position that scores.
   it("stops at the last position that scores", () => {
@@ -353,6 +489,18 @@ describe("templateOf", () => {
     const own = structuredClone(gp);
     own[0].duration = 45;
     expect(templateOf(own, templates)).toBeNull();
+  });
+
+  it("still names a weekend whose lengths were changed, by the ruleset's advice when two fit", () => {
+    const short = endurance.map((s) => ({ ...s, duration: 12 }));
+    expect(templateNamed(short, templates, "endurance")).toBe("endurance");
+    expect(templateNamed(short, templates, undefined)).toBe("grand_prix");
+    expect(templateNamed(endurance, templates, "grand_prix"), "its own lengths say it").toBe("endurance");
+    expect(templateNamed(short.slice(1), templates, "endurance"), "its practice dropped").toBe("endurance");
+  });
+
+  it("names no weekend whose sessions are the user's own", () => {
+    expect(templateNamed([...gp, gp[2]], templates, "grand_prix")).toBeNull();
   });
 });
 
@@ -421,5 +569,48 @@ describe("a class table renamed onto another (DISC§4.1)", () => {
     };
     renameTable(r, "gt4", "gt3");
     expect(r.retained_by_table, "gt3's own rule stays").toEqual({ gt3: { kind: "best", n: 9, of: 12 } });
+  });
+});
+
+describe("a car taken out by mistake (CHAMP§7)", () => {
+  const c = () => ({ entries: ["a", "b", "c"].map((id) => ({ id, guest: id === "b", ballast: 20 })) }) as unknown as Championship;
+
+  it("comes back at its rank with its settings, once", () => {
+    const x = c();
+    const [out] = x.entries.splice(1, 1);
+    putBack(x, out, 1);
+    putBack(x, out, 1);
+    expect(x.entries).toEqual(c().entries);
+  });
+
+  it("comes back last in a field that shrank since", () => {
+    const x = c();
+    const [out] = x.entries.splice(2, 1);
+    x.entries.splice(0, 1);
+    putBack(x, out, 2);
+    expect(x.entries.map((e) => e.id)).toEqual(["b", "c"]);
+  });
+
+  it("the player's car is never a guest", () => {
+    const x = c();
+    setPlayer(x, "b");
+    expect(x.entries.map((e) => [e.is_player, e.guest])).toEqual([[false, false], [true, false], [false, false]]);
+  });
+});
+
+describe("the grid a race really starts on (CHAMP§8.1)", () => {
+  const knockout: GridRule = { type: "knockout", last: 10 };
+  const q: GridRule = { type: "qualifying" };
+  const c = { settings: { grid: q } } as unknown as Championship;
+
+  it("shows the rule taking over once its own lost its sessions", () => {
+    expect(gridOf(c, knockout, { asked: knockout, runs: q, lost: true })).toEqual({ rule: q, picked: null });
+    expect(gridOf(c, knockout, { asked: knockout, runs: { type: "standings" }, lost: true }).picked).toEqual({ type: "standings" });
+    expect(gridOf(c, knockout, { asked: knockout, runs: knockout, lost: false }).picked).toEqual(knockout);
+  });
+
+  it("leaves out a judgement on an earlier rule", () => {
+    expect(gridOf(c, { type: "random" }, { asked: knockout, runs: q, lost: true }).rule).toEqual({ type: "random" });
+    expect(gridOf(c, null, undefined)).toEqual({ rule: q, picked: null });
   });
 });

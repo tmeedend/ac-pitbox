@@ -91,6 +91,12 @@ function nearestScroller(el: HTMLElement, axis: "y" | "x"): HTMLElement | null {
   return null;
 }
 
+/** Back to the top of what `el` scrolls in — never the document (above). */
+export function scrollToTop(el: HTMLElement): void {
+  const scroller = nearestScroller(el, "y");
+  if (scroller) scroller.scrollTop = 0;
+}
+
 /**
  * Amène `el` dans le champ **en ne faisant défiler que son conteneur**.
  *

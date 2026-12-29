@@ -162,7 +162,9 @@ pub(crate) fn convert(grid: &Value, name: &str, source: &str) -> Option<CmGrid> 
                 aggression: optional_level(at(grid, "AiAggressions", i)),
                 driver_name: cell_text(at(grid, "Names", i)),
                 nationality: cell_text(at(grid, "Nationalities", i)),
-                ballast: cell_number(at(grid, "Ballasts", i)).unwrap_or(0).clamp(0, 100) as u32,
+                ballast: cell_number(at(grid, "Ballasts", i))
+                    .unwrap_or(0)
+                    .clamp(0, i64::from(crate::quickdrive::BALLAST_MAX)) as u32,
                 restrictor: cell_number(at(grid, "Restrictors", i)).unwrap_or(0).clamp(0, 100) as u32,
             })
         })

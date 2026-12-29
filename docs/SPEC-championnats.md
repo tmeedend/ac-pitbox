@@ -241,14 +241,20 @@ liste de lignes avec un panneau de réglages.
 - le rang (`R5`) et le drapeau du pays, celui de l'index par pays
   (`INDEX§`) — le drapeau seul, le nom du pays au survol ;
 - la date de la manche (§5.6) : le jour et le mois, l'année quand la saison en
-  couvre deux ;
+  couvre deux ; elle ne passe jamais à la ligne ;
 - le nom de la manche ;
-- le circuit et son layout, plus le nombre de tours ;
-- la météo, en pictogramme ;
+- le circuit et son layout, plus le nombre de tours de sa course : celui de la
+  séance, sinon de la manche, sinon de la saison ;
+- la météo, en pictogramme ; une météo réelle lue montre le ciel de sa course :
+  son pictogramme, son nom et l'air à l'heure où la course part (la dernière
+  quand la manche en a plusieurs), « À lire » tant qu'elle ne l'est pas ;
 - l'état : `couru` avec la position et les points, `prochaine`, `à venir`, ou
   l'anomalie qui empêche de la courir ;
 - son format de week-end, quand elle en a un à elle qui diffère de celui de
-  la saison ;
+  la saison : « Sprint » quand elle a une course sprint et une course et que
+  la saison n'est pas faite de tels week-ends, sinon le nom de son modèle —
+  reconnu même raccourci ou sans ses essais, entre plusieurs celui que le
+  règlement conseille —, ou « Format à elle » ;
 - les jours que couvre son week-end (« ven.–dim. »), quand il en court plus
   d'un.
 
@@ -293,7 +299,9 @@ Une manche déjà courue garde son circuit : ses résultats y ont été faits.
 
 Toute marque d'une manche impossible est en jaune, et elle nomme d'abord le
 contenu : *circuit absent*, *voitures absentes*, *circuit et voitures absents*,
-puis les autres raisons. Une voiture absente bloque toutes les manches, et
+puis les autres raisons. **Une météo réelle en cours de lecture n'en est pas
+une** : la carte et « Démarrer la saison » disent « Lecture de la météo… »,
+sans jaune ; « Météo à régler » attend que la lecture ait échoué. Une voiture absente bloque toutes les manches, et
 toutes le disent.
 
 ### 5.3 Réglages de saison, surcharges de manche
@@ -378,7 +386,15 @@ jour).
   du vendredi, la course celle du dimanche, et deux départs d'un même jour
   lisent les mêmes heures, chacun depuis son heure de départ. Elle a lieu d'elle-même dès qu'un
   lancement de la manche court sous météo réelle et que la manche n'en a pas
-  pour son circuit et sa date ; jamais au lancement. Une manche se rejoue donc
+  pour son circuit et sa date ; jamais au lancement.
+  **Toute la saison se lit en arrière-plan dès que le championnat s'ouvre**,
+  donc dès sa création : une manche après l'autre, celle à l'écran d'abord,
+  sans rien bloquer, et chaque lecture n'écrit que la météo de sa manche : ce
+  qui change ailleurs dans la saison pendant ce temps reste. Une manche courue et une saison terminée ne se lisent
+  pas. Une lecture interrompue (app fermée, autre championnat ouvert) reprend
+  à la réouverture ; une manche qui échoue reste à lire, avec sa raison, et
+  les suivantes se lisent. Elle se retente à la réouverture du championnat ou
+  de la manche, ou d'un geste. Une manche se rejoue donc
   à l'identique (§13.1). Changer de circuit, de layout ou de date relit, et un
   week-end qui gagne un jour plus tôt aussi ; une lecture gardée d'avant, qui ne
   couvre que le jour de la course, se relit pour un week-end étalé.
@@ -516,7 +532,7 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 
 | Modèle | Sessions, avec leur jour et leur heure par défaut |
 | --- | --- |
-| Grand Prix | essais, qualification, course, enchaînés |
+| Grand Prix | essais sam. 11 h + qualification ; course dim. 14 h |
 | Grand Prix, trois essais | EL1 ven. 11 h 30, EL2 ven. 15 h, EL3 sam. 11 h 30, qualification sam. 15 h, course dim. 15 h |
 | Grand Prix à deux qualifications | essais ven. 10 h + qualification ; qualification sam. 13 h ; course dim. 14 h, grille au meilleur temps des deux (`DISC§9.2`) |
 | Grand Prix, course à part | essais sam. 11 h + qualification ; course dim. 14 h, grille construite par Pit Box (`DISC§9.3`) |
@@ -524,7 +540,7 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Sprint | essais sam. 11 h + qualification + sprint ; course dim. 14 h |
 | Sprint moderne | EL1 ven. 12 h 30, qualification sprint ven. 16 h 30, sprint sam. 11 h, qualification sam. 15 h, course dim. 14 h ; chaque course part de sa qualification (`GridRule::SessionResult`) |
 | Course seule | course |
-| Endurance | essais (60 min), qualification (20 min), course longue, enchaînés |
+| Endurance | essais (60 min) sam. 11 h + qualification (20 min) ; course longue dim. 14 h |
 | Endurance, une qualification par pilote | essais sam. 11 h (60 min), trois qualifications de 15 min à 15 h, 15 h 25 et 15 h 50, chacune la sienne ; course dim. 14 h (`DISC§11.3`) |
 | Oval | essais, qualification par sortie, course, enchaînés |
 | Coupe, deux courses | essais sam. 10 h, qualification, course ; qualification dim. 10 h, course (`DISC§10`) |
@@ -536,8 +552,9 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 
 Les jours et heures d'un modèle ne servent que **quand la saison étale son
 week-end** (§6.3) ; sinon tout s'enchaîne le jour de la course, et seuls les
-découpages imposés par le jeu demeurent. Les heures sont plausibles, pas
-historiques : aucun horaire n'est donné sans source.
+découpages imposés par le jeu demeurent. Ces heures sont **typiques**, pas
+historiques : la frise le dit, et une saison réelle met les siennes à la place
+(§6.3).
 
 **Une grille peut nommer une séance précise** : « résultat de la séance X »
 (`GridRule::SessionResult`), pour un week-end qui a deux qualifications et
@@ -565,10 +582,35 @@ essais, samedi la qualification, dimanche la course.
 **Étaler le week-end est un réglage de saison**, dans la carte « Week-end par
 défaut » : éteint, les jours et heures du modèle sont ignorés et tout
 s'enchaîne le jour de la course ; allumé, ils s'appliquent aux manches qui ne
-les surchargent pas. Il est éteint pour une saison neuve ou importée, et
-appliquer les réglages conseillés d'un règlement n'y touche pas. Une manche qui a son propre week-end porte ses jours et
-heures elle-même. Une saison d'une version antérieure dont le week-end avait
+les surchargent pas. Il est éteint pour une saison vide ou importée ;
+l'assistant le règle d'après la météo (§14.1bis), et ni un changement de météo
+ensuite, ni l'application des réglages conseillés n'y touchent. Une saison d'une version antérieure dont le week-end avait
 plusieurs lancements se relit étalée : elle court comme elle courait.
+
+**Le jour et l'heure d'une séance viennent de la manche réelle, sinon de la
+saison réelle, sinon du modèle**, séance par séance. L'app garde lequel, et
+la frise le dit au survol de l'heure :
+
+- **horaire de la saison réelle** : sourcé, à l'heure du circuit, tel que
+  programmé (un départ retardé le jour même garde l'heure prévue ; un départ
+  déplacé avant le week-end prend la nouvelle) ;
+- **horaire typique** : celui du modèle, poussé au besoin pour tenir entre les
+  horaires sourcés du même jour ;
+- **sans mention** : réglé à la main.
+
+Les deux premiers obéissent à l'étalement de la saison, même dans une manche
+qui a son propre week-end ; un horaire réglé à la main s'applique toujours.
+Quand la saison n'étale pas, une séance court le jour de la course, ou le
+premier jour réglé à la main après elle.
+
+**Les séances d'une saison réelle sont les siennes** : pour chaque sorte de
+séance que la source donne, son nombre et son ordre ; une sorte absente de la
+source garde celle du modèle (la qualification d'une saison dont on ne connaît
+que la course). Les règles de grille restent celles du format conseillé.
+Suivre la saison réelle n'est pas un écart (`DISC§3`). Une manche réelle dont
+le week-end diffère — un week-end de sprint — a le sien, avec ses grilles :
+en 2021 la qualification fait la grille du sprint et le sprint celle de la
+course, en 2026 chacun a sa qualification.
 
 C'est ce qui rend littéral le « samedi sec, dimanche pluie » du modèle météo
 (`METEO§1`) : chaque jour a sa journée. **La date complète part au jeu**
@@ -590,18 +632,48 @@ plateau — une barrette par voiture, groupées par écurie, le nombre de
 voitures, d'écuries (et leur taille quand elles l'ont toutes égale), de
 voitures sans écurie et d'invités — et qui marque pour une écurie selon le
 règlement ; il ajoute une écurie, ou une voiture sans écurie, de chaque
-catégorie de pilotes du règlement quand il en a (§7.3). Une ligne montre par
-défaut le pilote, la voiture et sa livrée, le niveau d'IA (et la classe d'une
-saison multiclasse) ; l'écurie, la nationalité, le ballast, le restrictor et
-l'agressivité se montrent par le menu des colonnes, gardé d'une session à
-l'autre : la hiérarchie et l'équilibrage (§4.2) les règlent pour tous.
+catégorie de pilotes du règlement quand il en a (§7.3). **Les lignes sont
+celles du plateau d'une session** (`SESSION§3.2`) : mêmes cellules, mêmes
+gestes, `Auto` compris, et un niveau d'IA saisi est ramené entre 70 et 100.
+Une ligne montre par défaut la voiture et sa livrée, le pilote, le niveau d'IA
+(et la classe d'une saison multiclasse) ; la nationalité, le rapport
+poids/puissance, le ballast, le restrictor et l'agressivité se montrent par le
+menu des colonnes, gardé d'une session à l'autre : la hiérarchie et
+l'équilibrage (§4.2) les règlent pour tous. Un ballast ou un restrictor saisi à
+la main est marqué quand sa colonne est montrée ; un ballast qui, lest de succès
+compris, dépasse les 200 kg que le jeu reçoit est toujours signalé. La ligne du joueur dit
+« Vous » et n'a ni niveau d'IA ni agressivité.
+
+**Cliquer une ligne montre la fiche rapide de sa voiture**, à droite (au-dessus
+des lignes quand la place manque), celle du joueur d'abord : la photo dans sa
+livrée, l'année, la puissance et le poids **déclarés** par l'auteur du mod —
+une valeur absente est dite absente —, le pilote, la livrée et l'écurie à
+choisir (parmi celles de la saison), puis remplacer la voiture, la piloter,
+l'inviter ou la retirer. **Ces gestes gardent leur place d'une voiture à
+l'autre** : un geste impossible reste là, éteint, avec sa raison. La voiture
+du joueur ne se retire pas et ne devient pas invitée ; un invité que le joueur
+prend cesse de l'être. « Retirer » est à l'écart des autres, et la dernière
+voiture retirée se remet d'un clic, dessous — même place, mêmes réglages —,
+jusqu'à la suivante, au générateur ou à la sortie de l'onglet. Une voiture remplacée perd sa livrée, qui était celle
+de l'ancienne. Le choix d'une voiture est celui d'une session, réduit
+d'office à ce qui va avec la saison : les voitures des classes du règlement,
+sinon celles de sa discipline ; un interrupteur les rend toutes.
+
+**« Ouvrir la fiche complète »** pose la fiche de la bibliothèque par-dessus
+l'écran, sur la livrée de l'engagé. **La regarder ne change ni la voiture de la
+session ni la livrée retenue pour elle** (`SESSION§1`). « ← », le bouton latéral
+de la souris et B de la manette reviennent exactement où l'on était : même
+onglet, même ligne, même défilement, et l'assistant garde ses choix.
+
+« Écuries enregistrées… » ouvre les écuries de la bibliothèque à engager.
 
 **Un règlement livré peut porter sa saison réelle** : son week-end (chaque
 séance, sa durée ou la fourchette de distance du règlement), son plateau (le
 nombre d'écuries et leur taille, les voitures hors écuries par catégorie) et
 son calendrier (circuit et layout tels que la source les nomme, date, et la
 longueur de sa course quand la manche a la sienne, en minutes ou en km, qui
-passe devant celle du week-end : en endurance, chaque manche a la sienne —
+passe devant celle du week-end, ainsi que ses horaires ou son week-end entier
+quand il diffère, §6.3 : en endurance, chaque manche a la sienne —
 6 h, 1 812 km, 24 h, 8 h). Chaque
 pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
 règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
@@ -642,9 +714,13 @@ central et son écart.
 Régénérer prévient avant d'écraser des lignes modifiées à la main.
 
 Les modes de Pit Box : même voiture, même marque et même classe, même
-catégorie, voitures choisies à la main. Les adversaires sont pris tour à tour
-dans le vivier, et chaque voiture donne ses livrées tour à tour, la livrée du
-joueur n'étant jamais donnée à un adversaire. Un vivier vide ne donne que le
+catégorie, voitures choisies à la main. Le tirage est celui de l'assistant (§14.1bis) : **une
+écurie, une voiture**, les écuries de la saison prises dans leur ordre, le
+joueur gardant la sienne ; les voitures au-delà, ou toutes dans une saison sans
+écurie, prennent le vivier à tour de rôle. Un plateau réel garde sa forme au
+nombre demandé : ses voitures hors écurie en proportion, le reste en écuries.
+La livrée du joueur n'est jamais donnée à un adversaire, et aucune livrée ne
+revient avant que toutes aient servi. Un vivier vide ne donne que le
 joueur, jamais une grille tirée de toute la bibliothèque. Le joueur garde sa
 ligne (écurie, ballast) ; le générateur est conservé avec le championnat pour
 retirer plus tard. Celui d'un `.champ` est relu dans la mesure où ses modes
@@ -755,6 +831,12 @@ Ce que Pit Box fait quand il construit une grille :
   Box qui construit toute grille.
 - « Résultat de la qualification » sans qualification dans le lancement prend la
   dernière qualification de la manche (le sprint, puis la course du dimanche).
+- **Une règle dont les séances ont disparu du week-end cède la place** (Q1 à Q3
+  retirées sous une grille éliminatoire) : à la règle de la saison si la manche
+  a encore les séances qu'elle lit, sinon au résultat de la qualification s'il
+  en reste une avant la course, sinon au classement. L'écran dit la règle qui
+  fera vraiment la grille. Le choix d'origine reste enregistré : les séances
+  remises, il revient.
 - Une règle qui lit un résultat qui n'existe pas encore retombe sur le
   classement du championnat, et la validation le dit à l'avance
   (`RoundOrderUndetermined`).
@@ -765,7 +847,7 @@ Ce que Pit Box fait quand il construit une grille :
 - Les pénalités de grille reportées sont celles de la dernière session courue
   avant la course.
 - « N'inverser que pour la seconde course » fait partir la première course de la
-  manche de sa qualification.
+  manche de sa qualification, sinon du classement.
 
 La grille construite part au jeu dans son ordre, le joueur au rang que la règle
 lui donne.
@@ -1115,7 +1197,9 @@ brouillon », offert à chaque étape, qui crée le brouillon avec les choix fai
 et les défauts des étapes suivantes. À gauche les étapes, chacune avec son
 choix ou « À venir » ; à droite le récapitulatif, avec le tracé de la première
 manche et, à la dernière étape, le nom, prérempli de celui du règlement. Le
-championnat créé s'ouvre sur son premier onglet.
+championnat créé s'ouvre sur son premier onglet. **Une étape s'ouvre en haut**,
+qu'on avance ou qu'on revienne ; fermer la fiche complète d'une voiture, elle,
+rend l'étape où on l'avait laissée.
 
 - **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
   court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes
@@ -1155,8 +1239,8 @@ championnat créé s'ouvre sur son premier onglet.
   peuvent nommer des voitures, des marques et des championnats réels ; un nom
   de règlement, jamais. La fiche du règlement dit « Calendrier réel <année> »
   quand son calendrier est livré, et qu'une saison n'en a pas (Pit Box
-  propose alors des circuits de l'époque). Défaut : la saison la plus récente
-  de la discipline.
+  propose alors des circuits de l'époque). Défaut : la dernière saison réelle
+  de la discipline, sinon la plus récente, sinon son premier format.
 - **Week-end et durées** : les séances du format conseillé, à la longueur
   réelle quand elle est sourcée (§7), sinon à celle du format ; une course
   sans distance sourcée court celle que conseille le règlement (`DISC§3`).
@@ -1165,7 +1249,8 @@ championnat créé s'ouvre sur son premier onglet.
   longueur en minutes se compte en distance, à 150 km/h.
   **La part** — réel, moitié, quart, sprint express (15 %), sur mesure de
   10 à 100 % — ne raccourcit **que les courses** (course, course sprint),
-  jamais sous un tour. **Les essais** (réels, courts, aucun) et **la
+  jamais sous un tour. **Les essais** (réels : toutes les séances ; courts :
+  une seule, la dernière avant la qualification ; aucun) et **la
   qualification** (réelle, courte) ont chacun leur choix, préréglé par la
   part et modifiable : réel → réels et réelle ; moitié, quart et sur mesure →
   courts et courte ; sprint express → aucun et courte. Une durée courte se
@@ -1203,12 +1288,13 @@ championnat créé s'ouvre sur son premier onglet.
   changer. Le vivier par défaut est le premier qui n'en laisse aucune vide ; une classe sans voiture, installée ou dans le vivier choisi, est
   signalée et reste vide, sans bloquer — le récapitulatif le dit à la place de
   son nombre. « Remplir depuis la bibliothèque »,
-  dans l'onglet Plateau, demande, tire et donne les catégories de même. Les
+  dans l'onglet Plateau, demande, tire et donne les catégories de même (§7.1). Les
   voitures conseillées disent si elles sont installées. **La voiture du joueur** est
   une voiture des classes du règlement quand il en déclare (une GT3 pour une
   saison GT3) : par défaut la première voiture conseillée installée, sinon
   celle de la discipline la plus proche de l'année de la saison. Elle se
-  choisit dans une fenêtre : recherche par nom, vignettes, « Correspond à la
+  choisit dans la fenêtre d'une session (`SESSION§3`), ses filtres et sa
+  recherche, avec les vignettes et « Correspond à la
   saison » coché par défaut (ce qui va avec la discipline et les classes du
   règlement), **de la plus ancienne à la plus récente** (sans année en
   dernier), la liste ouverte sur la voiture choisie, sinon sur la plus proche
@@ -1224,16 +1310,25 @@ championnat créé s'ouvre sur son premier onglet.
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
   classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la
   voiture du joueur, et ne comptent que les voitures d'une classe ; une classe
-  qui a moins de voitures que de places dit qu'elles se répéteront. **Chaque choix dit ce qu'il trouve** dans son
+  dont les voitures et leurs livrées ne remplissent pas les places dit qu'elles
+  se répéteront. **Chaque choix dit ce qu'il trouve** dans son
   libellé (« Même voiture · 12 livrées », « Même époque · 0 »), compté à
-  l'ouverture de l'étape et quand la voiture du joueur change. **Le défaut
+  l'ouverture de l'étape et quand la voiture du joueur change. **Un choix
+  remplit les places quand ses voitures et leurs livrées y suffisent**, pas
+  quand il a une voiture par place : quatre voitures et vingt-deux livrées font
+  vingt et un adversaires tous différents. Une voiture sans livrée lue compte
+  pour une place, celle du joueur pour ses livrées moins la sienne ; avec un
+  plateau par classe, chaque classe compte les siennes. **Les voitures les plus
+  proches de l'année de la saison sont tirées d'abord**, à année égale celles
+  proches de la voiture du joueur en kg/ch (SPEC-classes.md §8) ; les voitures
+  conseillées et celles choisies à la main gardent leur ordre. **Le défaut
   n'est jamais un choix vide** : le premier, dans cet ordre, qui remplit les
   places ; sinon celui qui trouve le plus ; jamais « À la main ». **Un choix
   qui ne remplit pas les places le dit avant la création** — un vivier vide :
-  seule la voiture du joueur courrait ; un vivier court : ses voitures se
+  seule la voiture du joueur courrait ; un vivier court : ses livrées se
   répètent — et propose de prendre le premier choix qui les remplit, en le
-  nommant avec son nombre ; s'il n'y en a aucun, il dit combien de voitures
-  courront. Un plateau ne se crée jamais plus petit que demandé sans le dire.
+  nommant avec son nombre de livrées ; s'il n'y en a aucun, il dit combien de livrées
+  différentes courront. Un plateau ne se crée jamais plus petit que demandé sans le dire.
   **En même voiture**, le joueur choisit sa livrée (la première par
   défaut), chaque adversaire en prend une autre, jamais deux fois la même tant qu'il en reste ; le vivier compte
   les livrées hors celle du joueur. Les livrées d'une même écurie se suivent
@@ -1246,6 +1341,34 @@ championnat créé s'ouvre sur son premier onglet.
   celle du joueur, en reprenant au début ; puis les livrées restantes à la
   suite. Choisir une livrée d'une vraie écurie de la saison place donc les
   écuries qui la suivent dans les dossiers, souvent celles de la même série.
+  **Une écurie = une voiture.** Chaque écurie prend la voiture suivante du
+  vivier, dans l'ordre du choix, et autant de ses livrées que de places ;
+  celle du joueur vient d'abord, avec la sienne. Quand toutes les voitures
+  sont sorties, une autre écurie reprend la même avec les livrées suivantes,
+  d'abord une voiture qui en a assez pour elle. Une écurie à court de livrées
+  se complète avec la voiture du vivier la plus proche de la sienne, en année
+  puis en kg/ch. Une saison par classes suit la règle dans chaque classe ; les
+  voitures hors écurie, et toutes les voitures d'une saison sans écuries, sont
+  prises tour à tour dans le vivier (§7.1).
+  **L'étape montre la grille qui sera créée**, livrée par livrée : une carte
+  par écurie (couleur et nom, année, image de la première livrée, voiture,
+  nombre de livrées, voiture qui complète), puis les voitures hors écurie, une
+  carte par voiture ; par classe quand le plateau l'est. « Ajouter une écurie »
+  en met une de plus, sauf dans un plateau par classe. Dessous, **les
+  voitures écartées et leur raison** : « Une autre catégorie » (une voiture des
+  mêmes familles que la discipline, d'une classe qu'elle n'accepte pas, de la
+  même époque sauf pour « Toutes époques » ; pas dans une saison par classes,
+  où elle n'aurait pas de place, ni à la main ou en même voiture), « Plus
+  d'écurie libre » (du vivier, sans place). Un clic la fait entrer à la place
+  de la dernière écurie qui n'a pas été choisie à la main, jamais celle du
+  joueur. Remplacer la voiture d'une écurie ne change qu'elle ; dans une
+  saison par classes, par une voiture de sa classe. Changer de vivier ou de
+  saison oublie ces choix. Les nombres sont derrière « Changer les nombres… ».
+  À droite, **la fiche rapide** de l'écurie choisie, celle du joueur d'abord,
+  prend la place du récapitulatif : image de la livrée, nom, année, puissance
+  et poids déclarés, puis le pilote et la livrée de chaque place ; ce que les
+  fichiers ne disent pas est dit « Non déclaré ». On y remplace la voiture ou
+  on court pour cette écurie.
   **Le plateau s'explique.** Une saison au plateau réel le rappelle en une
   ligne (chaque classe avec ses équipes et ses voitures seules) et propose
   « Revenir au plateau réel » dès qu'un nombre en diffère. Une ligne par
@@ -1253,7 +1376,7 @@ championnat créé s'ouvre sur son premier onglet.
   la clarté), son nom, une phrase qui dit ce qu'elle est quand elle est
   écrite, son nombre, ses barrettes groupées par écurie et, dessous, les
   voitures installées de la classe et la forme qu'elle prend ; une classe sans
-  voiture installée le dit là, en jaune, avec une recherche web. La voiture du
+  voiture installée le dit sous le vivier, en jaune, avec une recherche web. La voiture du
   joueur porte sa classe. Sous la catégorie du joueur, un encadré en deux
   colonnes : en vrai (le classement FIA des pilotes, ce que les classes du
   règlement imposent — un pilote d'une catégorie par équipage, celui qui
@@ -1287,8 +1410,8 @@ championnat créé s'ouvre sur son premier onglet.
   à intervalles réguliers sur la saison, chaque manche sur son circuit
   installé — la plus proche édition de la saison, son layout par le nom de la
   source, sinon son layout par défaut, sinon celui dont le nom dit Grand Prix
-  (« gp », « grandprix »), sinon le tracé complet (« full »), sinon le
-  premier —, ou sur un circuit installé pas encore pris, marqué « à la place
+  (« gp », « grandprix »), sinon le tracé complet (« full »), sinon le plus
+  long, sinon le premier quand aucune longueur n'est connue —, ou sur un circuit installé pas encore pris, marqué « à la place
   de … ». **Une manche dont la source nomme le layout le court** : une
   édition qui l'a passe avant une plus proche qui ne l'a pas ; un circuit
   installé sans lui (Brands Hatch sans Indy) court son layout par défaut,
@@ -1298,7 +1421,10 @@ championnat créé s'ouvre sur son premier onglet.
   International ») l'a, sauf le Grand Prix (le « GP » du nom d'un mod ne dit
   pas un tracé). Un layout se reconnaît à ses mots, pas à un bout de mot
   (« International » n'est pas « National »), le moins chargé d'autres mots
-  d'abord (« gp » avant « gp_short »). Remise à la main sur son circuit, une manche reprend
+  d'abord (« gp » avant « gp_short »). Ces mots sont ceux de son dossier, de son
+  dossier sans le début commun à tous les layouts du circuit (« gp » dans
+  `suzukagp`, à côté de `suzukaeast`), ou de son nom affiché sans les mots que
+  tous ses layouts partagent. Remise à la main sur son circuit, une manche reprend
   le layout de la source s'il l'a. **Limite connue** : un nom de layout ne
   dit pas son époque (Silverstone International d'avant 2010 n'est pas celui
   d'après) ; une édition récente qui porte le nom passe donc devant l'édition
@@ -1354,12 +1480,21 @@ championnat créé s'ouvre sur son premier onglet.
   au lieu d'une moyenne. **La météo**, trois cartes, chacune avec un petit ciel
   (`WeatherAmbience`) et sa phrase : fixe (un même ciel, une température de
   l'air et une heure de départ, choisis là : les conditions par défaut de la
-  saison, §5.3 ; défaut : ceux que conseille le règlement), tirée par manche
+  saison, §5.3 ; défaut : ceux que conseille le règlement, le ciel conseillé étant allumé sur
+  l'option de cette installation qui le rend), tirée par manche
   (un plan généré par intention — sec, variable, humide, `METEO§5` —, posé sur
   chaque manche, qui le tire sur sa graine ; l'étape montre un tirage
   d'exemple, un ciel par manche, du générateur lui-même), réelle (les archives
   au lieu et à la date de chaque manche, pour une saison datée ; une manche
-  remplacée garde la météo de sa date réelle). Pas de plan à l'échelle de la
+  remplacée garde la météo de sa date réelle). **Défaut : réelle quand la
+  saison est datée et que toutes les manches qu'elle aura sont passées**
+  (la veille UTC au plus tard, §5.5), fixe sinon. Le défaut suit le calendrier
+  tant qu'aucune carte n'est cliquée ; un choix fait à la main ne cède qu'à un
+  changement de règlement. **Étaler sur le week-end**, un interrupteur sous la
+  météo, suit ce choix : allumé en météo réelle ou tirée, chaque jour ayant
+  son ciel ; éteint en météo fixe, où tout s'enchaîne le jour de la course
+  autant que le jeu le permet. Réglé à la main, il ne suit plus la météo. Il
+  n'est pas proposé quand le week-end tient en un jour (l'ovale). Pas de plan à l'échelle de la
   saison. Une ligne dit ce que l'installation permet, d'après la détection de
   la météo (`METEO§3`) : sans CSP un seul ciel, avec CSP la pluie, et Pure
   dont les plans se choisissent manche par manche.
@@ -1382,7 +1517,11 @@ chose, pas pour savoir où en est la saison.
 ligne chacune avec son état (fait, à regarder), ce qu'elle a trouvé et son
 geste : règlement, week-end, plateau, calendrier, contenu manquant, puis chaque
 anomalie de la validation (§13) qu'aucune n'a prise ; une note (niveau
-information) n'est pas un point à regarder. Le titre compte ce qui reste à
+information) n'est pas un point à regarder. **Les anomalies de même nature
+font une seule ligne**, avec les manches concernées et un seul geste : ouvrir
+la manche, ou le calendrier quand il y en a plusieurs. La météo réelle a la
+sienne : combien de manches restent à lire, l'avancement pendant la lecture,
+la raison des échecs, et « Tout lire ». Le titre compte ce qui reste à
 regarder (« Presque prêt : 2 points à regarder »). À côté, **« Démarrer la
 saison »**, le seul bouton plein de l'écran : il rend la saison active et ouvre
 la manche 1, sans texte qui explique ce qu'il fige (§3.2 se voit ensuite aux
@@ -1420,41 +1559,71 @@ calendrier ne se change pas ici : il suit les dates, et une manche se déplace
 en la faisant glisser dans le calendrier ou en changeant sa date (§5.7).
 
 **En tête, ce qu'est la manche** : son rang, sa date avec le jour de la
-semaine, son circuit et son layout, et son format de week-end. « Format de la
-manche… » ouvre le choix du format, et « Revenir au format de la saison » quand
-elle en a pris un à elle (§6.1) ; sur une manche entamée, il prévient que ses
-résultats seront effacés (§3.2).
+semaine, son circuit et son layout, et son format de week-end. « Régler le
+week-end… » ouvre son réglage ; le menu « ··· » porte « Supprimer la manche »,
+éteint avec sa raison une fois la manche entamée (§3.2).
 
-**Puis le week-end en frise**, les jours de gauche à droite. Le mot
-« lancement » n'apparaît pas à l'écran : on y voit des séances, côte à côte
-quand elles s'enchaînent, et le §6 en déduit les démarrages du jeu. Chaque
-jour porte :
+**Puis le week-end en frise, qui se lit et ne se règle pas** : une colonne par
+jour, toutes de même largeur et de même hauteur. Une manche sur un seul jour a
+une seule colonne, ses séances côte à côte. Le mot « lancement » n'apparaît pas
+à l'écran : on y voit des séances, reliées d'un trait quand le jeu les
+enchaîne. Chaque jour porte :
 
-- son nom (jour de la semaine, ou « Jour −n » pour une manche sans date) et
-  un choix qui déplace le jour entier, ses séances et ce qu'il surcharge,
-  sans jamais passer un jour voisin ni dépasser le jour de course — tant
-  qu'aucun de ses départs n'a couru ;
+- son nom (jour de la semaine, ou « Jour −n » pour une manche sans date) ;
 - son ciel, la bannière d'ambiance de l'écran de session (`SESSION§3.3`),
   mêmes règles : la météo du jour, à l'heure de son premier départ, sur la
   course du soleil du circuit à la date du jour — une journée générique quand
   elle est inconnue. Ni vent ni saison : une manche n'en porte pas. Une météo
   réelle se nomme par le ciel de son départ, et son plan se lit sur la
   bannière ;
-- ses séances dans l'ordre : leur sorte, leur durée modifiable sur place,
-  leur heure, et sous chacune ses règles (`DISC§7.5`). La première d'un
-  départ a son heure, modifiable ; une séance enchaînée affiche « ≈ hh:mm »,
-  calculée, et propose « Lui donner son heure », qui dit d'abord ce que ça
-  coûte — le jeu redémarre, et pour une course dont la grille venait du jeu,
-  c'est Pit Box qui la fait. C'est le seul geste qui sépare deux séances. À
-  l'inverse, « Enchaîner à la précédente » rend une séance qui a son heure à
-  la séance d'avant du même jour. Une course affiche son « arrivée ≈ » ;
-- entre deux départs du même jour, une marque de redémarrage ;
-- une séance courue ou simulée ne se règle plus : elle porte sa marque (✓,
-  ou la place du joueur) et ouvre son résultat ; une séance passée (§14.4bis)
-  le dit ; la prochaine à courir est soulignée. Le format du week-end dit
-  « En n groupes de m » quand ses qualifications se courent en groupes ;
-- « + Séance » en fin de jour, et chaque séance se retire sur place, tant que
-  la manche n'est pas entamée.
+- ses séances en lignes, dans l'ordre : heure, nom, durée. Une heure que
+  personne n'a réglée dit au survol si elle est typique ou celle de la saison
+  réelle (§6.3) ; celle d'une séance enchaînée est calculée, « ≈ hh:mm ».
+  Plusieurs séances de la même sorte sont numérotées, ici comme dans la barre
+  d'action et les résultats ; dans un week-end sprint, la qualification qui fait
+  la grille du sprint s'appelle « Qualification sprint » et ne compte pas dans
+  les numéros, sauf quand elle est la seule de sa sorte ;
+- sous une course, sa grille, son « arrivée ≈ » et ce qu'elle paie ; ses
+  autres règles se déplient (« Les n règles de course », `DISC§7.5`). Le
+  format dit « En n groupes de m » quand ses qualifications se courent en
+  groupes.
+
+**Une qualification éliminatoire est un seul bloc** (`DISC§9.4`) : la durée
+totale, puis Q1, Q2 et Q3 avec leur heure, leur nombre de voitures et leur
+durée. Chaque partie porte sa marque et ouvre son résultat.
+
+Une séance courue ou simulée porte sa marque (✓ et la place du joueur,
+« simulé ») et ouvre son résultat ; une séance passée (§14.4bis) le dit ; la
+prochaine est bordée de rouge, celle en piste et l'interrompue ont leur marque.
+
+**« Régler le week-end… »** ouvre le choix du format, puis les jours et leurs
+séances, dans une fenêtre tenue en haut de l'écran : une séance retirée, la
+croix de la suivante vient sous le pointeur. Chaque changement s'enregistre aussitôt. Tant que les départs d'un
+week-end qui vient de gagner ou de perdre une séance ne sont pas relus, la
+frise montre l'ancien et rien ne se règle ni ne se lance. Tant que ceux d'une
+séance changée de jour ne le sont pas, la fenêtre attend aussi : un second
+réglage la remettait à son ancien jour.
+
+- **Le format** : un modèle (§6.1), ou « Revenir au week-end de la saison »
+  quand la manche en a un à elle : elle reprend les horaires réels de sa date,
+  si le règlement les connaît. Sur une manche entamée, il prévient que ses
+  résultats seront effacés (§3.2).
+- **Un jour** se déplace entier, avec ses séances et ce qu'il surcharge, sans
+  jamais passer un jour voisin ni dépasser le jour de course, tant qu'aucun de
+  ses départs n'a couru.
+- **Une séance** change de durée, de jour — entre celui de la précédente et
+  celui de la suivante, jamais après la course — et d'heure, entre la fin de
+  la précédente et le départ suivant ; une heure hors de ces bornes y est
+  ramenée. Les bornes suivent l'heure qu'on vient de saisir sur une voisine.
+  Une séance déplacée part seule : celle qui la suivait garde son jour et son
+  heure. Une course a sa règle de grille.
+- **« Lui donner son heure »**, sur une séance enchaînée, dit d'abord ce que
+  ça coûte — le jeu redémarre, et pour une course dont la grille venait du
+  jeu, c'est Pit Box qui la fait. C'est, avec le changement de jour, le seul
+  geste qui sépare deux séances ; « Enchaîner à la précédente » fait
+  l'inverse. Une marque de redémarrage sépare deux départs du même jour.
+- **Ajouter et retirer une séance** se fait tant que la manche n'est pas
+  entamée. Une séance courue ou en piste s'y lit sans se régler.
 
 Modifier une séance d'une manche qui suit la saison lui fait prendre le
 week-end comme le sien, jours et heures compris, pour que rien ne bouge sous
@@ -1462,10 +1631,10 @@ le geste (§6.3).
 
 **Sous la frise, une seule barre d'action**, celle de l'état de la manche :
 
-- **la suivante** : les séances du prochain départ, leurs règles, et
-  « Courir » nommé d'après elles ; « Passer les essais » quand le départ
-  commence par des essais et qu'une séance plus tardive peut partir
-  (§14.4bis), « Simuler sans moi… » pour une course (§14.4ter) ;
+- **la suivante** : les séances du prochain départ et « Courir » nommé d'après
+  elles ; « Passer les essais » quand le départ commence par des essais et
+  qu'une séance plus tardive peut partir (§14.4bis), « Simuler sans moi… »
+  pour une course (§14.4ter) ;
 - **en piste**, tant que le jeu tourne sur un départ de la manche : depuis
   combien de temps, l'arrivée attendue, et « Revenir au jeu », qui le ramène
   au premier plan. La saison en piste porte la même marque dans la liste des
@@ -1475,20 +1644,34 @@ le geste (§6.3).
   l'issue de repli — la grille au classement, ou la simulation ;
 - **terminée** : « Manche suivante ».
 
-**Puis deux colonnes.** À gauche, **les résultats**, un onglet par séance
-courue, la plus récente d'abord ; « Recourir cette séance… » efface, après
-confirmation, le résultat et les pénalités de son départ (§14.4bis), sauf
-dans une saison terminée, qui garde ses résultats (§3.2). À droite,
-**l'épreuve** (nom, date, circuit, layout, figés une fois la manche entamée),
-puis **la météo et les conditions**. Cliquer un jour choisit ce qu'elles
-règlent : ce jour, les autres estompés, ou le week-end entier quand aucun
-n'est choisi — « Séances à venir » une fois la manche entamée, car une séance
-courue garde les conditions qu'elle a eues. Chaque valeur dit d'où elle vient
-(saison, manche, jour). La météo héritée se lit comme sa valeur
-(« Saison : Clair, 22 °C, départ 14:00 ») avec « Changer pour cette manche »
-(ou ce jour) sur place, qui la copie pour qu'elle se règle ; une météo propre à
-la manche dit « Cette manche : … » et « Revenir à la saison ». Un jour entièrement couru se lit sans se régler, et
-le bloc météo garde sa hauteur pendant la lecture d'une météo réelle.
+Quand ce qui va partir, ou repartir, finit sur une qualification sans course
+derrière, la barre dit de quitter le jeu à la fin de la qualification
+(`DISC§9.2`). C'est le seul endroit qui le dit.
+
+**Les résultats n'ont de bloc qu'une fois une séance courue**, sur toute la
+largeur : un onglet par séance courue, la plus récente d'abord ; « Recourir
+cette séance… » efface, après confirmation, le résultat et les pénalités de son
+départ (§14.4bis), sauf dans une saison terminée, qui garde ses résultats
+(§3.2).
+
+**Dessous, trois blocs côte à côte, en résumé** : l'épreuve (nom, date,
+circuit, layout, figés une fois la manche entamée), la météo et les conditions.
+« Modifier » ouvre un bloc sur toute la largeur, au-dessus des autres ;
+« Terminé » le referme. Une météo réelle en cours de lecture, ou qui n'a pas pu
+l'être, se dit sans ouvrir le bloc. Cliquer un jour de la frise choisit ce que
+la météo et les conditions règlent : ce jour, les autres estompés, ou le
+week-end entier quand aucun n'est choisi — « Séances à venir » une fois la
+manche entamée, car une séance courue garde les conditions qu'elle a eues.
+Chaque valeur dit d'où elle vient (saison, manche, jour). La météo héritée se
+lit comme sa valeur (« Saison : Clair, 22 °C, départ 14:00 ») avec « Changer
+pour cette manche » (ou ce jour) sur place, qui la copie pour qu'elle se
+règle ; une météo propre à la manche dit « Cette manche : … » et « Revenir à la
+saison ». Un jour entièrement couru se lit (« Voir ») sans se régler, et le
+bloc météo ouvert garde sa hauteur pendant la lecture d'une météo réelle.
+
+**L'écran ne montre que ce qui demande un geste** : un avertissement ou ce qui
+bloque. Une note de la validation (niveau information, §13) n'y paraît pas.
+
 **Une course sans historique ni simulation n'a pas de durée estimée.** Le
 tour se simule sur la spline de l'IA (`METEO§2.2`) ; sans spline ni rapport
 poids/puissance, ce qui arrive à l'import, la course est indéterminée

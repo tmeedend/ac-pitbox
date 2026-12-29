@@ -5,7 +5,8 @@ import { t } from "$lib/i18n/index.svelte";
 import { weatherOptions, type WeatherOption } from "$lib/launch/launch";
 import { WEATHER_LABEL_KEYS } from "$lib/launch/weatherIntents";
 import { intentInName } from "./weatherIntent";
-import { listWeatherPlans, type WeatherPlan } from "$lib/weather/weather";
+import { conditionLabelKey } from "$lib/weather/plans";
+import { listWeatherPlans, type WeatherCondition, type WeatherPlan } from "$lib/weather/weather";
 import type { WeatherChoice } from "./championship";
 
 export const weathers = $state<{ options: WeatherOption[]; plans: WeatherPlan[]; loaded: boolean }>({
@@ -50,6 +51,15 @@ export function optionName(o: WeatherOption): string {
 export function intentOf(w: WeatherChoice): string | null {
   return w.type === "simple" ? intentOfFolder(w.weather) : null;
 }
+
+/** The picture of a weather: a simple one's intent, or the sky a real one
+ * has at the moment shown. */
+export const skyIcon = (w: WeatherChoice, real: WeatherCondition | null | undefined): string | null =>
+  w.type === "real" ? (real ?? null) : intentOf(w);
+
+/** Its name, on the same terms: a real weather not read yet has only its own. */
+export const skyName = (w: WeatherChoice, real: WeatherCondition | null | undefined): string =>
+  w.type === "real" && real ? t(conditionLabelKey(real)) : weatherName(w);
 
 /** The intent of a weather folder: the one this installation sends for it,
  * else the one its name carries (`intentInName`). */

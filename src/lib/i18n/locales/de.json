@@ -3822,7 +3822,6 @@
       "realWeatherReadingAt": "Wetterarchiv von {place}, {date}…"
     },
     "format": {
-      "title": "Wochenende",
       "backToSeason": "Zurück zum Wochenende der Saison",
       "removeSession": "Entfernen",
       "laps": "Runden",
@@ -3860,19 +3859,10 @@
     },
     "entries": {
       "you": "Du",
-      "player": "Spieler",
       "auto": "Fahrer der Lackierung",
-      "nationality": "Nationalität",
-      "driver": "Fahrer",
       "team": "Team",
       "car": "Fahrzeug · Lackierung",
-      "ballast": "Ballast",
-      "restrictor": "Restr.",
-      "ai": "KI",
-      "aggression": "Aggressivität",
       "anySkin": "Standard-Lackierung",
-      "byHand": "Von Hand eingegeben",
-      "makePlayer": "Dieses fahren",
       "remove": "Entfernen",
       "add": "Teilnehmer",
       "hierarchy": "Team-Hierarchie…",
@@ -4007,6 +3997,10 @@
       "change": "Ändern",
       "seeField": "Starterfeld ansehen",
       "seeCalendar": "Kalender ansehen",
+      "realWeatherTitle": "Echtes Wetter",
+      "realWeatherLeft": "Noch zu lesende Läufe: {count}",
+      "realWeatherReading": "Archive werden gelesen: {read} von {total}",
+      "readAll": "Alle lesen",
       "openRound": "Lauf öffnen",
       "start": "Starten · Lauf 1, {round}"
     },
@@ -4042,8 +4036,6 @@
       "finishLater": "Ziel ≈ {time} (T+{days})"
     },
     "roundFormat": {
-      "open": "Format des Laufs…",
-      "title": "Format des Laufs",
       "clears": "Dieser Lauf hat Ergebnisse: Ein anderes Format löscht sie samt Strafen, und die Tabelle wird neu berechnet.",
       "apply": "Übernehmen",
       "clearAndApply": "Löschen und übernehmen"
@@ -4178,9 +4170,7 @@
       },
       "pickCar": "Auto wählen",
       "pickOpponents": "Gegner wählen",
-      "searchCar": "Auto suchen",
       "fitsSeason": "Passt zur Saison",
-      "noCarFits": "Kein Auto gefunden",
       "suggestedCar": "Empfohlen",
       "pickCount": "{count} übernehmen",
       "poolTitle": "Gegner",
@@ -4193,7 +4183,7 @@
         "same_car": "Gleiches Auto"
       },
       "poolEmpty": "Kein Auto für {places} Plätze gefunden: nur deines würde fahren.",
-      "poolRepeats": "{found} Autos für {places} Plätze gefunden: sie wiederholen sich.",
+      "poolRepeats": "{found} verschiedene Lackierungen für {places} Plätze: sie wiederholen sich.",
       "poolFound": "{found} Autos für {places} Plätze gefunden",
       "allTeams": "Alle Teams",
       "noTrackFor": "keine Strecke für {track}",
@@ -4214,7 +4204,7 @@
         "wet": "Pit Box · nass"
       },
       "liveryCount": "{count} Lackierungen",
-      "takePool": "{choice} nehmen ({count} Autos)",
+      "takePool": "{choice} nehmen ({count} Lackierungen)",
       "playerLivery": "Deine Lackierung",
       "realSeason": "1 echte Saison",
       "realSeasons": "{count} echte Saisons",

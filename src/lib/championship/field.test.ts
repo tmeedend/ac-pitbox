@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, Team } from "./championship";
-import { fieldGroups, fieldShape, savedTeams, teamsListed, teamsOfDiscipline } from "./field";
+import { fieldGroups, fieldRow, fieldShape, patchEntry, putCar, savedTeams, teamsListed, teamsOfDiscipline } from "./field";
 
 const entry = (id: string, team_id: string | null, guest = false): Entry => ({
   id,
@@ -103,5 +103,55 @@ describe("the Teams window (CHAMP§14.1bis)", () => {
   it("finds a team by its name, among all of them when asked", () => {
     const named = teams.map((tm) => ({ ...tm, name: tm.id === "pageau" ? "Équipe Pageau" : tm.name }));
     expect(teamsListed(named, [], "grand_prix", seen, true, "pageau").map((t) => t.id)).toEqual(["pageau"]);
+  });
+});
+
+describe("an entry as a row of the shared opponents table (CHAMP§7)", () => {
+  const same = (raw: string) => raw;
+
+  it("shows an entry nobody named or set as left to the livery and the season", () => {
+    const row = fieldRow(entry("a", null), same);
+    expect(row.driver_name, "an empty name is not a name").toBeNull();
+    expect([row.nationality, row.ai_level, row.aggression]).toEqual([null, null, null]);
+  });
+
+  it("shows an imported country under the game's own name", () => {
+    const e = { ...entry("a", null), nationality: "FRA" };
+    expect(fieldRow(e, () => "France").nationality).toBe("France");
+  });
+
+  it("shows a saved ballast beyond the cell's range as it is", () => {
+    expect(fieldRow({ ...entry("a", null), ballast: 260 }, same).ballast).toBe(260);
+  });
+
+  it("writes a cell back and marks what the hierarchy and the generator would write over", () => {
+    const e = entry("a", null);
+    patchEntry(e, { ballast: 40 });
+    patchEntry(e, { driver_name: "Ann" });
+    patchEntry(e, { nationality: "France" });
+    expect([e.ballast, e.driver_name, e.nationality]).toEqual([40, "Ann", "France"]);
+    expect(e.hand_edited, "a country is never written over").toEqual(["ballast", "name"]);
+  });
+
+  it("gives an emptied cell back, and only that cell", () => {
+    const e = { ...entry("a", null), driver_name: "Ann", ai_level: 90, aggression: 50, skin: "red" };
+    patchEntry(e, { ai_level: null });
+    patchEntry(e, { driver_name: null });
+    patchEntry(e, { car_skin: null });
+    expect([e.ai_level, e.driver_name, e.skin, e.aggression]).toEqual([null, "", null, 50]);
+  });
+
+  it("keeps a typed AI level in Content Manager's range", () => {
+    const e = entry("a", null);
+    patchEntry(e, { ai_level: 45 });
+    expect(e.ai_level).toBe(70);
+  });
+
+  it("drops the livery with the car, and nothing when the car is the same", () => {
+    const e = { ...entry("a", null), skin: "red" };
+    putCar(e, "car");
+    expect([e.skin, e.hand_edited]).toEqual(["red", []]);
+    putCar(e, "other");
+    expect([e.car_id, e.skin, e.hand_edited]).toEqual(["other", null, ["car"]]);
   });
 });

@@ -82,7 +82,7 @@
       {#if dateText}<div class="meta">{dateText}</div>{/if}
       {#if races.length}<div class="meta">{races.join(" · ")}</div>{/if}
     </div>
-    {#if weather}<span class="weather"><WeatherBadge {weather} size={28} /></span>{/if}
+    {#if weather}<span class="weather"><WeatherBadge {weather} round={next} status={view.rounds[nextIndex]} size={28} /></span>{/if}
     <button class="btn btn-primary" type="button" onclick={() => (nav.openPack = next.id)}>{t("championship.home.prepare")}</button>
   </section>
 {/if}

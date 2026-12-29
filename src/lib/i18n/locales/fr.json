@@ -1235,7 +1235,22 @@
     "conditionsLabel": "Conditions",
     "tcShort": "Antipat.",
     "practiceNeedsQualifying": "Les essais libres n'existent qu'à côté de la qualification — sans elle, Content Manager n'a pas de phase préparatoire. Posez d'abord une durée de qualification.",
-    "proposedBy": "Proposée par {client}"
+    "proposedBy": "Proposée par {client}",
+    "carSheet": {
+      "year": "Année",
+      "power": "Puissance déclarée",
+      "weight": "Poids déclaré",
+      "driver": "Pilote",
+      "livery": "Livrée",
+      "you": "Vous",
+      "notDeclared": "Non déclaré",
+      "replace": "Remplacer cette voiture…",
+      "driveTeam": "Courir pour cette écurie",
+      "drive": "Conduire cette voiture",
+      "fullPage": "Ouvrir la fiche complète"
+    },
+    "you": "Vous",
+    "lookAtCar": "Voir cette voiture"
   },
   "config": {
     "acInstallOk": "Dossier Assetto Corsa trouvé.",
@@ -4065,6 +4080,7 @@
       "qualifyingByExit": "Qualification par sortie",
       "race": "Course",
       "sprintRace": "Course sprint",
+      "sprintQualifying": "Qualification sprint",
       "oneLapQualifying": "Qualification sur un tour"
     },
     "grid": {
@@ -4144,6 +4160,9 @@
       "entries": "Engagés à régler",
       "inShowcase": "En vitrine",
       "ownFormat": "Format à elle",
+      "weatherReading": "Lecture de la météo…",
+      "weatherToRead": "À lire",
+      "sprint": "Sprint",
       "days": "jours : {count}"
     },
     "round": {
@@ -4183,10 +4202,21 @@
       "changeForDay": "Changer pour ce jour",
       "backToSeason": "Revenir à la saison",
       "backToRound": "Revenir à la manche",
-      "startAt": "départ {time}"
+      "startAt": "départ {time}",
+      "more": "Plus d'actions",
+      "edit": "Modifier",
+      "see": "Voir",
+      "done": "Terminé",
+      "sky": "Ciel",
+      "place": "Lieu",
+      "air": "Air",
+      "setBy": "Réglé par",
+      "setBySeason": "la saison",
+      "setByRound": "la manche",
+      "setByDay": "ce jour",
+      "wearAndFuel": "Usure et carburant"
     },
     "format": {
-      "title": "Week-end",
       "backToSeason": "Revenir au week-end de la saison",
       "removeSession": "Retirer",
       "laps": "tours",
@@ -4225,19 +4255,10 @@
     },
     "entries": {
       "you": "Vous",
-      "player": "Joueur",
       "auto": "Pilote de la livrée",
-      "nationality": "Nationalité",
-      "driver": "Pilote",
       "team": "Écurie",
       "car": "Voiture · livrée",
-      "ballast": "Ballast",
-      "restrictor": "Restrict.",
-      "ai": "IA",
-      "aggression": "Agressivité",
       "anySkin": "Livrée par défaut",
-      "byHand": "Saisi à la main",
-      "makePlayer": "Piloter celle-ci",
       "remove": "Retirer",
       "add": "Engagé",
       "hierarchy": "Hiérarchie des écuries…",
@@ -4251,8 +4272,13 @@
       "balance": "Équilibrer les classes",
       "guest": "Invité · hors classement",
       "makeGuest": "Invité",
+      "yourCar": "C'est la voiture que vous conduisez",
+      "removed": "Voiture retirée : {name}",
+      "undoRemove": "Annuler",
       "unguest": "Classer",
-      "guestHint": "Un invité court sans marquer : ses points vont au suivant"
+      "guestHint": "Un invité court sans marquer : ses points vont au suivant",
+      "ballastBeyond": "Lest de succès compris, plus de {max} kg : le jeu n'en reçoit que {max}",
+      "handicapByHand": "Ballast ou restrictor saisi à la main"
     },
     "teams": {
       "title": "Écuries",
@@ -4448,6 +4474,9 @@
       "halvesTransposed": "{text}, transposé de {season}"
     },
     "agenda": {
+      "sessionDay": "Jour de la séance",
+      "typicalHour": "Horaire typique",
+      "realHour": "Horaire de la saison réelle",
       "title": "Week-end",
       "dayOffset": "Jour {n}",
       "pickDay": "Météo et conditions de ce jour",
@@ -4467,7 +4496,11 @@
       "drawnReversed": "{n} inversés, tirés au sort",
       "seeResult": "Voir le résultat",
       "passed": "passée",
-      "inGroups": "En {n} groupes de {size}"
+      "inGroups": "En {n} groupes de {size}",
+      "stage": "Q{n}",
+      "cars": "{count} voitures",
+      "allRules": "Les {n} règles de course",
+      "gridRule": "Grille : {rule}"
     },
     "category": {
       "pro": "Pro",
@@ -4649,6 +4682,10 @@
       "change": "Changer",
       "seeField": "Voir le plateau",
       "seeCalendar": "Voir le calendrier",
+      "realWeatherTitle": "Météo réelle",
+      "realWeatherLeft": "Manches à lire : {count}",
+      "realWeatherReading": "Lecture des archives : {read} sur {total}",
+      "readAll": "Tout lire",
       "openRound": "Ouvrir la manche",
       "start": "Démarrer · Manche 1, {round}"
     },
@@ -4678,11 +4715,12 @@
       "nextRound": "Manche suivante"
     },
     "roundFormat": {
-      "open": "Format de la manche…",
-      "title": "Format de la manche",
+      "open": "Régler le week-end…",
+      "title": "Régler le week-end",
       "clears": "Cette manche a des résultats : changer son format les efface, avec ses pénalités, et le classement est recalculé.",
       "apply": "Appliquer",
-      "clearAndApply": "Effacer et appliquer"
+      "clearAndApply": "Effacer et appliquer",
+      "format": "Format"
     },
     "field": {
       "guestsTitle": "Invités",
@@ -4698,7 +4736,9 @@
       "fromSeason": "De « {name} »",
       "addTeam": "Écurie",
       "realShape": "La saison réelle : {shape}",
-      "realUnknown": "La forme réelle de cette saison n'est pas sourcée."
+      "realUnknown": "La forme réelle de cette saison n'est pas sourcée.",
+      "noSavedTeam": "Aucune autre écurie",
+      "savedTeamsOpen": "Écuries enregistrées…"
     },
     "real": {
       "minutes": "{n} min",
@@ -4711,6 +4751,21 @@
       "calendarOf": "Calendrier réel {year}"
     },
     "wizard": {
+      "changeNumbers": "Changer les nombres…",
+      "grid": {
+        "youAlone": "Vous, seul",
+        "youAndOne": "Vous et 1 coéquipier",
+        "youAnd": "Vous et {count} coéquipiers",
+        "oneLivery": "1 livrée",
+        "with": "avec {car}",
+        "noTeam": "Sans écurie",
+        "addTeam": "+ Ajouter une écurie",
+        "leftOut": "Écartées : {count}",
+        "other": "Une autre catégorie",
+        "noTeamLeft": "Plus d'écurie libre",
+        "noPlaceLeft": "Plus de place",
+        "bring": "Faire courir {car}"
+      },
       "cancel": "Annuler",
       "seasons": "{count} saisons",
       "formats": "{count} formats",
@@ -4775,7 +4830,7 @@
       "noRealField": "Le plateau réel de cette saison n'est pas sourcé : celui du générateur sert de base.",
       "carsLabel": "Voitures",
       "noClassCar": "Aucune voiture {name} installée : la classe restera vide.",
-      "classRepeats": "{name} : {found} voitures trouvées pour {places} places : elles se répètent.",
+      "classRepeats": "{name} : {found} livrées différentes pour {places} places : elles se répètent.",
       "classStaysEmpty": "{name} : la classe restera vide",
       "noClassCarInPool": "Aucune voiture {name} dans ce choix d'adversaires : la classe restera vide.",
       "perTeam": "Voitures par écurie",
@@ -4817,11 +4872,10 @@
       },
       "pickCar": "Choisir la voiture",
       "pickOpponents": "Choisir les adversaires",
-      "searchCar": "Chercher une voiture",
       "fitsSeason": "Correspond à la saison",
-      "noCarFits": "Aucune voiture trouvée",
       "suggestedCar": "Conseillée",
       "unknownYear": "année inconnue",
+      "pickThis": "Prendre cette voiture",
       "pickCount": "Prendre {count}",
       "playerCategory": "Ta catégorie",
       "poolTitle": "Adversaires",
@@ -4834,7 +4888,7 @@
         "same_car": "Même voiture"
       },
       "poolEmpty": "Aucune voiture trouvée pour {places} places : seule la tienne courrait.",
-      "poolRepeats": "{found} voitures trouvées pour {places} places : elles se répètent.",
+      "poolRepeats": "{found} livrées différentes pour {places} places : elles se répètent.",
       "poolFound": "{found} voitures trouvées pour {places} places",
       "allTeams": "Toutes les écuries",
       "noTrackFor": "aucun circuit pour {track}",
@@ -4858,7 +4912,7 @@
       "roundPlaces": "{places} places",
       "outOfEra": "Circuit de {year}",
       "liveryCount": "{count} livrées",
-      "takePool": "Prendre {choice} ({count} voitures)",
+      "takePool": "Prendre {choice} ({count} livrées)",
       "playerLivery": "Ta livrée",
       "realSeason": "1 saison réelle",
       "realSeasons": "{count} saisons réelles",
@@ -5583,6 +5637,7 @@
     "withFamily": "aussi dans la famille {family}",
     "unlessFamily": "pas dans la famille {family}",
     "unlessClass": "sauf si c'est {name}",
+    "unlessName": "sauf si son nom dit « {word} »",
     "proofKunos": "Voitures Kunos : {ids}",
     "proofTags": "Tags : {list}{guards}",
     "proofWords": "Mots du nom : {list}{guards}",

@@ -1235,7 +1235,22 @@
     "conditionsLabel": "Conditions",
     "tcShort": "TC",
     "practiceNeedsQualifying": "Free practice only exists alongside qualifying — Content Manager has no preparatory phase without it. Set a qualifying duration first.",
-    "proposedBy": "Proposed by {client}"
+    "proposedBy": "Proposed by {client}",
+    "carSheet": {
+      "year": "Year",
+      "power": "Declared power",
+      "weight": "Declared weight",
+      "driver": "Driver",
+      "livery": "Livery",
+      "you": "You",
+      "notDeclared": "Not declared",
+      "replace": "Replace this car…",
+      "driveTeam": "Drive for this team",
+      "drive": "Drive this car",
+      "fullPage": "Open the full car page"
+    },
+    "you": "You",
+    "lookAtCar": "Look at this car"
   },
   "config": {
     "acInstallOk": "Assetto Corsa folder found.",
@@ -4065,6 +4080,7 @@
       "qualifyingByExit": "Single-car qualifying",
       "race": "Race",
       "sprintRace": "Sprint race",
+      "sprintQualifying": "Sprint qualifying",
       "oneLapQualifying": "One-lap qualifying"
     },
     "grid": {
@@ -4144,6 +4160,9 @@
       "entries": "Entries to fix",
       "inShowcase": "In showcase",
       "ownFormat": "Own format",
+      "weatherReading": "Reading the weather…",
+      "weatherToRead": "To read",
+      "sprint": "Sprint",
       "days": "days: {count}"
     },
     "round": {
@@ -4183,10 +4202,21 @@
       "changeForDay": "Change for this day",
       "backToSeason": "Back to the season",
       "backToRound": "Back to the round",
-      "startAt": "start {time}"
+      "startAt": "start {time}",
+      "more": "More actions",
+      "edit": "Edit",
+      "see": "See",
+      "done": "Done",
+      "sky": "Sky",
+      "place": "Place",
+      "air": "Air",
+      "setBy": "Set by",
+      "setBySeason": "the season",
+      "setByRound": "the round",
+      "setByDay": "this day",
+      "wearAndFuel": "Tyre wear and fuel"
     },
     "format": {
-      "title": "Weekend",
       "backToSeason": "Back to the season's weekend",
       "removeSession": "Remove",
       "laps": "laps",
@@ -4225,19 +4255,10 @@
     },
     "entries": {
       "you": "You",
-      "player": "Player",
       "auto": "Livery's driver",
-      "nationality": "Nationality",
-      "driver": "Driver",
       "team": "Team",
       "car": "Car · livery",
-      "ballast": "Ballast",
-      "restrictor": "Restrict.",
-      "ai": "AI",
-      "aggression": "Aggression",
       "anySkin": "Default livery",
-      "byHand": "Typed by hand",
-      "makePlayer": "Drive this one",
       "remove": "Remove",
       "add": "Entry",
       "hierarchy": "Team hierarchy…",
@@ -4251,8 +4272,13 @@
       "balance": "Balance classes",
       "guest": "Guest · unclassified",
       "makeGuest": "Guest",
+      "yourCar": "This is the car you drive",
+      "removed": "Car removed: {name}",
+      "undoRemove": "Undo",
       "unguest": "Classify",
-      "guestHint": "A guest races without scoring: its points go to the next car"
+      "guestHint": "A guest races without scoring: its points go to the next car",
+      "ballastBeyond": "Over {max} kg with the success ballast: the game only gets {max}",
+      "handicapByHand": "Ballast or restrictor typed by hand"
     },
     "teams": {
       "title": "Teams",
@@ -4448,6 +4474,9 @@
       "halvesTransposed": "{text}, transposed from {season}"
     },
     "agenda": {
+      "sessionDay": "Day of the session",
+      "typicalHour": "Typical time of day",
+      "realHour": "Time of the real season",
       "title": "Weekend",
       "dayOffset": "Day {n}",
       "pickDay": "Weather and conditions of this day",
@@ -4467,7 +4496,11 @@
       "drawnReversed": "{n} reversed, drawn",
       "seeResult": "See the result",
       "passed": "skipped",
-      "inGroups": "In {n} groups of {size}"
+      "inGroups": "In {n} groups of {size}",
+      "stage": "Q{n}",
+      "cars": "{count} cars",
+      "allRules": "All {n} race rules",
+      "gridRule": "Grid: {rule}"
     },
     "category": {
       "pro": "Pro",
@@ -4649,6 +4682,10 @@
       "change": "Change",
       "seeField": "See the field",
       "seeCalendar": "See the calendar",
+      "realWeatherTitle": "Real weather",
+      "realWeatherLeft": "Rounds to read: {count}",
+      "realWeatherReading": "Reading the archives: {read} of {total}",
+      "readAll": "Read them all",
       "openRound": "Open the round",
       "start": "Start · Round 1, {round}"
     },
@@ -4678,11 +4715,12 @@
       "nextRound": "Next round"
     },
     "roundFormat": {
-      "open": "Round format…",
-      "title": "Round format",
+      "open": "Edit the weekend…",
+      "title": "Edit the weekend",
       "clears": "This round has results: changing its format clears them, with its penalties, and the standings are worked out again.",
       "apply": "Apply",
-      "clearAndApply": "Clear and apply"
+      "clearAndApply": "Clear and apply",
+      "format": "Format"
     },
     "field": {
       "guestsTitle": "Guests",
@@ -4698,7 +4736,9 @@
       "fromSeason": "From “{name}”",
       "addTeam": "Team",
       "realShape": "The real season: {shape}",
-      "realUnknown": "This season's real field is not sourced."
+      "realUnknown": "This season's real field is not sourced.",
+      "noSavedTeam": "No other team",
+      "savedTeamsOpen": "Saved teams…"
     },
     "real": {
       "minutes": "{n} min",
@@ -4711,6 +4751,21 @@
       "calendarOf": "Real calendar {year}"
     },
     "wizard": {
+      "changeNumbers": "Change the numbers…",
+      "grid": {
+        "youAlone": "You, alone",
+        "youAndOne": "You and 1 teammate",
+        "youAnd": "You and {count} teammates",
+        "oneLivery": "1 livery",
+        "with": "with {car}",
+        "noTeam": "No team",
+        "addTeam": "+ Add a team",
+        "leftOut": "Left out: {count}",
+        "other": "Another category",
+        "noTeamLeft": "No team left",
+        "noPlaceLeft": "No place left",
+        "bring": "Bring in {car}"
+      },
       "cancel": "Cancel",
       "seasons": "{count} seasons",
       "formats": "{count} formats",
@@ -4775,7 +4830,7 @@
       "noRealField": "This season's real field is not sourced: the generator's is the base.",
       "carsLabel": "Cars",
       "noClassCar": "No {name} car installed: the class will stay empty.",
-      "classRepeats": "{name}: {found} cars found for {places} places: they repeat.",
+      "classRepeats": "{name}: {found} different liveries for {places} places: they repeat.",
       "classStaysEmpty": "{name}: the class will stay empty",
       "noClassCarInPool": "No {name} car in this choice of opponents: the class will stay empty.",
       "perTeam": "Cars per team",
@@ -4817,11 +4872,10 @@
       },
       "pickCar": "Choose the car",
       "pickOpponents": "Choose the opponents",
-      "searchCar": "Search a car",
       "fitsSeason": "Fits the season",
-      "noCarFits": "No car found",
       "suggestedCar": "Suggested",
       "unknownYear": "unknown year",
+      "pickThis": "Take this car",
       "pickCount": "Take {count}",
       "playerCategory": "Your category",
       "poolTitle": "Opponents",
@@ -4834,7 +4888,7 @@
         "same_car": "Same car"
       },
       "poolEmpty": "No car found for {places} places: only yours would race.",
-      "poolRepeats": "{found} cars found for {places} places: they repeat.",
+      "poolRepeats": "{found} different liveries for {places} places: they repeat.",
       "poolFound": "{found} cars found for {places} places",
       "allTeams": "All the teams",
       "noTrackFor": "no track for {track}",
@@ -4858,7 +4912,7 @@
       "roundPlaces": "{places} places",
       "outOfEra": "{year} circuit",
       "liveryCount": "{count} liveries",
-      "takePool": "Take {choice} ({count} cars)",
+      "takePool": "Take {choice} ({count} liveries)",
       "playerLivery": "Your livery",
       "realSeason": "1 real season",
       "realSeasons": "{count} real seasons",
@@ -5583,6 +5637,7 @@
     "withFamily": "also in the {family} family",
     "unlessFamily": "not in the {family} family",
     "unlessClass": "unless it is {name}",
+    "unlessName": "unless its name says “{word}”",
     "proofKunos": "Kunos cars: {ids}",
     "proofTags": "Tags: {list}{guards}",
     "proofWords": "Words of the name: {list}{guards}",

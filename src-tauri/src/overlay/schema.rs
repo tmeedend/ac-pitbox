@@ -226,6 +226,8 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // points, a qualifying's second best lap (DISC§14.2, DISC§14.3); none for
     // the rows before.
     let _ = conn.execute("ALTER TABLE championship_session ADD COLUMN groups INTEGER", []);
+    // Where a session's day and start come from; NULL: typed, or older.
+    let _ = conn.execute("ALTER TABLE championship_session ADD COLUMN placed TEXT", []);
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN points_factor INTEGER", []);
     let _ = conn.execute(
         "ALTER TABLE championship_result ADD COLUMN second_best_lap_ms INTEGER",

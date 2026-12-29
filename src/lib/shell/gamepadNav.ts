@@ -26,7 +26,7 @@
 // d'adversaire…) ne piègent pas le focus — hors périmètre demandé.
 
 import { tick } from "svelte";
-import { nav, inSessionZone, openSessionZone } from "./nav.svelte";
+import { nav, closeCarPage, inSessionZone, openSessionZone } from "./nav.svelte";
 import { deviceRecords, gamepadEnabled } from "./gamepadDevices.svelte";
 import { cycleTab, navigateMod } from "./screenActions";
 import { goBackOr } from "./navHistory";
@@ -896,7 +896,9 @@ export function startGamepadNav(): () => void {
         // c'est le même raisonnement que le bouton menu ci-dessus.
         const closedOverlay = backPressed && !leftField && closeOverlay();
         if (!closedOverlay) {
-          if (nav.openPack && backPressed && !leftField) nav.openPack = null;
+          if (backPressed && !leftField && closeCarPage()) {
+            // The car's page laid over the screen: that press is spent.
+          } else if (nav.openPack && backPressed && !leftField) nav.openPack = null;
           else if (nav.openFull && backPressed && !leftField) void goBackOr(() => (nav.openFull = null));
           // The screen of the session just driven (RESULTAT§4): B goes back
           // to where one was, the session zone when nothing is behind.

@@ -432,6 +432,16 @@ pub struct RealSession {
     pub minutes: Option<u32>,
     #[serde(default)]
     pub km: Option<(u32, u32)>,
+    /// Days from the race's, 0 or less.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub day: Option<i32>,
+    /// Its start, the track's clock, in hours (13.5: half past one).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<f32>,
+    /// The grid of a race of a round's own weekend, by rank in it, when it is
+    /// not the advised one: a sprint sets the 2021 grid, not the 2026 one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grid: Option<crate::grid::GridRule>,
 }
 
 /// The shape of a real field: its teams and their size, then the cars
@@ -523,6 +533,13 @@ pub struct RealRound {
     pub race_minutes: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub race_km: Option<u32>,
+    /// When its race started, the track's clock, in hours.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub race_start: Option<f32>,
+    /// Its whole weekend, when it is not the season's — its hours, or other
+    /// sessions (a sprint); a length left out is the season's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub weekend: Vec<RealSession>,
 }
 
 /// How far a scale reaches (DISC§4.2).

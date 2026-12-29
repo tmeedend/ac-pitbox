@@ -3,6 +3,7 @@
   import Settings from "$lib/components/settings/Settings.svelte";
   import About from "$lib/components/settings/About.svelte";
   import Library from "$lib/components/library/Library.svelte";
+  import DetailPage from "$lib/components/detail/DetailPage.svelte";
   import Launch from "$lib/components/launch/Launch.svelte";
   import SessionReturn from "$lib/components/results/SessionReturn.svelte";
   import History from "$lib/components/results/History.svelte";
@@ -20,7 +21,7 @@
   import ShareImport from "$lib/components/share/ShareImport.svelte";
   import ShellToasts from "$lib/components/toasts/ShellToasts.svelte";
   import ControllerSetup from "$lib/components/settings/ControllerSetup.svelte";
-  import { nav, inSessionZone, rememberScreen, tabGroupOf, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
+  import { nav, carPage, closeCarPage, inSessionZone, rememberScreen, tabGroupOf, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
   import { recordScreen } from "$lib/shell/navHistory";
   import { i18n } from "$lib/i18n/index.svelte";
   import { reportLanguage } from "$lib/mcp/connector";
@@ -29,7 +30,7 @@
   import { bigPictureState } from "$lib/shell/bigpicture.svelte";
   import { reachSession, reachView } from "$lib/music/context.svelte";
   import { screenKeyOf } from "$lib/music/resolve";
-  import { libraryVersion } from "$lib/library/libraryVersion.svelte";
+  import { bumpLibraryVersion, libraryVersion } from "$lib/library/libraryVersion.svelte";
   import { loadBrandLogos } from "$lib/library/brandLogos.svelte";
   import { listOtherMods } from "$lib/inventory/others";
   import { getConfig, validateConfig } from "$lib/config";
@@ -160,6 +161,9 @@
     untrack(() => reachView({ kind: "screen", key: screenKeyOf(section, SORTING_TABS, FILES_TABS) }));
   });
 
+  /** A car's page laid over the screen, which stays mounted under it. */
+  const overCar = $derived(carPage());
+
   const isLibrary = $derived(nav.section === "cars" || nav.section === "tracks");
   // Écrans « pleine page » qui gèrent leur propre défilement interne plutôt
   // que de compter sur le padding + le scroll de `.content` (évite le hack
@@ -196,7 +200,7 @@
     <SessionColumn {pathsBroken} shown={sessionZone} />
 
     <div class="main-col">
-      <main class="content" class:fixed={noPad} data-gp-region="main">
+      <main class="content" class:fixed={noPad} class:under={overCar} data-gp-region="main">
         {#if nav.section === "settings"}
           <Settings />
         {:else if nav.section === "about"}
@@ -240,6 +244,11 @@
           {/await}
         {/if}
       </main>
+      {#if overCar}
+        <section class="content" data-gp-region="main">
+          <DetailPage browse id={overCar.id} skin={overCar.skin} kind="Car" onclose={closeCarPage} onchange={bumpLibraryVersion} />
+        </section>
+      {/if}
     </div>
   </div>
 </div>
@@ -311,6 +320,10 @@
     min-height: 0;
     padding: 28px 32px;
     overflow: auto;
+  }
+  /* Under a car's page: not unmounted, its state and its scroll are kept. */
+  .content.under {
+    display: none;
   }
   /* Bibliothèques : hauteur fixe + défilement interne (évite la double scrollbar). */
   .content.fixed {

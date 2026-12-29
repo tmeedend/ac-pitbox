@@ -3822,7 +3822,6 @@
       "realWeatherReadingAt": "Arquivo meteorológico de {place}, {date}…"
     },
     "format": {
-      "title": "Fim de semana",
       "backToSeason": "Voltar ao fim de semana da temporada",
       "removeSession": "Remover",
       "laps": "voltas",
@@ -3860,19 +3859,10 @@
     },
     "entries": {
       "you": "Você",
-      "player": "Jogador",
       "auto": "Piloto da pintura",
-      "nationality": "Nacionalidade",
-      "driver": "Piloto",
       "team": "Equipe",
       "car": "Carro · pintura",
-      "ballast": "Lastro",
-      "restrictor": "Restr.",
-      "ai": "IA",
-      "aggression": "Agressividade",
       "anySkin": "Pintura padrão",
-      "byHand": "Digitado à mão",
-      "makePlayer": "Pilotar este",
       "remove": "Remover",
       "add": "Inscrito",
       "hierarchy": "Hierarquia das equipes…",
@@ -4007,6 +3997,10 @@
       "change": "Alterar",
       "seeField": "Ver o grid",
       "seeCalendar": "Ver o calendário",
+      "realWeatherTitle": "Meteorologia real",
+      "realWeatherLeft": "Etapas por ler: {count}",
+      "realWeatherReading": "A ler os arquivos: {read} de {total}",
+      "readAll": "Ler todas",
       "openRound": "Abrir a etapa",
       "start": "Começar · Etapa 1, {round}"
     },
@@ -4042,8 +4036,6 @@
       "finishLater": "chegada ≈ {time} (D+{days})"
     },
     "roundFormat": {
-      "open": "Formato da etapa…",
-      "title": "Formato da etapa",
       "clears": "Esta etapa tem resultados: mudar o formato os apaga, com as penalidades, e a classificação é recalculada.",
       "apply": "Aplicar",
       "clearAndApply": "Apagar e aplicar"
@@ -4178,9 +4170,7 @@
       },
       "pickCar": "Escolher o carro",
       "pickOpponents": "Escolher os adversários",
-      "searchCar": "Procurar um carro",
       "fitsSeason": "Combina com a temporada",
-      "noCarFits": "Nenhum carro encontrado",
       "suggestedCar": "Recomendado",
       "pickCount": "Pegar {count}",
       "poolTitle": "Adversários",
@@ -4193,7 +4183,7 @@
         "same_car": "Mesmo carro"
       },
       "poolEmpty": "Nenhum carro encontrado para {places} vagas: só o seu correria.",
-      "poolRepeats": "{found} carros encontrados para {places} vagas: eles se repetem.",
+      "poolRepeats": "{found} pinturas diferentes para {places} vagas: elas se repetem.",
       "poolFound": "{found} carros encontrados para {places} vagas",
       "allTeams": "Todas as equipes",
       "noTrackFor": "nenhum circuito para {track}",
@@ -4214,7 +4204,7 @@
         "wet": "Pit Box · molhado"
       },
       "liveryCount": "{count} pinturas",
-      "takePool": "Pegar {choice} ({count} carros)",
+      "takePool": "Pegar {choice} ({count} pinturas)",
       "playerLivery": "Sua pintura",
       "realSeason": "1 temporada real",
       "realSeasons": "{count} temporadas reais",

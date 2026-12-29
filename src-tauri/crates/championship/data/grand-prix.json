@@ -4,14 +4,15 @@
     "Scales, dropped results and race counts are exact and sourced below. Race counts from 1950 to 1960 include the Indianapolis 500, which counted for the championship.",
     "The explanation sheets are i18n keys: disciplines.grandPrix.era.y<first year of the era> and, for a season with has_note, disciplines.grandPrix.note.y<year>.",
     "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only).",
-    "Real season (`real`, CHAMP§7), 2021 only for now, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout session read as one qualifying; the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) are not a second weekend: `recommended.sprint_km` carries them. Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA).",
-    "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore) carried by `recommended.sprint_km`. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded.",
+    "Real season (`real`, CHAMP§7), 2021, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, a session each (DISC§9.4); the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) have a `weekend` of their own; the qualifying set the sprint's grid (`knockout`) and the sprint the race's (`session_result`). Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA).",
+    "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes, a session each (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore), each with a `weekend` of its own: one practice, the sprint qualifying as one session (12 + 10 + 8 = 30 minutes), the sprint, then the qualifying in three, which alone sets the race's grid. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded.",
     "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them, no layout; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss.",
     "Real season 2000 (`real`, sources under `2000`). Calendar: the Wikipedia rounds table, 17 rounds from 12 March to 22 October, circuits as it names them. Layouts: Hockenheim is still the old long circuit (6.825 km on the race's page, whose caption says 'last modified in 1994'; the circuit's page calls it the old layout, used until 2001): `Old`, the one word a mod's layout name has to say, since a layout is matched by its words; Indianapolis is the road course the race's page names ('IMS road course'): `Road`. The page names no layout for the others, the Nürburgring (European Grand Prix) included. The A1-Ring is today's Red Bull Ring (track_aliases.json, both ways). Weekend: four free practices, two of one hour on Friday and two of 45 minutes on Saturday morning, then a one-hour qualifying on Saturday afternoon (each driver limited to twelve laps, which the model has no place for), then the race the fewest laps past 305 km. Those lengths are the Australian Grand Prix page's, read as the season's; no FIA text of 2000 was found online, and the 305 km is the ruleset's own `recommended` (round 1: 58 laps, 307.574 km). Monaco's shorter race is not on any page read: it keeps the range, as in 2021. The Sunday warm-up (half an hour) is left out, as in 1990. Field: eleven teams of two cars, the entrants table; Burti replacing the ill Irvine at the Austrian round is still one entry.",
-    "Real season 2004 (`real`, sources under `2004`). Calendar: the Wikipedia rounds table, 18 rounds from 7 March to 24 October, circuits as it names them, no layout (Indianapolis' road course is not named on the page read, so not carried); Bahrain (Sakhir) and Shanghai are new, Interlagos closes the season. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 10:00-10:45 and 11:15-12:00 (the FIA timetable of the 2004 sporting regulations), the Sunday warm-up abolished; then qualifying on Saturday afternoon, one flying lap per driver in two parts that follow each other, the first setting the order of the second and the second the grid (Wikipedia: two sessions; the FIA text: one session in two parts two minutes apart). Written as ONE `qualifying` with no length, as the knockout of 2013 is read as one: the ruleset's format has one qualifying, `grid` is `qualifying`, `single_lap_qualifying` is already unjudged, and a second entry would match nothing in the format; the length is not sourced (a secondary source says 90 minutes, Wikipedia none). The race: the fewest laps past 305 km, the ruleset's own `recommended`, as no FIA text of the year stating it was found online. Field: ten teams of two cars, the entrants table. The Friday third drivers, granted to the teams classified from fifth in the 2003 constructors' championship, do not race and are not in the field.",
+    "Real season 2004 (`real`, sources under `2004`). Calendar: the Wikipedia rounds table, 18 rounds from 7 March to 24 October, circuits as it names them, no layout (Indianapolis' road course is not named on the page read, so not carried); Bahrain (Sakhir) and Shanghai are new, Interlagos closes the season. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 10:00-10:45 and 11:15-12:00 (the FIA timetable of the 2004 sporting regulations), the Sunday warm-up abolished; then qualifying on Saturday afternoon, one flying lap per driver in two parts that follow each other, the first setting the order of the second and the second the grid (Wikipedia: two sessions; the FIA text: one session in two parts two minutes apart). Written as ONE `qualifying` with no length: the ruleset's format has one qualifying, `grid` is `qualifying`, `single_lap_qualifying` is already unjudged, and a second entry would match nothing in the format; the length is not sourced (a secondary source says 90 minutes, Wikipedia none). The race: the fewest laps past 305 km, the ruleset's own `recommended`, as no FIA text of the year stating it was found online. Field: ten teams of two cars, the entrants table. The Friday third drivers, granted to the teams classified from fifth in the 2003 constructors' championship, do not race and are not in the field.",
     "Real season 2005 (`real`, sources under `2005`). Calendar: the Wikipedia rounds table, 19 rounds from 6 March to 16 October, circuits as it names them, no layout (as in 2004); Istanbul Park is new. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 09:00-09:45 and 10:15-11:00 (art. 112 of the 2005 sporting regulations), then one `qualifying` with no length, as in 2004. Qualifying changed during the season: the first six rounds added one flying lap on Saturday afternoon and one on Sunday morning; from the European Grand Prix (round 7, 29 May) there is a single lap on Saturday. The model has one weekend per season, so it carries the format of the 13 rounds left and the first six are read with it; no weekend per round. One set of tyres for qualifying and the race (`tyre_change_banned`, which the sheet says). The race: the fewest laps past 305 km, the ruleset's own `recommended` (round 1: 58 laps scheduled, 307.574 km). Field: ten teams of two cars, the entrants table; the six cars of Indianapolis (the Michelin teams withdrew before the start) change nothing, the field being the form entered.",
-    "Real season 2013 (`real`, sources under `2013`). Calendar: the Wikipedia rounds table, 19 rounds from 17 March to 24 November, circuits as it names them. Buddh, Korea International Circuit (the race's pages also spell it Korean) and the Nürburgring (round 9, on the 'GP-Strecke' the page's caption names: `Grand Prix`) are the rounds a modern library is likeliest to miss. Weekend: FP1 and FP2 of 90 minutes and FP3 of one hour (the race weekend page: before 2021 the Friday sessions lasted 90 minutes and Saturday's one hour), qualifying Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout read as one qualifying as in 2021, the race the fewest laps past 305 km (Monaco 260 km, kept out of the range, which is the season's; the 305 is the ruleset's own `recommended`). Field: eleven teams of two cars with Marussia and Caterham; 23 drivers shared the 22 cars over the season.",
-    "Real season 1967 (`real`, sources under `1967`). Calendar: the season page and the eleven race pages, 11 rounds from 2 January (Kyalami) to 22 October (Mexico City), circuits as the pages name them. Layouts, only where a source distinguishes them: the French Grand Prix is on the Bugatti circuit of Le Mans, not the 24-hour course (the page: 'Bugatti Circuit', 4.430 km): `Bugatti`; Spa is the original 14.120 km circuit, used until 1978 (the circuit's page): `Old`, as for Hockenheim 2000; the German Grand Prix is run over 22.835 km, the Nordschleife of 1967 to 1970 (the Nürburgring page), written `Nordschleife` as a circuit of its own because Pit Box does not take it for the Nürburgring. Monaco (3.145 km), Zandvoort (4.252 km), Mosport (3.957 km) and Watkins Glen (3.78 km, the old circuit) ran on layouts of their day that the pages give by length only: none is carried, so an installed edition passes for them. The Mexican round is the Ciudad Deportiva Magdalena Mixhuca, today's Autódromo Hermanos Rodríguez (track_aliases.json). Race lengths: none of the eleven is the regulations' 300 km, so each round carries its own, from its page's infobox rounded to the kilometre (Monaco 100 laps, 314.5 km; the Nordschleife 15 laps, 342.525 km; Watkins Glen 108 laps, 408.2 km). Weekend: no page says how many practice sessions there were nor how long they lasted, so it is empty, not guessed; the ruleset reads the grid on the best time of the sessions (`best_of_two_qualifying`). Field: not sourced as a shape. The entrants table, read as cars per entry, gives Brabham, BRM, Lotus and Cooper with two cars in at least six rounds and some thirteen cars in all that ran six rounds or more, among many one-car and private entries; the Grand Prix has no category for cars outside a team, so a field of those four teams and the rest would be a reading of ours. Formula Two cars (ten of them, 1.6 litres) started the German Grand Prix with the Formula One ones: written, not modelled."
+    "Real season 2013 (`real`, sources under `2013`). Calendar: the Wikipedia rounds table, 19 rounds from 17 March to 24 November, circuits as it names them. Buddh, Korea International Circuit (the race's pages also spell it Korean) and the Nürburgring (round 9, on the 'GP-Strecke' the page's caption names: `Grand Prix`) are the rounds a modern library is likeliest to miss. Weekend: FP1 and FP2 of 90 minutes and FP3 of one hour (the race weekend page: before 2021 the Friday sessions lasted 90 minutes and Saturday's one hour), qualifying Q1 20 + Q2 15 + Q3 10 = 45 minutes, a session each: the FIA briefing on 2014 says Q1 was then shortened by two minutes to 18 and Q3 lengthened by two to 12, Q2 being what is left of the 45, the race the fewest laps past 305 km (Monaco 260 km, kept out of the range, which is the season's; the 305 is the ruleset's own `recommended`). Field: eleven teams of two cars with Marussia and Caterham; 23 drivers shared the 22 cars over the season.",
+    "Real season 1967 (`real`, sources under `1967`). Calendar: the season page and the eleven race pages, 11 rounds from 2 January (Kyalami) to 22 October (Mexico City), circuits as the pages name them. Layouts, only where a source distinguishes them: the French Grand Prix is on the Bugatti circuit of Le Mans, not the 24-hour course (the page: 'Bugatti Circuit', 4.430 km): `Bugatti`; Spa is the original 14.120 km circuit, used until 1978 (the circuit's page): `Old`, as for Hockenheim 2000; the German Grand Prix is run over 22.835 km, the Nordschleife of 1967 to 1970 (the Nürburgring page), written `Nordschleife` as a circuit of its own because Pit Box does not take it for the Nürburgring. Monaco (3.145 km), Zandvoort (4.252 km), Mosport (3.957 km) and Watkins Glen (3.78 km, the old circuit) ran on layouts of their day that the pages give by length only: none is carried, so an installed edition passes for them. The Mexican round is the Ciudad Deportiva Magdalena Mixhuca, today's Autódromo Hermanos Rodríguez (track_aliases.json). Race lengths: none of the eleven is the regulations' 300 km, so each round carries its own, from its page's infobox rounded to the kilometre (Monaco 100 laps, 314.5 km; the Nordschleife 15 laps, 342.525 km; Watkins Glen 108 laps, 408.2 km). Weekend: no page says how many practice sessions there were nor how long they lasted, so it is empty, not guessed; the ruleset reads the grid on the best time of the sessions (`best_of_two_qualifying`). Field: not sourced as a shape. The entrants table, read as cars per entry, gives Brabham, BRM, Lotus and Cooper with two cars in at least six rounds and some thirteen cars in all that ran six rounds or more, among many one-car and private entries; the Grand Prix has no category for cars outside a team, so a field of those four teams and the rest would be a reading of ours. Formula Two cars (ten of them, 1.6 litres) started the German Grand Prix with the Formula One ones: written, not modelled.",
+    "Timetables (CHAMP§6.3): the track's local hours, as last scheduled, never the minute a race really left after a delay (Suzuka 2026, Singapore 2026, Spa 2021, Melbourne 2013's qualifying); a start moved beforehand is the moved one (Miami 2026: 13:00, brought forward from 16:00). Only the first stage of a qualifying has an hour: Q2 and Q3 keep the template's distance. 2026: the 23 race pages, each checked against the Jolpica calendar. 2021: the race guides (formulaonehistory.com), checked against the race pages where these give hours, Abu Dhabi's practices from its page. 2013: the same guides, races checked against Jolpica; the third practice of Montreal has no hour there. 2004: the FIA timetable (Autosport, 13 February 2004): races at 14:00 but Malaysia 15:00, Bahrain 14:30, Canada 12:30, United States 12:00, Britain 13:00, Japan 14:30, Brazil 15:00; Saturday one hour earlier in Canada and the United States; Monaco practises on Thursday, at hours the article does not give, read as Friday's. 2005 and 2000: the race guides, 2000's races checked against the race pages (Monaco: scheduled at 14:00, its page says 14:30 after two aborted starts). 1990 and 1991: race hours from the race guides alone, one source; four races of 1991 have none (United States, Brazil, Mexico, Australia): theirs stay typical. Monaco's first qualifying on Thursday: the 1991 race page."
   ],
   "sources": {
     "points": [
@@ -83,51 +84,70 @@
       "https://en.wikipedia.org/wiki/2021_Formula_One_World_Championship",
       "https://api.fia.com/sites/default/files/2021_formula_1_sporting_regulations_-_iss_11-_2021-07-12.pdf",
       "https://www.formula1.com/en/latest/article.2021-f1-grand-prix-start-times-confirmed-including-a-return-to-races.2yVK1PdBmoXkjGKdAr2C3e.html",
-      "https://speedcafe.com/?p=516142"
+      "https://speedcafe.com/?p=516142",
+      "https://www.formulaonehistory.com/2021-british-grand-prix/",
+      "https://www.formula1.com/en/latest/article.breaking-session-times-revealed-for-first-race-weekend-with-sprint.62gmDsSx1H90RYGj1lbbaZ.html",
+      "https://en.wikipedia.org/wiki/2021_Abu_Dhabi_Grand_Prix"
     ],
     "2026": [
       "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship",
       "https://www.planetf1.com/news/f1-2026-qualifying-format-change-fia-extra-minute-q3",
       "https://www.motorsport.com/f1/news/2026-f1-qualifying-format-explained-as-cadillac-expands-the-grid-to-22-cars/10788081/",
       "https://www.formula1.com/en/latest/article/formula-1-and-fia-confirm-malaysia-will-join-2026-calendar-as-host-venue-for-bahrain-grand-prix.6lL7vjFEM2VVynRHvg1TCf",
-      "https://www.formula1.com/en/results/2026/races/1302/abu-dhabi/race-result"
+      "https://www.formula1.com/en/results/2026/races/1302/abu-dhabi/race-result",
+      "https://en.wikipedia.org/wiki/2026_Miami_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2026_Chinese_Grand_Prix",
+      "https://api.jolpi.ca/ergast/f1/2026.json",
+      "https://www.formula1.com/en/latest/article/what-time-is-the-formula-1-2026-las-vegas-grand-prix-and-how-can-i-watch-it.5klYngWOQMjROxZ3nEp5Pr",
+      "https://www.crash.net/f1/news/1095662/1/explained-how-does-f1-sprint-race-format-work-2026"
     ],
     "1990": [
       "https://en.wikipedia.org/wiki/1990_Formula_One_World_Championship",
       "https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987.html",
-      "https://www.formulaonehistory.com/1991-san-marino-grand-prix/"
+      "https://www.formulaonehistory.com/1991-san-marino-grand-prix/",
+      "https://www.formulaonehistory.com/1990-monaco-grand-prix/"
     ],
     "1991": [
       "https://en.wikipedia.org/wiki/1991_Formula_One_World_Championship",
       "https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987.html",
-      "https://www.formulaonehistory.com/1991-san-marino-grand-prix/"
+      "https://www.formulaonehistory.com/1991-san-marino-grand-prix/",
+      "https://en.wikipedia.org/wiki/1991_Monaco_Grand_Prix"
     ],
     "2000": [
       "https://en.wikipedia.org/wiki/2000_Formula_One_World_Championship",
       "https://en.wikipedia.org/wiki/2000_Australian_Grand_Prix",
       "https://en.wikipedia.org/wiki/2000_German_Grand_Prix",
       "https://en.wikipedia.org/wiki/2000_United_States_Grand_Prix",
-      "https://en.wikipedia.org/wiki/Hockenheimring"
+      "https://en.wikipedia.org/wiki/Hockenheimring",
+      "https://www.formulaonehistory.com/2000-italian-grand-prix/",
+      "https://en.wikipedia.org/wiki/2000_Monaco_Grand_Prix"
     ],
     "2004": [
       "https://en.wikipedia.org/wiki/2004_Formula_One_World_Championship",
       "https://en.wikipedia.org/wiki/2004_Australian_Grand_Prix",
       "https://www.formula1.it/news/1035/1/regolamento-sportivo-2004-inglese",
-      "https://www.autosport.com/general/news/fia-approves-revised-f1-event-timetable-5021348/5021348/"
+      "https://www.autosport.com/general/news/fia-approves-revised-f1-event-timetable-5021348/5021348/",
+      "https://www.autosport.com/f1/news/fia-release-final-gp-timetable-5065082/5065082/"
     ],
     "2005": [
       "https://en.wikipedia.org/wiki/2005_Formula_One_World_Championship",
       "https://en.wikipedia.org/wiki/2005_European_Grand_Prix",
       "https://en.wikipedia.org/wiki/2005_Australian_Grand_Prix",
       "https://www.formula1.it/news/1174/1/regolamento-sportivo-2005-inglese",
-      "https://www.newsonf1.com/f1regs/2005regulations.htm"
+      "https://www.newsonf1.com/f1regs/2005regulations.htm",
+      "https://www.formulaonehistory.com/2005-italian-grand-prix/",
+      "https://en.wikipedia.org/wiki/2005_British_Grand_Prix"
     ],
     "2013": [
       "https://en.wikipedia.org/wiki/2013_Formula_One_World_Championship",
       "https://en.wikipedia.org/wiki/Formula_One_race_weekend",
       "https://en.wikipedia.org/wiki/2013_German_Grand_Prix",
       "https://en.wikipedia.org/wiki/2013_Indian_Grand_Prix",
-      "https://en.wikipedia.org/wiki/2013_Korean_Grand_Prix"
+      "https://en.wikipedia.org/wiki/2013_Korean_Grand_Prix",
+      "https://www.fia.com/news/f1-race-directors-2014-technical-briefing",
+      "https://www.autosport.com/f1/news/112707/gp-qualifying-changes-get-approval",
+      "https://www.formulaonehistory.com/2013-italian-grand-prix/",
+      "https://api.jolpi.ca/ergast/f1/2013.json"
     ],
     "1967": [
       "https://en.wikipedia.org/wiki/1967_Formula_One_season",
@@ -2011,27 +2031,11 @@
       "has_note": false,
       "real": {
         "weekend": [
-          {
-            "kind": "practice"
-          },
-          {
-            "kind": "qualifying",
-            "minutes": 60
-          },
-          {
-            "kind": "practice"
-          },
-          {
-            "kind": "qualifying",
-            "minutes": 60
-          },
-          {
-            "kind": "race",
-            "km": [
-              305,
-              305
-            ]
-          }
+          { "kind": "practice", "day": -2 },
+          { "kind": "qualifying", "minutes": 60, "day": -2, "start": 13 },
+          { "kind": "practice", "day": -1 },
+          { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
         ],
         "field": {
           "teams": 16,
@@ -2041,67 +2045,89 @@
         "calendar": [
           {
             "track": "Phoenix Street Circuit",
-            "date": "1990-03-11"
+            "date": "1990-03-11",
+            "race_start": 14
           },
           {
             "track": "Autódromo José Carlos Pace",
-            "date": "1990-03-25"
+            "date": "1990-03-25",
+            "race_start": 13
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
-            "date": "1990-05-13"
+            "date": "1990-05-13",
+            "race_start": 14.5
           },
           {
             "track": "Circuit de Monaco",
-            "date": "1990-05-27"
+            "date": "1990-05-27",
+            "weekend": [
+              { "kind": "practice", "day": -3 },
+              { "kind": "qualifying", "day": -3, "start": 13 },
+              { "kind": "practice", "day": -1 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "race", "day": 0, "start": 15.5 }
+            ]
           },
           {
             "track": "Circuit Gilles Villeneuve",
-            "date": "1990-06-10"
+            "date": "1990-06-10",
+            "race_start": 13
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
-            "date": "1990-06-24"
+            "date": "1990-06-24",
+            "race_start": 14
           },
           {
             "track": "Circuit Paul Ricard",
-            "date": "1990-07-08"
+            "date": "1990-07-08",
+            "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
-            "date": "1990-07-15"
+            "date": "1990-07-15",
+            "race_start": 14
           },
           {
             "track": "Hockenheimring",
-            "date": "1990-07-29"
+            "date": "1990-07-29",
+            "race_start": 14
           },
           {
             "track": "Hungaroring",
-            "date": "1990-08-12"
+            "date": "1990-08-12",
+            "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "1990-08-26"
+            "date": "1990-08-26",
+            "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
-            "date": "1990-09-09"
+            "date": "1990-09-09",
+            "race_start": 15
           },
           {
             "track": "Autódromo do Estoril",
-            "date": "1990-09-23"
+            "date": "1990-09-23",
+            "race_start": 14
           },
           {
             "track": "Circuito de Jerez",
-            "date": "1990-09-30"
+            "date": "1990-09-30",
+            "race_start": 14
           },
           {
             "track": "Suzuka International Racing Course",
-            "date": "1990-10-21"
+            "date": "1990-10-21",
+            "race_start": 13
           },
           {
             "track": "Adelaide Street Circuit",
-            "date": "1990-11-04"
+            "date": "1990-11-04",
+            "race_start": 14
           }
         ]
       }
@@ -2145,27 +2171,11 @@
       "has_note": false,
       "real": {
         "weekend": [
-          {
-            "kind": "practice"
-          },
-          {
-            "kind": "qualifying",
-            "minutes": 60
-          },
-          {
-            "kind": "practice"
-          },
-          {
-            "kind": "qualifying",
-            "minutes": 60
-          },
-          {
-            "kind": "race",
-            "km": [
-              305,
-              305
-            ]
-          }
+          { "kind": "practice", "day": -2 },
+          { "kind": "qualifying", "minutes": 60, "day": -2, "start": 13 },
+          { "kind": "practice", "day": -1 },
+          { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
         ],
         "field": {
           "teams": 16,
@@ -2183,15 +2193,24 @@
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
-            "date": "1991-04-28"
+            "date": "1991-04-28",
+            "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
-            "date": "1991-05-12"
+            "date": "1991-05-12",
+            "weekend": [
+              { "kind": "practice", "day": -3 },
+              { "kind": "qualifying", "day": -3, "start": 13 },
+              { "kind": "practice", "day": -1 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "race", "day": 0, "start": 15.5 }
+            ]
           },
           {
             "track": "Circuit Gilles Villeneuve",
-            "date": "1991-06-02"
+            "date": "1991-06-02",
+            "race_start": 14
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
@@ -2199,39 +2218,48 @@
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
-            "date": "1991-07-07"
+            "date": "1991-07-07",
+            "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
-            "date": "1991-07-14"
+            "date": "1991-07-14",
+            "race_start": 14
           },
           {
             "track": "Hockenheimring",
-            "date": "1991-07-28"
+            "date": "1991-07-28",
+            "race_start": 14
           },
           {
             "track": "Hungaroring",
-            "date": "1991-08-11"
+            "date": "1991-08-11",
+            "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "1991-08-25"
+            "date": "1991-08-25",
+            "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
-            "date": "1991-09-08"
+            "date": "1991-09-08",
+            "race_start": 15
           },
           {
             "track": "Autódromo do Estoril",
-            "date": "1991-09-22"
+            "date": "1991-09-22",
+            "race_start": 14
           },
           {
             "track": "Circuit de Catalunya",
-            "date": "1991-09-29"
+            "date": "1991-09-29",
+            "race_start": 14
           },
           {
             "track": "Suzuka International Racing Course",
-            "date": "1991-10-20"
+            "date": "1991-10-20",
+            "race_start": 13
           },
           {
             "track": "Adelaide Street Circuit",
@@ -2591,33 +2619,12 @@
       "has_note": false,
       "real": {
         "weekend": [
-          {
-            "kind": "practice",
-            "minutes": 60
-          },
-          {
-            "kind": "practice",
-            "minutes": 60
-          },
-          {
-            "kind": "practice",
-            "minutes": 45
-          },
-          {
-            "kind": "practice",
-            "minutes": 45
-          },
-          {
-            "kind": "qualifying",
-            "minutes": 60
-          },
-          {
-            "kind": "race",
-            "km": [
-              305,
-              305
-            ]
-          }
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 11 },
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 13 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 9 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 10.25 },
+          { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
         ],
         "field": {
           "teams": 11,
@@ -2627,73 +2634,97 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
-            "date": "2000-03-12"
+            "date": "2000-03-12",
+            "race_start": 14
           },
           {
             "track": "Autódromo José Carlos Pace",
-            "date": "2000-03-26"
+            "date": "2000-03-26",
+            "race_start": 14
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
-            "date": "2000-04-09"
+            "date": "2000-04-09",
+            "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
-            "date": "2000-04-23"
+            "date": "2000-04-23",
+            "race_start": 13
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
-            "date": "2000-05-07"
+            "date": "2000-05-07",
+            "race_start": 14
           },
           {
             "track": "Nürburgring",
-            "date": "2000-05-21"
+            "date": "2000-05-21",
+            "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
-            "date": "2000-06-04"
+            "date": "2000-06-04",
+            "weekend": [
+              { "kind": "practice", "day": -3, "start": 11 },
+              { "kind": "practice", "day": -3, "start": 13 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Circuit Gilles Villeneuve",
-            "date": "2000-06-18"
+            "date": "2000-06-18",
+            "race_start": 14
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
-            "date": "2000-07-02"
+            "date": "2000-07-02",
+            "race_start": 14
           },
           {
             "track": "A1-Ring",
-            "date": "2000-07-16"
+            "date": "2000-07-16",
+            "race_start": 14
           },
           {
             "track": "Hockenheimring",
             "layout": "Old",
-            "date": "2000-07-30"
+            "date": "2000-07-30",
+            "race_start": 14
           },
           {
             "track": "Hungaroring",
-            "date": "2000-08-13"
+            "date": "2000-08-13",
+            "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "2000-08-27"
+            "date": "2000-08-27",
+            "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
-            "date": "2000-09-10"
+            "date": "2000-09-10",
+            "race_start": 14
           },
           {
             "track": "Indianapolis Motor Speedway",
             "layout": "Road",
-            "date": "2000-09-24"
+            "date": "2000-09-24",
+            "race_start": 13
           },
           {
             "track": "Suzuka Circuit",
-            "date": "2000-10-08"
+            "date": "2000-10-08",
+            "race_start": 14.5
           },
           {
             "track": "Sepang International Circuit",
-            "date": "2000-10-22"
+            "date": "2000-10-22",
+            "race_start": 15
           }
         ]
       }
@@ -2863,32 +2894,12 @@
       "has_note": false,
       "real": {
         "weekend": [
-          {
-            "kind": "practice",
-            "minutes": 60
-          },
-          {
-            "kind": "practice",
-            "minutes": 60
-          },
-          {
-            "kind": "practice",
-            "minutes": 45
-          },
-          {
-            "kind": "practice",
-            "minutes": 45
-          },
-          {
-            "kind": "qualifying"
-          },
-          {
-            "kind": "race",
-            "km": [
-              305,
-              305
-            ]
-          }
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 11 },
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 14 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 10 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 11.25 },
+          { "kind": "qualifying", "day": -1, "start": 14 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
         ],
         "field": {
           "teams": 10,
@@ -2898,75 +2909,114 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
-            "date": "2004-03-07"
+            "date": "2004-03-07",
+            "race_start": 14
           },
           {
             "track": "Sepang International Circuit",
-            "date": "2004-03-21"
+            "date": "2004-03-21",
+            "race_start": 15
           },
           {
             "track": "Bahrain International Circuit",
-            "date": "2004-04-04"
+            "date": "2004-04-04",
+            "race_start": 14.5
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
-            "date": "2004-04-25"
+            "date": "2004-04-25",
+            "race_start": 14
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
-            "date": "2004-05-09"
+            "date": "2004-05-09",
+            "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
-            "date": "2004-05-23"
+            "date": "2004-05-23",
+            "weekend": [
+              { "kind": "practice", "day": -3, "start": 11 },
+              { "kind": "practice", "day": -3, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 10 },
+              { "kind": "practice", "day": -1, "start": 11.25 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Nürburgring",
-            "date": "2004-05-30"
+            "date": "2004-05-30",
+            "race_start": 14
           },
           {
             "track": "Circuit Gilles Villeneuve",
-            "date": "2004-06-13"
+            "date": "2004-06-13",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "race", "day": 0, "start": 12.5 }
+            ]
           },
           {
             "track": "Indianapolis Motor Speedway",
-            "date": "2004-06-20"
+            "date": "2004-06-20",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "race", "day": 0, "start": 12 }
+            ]
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
-            "date": "2004-07-04"
+            "date": "2004-07-04",
+            "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
-            "date": "2004-07-11"
+            "date": "2004-07-11",
+            "race_start": 13
           },
           {
             "track": "Hockenheimring",
-            "date": "2004-07-25"
+            "date": "2004-07-25",
+            "race_start": 14
           },
           {
             "track": "Hungaroring",
-            "date": "2004-08-15"
+            "date": "2004-08-15",
+            "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "2004-08-29"
+            "date": "2004-08-29",
+            "race_start": 14
           },
           {
             "track": "Autodromo Nazionale di Monza",
-            "date": "2004-09-12"
+            "date": "2004-09-12",
+            "race_start": 14
           },
           {
             "track": "Shanghai International Circuit",
-            "date": "2004-09-26"
+            "date": "2004-09-26",
+            "race_start": 14
           },
           {
             "track": "Suzuka Circuit",
-            "date": "2004-10-10"
+            "date": "2004-10-10",
+            "race_start": 14.5
           },
           {
             "track": "Autódromo José Carlos Pace",
-            "date": "2004-10-24"
+            "date": "2004-10-24",
+            "race_start": 15
           }
         ]
       }
@@ -3015,32 +3065,12 @@
       "has_note": true,
       "real": {
         "weekend": [
-          {
-            "kind": "practice",
-            "minutes": 60
-          },
-          {
-            "kind": "practice",
-            "minutes": 60
-          },
-          {
-            "kind": "practice",
-            "minutes": 45
-          },
-          {
-            "kind": "practice",
-            "minutes": 45
-          },
-          {
-            "kind": "qualifying"
-          },
-          {
-            "kind": "race",
-            "km": [
-              305,
-              305
-            ]
-          }
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 11 },
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 14 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 9 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 10.25 },
+          { "kind": "qualifying", "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
         ],
         "field": {
           "teams": 10,
@@ -3050,79 +3080,105 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
-            "date": "2005-03-06"
+            "date": "2005-03-06",
+            "race_start": 14
           },
           {
             "track": "Sepang International Circuit",
-            "date": "2005-03-20"
+            "date": "2005-03-20",
+            "race_start": 15
           },
           {
             "track": "Bahrain International Circuit",
-            "date": "2005-04-03"
+            "date": "2005-04-03",
+            "race_start": 14.5
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
-            "date": "2005-04-24"
+            "date": "2005-04-24",
+            "race_start": 14
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
-            "date": "2005-05-08"
+            "date": "2005-05-08",
+            "race_start": 14
           },
           {
             "track": "Circuit de Monaco",
-            "date": "2005-05-22"
+            "date": "2005-05-22",
+            "weekend": [
+              { "kind": "practice", "day": -3, "start": 11 },
+              { "kind": "practice", "day": -3, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Nürburgring",
-            "date": "2005-05-29"
+            "date": "2005-05-29",
+            "race_start": 14
           },
           {
             "track": "Circuit Gilles Villeneuve",
-            "date": "2005-06-12"
+            "date": "2005-06-12",
+            "race_start": 13
           },
           {
             "track": "Indianapolis Motor Speedway",
-            "date": "2005-06-19"
+            "date": "2005-06-19",
+            "race_start": 13
           },
           {
             "track": "Circuit de Nevers Magny-Cours",
-            "date": "2005-07-03"
+            "date": "2005-07-03",
+            "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
-            "date": "2005-07-10"
+            "date": "2005-07-10",
+            "race_start": 13
           },
           {
             "track": "Hockenheimring",
-            "date": "2005-07-24"
+            "date": "2005-07-24",
+            "race_start": 14
           },
           {
             "track": "Hungaroring",
-            "date": "2005-07-31"
+            "date": "2005-07-31",
+            "race_start": 14
           },
           {
             "track": "Istanbul Park",
-            "date": "2005-08-21"
+            "date": "2005-08-21",
+            "race_start": 15
           },
           {
             "track": "Autodromo Nazionale di Monza",
-            "date": "2005-09-04"
+            "date": "2005-09-04",
+            "race_start": 14
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "2005-09-11"
+            "date": "2005-09-11",
+            "race_start": 14
           },
           {
             "track": "Autódromo José Carlos Pace",
-            "date": "2005-09-25"
+            "date": "2005-09-25",
+            "race_start": 14
           },
           {
             "track": "Suzuka Circuit",
-            "date": "2005-10-09"
+            "date": "2005-10-09",
+            "race_start": 14
           },
           {
             "track": "Shanghai International Circuit",
-            "date": "2005-10-16"
+            "date": "2005-10-16",
+            "race_start": 14
           }
         ]
       }
@@ -3495,7 +3551,15 @@
           },
           {
             "kind": "qualifying",
-            "minutes": 45
+            "minutes": 20
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 15
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 10
           },
           {
             "kind": "race",
@@ -3513,80 +3577,251 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
-            "date": "2013-03-17"
+            "date": "2013-03-17",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16.5 },
+              { "kind": "practice", "day": -1, "start": 14 },
+              { "kind": "qualifying", "day": -1, "start": 17 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 17 }
+            ]
           },
           {
             "track": "Sepang International Circuit",
-            "date": "2013-03-24"
+            "date": "2013-03-24",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 13 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 16 }
+            ]
           },
           {
             "track": "Shanghai International Circuit",
-            "date": "2013-04-14"
+            "date": "2013-04-14",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Bahrain International Circuit",
-            "date": "2013-04-21"
+            "date": "2013-04-21",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
-            "date": "2013-05-12"
+            "date": "2013-05-12",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Circuit de Monaco",
-            "date": "2013-05-26"
+            "date": "2013-05-26",
+            "weekend": [
+              { "kind": "practice", "day": -3, "start": 10 },
+              { "kind": "practice", "day": -3, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Circuit Gilles Villeneuve",
-            "date": "2013-06-09"
+            "date": "2013-06-09",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Silverstone Circuit",
-            "date": "2013-06-30"
+            "date": "2013-06-30",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 10 },
+              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 13 }
+            ]
           },
           {
             "track": "Nürburgring",
             "layout": "Grand Prix",
-            "date": "2013-07-07"
+            "date": "2013-07-07",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Hungaroring",
-            "date": "2013-07-28"
+            "date": "2013-07-28",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "2013-08-25"
+            "date": "2013-08-25",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Autodromo Nazionale di Monza",
-            "date": "2013-09-08"
+            "date": "2013-09-08",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Marina Bay Street Circuit",
-            "date": "2013-09-22"
+            "date": "2013-09-22",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 18 },
+              { "kind": "practice", "day": -2, "start": 21.5 },
+              { "kind": "practice", "day": -1, "start": 18 },
+              { "kind": "qualifying", "day": -1, "start": 21 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 20 }
+            ]
           },
           {
             "track": "Korea International Circuit",
-            "date": "2013-10-06"
+            "date": "2013-10-06",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Suzuka Circuit",
-            "date": "2013-10-13"
+            "date": "2013-10-13",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Buddh International Circuit",
-            "date": "2013-10-27"
+            "date": "2013-10-27",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Yas Marina Circuit",
-            "date": "2013-11-03"
+            "date": "2013-11-03",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 14 },
+              { "kind": "qualifying", "day": -1, "start": 17 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 17 }
+            ]
           },
           {
             "track": "Circuit of the Americas",
-            "date": "2013-11-17"
+            "date": "2013-11-17",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 9 },
+              { "kind": "practice", "day": -2, "start": 13 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "qualifying", "day": -1, "start": 12 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 13 }
+            ]
           },
           {
             "track": "Autódromo José Carlos Pace",
-            "date": "2013-11-24"
+            "date": "2013-11-24",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 10 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           }
         ]
       }
@@ -4001,7 +4236,15 @@
           },
           {
             "kind": "qualifying",
-            "minutes": 45
+            "minutes": 18
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 15
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 12
           },
           {
             "kind": "race",
@@ -4019,91 +4262,289 @@
         "calendar": [
           {
             "track": "Bahrain International Circuit",
-            "date": "2021-03-28"
+            "date": "2021-03-28",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 14.5 },
+              { "kind": "practice", "day": -2, "start": 18 },
+              { "kind": "practice", "day": -1, "start": 15 },
+              { "kind": "qualifying", "day": -1, "start": 18 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 18 }
+            ]
           },
           {
             "track": "Imola Circuit",
-            "date": "2021-04-18"
+            "date": "2021-04-18",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14.5 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Algarve International Circuit",
-            "date": "2021-05-02"
+            "date": "2021-05-02",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
-            "date": "2021-05-09"
+            "date": "2021-05-09",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit de Monaco",
-            "date": "2021-05-23"
+            "date": "2021-05-23",
+            "weekend": [
+              { "kind": "practice", "day": -3, "start": 11.5 },
+              { "kind": "practice", "day": -3, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Baku City Circuit",
-            "date": "2021-06-06"
+            "date": "2021-06-06",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 13 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 16 }
+            ]
           },
           {
             "track": "Circuit Paul Ricard",
-            "date": "2021-06-20"
+            "date": "2021-06-20",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Red Bull Ring",
-            "date": "2021-06-27"
+            "date": "2021-06-27",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Red Bull Ring",
-            "date": "2021-07-04"
+            "date": "2021-07-04",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Silverstone Circuit",
-            "date": "2021-07-18"
+            "date": "2021-07-18",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 14.5 },
+              { "kind": "qualifying", "day": -2, "start": 18 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 16.5, "grid": { "type": "knockout", "last": 10 } },
+              { "kind": "race", "day": 0, "start": 15, "grid": { "type": "session_result", "session": 5 } }
+            ]
           },
           {
             "track": "Hungaroring",
-            "date": "2021-08-01"
+            "date": "2021-08-01",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "2021-08-29"
+            "date": "2021-08-29",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit Zandvoort",
-            "date": "2021-09-05"
+            "date": "2021-09-05",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Monza Circuit",
-            "date": "2021-09-12"
+            "date": "2021-09-12",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 14.5 },
+              { "kind": "qualifying", "day": -2, "start": 18 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 16.5, "grid": { "type": "knockout", "last": 10 } },
+              { "kind": "race", "day": 0, "start": 15, "grid": { "type": "session_result", "session": 5 } }
+            ]
           },
           {
             "track": "Sochi Autodrom",
-            "date": "2021-09-26"
+            "date": "2021-09-26",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Istanbul Park",
-            "date": "2021-10-10"
+            "date": "2021-10-10",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit of the Americas",
-            "date": "2021-10-24"
+            "date": "2021-10-24",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 13 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
-            "date": "2021-11-07"
+            "date": "2021-11-07",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 13 }
+            ]
           },
           {
             "track": "Interlagos Circuit",
-            "date": "2021-11-14"
+            "date": "2021-11-14",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "qualifying", "day": -2, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "practice", "day": -1, "start": 12 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 16.5, "grid": { "type": "knockout", "last": 10 } },
+              { "kind": "race", "day": 0, "start": 14, "grid": { "type": "session_result", "session": 5 } }
+            ]
           },
           {
             "track": "Lusail International Circuit",
-            "date": "2021-11-21"
+            "date": "2021-11-21",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 14 },
+              { "kind": "qualifying", "day": -1, "start": 17 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 17 }
+            ]
           },
           {
             "track": "Jeddah Corniche Circuit",
-            "date": "2021-12-05"
+            "date": "2021-12-05",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 16.5 },
+              { "kind": "practice", "day": -2, "start": 20 },
+              { "kind": "practice", "day": -1, "start": 17 },
+              { "kind": "qualifying", "day": -1, "start": 20 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 20.5 }
+            ]
           },
           {
             "track": "Yas Marina Circuit",
-            "date": "2021-12-12"
+            "date": "2021-12-12",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 14 },
+              { "kind": "qualifying", "day": -1, "start": 17 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 17 }
+            ]
           }
         ]
       }
@@ -4417,7 +4858,15 @@
           },
           {
             "kind": "qualifying",
-            "minutes": 46
+            "minutes": 18
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 15
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 13
           },
           {
             "kind": "race",
@@ -4435,95 +4884,302 @@
         "calendar": [
           {
             "track": "Albert Park Circuit",
-            "date": "2026-03-08"
+            "date": "2026-03-08",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Shanghai International Circuit",
-            "date": "2026-03-15"
+            "date": "2026-03-15",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "qualifying", "minutes": 30, "day": -2, "start": 15.5 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 11 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Suzuka Circuit",
-            "date": "2026-03-29"
+            "date": "2026-03-29",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11.5 },
+              { "kind": "practice", "day": -2, "start": 15 },
+              { "kind": "practice", "day": -1, "start": 11.5 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Miami International Autodrome",
-            "date": "2026-05-03"
+            "date": "2026-05-03",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12 },
+              { "kind": "qualifying", "minutes": 30, "day": -2, "start": 16.5 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 13 }
+            ]
           },
           {
             "track": "Circuit Gilles Villeneuve",
-            "date": "2026-05-24"
+            "date": "2026-05-24",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "qualifying", "minutes": 30, "day": -2, "start": 16.5 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 16 }
+            ]
           },
           {
             "track": "Circuit de Monaco",
-            "date": "2026-06-07"
+            "date": "2026-06-07",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
-            "date": "2026-06-14"
+            "date": "2026-06-14",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Red Bull Ring",
-            "date": "2026-06-28"
+            "date": "2026-06-28",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Silverstone Circuit",
-            "date": "2026-07-05"
+            "date": "2026-07-05",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "qualifying", "minutes": 30, "day": -2, "start": 16.5 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit de Spa-Francorchamps",
-            "date": "2026-07-19"
+            "date": "2026-07-19",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Hungaroring",
-            "date": "2026-07-26"
+            "date": "2026-07-26",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Circuit Zandvoort",
-            "date": "2026-08-23"
+            "date": "2026-08-23",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "qualifying", "minutes": 30, "day": -2, "start": 16.5 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 12 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Monza Circuit",
-            "date": "2026-09-06"
+            "date": "2026-09-06",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Madring",
-            "date": "2026-09-13"
+            "date": "2026-09-13",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Baku City Circuit",
-            "date": "2026-09-26"
+            "date": "2026-09-26",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Sepang International Circuit",
-            "date": "2026-10-04"
+            "date": "2026-10-04",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Marina Bay Street Circuit",
-            "date": "2026-10-11"
+            "date": "2026-10-11",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 16.5 },
+              { "kind": "qualifying", "minutes": 30, "day": -2, "start": 20.5 },
+              { "kind": "sprint_race", "km": [100, 100], "day": -1, "start": 17 },
+              { "kind": "qualifying", "day": -1, "start": 21 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 20 }
+            ]
           },
           {
             "track": "Circuit of the Americas",
-            "date": "2026-10-25"
+            "date": "2026-10-25",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 12.5 },
+              { "kind": "qualifying", "day": -1, "start": 16 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 15 }
+            ]
           },
           {
             "track": "Autódromo Hermanos Rodríguez",
-            "date": "2026-11-01"
+            "date": "2026-11-01",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 11.5 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Interlagos Circuit",
-            "date": "2026-11-08"
+            "date": "2026-11-08",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 12.5 },
+              { "kind": "practice", "day": -2, "start": 16 },
+              { "kind": "practice", "day": -1, "start": 11.5 },
+              { "kind": "qualifying", "day": -1, "start": 15 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 14 }
+            ]
           },
           {
             "track": "Las Vegas Strip Circuit",
-            "date": "2026-11-21"
+            "date": "2026-11-21",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 16.5 },
+              { "kind": "practice", "day": -2, "start": 20 },
+              { "kind": "practice", "day": -1, "start": 16.5 },
+              { "kind": "qualifying", "day": -1, "start": 20 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 20 }
+            ]
           },
           {
             "track": "Lusail International Circuit",
-            "date": "2026-11-29"
+            "date": "2026-11-29",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 16.5 },
+              { "kind": "practice", "day": -2, "start": 20 },
+              { "kind": "practice", "day": -1, "start": 17.5 },
+              { "kind": "qualifying", "day": -1, "start": 21 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 19 }
+            ]
           },
           {
             "track": "Yas Marina Circuit",
-            "date": "2026-12-06"
+            "date": "2026-12-06",
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 13.5 },
+              { "kind": "practice", "day": -2, "start": 17 },
+              { "kind": "practice", "day": -1, "start": 14.5 },
+              { "kind": "qualifying", "day": -1, "start": 18 },
+              { "kind": "qualifying" },
+              { "kind": "qualifying" },
+              { "kind": "race", "day": 0, "start": 17 }
+            ]
           }
         ]
       }

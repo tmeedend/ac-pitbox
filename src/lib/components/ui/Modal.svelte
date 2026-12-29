@@ -24,10 +24,13 @@
      * open. The windows of the car and track sheets do; the others are to be
      * tried one by one (SPEC §7.4bis). */
     trapFocus?: boolean;
+    /** Held at the top of the window instead of centred: for a content that
+     * grows and shrinks under the pointer. */
+    top?: boolean;
     children: Snippet;
     footer?: Snippet;
   }
-  let { title, onclose, width = "520px", trapFocus = false, children, footer }: Props = $props();
+  let { title, onclose, width = "520px", trapFocus = false, top = false, children, footer }: Props = $props();
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key === "Escape" && onclose) onclose();
@@ -36,7 +39,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="backdrop">
+<div class="backdrop" class:top>
   <div
     class="modal"
     role="dialog"
@@ -61,6 +64,11 @@
     align-items: center;
     justify-content: center;
     z-index: 100;
+  }
+  /* Its top edge stands where the tallest window's would, centred. */
+  .backdrop.top {
+    align-items: flex-start;
+    padding-top: calc(7.5 * var(--vh));
   }
   .modal {
     max-width: calc(92 * var(--vw));

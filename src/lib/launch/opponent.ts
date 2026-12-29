@@ -67,6 +67,9 @@ export interface Opponent {
   restrictor: number;
 }
 
+/** The columns of the opponents table a screen may leave out. */
+export type OpponentColumn = "nationality" | "ratio" | "strength" | "aggression" | "ballast" | "restrictor";
+
 /** Un adversaire neuf : une voiture, une livrée, et rien d'autre. Tout le reste
  * vaut `Auto`, ce qui est le bon défaut — poser une valeur est un geste. */
 export function newOpponent(carId: string, skinId: string | null): Opponent {

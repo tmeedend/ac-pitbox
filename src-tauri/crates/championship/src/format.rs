@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::grid::GridRule;
-use crate::model::Session;
+use crate::model::{Placed, Session};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -139,6 +139,7 @@ fn on(kind: SessionKind, day: i32, start_hours: Option<f32>) -> Session {
     Session {
         day: Some(day),
         start_hours,
+        placed: Some(Placed::Typical),
         ..Session::new(kind, None)
     }
 }
@@ -239,7 +240,6 @@ impl Template {
     pub fn sessions(self) -> Vec<Session> {
         use SessionKind::*;
         match self {
-            Template::GrandPrix => vec![session(Practice, None), session(Qualifying, None), session(Race, None)],
             Template::GrandPrixThreePractices => vec![
                 on(Practice, -2, Some(11.5)),
                 on(Practice, -2, Some(15.0)),
@@ -254,7 +254,7 @@ impl Template {
                 on(Qualifying, -1, Some(13.0)),
                 on(Race, 0, Some(14.0)),
             ],
-            Template::GrandPrixRaceApart => vec![
+            Template::GrandPrix | Template::GrandPrixRaceApart => vec![
                 on(Practice, -1, Some(11.0)),
                 session(Qualifying, None),
                 on(Race, 0, Some(14.0)),
@@ -299,9 +299,12 @@ impl Template {
             // Longer practice and qualifying than a Grand Prix; the race takes
             // the round's laps like every other, set long by the author.
             Template::Endurance => vec![
-                session(Practice, Some(60)),
+                Session {
+                    duration: Some(60),
+                    ..on(Practice, -1, Some(11.0))
+                },
                 session(Qualifying, Some(20)),
-                session(Race, None),
+                on(Race, 0, Some(14.0)),
             ],
             // Three qualifying sessions of 15 min, ten minutes apart, as the
             // real endurance cup runs them; each its own launch (CHAMP§6.2).
@@ -539,6 +542,7 @@ impl Template {
             .map(|s| Session {
                 day: None,
                 start_hours: None,
+                placed: None,
                 ..s
             })
             .collect()
@@ -587,15 +591,6 @@ impl Template {
             | Template::EnduranceByDriver => Vec::new(),
         }
     }
-}
-
-/// Whether two weekends are the same sessions, the same lengths and grids —
-/// their days and start times aside, which the season's spread decides.
-pub fn same_weekend(a: &[Session], b: &[Session]) -> bool {
-    a.len() == b.len()
-        && a.iter()
-            .zip(b)
-            .all(|(x, y)| x.kind == y.kind && x.duration == y.duration && x.grid == y.grid)
 }
 
 /// What one launch asks Quick Drive for: a Weekend (practice, qualifying, race),
@@ -670,7 +665,8 @@ mod tests {
         }
     }
 
-    /// CHAMP§6.1: spread, the earlier templates keep the launches they had.
+    /// CHAMP§6.1: spread, the earlier templates keep the launches they had;
+    /// the two that had no days have them since, and keep theirs chained.
     #[test]
     fn spread_templates_keep_their_former_launches() {
         for t in Template::ALL {
@@ -678,7 +674,11 @@ mod tests {
             if legacy.is_empty() {
                 continue;
             }
-            let got = crate::weekend::launches(&t.sessions(), &|_| false);
+            let sessions = match t {
+                Template::GrandPrix | Template::Endurance => t.chained(),
+                _ => t.sessions(),
+            };
+            let got = crate::weekend::launches(&sessions, &|_| false);
             let sizes: Vec<usize> = got.iter().map(|l| l.sessions.len()).collect();
             let want: Vec<usize> = legacy.iter().map(Vec::len).collect();
             assert_eq!(sizes, want, "{t:?}");

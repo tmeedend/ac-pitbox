@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Entry, RealRound, Session } from "./championship";
+import type { Entry, RealRound, RealSession, Session, SessionKind } from "./championship";
 import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
 import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
 import shippedGt from "../../../src-tauri/crates/championship/data/gt.json";
@@ -17,10 +17,14 @@ import {
   seasonCars,
   chronological,
   refreshRounds,
+  otherCategories,
   outOfEra,
   trackFits,
   recognizedCircuits,
   defaultPool,
+  disciplinePick,
+  closestYearFirst,
+  poolPlaces,
   liveryOrder,
   liveryTeam,
   repairPool,
@@ -37,7 +41,10 @@ import {
   lapsOn,
   matchTrack,
   plannedCalendar,
+  keptSessions,
+  realHours,
   plannedWeekend,
+  spreadDefault,
   realWeekendOf,
   realLayout,
   realName,
@@ -101,6 +108,39 @@ const track = (
   year: number | null,
   layouts: string[] = [""],
 ) => ({ id_interne: id, display_name: name, year, layouts }) as ModCard;
+
+// CHAMP§14.1bis: « short » keeps one practice, the last before the qualifying.
+describe("keptSessions", () => {
+  it("keeps the last practice before the qualifying, and hands a dropped one's place on", () => {
+    const gp = [s("practice"), s("practice"), s("qualifying"), s("practice"), s("race")].map((x, i) => ({ ...x, duration: i }));
+    expect(keptSessions(gp, "short").map((x) => x.duration)).toEqual([1, 2, 4]);
+    const two = [{ ...s("practice"), day: -1, start_hours: 11 }, s("qualifying"), s("race")];
+    expect(keptSessions(two, "none")[0]).toMatchObject({ kind: "qualifying", day: -1, start_hours: 11 });
+  });
+
+  it("spreads the weekend unless the sky is fixed", () => {
+    expect((["real", "drawn", "fixed"] as const).map(spreadDefault)).toEqual([true, true, false]);
+  });
+});
+
+describe("a round's real hours, given back with the season's weekend (CHAMP§6.3)", () => {
+  const at = (kind: SessionKind, day: number, start_hours: number, placed: "typical" | "sourced"): Session => ({
+    kind, duration: null, grid: null, day, start_hours, placed,
+  });
+  const format = [at("qualifying", -1, 13, "typical"), at("race", 0, 14, "typical")];
+  const sessions = [at("practice", -1, 10, "typical"), at("qualifying", -1, 13, "typical"), at("race", 0, 15, "sourced")];
+  const weekend = { date: "1991-03-10", sessions, real: [], own: false };
+
+  it("finds them by the round's date, the dropped practices aside", () => {
+    expect(realHours(format, [weekend], "1991-03-10").map((h) => h.start_hours)).toEqual([null, 15]);
+    expect(realHours(format, [weekend], "1991-03-24"), "another round's").toEqual([]);
+  });
+
+  it("gives none to a round that ran a weekend of its own, or other sessions", () => {
+    expect(realHours(format, [{ ...weekend, own: true }], "1991-03-10")).toEqual([]);
+    expect(realHours([format[1]], [weekend], "1991-03-10")).toEqual([]);
+  });
+});
 
 describe("plannedWeekend", () => {
   const realAll: WeekendChoice = {
@@ -452,12 +492,13 @@ describe("fieldPlanOf", () => {
   it("a class with fewer cars than places says they repeat", () => {
     const counts = { gt3: 18, hypercar: 18 };
     const classOf = { h: "hypercar", g: "gt3" };
-    expect(classRepeats(["h", "g"], counts, classOf, "h")).toEqual([
+    const each = (pool: string[]) => pool.length;
+    expect(classRepeats(["h", "g"], counts, classOf, "h", each)).toEqual([
       { id: "gt3", found: 1, places: 18 },
       { id: "hypercar", found: 1, places: 17 },
     ]);
-    expect(classRepeats(["h"], counts, classOf, "h", 20), "enough liveries in the same car").toEqual([]);
-    expect(classRepeats([], counts, classOf, "h"), "an empty class is said otherwise").toEqual([]);
+    expect(classRepeats(["h"], counts, classOf, "h", () => 20), "enough liveries in the same car").toEqual([]);
+    expect(classRepeats([], counts, classOf, "h", each), "an empty class is said otherwise").toEqual([]);
   });
 
   it("the recap says which class will stay empty, not the number asked for", () => {
@@ -786,6 +827,17 @@ describe("seasonBands", () => {
     expect(bands.some((b) => b.key === TODAY_BAND), "only dated bands").toBe(false);
   });
 
+  it("picking a discipline picks its most recent real season, else its most recent, else its first format", () => {
+    const real = { weekend: [], field: null, calendar: [] };
+    const s2026 = { season: 2026, real };
+    const s2027 = { season: 2027, real: null };
+    const format = { season: null, real: null };
+    expect(disciplinePick([format, s2027, { season: 1990, real }, s2026]), "2026 raced, 2027 has not").toBe(s2026);
+    expect(disciplinePick([format, { season: 1990, real: null }, s2027])).toBe(s2027);
+    expect(disciplinePick([format, { season: null, real: null }])).toBe(format);
+    expect(disciplinePick([]), "nothing shipped").toBeNull();
+  });
+
   it("picking a band picks its most recent real season, else its last season, else the whole ruleset", () => {
     const seasons = [
       { year: 1990, id: "a" },
@@ -1004,6 +1056,51 @@ describe("what goes with a discipline", () => {
     expect(acceptedLayout(other, FITS), "else the first").toBe("north");
   });
 
+  // Suzuka as installed: its folders start alike, its Japanese round ran on
+  // the short East course.
+  const suzuka = (layout_facts?: ModCard["layout_facts"]) => ({
+    ...circuit("rt_suzuka", "Suzuka", ["#circuit"], ["suzukaeast", "suzukagp", "suzukawest"]),
+    layout_facts,
+  });
+
+  it("a Grand Prix layout is known by its folder without what the track's folders share, or by its name", () => {
+    expect(mainLayout(suzuka()), "suzukagp, without its files read").toBe("suzukagp");
+    expect(realLayout(suzuka(), "Grand Prix"), "as a source names it").toBe("suzukagp");
+    expect(realLayout(suzuka(), "East")).toBe("suzukaeast");
+    const named = {
+      ...circuit("t", "T", ["#circuit"], ["a", "b"]),
+      layout_facts: [
+        { id: "a", name: "Suzuka Circuit East", length_m: 2243 },
+        { id: "b", name: "Suzuka Circuit Grand Prix", length_m: 5807 },
+      ],
+    };
+    expect(mainLayout(named), "its display name says it").toBe("b");
+    expect(realLayout(named, "Grand Prix")).toBe("b");
+  });
+
+  it("a word every layout of the track carries names none of them", () => {
+    const mod = {
+      ...circuit("d", "Donington GP 2018", ["#circuit"], ["club", "national"]),
+      layout_facts: [
+        { id: "club", name: "Donington GP 2018 Club", length_m: 1800 },
+        { id: "national", name: "Donington GP 2018 National", length_m: 3149 },
+      ],
+    };
+    expect(realLayout(mod, "Grand Prix"), "the mod's « GP »").toBeUndefined();
+    expect(mainLayout(mod), "the longest").toBe("national");
+  });
+
+  it("without a word to go by, the longest layout is taken, not the first", () => {
+    const facts = [
+      { id: "north", name: "North", length_m: 2100 },
+      { id: "south", name: "South", length_m: 4800 },
+      { id: "west", name: "West", length_m: null },
+    ];
+    const m = { ...circuit("o", "Other", ["#circuit"], ["north", "south", "west"]), layout_facts: facts };
+    expect(mainLayout(m)).toBe("south");
+    expect(acceptedLayout(m, FITS), "with the discipline's table too").toBe("south");
+  });
+
   it("a freeroam layout of an accepted circuit is set aside", () => {
     const poznan = circuit(
       "poznan",
@@ -1191,6 +1288,26 @@ const HYBRID = [
   { id: "e_16_Scuderia_Ferrari_SF21", team: null },
 ];
 
+describe("the cars left out of a season for their category (CHAMP§14.1bis)", () => {
+  it("lists the discipline's families in another class, of the era, the closest first", () => {
+    const of = (id: string, cls: string | null, year: number, family: string | null) => ({ ...car(id, cls, year), class_family: family });
+    const cars = [
+      of("f1", "grand_prix", 2026, "openwheel"),
+      of("f3", "formula_tier3", 2024, "openwheel"),
+      of("f2", "formula_tier2", 2026, "openwheel"),
+      of("tagged", null, 2025, null),
+      of("old_f2", "formula_tier2", 1980, "openwheel"),
+      of("gt3", "gt3", 2026, "gt"),
+    ];
+    const families = (c: { id_interne: string; class_family: string | null }) =>
+      c.id_interne === "tagged" ? ["openwheel"] : c.class_family ? [c.class_family] : [];
+    const FIT = shippedFits.disciplines.grand_prix;
+    expect(otherCategories(cars, FIT, 2026, families, false)).toEqual(["f2", "tagged", "f3"]);
+    expect(otherCategories(cars, FIT, 2026, families, true), "all eras").toEqual(["f2", "tagged", "f3", "old_f2"]);
+    expect(otherCategories(cars.slice(1), FIT, 2026, families, true), "no car of the discipline: nothing to compare").toEqual([]);
+  });
+});
+
 describe("the opponents' pool (CHAMP§14.1bis)", () => {
   const ORDERED = {
     suggested: 0,
@@ -1239,6 +1356,27 @@ describe("the opponents' pool (CHAMP§14.1bis)", () => {
       ),
       "nothing at all",
     ).toBe("suggested");
+  });
+
+  // Four cars of the era for twenty-one places: with one place a car, the
+  // default left the era for cars thirty-five years older.
+  it("a pool fills the places with its cars' liveries, not one place a car", () => {
+    const liveries = { a: 12, b: 6, c: 4, me: 3, bare: 0 };
+    expect(poolPlaces(["a", "b", "c"], liveries, "me")).toBe(22);
+    expect(poolPlaces(["a", "me"], liveries, "me"), "the player keeps one of theirs").toBe(14);
+    expect(poolPlaces(["bare", "unread"], liveries, "me"), "a car that lists none fills one").toBe(2);
+    expect(poolPlaces([], liveries, "me"), "no car, no place").toBe(0);
+    expect(poolPlaces(["me"], { me: 1 }, "me"), "a car there is, which repeats").toBe(1);
+    const filled = { ...ORDERED, same_car: 2, era: poolPlaces(["a", "b", "c"], liveries, "me"), family: 90 };
+    expect(defaultPool(filled, 21), "the era, not every year").toBe("era");
+    expect(repairPool("same_car", filled, 21)).toEqual({ choice: "era", found: 22 });
+  });
+
+  it("the cars closest to the season's year are drawn first, the undated last", () => {
+    const years: Record<string, number | null> = { old: 1991, none: null, now: 2026, near: 2024, near2: 2024 };
+    const ids = Object.keys(years);
+    expect(closestYearFirst(ids, (id) => years[id], 2026)).toEqual(["now", "near", "near2", "old", "none"]);
+    expect(closestYearFirst(ids, (id) => years[id], null), "a season of no year").toEqual(ids);
   });
 
   it("a choice too short offers the first one that fills the field", () => {
@@ -1724,7 +1862,7 @@ describe("the GT1 seasons of 1997 and 1998 in any library", () => {
       gt1: counts.gt1,
       gt2: null,
     });
-    expect(classRepeats(pool, counts, classOf, "clk_gtr"), "three GT1 cars repeat").toEqual([
+    expect(classRepeats(pool, counts, classOf, "clk_gtr", (cars) => cars.length), "three GT1 cars repeat").toEqual([
       { id: "gt1", found: 3, places: counts.gt1 - 1 },
     ]);
   });
@@ -1745,6 +1883,20 @@ describe("the GT1 seasons of 1997 and 1998 in any library", () => {
 // the state of each round and the cars on offer.
 describe("the 1967, 2000, 2004, 2005 and 2013 Grand Prix seasons in any library", () => {
   const season = (year: number) => shippedGp.seasons.find((x) => x.year === year)!;
+
+  // DISC§9.4: Q1 took the forty-six minutes of the whole knockout, Q2 and Q3
+  // the format's own length.
+  it("a real knockout qualifying runs each part at its own length", () => {
+    const knockout = [s("practice"), s("qualifying"), s("qualifying"), s("qualifying"), s("race")];
+    const base = { practice_min: 60, qualifying_min: 30, race_laps: 10 };
+    const minutes = (year: number) =>
+      plannedWeekend(knockout, base, season(year).real!.weekend as RealSession[], { share: 1, practice: "real", qualifying: "real" })
+        .filter((p) => p.kind === "qualifying")
+        .map((p) => p.minutes);
+    expect(minutes(2026)).toEqual([18, 15, 13]);
+    expect(minutes(2021)).toEqual([18, 15, 12]);
+    expect(minutes(2013)).toEqual([20, 15, 10]);
+  });
   const calendarOf = (year: number) => season(year).real!.calendar as RealRound[];
   const accept = { fit: GP, fits: FITS };
   const plan = (year: number, tracks: ModCard[]) =>

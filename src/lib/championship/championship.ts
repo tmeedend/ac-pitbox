@@ -152,6 +152,9 @@ export type ConditionOverrides = Partial<{
   tyre_blankets: boolean;
 }>;
 
+/** A template's usual hour, or the one the real season's source gives. */
+export type Placed = "typical" | "sourced";
+
 export interface Session {
   kind: SessionKind;
   /** Minutes, or laps for a race; `null` inherits. */
@@ -162,6 +165,9 @@ export interface Session {
   day?: number | null;
   /** A start of its own, clock hours: the game restarts there (CHAMP§6). */
   start_hours?: number | null;
+  /** Where that day and start come from when nobody typed them; they then
+   * apply only while the season spreads its weekend (CHAMP§6.3). */
+  placed?: Placed | null;
   /** A qualifying classified in this many groups (DISC§14.3). */
   groups?: number | null;
 }
@@ -583,6 +589,20 @@ export interface RealSession {
   kind: SessionKind;
   minutes: number | null;
   km: [number, number] | null;
+  /** 0 is race day; `start` is the hour at the track. */
+  day?: number | null;
+  start?: number | null;
+  grid?: GridRule | null;
+}
+
+/** A round of the real season (CHAMP§6.3): its sessions with their days and
+ * hours, what its source says of each, and whether its weekend is not the
+ * season's (a sprint weekend). */
+export interface RoundWeekend {
+  date: string;
+  sessions: Session[];
+  real: RealSession[];
+  own: boolean;
 }
 
 /** Its teams and their size, then the cars outside them by driver category. */
@@ -610,6 +630,8 @@ export interface RealRound {
   /** Its own race length, over the real weekend's (CHAMP§7); one at most. */
   race_minutes?: number | null;
   race_km?: number | null;
+  race_start?: number | null;
+  weekend?: RealSession[];
 }
 
 /** The scales of a round's heats (DISC§18.2): none scores the championship
@@ -792,6 +814,7 @@ export interface LaunchView {
   day: number;
   /** The game clock at its start, and how fast it runs. */
   start_hours: number;
+  placed?: Placed | null;
   time_multiplier: number;
   timeline: SessionSpan[];
   weather_found: boolean;
@@ -820,6 +843,28 @@ export interface RoundView {
   left_races: number[];
   /** What each session's rules say, by rank (DISC§7.5). */
   session_rules: SessionRules[];
+  /** Its knockout qualifyings, each its stages in order (DISC§9.4). */
+  knockouts: KnockoutStage[][];
+  /** The grid each race will really start on, by session rank; `null` for the
+   * other sessions (CHAMP§8.1). */
+  grids: (RaceRule | null)[];
+}
+
+/** A race's grid rule, as the crate judges it. */
+export interface RaceRule {
+  /** The one it is given, its own or the season's. */
+  asked: GridRule;
+  /** The one its grid will really follow. */
+  runs: GridRule;
+  /** The sessions the one it is given reads are gone from the round. */
+  lost: boolean;
+}
+
+export interface KnockoutStage {
+  /** Its rank in the round. */
+  session: number;
+  /** How many cars run it. */
+  cars: number;
 }
 
 /** What a session's rules say to the player before it runs (DISC§7.5), as
@@ -1078,6 +1123,7 @@ export const saveRuleset = (ruleset: Ruleset) => invoke<Ruleset>("championship_s
 /** The season settings with a ruleset's advice copied in: all of it, or one
  * setting (DISC§3). Nothing is saved: the caller saves the season. */
 /** The settings a new season of the ruleset starts from: its advised weekend (CHAMP§14.1bis). */
+export const roundWeekends = (rulesetId: string) => invoke<RoundWeekend[]>("championship_round_weekends", { rulesetId });
 export const advisedSettings = (rulesetId: string) => invoke<SeasonSettings>("championship_advised_settings", { rulesetId });
 export const applyRecommended = (rulesetId: string, settings: SeasonSettings, setting: RecommendedSetting | null = null) =>
   invoke<SeasonSettings>("championship_apply_recommended", { rulesetId, settings, setting });
@@ -1091,6 +1137,10 @@ export const championshipCarClasses = (carIds: string[], classes: CarClass[]) =>
   invoke<Record<string, string>>("championship_car_classes", { carIds, classes });
 /** The cars a generator would draw from, by id (CHAMP§14.1bis). */
 export const generatorPool = (generator: Generator) => invoke<string[]>("championship_generator_pool", { generator });
+/** Each installed car's liveries, in folder order (CHAMP§14.1bis). */
+export const carLiveries = () => invoke<Record<string, string[]>>("championship_liveries");
+/** Each installed track's layouts, by their names and lengths (CHAMP§14.1bis). */
+export const trackLayouts = () => invoke<Record<string, import("./trackNames").LayoutFact[]>>("championship_track_layouts");
 /** What goes with each discipline, shipped data (CHAMP§14.1bis). */
 /** The other names of each real circuit, shipped data (CHAMP§14.1bis). */
 export const trackAliases = () => invoke<Record<string, string[]>>("championship_track_aliases");
@@ -1144,9 +1194,11 @@ export const launchSetup = (championshipId: string, roundId: string, first: numb
   });
 export const readRealWeather = (trackId: string, layout: string | null, date: string, daysBefore: number) =>
   invoke<WeatherArchive>("championship_real_weather", { trackId, layout, date, daysBefore });
+/** Keeps a round's reading, and nothing else of the season. */
+export const keepRealWeather = (id: string, roundId: string, archive: WeatherArchive) =>
+  invoke<void>("championship_keep_real_weather", { id, roundId, archive });
 export const championshipReturn = (launchId: number) =>
   invoke<ReturnView | null>("championship_return", { launchId });
-export const generateEntries = (generator: Generator) => invoke<Entry[]>("championship_generate", { generator });
 export const spreadHierarchy = (championship: Championship, gap: { ballast: number; restrictor: number }) =>
   invoke<{ entries: Entry[]; overwritten: string[] }>("championship_spread", { championship, gap });
 /** A shipped weekend's sessions: with their days and times when the season

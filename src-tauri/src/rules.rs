@@ -873,6 +873,7 @@ mod tests {
     fn a_track_tagged_free_to_roam_is_a_freeroam_and_no_circuit() {
         let rules = default_rules();
         let city = [crate::track_level::LayoutFacts {
+            id: String::new(),
             name: "rm".into(),
             length_m: Some(3000.0),
             pit_boxes: Some(20),

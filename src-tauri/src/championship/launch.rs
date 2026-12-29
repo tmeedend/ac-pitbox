@@ -481,6 +481,11 @@ mod tests {
     }
 
     fn champ(template: Template) -> Championship {
+        // A plain Grand Prix is one start here, chained on race day.
+        let sessions = match template {
+            Template::GrandPrix => template.chained(),
+            _ => template.sessions(),
+        };
         Championship {
             id: "c".into(),
             name: "c".into(),
@@ -491,7 +496,7 @@ mod tests {
             ruleset_id: "builtin-gp-2025".into(),
             team_ids: Vec::new(),
             settings: SeasonSettings {
-                format: template.sessions(),
+                format: sessions.clone(),
                 spread: true,
                 ..Default::default()
             },
@@ -509,7 +514,7 @@ mod tests {
                 real_weather: None,
                 format_overridden: false,
                 days: Default::default(),
-                sessions: template.sessions(),
+                sessions,
                 event: None,
                 teammate_qualifying: None,
                 points_factor: None,

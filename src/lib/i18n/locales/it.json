@@ -3822,7 +3822,6 @@
       "realWeatherReadingAt": "Archivio meteo di {place}, {date}…"
     },
     "format": {
-      "title": "Weekend",
       "backToSeason": "Torna al weekend della stagione",
       "removeSession": "Rimuovi",
       "laps": "giri",
@@ -3860,19 +3859,10 @@
     },
     "entries": {
       "you": "Tu",
-      "player": "Giocatore",
       "auto": "Pilota della livrea",
-      "nationality": "Nazionalità",
-      "driver": "Pilota",
       "team": "Team",
       "car": "Auto · livrea",
-      "ballast": "Zavorra",
-      "restrictor": "Restritt.",
-      "ai": "IA",
-      "aggression": "Aggressività",
       "anySkin": "Livrea predefinita",
-      "byHand": "Inserito a mano",
-      "makePlayer": "Guida questa",
       "remove": "Rimuovi",
       "add": "Iscritto",
       "hierarchy": "Gerarchia dei team…",
@@ -4007,6 +3997,10 @@
       "change": "Cambia",
       "seeField": "Vedi lo schieramento",
       "seeCalendar": "Vedi il calendario",
+      "realWeatherTitle": "Meteo reale",
+      "realWeatherLeft": "Round da leggere: {count}",
+      "realWeatherReading": "Lettura degli archivi: {read} su {total}",
+      "readAll": "Leggi tutti",
       "openRound": "Apri il round",
       "start": "Avvia · Round 1, {round}"
     },
@@ -4042,8 +4036,6 @@
       "finishLater": "arrivo ≈ {time} (G+{days})"
     },
     "roundFormat": {
-      "open": "Formato della tappa…",
-      "title": "Formato della tappa",
       "clears": "Questa tappa ha dei risultati: cambiarne il formato li cancella, con le penalità, e la classifica viene ricalcolata.",
       "apply": "Applica",
       "clearAndApply": "Cancella e applica"
@@ -4178,9 +4170,7 @@
       },
       "pickCar": "Scegli l'auto",
       "pickOpponents": "Scegli gli avversari",
-      "searchCar": "Cerca un'auto",
       "fitsSeason": "Adatta alla stagione",
-      "noCarFits": "Nessuna auto trovata",
       "suggestedCar": "Consigliata",
       "pickCount": "Prendi {count}",
       "poolTitle": "Avversari",
@@ -4193,7 +4183,7 @@
         "same_car": "Stessa auto"
       },
       "poolEmpty": "Nessuna auto trovata per {places} posti: correrebbe solo la tua.",
-      "poolRepeats": "{found} auto trovate per {places} posti: si ripetono.",
+      "poolRepeats": "{found} livree diverse per {places} posti: si ripetono.",
       "poolFound": "{found} auto trovate per {places} posti",
       "allTeams": "Tutte le scuderie",
       "noTrackFor": "nessun circuito per {track}",
@@ -4214,7 +4204,7 @@
         "wet": "Pit Box · bagnato"
       },
       "liveryCount": "{count} livree",
-      "takePool": "Prendi {choice} ({count} auto)",
+      "takePool": "Prendi {choice} ({count} livree)",
       "playerLivery": "La tua livrea",
       "realSeason": "1 stagione reale",
       "realSeasons": "{count} stagioni reali",

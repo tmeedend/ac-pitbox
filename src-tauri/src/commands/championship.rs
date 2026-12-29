@@ -7,6 +7,7 @@ use crate::championship::{self, generator, import, launch, library::AppLibrary, 
 use pitbox_championship::format::Template;
 use pitbox_championship::hierarchy::{self, Gap};
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, Penalty, SeasonSettings, Session, Team};
+use pitbox_championship::real_weekend::{round_weekends, RoundWeekend};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::Ruleset;
 
@@ -175,9 +176,14 @@ pub fn championship_save_ruleset(db: State<Db>, mut ruleset: Ruleset) -> Result<
 #[tauri::command]
 pub fn championship_advised_settings(db: State<Db>, ruleset_id: String) -> Result<SeasonSettings, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    Ok(recommended::advised(
-        championship::ruleset_of(&conn, &ruleset_id).recommended.as_ref(),
-    ))
+    Ok(recommended::advised(&championship::ruleset_of(&conn, &ruleset_id)))
+}
+
+/// The weekend of each round of the ruleset's real calendar (CHAMP§6.3).
+#[tauri::command]
+pub fn championship_round_weekends(db: State<Db>, ruleset_id: String) -> Result<Vec<RoundWeekend>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    Ok(round_weekends(&championship::ruleset_of(&conn, &ruleset_id)))
 }
 
 /// The season settings with a ruleset's advice copied in: all of it, or the
@@ -191,11 +197,10 @@ pub fn championship_apply_recommended(
     setting: Option<recommended::Setting>,
 ) -> Result<SeasonSettings, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    if let Some(advice) = championship::ruleset_of(&conn, &ruleset_id).recommended {
-        match setting {
-            Some(s) => recommended::reset(&mut settings, &advice, s),
-            None => recommended::apply(&mut settings, &advice),
-        }
+    let rules = championship::ruleset_of(&conn, &ruleset_id);
+    match setting {
+        Some(s) => recommended::reset(&mut settings, &rules, s),
+        None => recommended::apply(&mut settings, &rules),
     }
     Ok(settings)
 }
@@ -352,6 +357,18 @@ pub async fn championship_real_weather(
     .await
 }
 
+/// Keeps a round's real weather once read (`championship_real_weather`).
+#[tauri::command]
+pub fn championship_keep_real_weather(
+    db: State<Db>,
+    id: String,
+    round_id: String,
+    archive: pitbox_weather::archive::WeatherArchive,
+) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    crate::overlay::keep_real_weather(&conn, &id, &round_id, &archive).map_err(db_err)
+}
+
 /// The session one launch of a round sends to the game, laid on the session
 /// screen's own settings (`base`). The launch is named by its first session,
 /// its rank in the round (CHAMP§6). Refused while validation blocks the round.
@@ -408,19 +425,6 @@ pub fn championship_return(
     championship::return_view(&conn, &dir, launch_id)
 }
 
-/// A new entry list from the library (CHAMP§7.1). Reads every car's
-/// liveries, hence off the window.
-#[tauri::command]
-pub async fn championship_generate(app: AppHandle, generator: generator::Generator) -> Result<Vec<Entry>, String> {
-    read_off_window(app, move |conn, cfg| {
-        let cars = AppLibrary::new(conn, cfg).cars();
-        Ok(generator::generate(&generator, &cars, &mut || {
-            championship::new_id("e")
-        }))
-    })
-    .await
-}
-
 /// The cars a generator would draw from, by id: the wizard shows the pool
 /// before it creates the field (CHAMP§14.1bis).
 #[tauri::command]
@@ -431,6 +435,29 @@ pub async fn championship_generator_pool(
     read_off_window(app, move |conn, cfg| {
         let cars = AppLibrary::new(conn, cfg).cars();
         Ok(generator::pool_ids(&generator, &cars))
+    })
+    .await
+}
+
+/// Each installed car's liveries, in folder order: a pool fills the field with
+/// its cars and their liveries (CHAMP§14.1bis).
+#[tauri::command]
+pub async fn championship_liveries(app: AppHandle) -> Result<std::collections::BTreeMap<String, Vec<String>>, String> {
+    read_off_window(app, |conn, cfg| {
+        let cars = AppLibrary::new(conn, cfg).cars();
+        Ok(cars.into_iter().map(|(id, c)| (id, c.skins)).collect())
+    })
+    .await
+}
+
+/// Each installed track's layouts, by their names and lengths: what the wizard
+/// picks a round's layout from (CHAMP§14.1bis).
+#[tauri::command]
+pub async fn championship_track_layouts(
+    app: AppHandle,
+) -> Result<std::collections::BTreeMap<String, Vec<crate::track_level::LayoutFacts>>, String> {
+    read_off_window(app, |conn, cfg| {
+        crate::library::track_layout_facts(conn, cfg).map_err(|e| e.to_string())
     })
     .await
 }

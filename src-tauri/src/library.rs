@@ -621,6 +621,26 @@ fn layer_dirs(conn: &Connection, cfg: &AppConfig, m: &ModRow) -> Vec<PathBuf> {
     dirs
 }
 
+/// What each installed track's layouts say of themselves, by track id: read on
+/// the composition stack, the topmost folder that has a layout speaking for it.
+/// No image scan, unlike `track_layouts_detail`: asked for every track at once.
+pub(crate) fn track_layout_facts(
+    conn: &Connection,
+    cfg: &AppConfig,
+) -> rusqlite::Result<BTreeMap<String, Vec<crate::track_level::LayoutFacts>>> {
+    Ok(overlay::list_mods(conn)?
+        .into_iter()
+        .filter(|m| m.kind == "Track")
+        .map(|m| {
+            let mut by_id = BTreeMap::new();
+            for facts in entity_dirs(conn, cfg, &m).iter().flat_map(|d| uijson::read_layouts(d)) {
+                by_id.entry(facts.id.clone()).or_insert(facts);
+            }
+            (m.id_interne, by_id.into_values().collect())
+        })
+        .collect())
+}
+
 /// Layouts of a track with their names and images, read on the same
 /// composition stack as the detail sheet — so the Online page shows the
 /// picture the game will show, active layers included.
@@ -1302,6 +1322,26 @@ mod tests {
         assert!(
             !t.layouts.iter().any(|l| l.id == "c_extra"),
             "le layout apporté par la couche disparaît avec elle"
+        );
+    }
+
+    /// CHAMP§14.1bis: the championship wizard picks a layout from what every
+    /// layout says, those a layer brings included; one a layer only repaints
+    /// keeps what the base says.
+    #[test]
+    fn a_tracks_layout_facts_are_read_on_its_composition_stack() {
+        let base = crate::testutil::temp_dir("layout-facts");
+        let (conn, cfg, _) = track_with_layer(&base);
+        let facts = track_layout_facts(&conn, &cfg).unwrap();
+        let got: Vec<(&str, &str)> = facts["smm"].iter().map(|l| (l.id.as_str(), l.name.as_str())).collect();
+        assert_eq!(
+            got,
+            [
+                ("a_race", "Base"),
+                ("b_free", "Base"),
+                ("c_extra", "Ajouté par la couche")
+            ],
+            "each layout once, by its folder"
         );
     }
 

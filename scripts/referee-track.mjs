@@ -80,8 +80,9 @@ export function matchRound(round, tracks, season, aliases) {
   if (!track) return null;
   const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const ids = track.layouts.map((l) => l.layout);
+  const facts = track.layouts.map((l) => ({ id: l.layout, name: l.name }));
   const named = round.layout ? ids.find((l) => norm(l).includes(norm(round.layout))) : undefined;
-  return { track: track.id, layout: named ?? preferredLayout(ids) ?? "" };
+  return { track: track.id, layout: named ?? preferredLayout(ids, facts) ?? "" };
 }
 
 // An `.ai` file: its points (x, y, z: AC's left-handed axes, y up), and for

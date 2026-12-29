@@ -2,6 +2,7 @@
 // le sélecteur : ouvrir une voiture/un circuit le définit comme choix de session,
 // affiché en permanence dans le bloc SESSION de la barre latérale (SESSION§1).
 
+import { tick } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { StorageKey } from "$lib/storage";
 import { durableWriter, type WriteFailure } from "$lib/durableWrite.svelte";
@@ -117,6 +118,11 @@ export const nav = $state<{
    * à la fiche du mod d'où l'on venait, ce qui est le chemin normal pour y
    * arriver. */
   openPack: string | null;
+  /** A car's page laid over the screen of `section` (CHAMP§7): the screen stays
+   * mounted under it, hidden, so closing it gives back the very place one was
+   * at, choices not saved yet included. Not a screen of the history: the way
+   * back closes it before going anywhere (`navHistory.ts`). */
+  overCar: { id: string; skin: string | null; section: string } | null;
   /** Qui consomme les entrées manette en exclusivité, ou `null` si personne
    * (cas normal : c'est la navigation globale de `gamepadNav.ts` qui les lit).
    *
@@ -183,6 +189,7 @@ export const nav = $state<{
   sessionTrack: null,
   openFull: null,
   openPack: null,
+  overCar: null,
   inputCapture: null,
   autoLaunch: false,
   opponentsAction: null,
@@ -252,6 +259,29 @@ export async function requestSection(id: string): Promise<boolean> {
   // (aperçu 3D lancé avec l'id du circuit → crash natif d'acShowroom.exe).
   nav.openFull = null;
   nav.openPack = null;
+  nav.overCar = null;
+  return true;
+}
+
+/** What had the focus when the car's page opened, given back when it closes. */
+let beforeCarPage: HTMLElement | null = null;
+
+/** Lays a car's page over the current screen, on `skin` when one is given. */
+export function openCarPage(id: string, skin: string | null): void {
+  beforeCarPage = document.activeElement as HTMLElement | null;
+  nav.overCar = { id, skin, section: nav.section };
+}
+
+/** The car's page on display: one left behind by a change of section is not. */
+export function carPage(): { id: string; skin: string | null } | null {
+  return nav.overCar?.section === nav.section ? nav.overCar : null;
+}
+
+/** Closes it; false when there was none to close. */
+export function closeCarPage(): boolean {
+  if (!carPage()) return false;
+  nav.overCar = null;
+  void tick().then(() => beforeCarPage?.focus({ preventScroll: true }));
   return true;
 }
 
@@ -388,5 +418,6 @@ export async function openInSection(section: string, openFull: string, openPack:
   nav.section = section;
   nav.openFull = openFull;
   nav.openPack = openPack;
+  nav.overCar = null;
   return true;
 }

@@ -303,6 +303,20 @@ fn build_track_properties(s: &RaceSetup) -> Value {
 const AI_LEVEL_MIN: f64 = 70.0;
 const AI_LEVEL_MAX: f64 = 100.0;
 
+/// The most ballast sent, in kg, for the player and for an opponent alike
+/// (SESSION§3.2). It is the range of CM's own slider for the player; CM's cell
+/// for an opponent stops at 100, but its preset reader passes any value on to
+/// `race.ini` untouched, and a success ballast goes past 100.
+pub(crate) const BALLAST_MAX: u32 = 200;
+
+/// A saved value beyond is kept as it is, and only what is sent is cut.
+fn sent_ballast(kg: u32, who: &str) -> u32 {
+    if kg > BALLAST_MAX {
+        log::warn!("{who}: {kg} kg of ballast, {BALLAST_MAX} sent");
+    }
+    kg.min(BALLAST_MAX)
+}
+
 /// Ce que Content Manager écrit dans un tableau **numérique** par ligne pour
 /// dire « laissé au jeu » (§4.1). Relevé sur un preset réel, où il voisine un
 /// `"0"` explicite — les deux ne veulent pas dire la même chose.
@@ -361,7 +375,10 @@ fn build_grid(s: &RaceSetup) -> Value {
             None => AUTO_NUMBER.to_string(),
         })
         .collect();
-    let ballasts: Vec<String> = opponents.iter().map(|o| o.ballast.min(100).to_string()).collect();
+    let ballasts: Vec<String> = opponents
+        .iter()
+        .map(|o| sent_ballast(o.ballast, &o.car_id).to_string())
+        .collect();
     let restrictors: Vec<String> = opponents.iter().map(|o| o.restrictor.min(100).to_string()).collect();
     let names: Vec<Value> = opponents
         .iter()
@@ -413,7 +430,7 @@ fn build_grid(s: &RaceSetup) -> Value {
 /// not a valid integer`), start type and penalties included — every practice
 /// and hotlap went out with CM's on-screen values until 2026-11-11.
 fn player_ballast(s: &RaceSetup) -> u32 {
-    s.player_ballast.min(200)
+    sent_ballast(s.player_ballast, "player")
 }
 fn player_restrictor(s: &RaceSetup) -> u32 {
     s.player_restrictor.min(100)
@@ -1080,6 +1097,28 @@ mod tests {
         // Pas d'Auto sur ces deux-là : « aucun lest » se dit par 0.
         assert_eq!(grid["Ballasts"], serde_json::json!(["0", "40"]));
         assert_eq!(grid["Restrictors"], serde_json::json!(["0", "15"]));
+    }
+
+    /// A success ballast on top of an entry's own goes past 100 kg: it was cut
+    /// there without a word.
+    #[test]
+    fn an_opponent_ballast_goes_up_to_the_player_s_bound() {
+        let mut s = base_setup(SessionType::Race);
+        s.opponents = [150, 260]
+            .map(|ballast| Opponent {
+                car_id: "a".into(),
+                ballast,
+                ..Default::default()
+            })
+            .to_vec();
+        s.player_ballast = 260;
+        let grid = grid_of(&s);
+        assert_eq!(
+            grid["Ballasts"],
+            serde_json::json!(["150", "200"]),
+            "kept, then cut at 200"
+        );
+        assert_eq!(grid["PlayerBallast"], 200.0, "the player's bound");
     }
 
     /// Each named driver carries their own aggression to the grid, an explicit

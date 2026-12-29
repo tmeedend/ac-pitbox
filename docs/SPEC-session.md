@@ -480,6 +480,9 @@ un tirage, et **vider le champ la rend à `Auto`**.
   pilote du roster.
 - **La vignette ouvre le choix de livrée** (par leur `livery.png`, la photo en
   repli) ; le reste de la ligne ouvre le choix de voiture.
+- **« › » en fin de ligne ouvre la fiche rapide de la voiture**, celle de
+  l'onglet Plateau d'un championnat (`CHAMP§7`), sous les lignes : on y remplace la voiture, on la retire ou on ouvre sa fiche
+  complète. « › » une seconde fois la referme.
 - **Le survol d'une ligne montre ce qui est tronqué** — nom complet de la
   voiture et de la livrée —, jamais une photo qui recouvrirait les voisines.
 - **La nationalité n'est pas un champ libre** : la liste vient du jeu
@@ -497,6 +500,9 @@ un tirage, et **vider le champ la rend à `Auto`**.
 - **Toutes les colonnes, tout le temps, sans abréviation** (`Nationalité`,
   `Force`, `Restrictor`) : il n'y a pas de menu de colonnes. Le nom est plafonné,
   la place restante va au vide en fin de ligne.
+- **Le lest va de 0 à 200 kg et la bride de 0 à 100**, pour un adversaire comme
+  pour le joueur. Une valeur enregistrée au-delà s'affiche telle quelle ; seul
+  ce qui part en jeu est coupé.
 - Le lest et la bride n'ont pas d'`Auto` : « rien » s'y dit par 0. Les en-têtes
   distinguent colonnes éditables et en lecture seule par les deux gris de l'app,
   dans une seule police pour toute la rangée.

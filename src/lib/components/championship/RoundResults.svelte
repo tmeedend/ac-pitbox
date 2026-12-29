@@ -17,7 +17,7 @@
     type ScoredSession,
   } from "$lib/championship/championship";
   import { reload } from "$lib/championship/open.svelte";
-  import { PENALTY_KEYS, SESSION_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
+  import { PENALTY_KEYS, penaltyReason, sessionLabel, sessionName } from "$lib/championship/labels";
   import { driverCar, driverName, penaltyValue } from "$lib/championship/standingsView";
   import { categoryOf, isMulticlass } from "$lib/championship/classes";
   import Tabs from "$lib/components/ui/Tabs.svelte";
@@ -53,7 +53,7 @@
   async function runAgain(rank: number) {
     const launch = status?.launches.find((l) => l.sessions.includes(rank));
     if (!launch) return;
-    const names = launch.sessions.map((r) => t(SESSION_KEYS[round.sessions[r].kind])).join(" + ");
+    const names = launch.sessions.map((r) => sessionName(view, round, r)).join(" + ");
     const ok = await confirm(t("championship.results.runAgainConfirm", { sessions: names }), {
       title: t("championship.results.runAgain"),
       kind: "warning",

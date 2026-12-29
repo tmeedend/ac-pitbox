@@ -879,6 +879,25 @@ mod tests {
             "1012hp",
         );
         assert_eq!(c.as_deref(), Some("grand_prix"), "Formula Alpha");
+        // The RSS junior formulas, all tagged `gp` by their author.
+        for (name, year, class) in [
+            ("Formula RSS 2 V6 2020", 2020, Some("formula_tier2")),
+            ("Formula RSS 3 2026 V6", 2026, Some("formula_tier3")),
+            ("Formula RSS 4 2024", 2024, Some("formula_tier4")),
+            ("Formula RSS 2000 V10", 2000, Some("grand_prix")),
+            ("Formula RSS 2013 V8", 2013, Some("grand_prix")),
+            ("Formula RSS 1990 V12", 1990, Some("grand_prix")),
+            ("Formula RSS Supreme 25", 2025, None),
+        ] {
+            let c = class_of(
+                "Formula,rwd,race,sequential,gp,singleseater,RSS",
+                name,
+                "race",
+                Some(year),
+                "550bhp",
+            );
+            assert_eq!(c.as_deref(), class, "{name}");
+        }
         // legends_cars_2026: no year, a short-oval car
         let c = class_of(
             "rwd,manual sequential,race,single seater,USA,singleseater",

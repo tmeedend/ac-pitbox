@@ -56,7 +56,7 @@ quand Pit Box ne sait pas faire la même chose dans sa propre app.
 | Partie | Contenu | Lien avec la saison |
 | --- | --- | --- |
 | Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche du calendrier ; classes et classement général (§4.4), barèmes par épreuve et points intermédiaires (§4.5), bonus de victoire et barème au-delà de ses places (§4.2), étapes (§4.8), phase finale (§4.9) | lu à chaque calcul : changer de règlement change le classement |
-| Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence ; l'étalement du week-end et ses horaires réels seulement quand une source les donne — aucun règlement livré n'en porte aujourd'hui | copiés à l'application, jamais liés (§3) |
+| Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence ; les séances et les horaires de la saison réelle quand une source les donne (`CHAMP§6.3`), jamais l'étalement | copiés à l'application, jamais liés (§3) |
 | Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5), et le type de départ, arrêté ou lancé (§6.3) | lues au lancement et au retour |
 | Fiche d'explication | le texte de l'ère, la ligne propre à la saison, ce qui n'est pas arbitré, les sources | affichée au choix, au jugement d'un incident, renvoyée au connecteur |
 | Prérequis | apps ou mods nécessaires, familles de voitures conseillées | dits avant le lancement, jamais bloquants (§7.4) |
@@ -104,9 +104,11 @@ surcharge un réglage garde sa ligne de surcharge habituelle.
 
 **Le format conseillé s'applique tel que la saison le court** : ses sessions,
 enchaînées le jour de la course tant que la saison n'étale pas son week-end
-(`CHAMP§6.3`), avec les jours et heures du modèle sinon. L'écart compare les
-sessions — type, durée, grille —, pas les jours ni les heures : étaler un
-week-end ne s'écarte pas du règlement.
+(`CHAMP§6.3`), avec les jours et heures de la saison réelle ou du modèle sinon. Une saison
+réelle y met ses propres séances (`CHAMP§6.3`). L'écart compare les
+qualifications et les courses — leur nombre, leur ordre, leur règle de
+grille. Ni une durée, ni le choix des essais (réels, courts, aucun), ni les
+jours et les heures ne sont un écart : ils sont au joueur.
 
 **La longueur de course.** Le règlement porte la longueur de référence quand
 le règlement réel la fixe (une distance, une durée maximale) ; quand c'est
@@ -1001,7 +1003,8 @@ arbitrée.
 
 **Le joueur n'a pas à connaître le règlement pour savoir ce qui compte dans la
 séance qu'il lance.** Sur la page de la manche, sous chaque séance, la liste
-de ses règles, en phrases courtes :
+de ses règles, en phrases courtes ; une course montre la première et déplie les
+autres (`CHAMP§14.3`) :
 
 - dans une qualification, ce qui fait l'ordre (le meilleur tour, ou le seul
   tour lancé de la qualification sur un tour, §13.2) et ce qu'elle paie (la
@@ -1050,13 +1053,17 @@ transposition (§4.1).
 `grand-prix.json`, les règles qu'ils fixent sont ici :
 
 - **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
-  **une** qualification, sans durée tant qu'aucune n'est sourcée, comme le
-  Q1+Q2+Q3 de 2013 se lit comme une : le format du règlement n'a qu'une
-  qualification, la grille est `qualifying` et la qualification sur un tour
-  reste hors jugement.
+  **une** qualification, sans durée tant qu'aucune n'est sourcée : le format du
+  règlement n'a qu'une qualification, la grille est `qualifying` et la
+  qualification sur un tour reste hors jugement.
+- **Une qualification éliminatoire** (§9.4) donne **trois** qualifications,
+  chacune à sa durée : 20, 15 et 10 minutes en 2013, 18, 15 et 12 en 2021, 18,
+  15 et 13 en 2026.
 - **Un week-end qui change en cours de saison** (2005 : deux tours additionnés
   jusqu'à la sixième manche, un seul ensuite) porte le format des manches qui
-  restent ; le modèle n'a qu'un week-end par saison.
+  restent ; ses premières manches n'ont pas encore le leur.
+- **Un week-end de sprint** (2021 : trois ; 2026 : six) est celui de sa manche,
+  avec ses séances, ses horaires et ses grilles (`CHAMP§6.3`).
 - **Les essais ne portent une durée que si elle est sourcée** (2000, 2004,
   2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1967 n'a
   ni week-end ni plateau, aucune source ne les donnant ; chacune de ses manches

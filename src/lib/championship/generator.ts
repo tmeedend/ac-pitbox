@@ -1,7 +1,7 @@
 // The generator a championship keeps beside its entries (CHAMP§7.1): Pit Box's
 // own, or the one Content Manager wrote in `raceGridData`, read as far as it
 // maps — its modes are the same ones.
-import type { Championship, Entry, Generator, PoolMode } from "./championship";
+import type { Championship, Generator, PoolMode } from "./championship";
 
 /** CM's `ModeId`s, as found in the corpus, and ours. */
 function modeOf(id: unknown, carIds: unknown): PoolMode | null {
@@ -62,7 +62,7 @@ export function classDraws(
   }));
 }
 
-/** What a per-class field will hold, as `drawByClass` draws it: a class with
+/** What a per-class field will hold, as `drawField` draws it: a class with
  * no car in the pool keeps the player alone, else stays empty (`null`). */
 export function classTotals(
   pool: string[],
@@ -78,34 +78,16 @@ export function classTotals(
   );
 }
 
-/** The classes whose cars will repeat: fewer to draw from than their places.
- * `liveries`: in « same car », what the player's car offers instead. */
+/** The classes whose liveries will repeat: their cars fill fewer places than
+ * they have, as `placesOf` counts them. */
 export function classRepeats(
   pool: string[],
   counts: Record<string, number>,
   classOf: Readonly<Record<string, string>>,
   playerCar: string,
-  liveries?: number,
+  placesOf: (cars: string[]) => number,
 ): { id: string; found: number; places: number }[] {
   return classDraws(pool, counts, classOf, playerCar)
-    .map(({ id, cars, opponents }) => ({ id, found: cars.length && (liveries ?? cars.length), places: opponents }))
+    .map(({ id, cars, opponents }) => ({ id, found: cars.length && placesOf(cars), places: opponents }))
     .filter((c) => c.found > 0 && c.found < c.places);
-}
-
-/** A new entry list drawn class by class: the player, then each class's
- * opponents from its cars; a class without any stays empty. */
-export async function drawByClass(
-  generate: (g: Generator) => Promise<Entry[]>,
-  g: Generator,
-  pool: string[],
-  counts: Record<string, number>,
-  classOf: Readonly<Record<string, string>>,
-): Promise<Entry[]> {
-  const out = await generate({ ...g, opponents: 0 });
-  for (const { cars, opponents } of classDraws(pool, counts, classOf, g.player_car)) {
-    if (!cars.length || !opponents) continue;
-    const drawn = await generate({ ...g, mode: { type: "manual", car_ids: cars }, opponents });
-    out.push(...drawn.slice(1));
-  }
-  return out;
 }

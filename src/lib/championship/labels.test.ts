@@ -32,7 +32,22 @@ describe("transposedText", () => {
   });
 });
 
-const { rulesetName, realCalendarLabel } = await import("./labels");
+const { rulesetName, realCalendarLabel, sessionName } = await import("./labels");
+import type { ChampionshipView, Round } from "./championship";
+
+describe("sessionName", () => {
+  // CHAMP§14.3: a sprint weekend's two qualifyings are not 1 and 2.
+  it("names the sprint's qualifying, the other without a number", () => {
+    const kinds = ["practice", "qualifying", "sprint_race", "qualifying", "race"];
+    const round = { id: "r", sessions: kinds.map((kind) => ({ kind })) } as unknown as Round;
+    const q = { runs: { type: "qualifying" } };
+    const view = { rounds: [{ round_id: "r", knockouts: [], grids: [null, null, q, null, q] }] } as unknown as ChampionshipView;
+    expect([1, 3].map((r) => sessionName(view, round, r))).toEqual([
+      "championship.session.sprintQualifying",
+      "championship.session.qualifying",
+    ]);
+  });
+});
 
 describe("rulesetName", () => {
   // DISC§12: a season of the world championship is not a Group C season.

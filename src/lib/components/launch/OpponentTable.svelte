@@ -10,6 +10,13 @@
   // drivers come from elsewhere than a typed name — a story's roster. It
   // renders the two cells, in that order, at the widths of their headers.
   //
+  // `extra` adds a cell after them for what only the grid's own screen knows (a
+  // championship's class and crew); it is called with `null` for its header.
+  // `you` is the row the user drives, on a grid that holds it: neither named
+  // nor set like an AI. A row's click opens the picker, or, without
+  // `onopenpicker`, looks at the row (`onlook`); with both, looking has its own
+  // button.
+  //
   // The aggression column shows only when `onsetaggression` is given: a
   // story's opponents take theirs from the roster's driver, and a cell there
   // would accept a value the event has nowhere to keep.
@@ -25,6 +32,8 @@
     type Opponent,
     type SkinItem,
   } from "$lib/launch/launch";
+  import type { OpponentColumn } from "$lib/launch/opponent";
+  import { BALLAST_MAX, RESTRICTOR_MAX } from "$lib/launch/playerHandicap.svelte";
   import { previewSrc, type ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
   import AnchoredPopover from "$lib/components/filters/AnchoredPopover.svelte";
@@ -39,15 +48,22 @@
     /** Les nationalités que le jeu connaît, avec leur drapeau. */
     nationalityList: Nationality[];
     identity?: Snippet<[Opponent, number]>;
+    extra?: Snippet<[number | null]>;
+    you?: number | null;
+    /** The columns left out; all show without it. */
+    hidden?: ReadonlySet<OpponentColumn>;
+    /** The row looked at. */
+    current?: number | null;
+    onlook?: (index: number) => void;
     /** Rows whose car left the grid's pool (MANUAL grid): dimmed and tagged. */
     outside?: Set<number>;
-    onremove: (index: number) => void;
-    onduplicate: (index: number) => void;
+    onremove?: (index: number) => void;
+    onduplicate?: (index: number) => void;
     onsetlevel: (index: number, level: number | null) => void;
     /** A row's aggression, `null` for `Auto`; without it, no column. */
     onsetaggression?: (index: number, aggression: number | null) => void;
     onsetcell: (index: number, patch: Partial<Opponent>) => void;
-    onopenpicker: (index: number) => void;
+    onopenpicker?: (index: number) => void;
   }
   const {
     opponents,
@@ -56,6 +72,11 @@
     index,
     nationalityList,
     identity,
+    extra,
+    you = null,
+    hidden,
+    current = null,
+    onlook,
     outside,
     onremove,
     onduplicate,
@@ -65,6 +86,9 @@
     onopenpicker,
   }: Props = $props();
 
+  const shows = (column: OpponentColumn) => !hidden?.has(column);
+  const open = (i: number) => (onopenpicker ?? onlook)?.(i);
+
   /** An emptied number cell is `Auto`, the gesture for « I don't decide ». */
   const orAutoNumber = (v: string): number | null => (v.trim() === "" ? null : Number(v));
 
@@ -72,8 +96,9 @@
   const RANGE_MIN = AI_LEVEL_MIN;
   const RANGE_MAX = AI_LEVEL_MAX;
 
-  // --- Colonnes : toutes, tout le temps -------------------------------------
+  // --- Columns: all of them on the session's page -------------------------------------
   //
+  // (`hidden` serves the grids that share their width with a sheet beside them.)
   // Le menu de colonnes est parti, et avec lui la préférence qu'il gardait. Il
   // existait parce que le plateau vivait dans une colonne d'écran : à 700 px,
   // huit colonnes ne tenaient pas, et il fallait choisir. La page dédiée a
@@ -124,8 +149,8 @@
     return skinOf(opp)?.country ?? t("launch.autoCell");
   }
 
-  /** Lest et bride : 0 à 100, jamais d'`Auto` — « rien » s'y dit par 0. */
-  const clamp100 = (v: string): number => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  /** Ballast and restrictor: never `Auto`, "none" is 0. */
+  const clampCell = (v: string, max: number): number => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
   function opponentName(carId: string): string {
     return carPool.find((c) => c.id_interne === carId)?.display_name ?? carId;
@@ -224,15 +249,16 @@
          before one tries. -->
     <span class="oppo-n lbl-key ro">{t("columns.name")}</span>
     <span class="oppo-driver lbl-key">{t("launch.colDriver")}</span>
-    <span class="oppo-nat lbl-key">{t("launch.colNationality")}</span>
-    <span class="oppo-ratio lbl-key ro">{t("launch.colRatio")}</span>
-    <span class="oppo-force lbl-key">{t("launch.colStrength")}</span>
-    {#if onsetaggression}
+    {#if identity || shows("nationality")}<span class="oppo-nat lbl-key">{t("launch.colNationality")}</span>{/if}
+    {@render extra?.(null)}
+    {#if shows("ratio")}<span class="oppo-ratio lbl-key ro">{t("launch.colRatio")}</span>{/if}
+    {#if shows("strength")}<span class="oppo-force lbl-key">{t("launch.colStrength")}</span>{/if}
+    {#if onsetaggression && shows("aggression")}
       <span class="oppo-force oppo-agg lbl-key">{t("launch.colAggression")}</span>
     {/if}
-    <span class="oppo-bal lbl-key">{t("launch.colBallast")}</span>
-    <span class="oppo-res lbl-key">{t("launch.colRestrictor")}</span>
-    <span class="th-act"></span>
+    {#if shows("ballast")}<span class="oppo-bal lbl-key">{t("launch.colBallast")}</span>{/if}
+    {#if shows("restrictor")}<span class="oppo-res lbl-key">{t("launch.colRestrictor")}</span>{/if}
+    {#if onduplicate || onremove}<span class="th-act" class:look={onopenpicker && onlook}></span>{/if}
   </div>
   {#each opponents as opp, i}
     {@const prev = opponentPreview(opp)}
@@ -240,11 +266,13 @@
     <div
       class="oppo-row"
       class:outside={outside?.has(i)}
+      class:you={you === i}
+      class:current={current === i}
       role="button"
       tabindex="0"
-      title={t("launch.opponentEditTooltip")}
-      onclick={() => onopenpicker(i)}
-      onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onopenpicker(i)}
+      title={onopenpicker ? t("launch.opponentEditTooltip") : undefined}
+      onclick={() => open(i)}
+      onkeydown={(e) => (e.key === "Enter" || e.key === " ") && open(i)}
     >
       <!-- La vignette ouvre le choix de **livrée** : c'est elle qu'elle
            montre, donc l'endroit où l'on pense à la changer. Le reste de la
@@ -269,6 +297,9 @@
       {#if outside?.has(i)}<span class="outside-tag">{t("launch.outsideTag")}</span>{/if}
       {#if identity}
         {@render identity(opp, i)}
+      {:else if you === i}
+        <span class="oppo-driver you-n">{t("launch.you")}</span>
+        {#if shows("nationality")}<span class="oppo-nat"></span>{/if}
       {:else}
         <!-- Vide = `Auto` : le nom vient alors du `ui_skin.json` de la livrée,
              ce que le jeu fait déjà. Rien à voir avec les mods de tenue de
@@ -289,45 +320,54 @@
              drapeau seul se reconnaît mal au-delà d'une dizaine de pays. Les
              plus longs s'élident, le drapeau reprenant alors la
              reconnaissance. -->
-        <button
-          class="oppo-nat natcell"
-          type="button"
-          title={shownName ?? t("launch.autoCell")}
-          aria-label={t("launch.colNationality")}
-          onclick={(e) => {
-            e.stopPropagation();
-            openNat(i, e.currentTarget);
-          }}
-        >
-          {#if flagOf(shownName)}
-            <img class="flag" src={flagOf(shownName)} alt="" />
-          {:else}
-            <span class="flag flag-none"></span>
-          {/if}
-          <span class="nat-name" class:is-auto={!opp.nationality}>{shownName ?? t("launch.autoCell")}</span>
-        </button>
+        {#if shows("nationality")}
+          <button
+            class="oppo-nat natcell"
+            type="button"
+            title={shownName ?? t("launch.autoCell")}
+            aria-label={t("launch.colNationality")}
+            onclick={(e) => {
+              e.stopPropagation();
+              openNat(i, e.currentTarget);
+            }}
+          >
+            {#if flagOf(shownName)}
+              <img class="flag" src={flagOf(shownName)} alt="" />
+            {:else}
+              <span class="flag flag-none"></span>
+            {/if}
+            <span class="nat-name" class:is-auto={!opp.nationality}>{shownName ?? t("launch.autoCell")}</span>
+          </button>
+        {/if}
       {/if}
-      <span class="oppo-ratio mono">{opponentRatio(opp.car_id)}</span>
+      {@render extra?.(i)}
+      {#if shows("ratio")}<span class="oppo-ratio mono">{opponentRatio(opp.car_id)}</span>{/if}
       <!-- `Auto` is not a value we draw: it is the absence of an override,
            and the game draws inside the global range. Hence a placeholder
            rather than a number — emptying the field is the gesture that puts
            the cell back to `Auto`, which is why no menu is needed here. -->
-      <input
-        class="oppo-force mono"
-        class:is-auto={opp.ai_level == null}
-        type="number"
-        min={RANGE_MIN}
-        max={RANGE_MAX}
-        placeholder={t("launch.autoCell")}
-        value={opp.ai_level ?? ""}
-        title={t("launch.opponentLevelTooltip")}
-        onclick={(e) => e.stopPropagation()}
-        onchange={(e) => onsetlevel(i, orAutoNumber(e.currentTarget.value))}
-      />
-      {#if onsetaggression}
+      {#if shows("strength")}
+        <input
+          class="oppo-force mono"
+          class:none={you === i}
+          disabled={you === i}
+          class:is-auto={opp.ai_level == null}
+          type="number"
+          min={RANGE_MIN}
+          max={RANGE_MAX}
+          placeholder={t("launch.autoCell")}
+          value={opp.ai_level ?? ""}
+          title={t("launch.opponentLevelTooltip")}
+          onclick={(e) => e.stopPropagation()}
+          onchange={(e) => onsetlevel(i, orAutoNumber(e.currentTarget.value))}
+        />
+      {/if}
+      {#if onsetaggression && shows("aggression")}
         <!-- Same cell as the strength: empty is `Auto`, the global band. -->
         <input
           class="oppo-force oppo-agg mono"
+          class:none={you === i}
+          disabled={you === i}
           class:is-auto={opp.aggression == null}
           type="number"
           min={AGGRESSION_MIN}
@@ -339,39 +379,55 @@
           onchange={(e) => onsetaggression(i, orAutoNumber(e.currentTarget.value))}
         />
       {/if}
-      <input
-        class="oppo-bal cell mono"
-        class:is-zero={!opp.ballast}
-        type="number"
-        min="0"
-        max="100"
-        value={opp.ballast}
-        onclick={(e) => e.stopPropagation()}
-        onchange={(e) => onsetcell(i, { ballast: clamp100(e.currentTarget.value) })}
-      />
-      <input
-        class="oppo-res cell mono"
-        class:is-zero={!opp.restrictor}
-        type="number"
-        min="0"
-        max="100"
-        value={opp.restrictor}
-        onclick={(e) => e.stopPropagation()}
-        onchange={(e) => onsetcell(i, { restrictor: clamp100(e.currentTarget.value) })}
-      />
-      <button
-        class="oppo-dup"
-        type="button"
-        title={t("launch.opponentDuplicateTooltip")}
-        aria-label={t("launch.opponentDuplicate")}
-        onclick={(e) => { e.stopPropagation(); onduplicate(i); }}
-      >
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-          <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5" />
-          <path d="M3.5 10.5h-.3A1.7 1.7 0 0 1 1.5 8.8V3.2c0-.9.8-1.7 1.7-1.7h5.6c.9 0 1.7.8 1.7 1.7v.3" />
-        </svg>
-      </button>
-      <button class="oppo-x" type="button" title={t("common.remove")} aria-label={t("common.remove")} onclick={(e) => { e.stopPropagation(); onremove(i); }}>✕</button>
+      {#if shows("ballast")}
+        <input
+          class="oppo-bal cell mono"
+          class:is-zero={!opp.ballast}
+          type="number"
+          min="0"
+          max={BALLAST_MAX}
+          value={opp.ballast}
+          onclick={(e) => e.stopPropagation()}
+          onchange={(e) => onsetcell(i, { ballast: clampCell(e.currentTarget.value, BALLAST_MAX) })}
+        />
+      {/if}
+      {#if shows("restrictor")}
+        <input
+          class="oppo-res cell mono"
+          class:is-zero={!opp.restrictor}
+          type="number"
+          min="0"
+          max={RESTRICTOR_MAX}
+          value={opp.restrictor}
+          onclick={(e) => e.stopPropagation()}
+          onchange={(e) => onsetcell(i, { restrictor: clampCell(e.currentTarget.value, RESTRICTOR_MAX) })}
+        />
+      {/if}
+      {#if onlook && onopenpicker}
+        <button
+          class="oppo-look"
+          type="button"
+          title={t("launch.lookAtCar")}
+          aria-label={t("launch.lookAtCar")}
+          aria-pressed={current === i}
+          onclick={(e) => { e.stopPropagation(); onlook(i); }}>›</button
+        >
+      {/if}
+      {#if onduplicate}
+        <button
+          class="oppo-dup"
+          type="button"
+          title={t("launch.opponentDuplicateTooltip")}
+          aria-label={t("launch.opponentDuplicate")}
+          onclick={(e) => { e.stopPropagation(); onduplicate(i); }}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+            <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5" />
+            <path d="M3.5 10.5h-.3A1.7 1.7 0 0 1 1.5 8.8V3.2c0-.9.8-1.7 1.7-1.7h5.6c.9 0 1.7.8 1.7 1.7v.3" />
+          </svg>
+        </button>
+      {/if}
+      {#if onremove}<button class="oppo-x" type="button" title={t("common.remove")} aria-label={t("common.remove")} onclick={(e) => { e.stopPropagation(); onremove(i); }}>✕</button>{/if}
     </div>
   {/each}
 </div>
@@ -505,6 +561,22 @@
   }
   .oppo-row:hover {
     background: var(--raised);
+  }
+  .oppo-row.you {
+    background: var(--rosso-dim);
+  }
+  .oppo-row.current {
+    background: var(--raised);
+    box-shadow: inset 2px 0 0 var(--rosso);
+  }
+  .you-n {
+    flex: none;
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  /* The user's own row has no AI: the cell keeps its width, not its look. */
+  .oppo-force.none {
+    visibility: hidden;
   }
   /* 16:9, le format de `preview.jpg`. La ligne ne grandit que de quelques
      pixels et la surface double : à 34x22 on voyait une couleur, pas une
@@ -740,6 +812,9 @@
     width: 52px;
     flex: none;
   }
+  .th-act.look {
+    width: 80px;
+  }
   /* The strength and aggression headers share their column's class, and with
      it the 24 px height of its input: the word sat at the top of that box while
      every other header was centred in the row. A header has no input to match. */
@@ -797,6 +872,20 @@
     flex: none;
   }
   .oppo-dup:hover {
+    background: transparent;
+    color: var(--txt);
+  }
+  .oppo-look {
+    width: 19px;
+    padding: 2px 5px;
+    flex: none;
+    background: transparent;
+    color: var(--muted2);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .oppo-look:hover,
+  .oppo-row.current .oppo-look {
     background: transparent;
     color: var(--txt);
   }

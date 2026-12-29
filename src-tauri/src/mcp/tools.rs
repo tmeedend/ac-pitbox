@@ -64,7 +64,7 @@ fn grid_schema(update: bool) -> Value {
                 "driver_name": { "type": "string", "description": "Empty: the livery's driver." },
                 "nationality": { "type": "string", "description": "A full English country name." },
                 "ai_level": pct, "aggression": pct,
-                "ballast": { "type": "integer", "minimum": 0, "maximum": 100, "description": "kg" },
+                "ballast": { "type": "integer", "minimum": 0, "maximum": crate::quickdrive::BALLAST_MAX, "description": "kg" },
                 "restrictor": { "type": "integer", "minimum": 0, "maximum": 100, "description": "%" }
             },
             "required": ["car_id"]
