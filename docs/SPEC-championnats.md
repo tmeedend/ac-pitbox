@@ -1243,7 +1243,8 @@ championnat créé s'ouvre sur son premier onglet.
   changer. Le vivier par défaut est le premier qui n'en laisse aucune vide ; une classe sans voiture, installée ou dans le vivier choisi, est
   signalée et reste vide, sans bloquer — le récapitulatif le dit à la place de
   son nombre. « Remplir depuis la bibliothèque »,
-  dans l'onglet Plateau, demande, tire et donne les catégories de même. Les
+  dans l'onglet Plateau, demande et donne les catégories de même, mais tire
+  voiture par voiture (§7.1), sans la règle d'une voiture par écurie. Les
   voitures conseillées disent si elles sont installées. **La voiture du joueur** est
   une voiture des classes du règlement quand il en déclare (une GT3 pour une
   saison GT3) : par défaut la première voiture conseillée installée, sinon
@@ -1295,6 +1296,34 @@ championnat créé s'ouvre sur son premier onglet.
   celle du joueur, en reprenant au début ; puis les livrées restantes à la
   suite. Choisir une livrée d'une vraie écurie de la saison place donc les
   écuries qui la suivent dans les dossiers, souvent celles de la même série.
+  **Une écurie = une voiture.** Chaque écurie prend la voiture suivante du
+  vivier, dans l'ordre du choix, et autant de ses livrées que de places ;
+  celle du joueur vient d'abord, avec la sienne. Quand toutes les voitures
+  sont sorties, une autre écurie reprend la même avec les livrées suivantes,
+  d'abord une voiture qui en a assez pour elle. Une écurie à court de livrées
+  se complète avec la voiture du vivier la plus proche de la sienne, en année
+  puis en kg/ch. Une saison par classes suit la règle dans chaque classe ; les
+  voitures hors écurie, et toutes les voitures d'une saison sans écuries, sont
+  prises tour à tour dans le vivier (§7.1).
+  **L'étape montre la grille qui sera créée**, livrée par livrée : une carte
+  par écurie (couleur et nom, année, image de la première livrée, voiture,
+  nombre de livrées, voiture qui complète), puis les voitures hors écurie, une
+  carte par voiture ; par classe quand le plateau l'est. « Ajouter une écurie »
+  en met une de plus, sauf dans un plateau par classe. Dessous, **les
+  voitures écartées et leur raison** : « Une autre catégorie » (une voiture des
+  mêmes familles que la discipline, d'une classe qu'elle n'accepte pas, de la
+  même époque sauf pour « Toutes époques » ; pas dans une saison par classes,
+  où elle n'aurait pas de place, ni à la main ou en même voiture), « Plus
+  d'écurie libre » (du vivier, sans place). Un clic la fait entrer à la place
+  de la dernière écurie qui n'a pas été choisie à la main, jamais celle du
+  joueur. Remplacer la voiture d'une écurie ne change qu'elle ; dans une
+  saison par classes, par une voiture de sa classe. Changer de vivier ou de
+  saison oublie ces choix. Les nombres sont derrière « Changer les nombres… ».
+  À droite, **la fiche rapide** de l'écurie choisie, celle du joueur d'abord,
+  prend la place du récapitulatif : image de la livrée, nom, année, puissance
+  et poids déclarés, puis le pilote et la livrée de chaque place ; ce que les
+  fichiers ne disent pas est dit « Non déclaré ». On y remplace la voiture ou
+  on court pour cette écurie.
   **Le plateau s'explique.** Une saison au plateau réel le rappelle en une
   ligne (chaque classe avec ses équipes et ses voitures seules) et propose
   « Revenir au plateau réel » dès qu'un nombre en diffère. Une ligne par
@@ -1302,7 +1331,7 @@ championnat créé s'ouvre sur son premier onglet.
   la clarté), son nom, une phrase qui dit ce qu'elle est quand elle est
   écrite, son nombre, ses barrettes groupées par écurie et, dessous, les
   voitures installées de la classe et la forme qu'elle prend ; une classe sans
-  voiture installée le dit là, en jaune, avec une recherche web. La voiture du
+  voiture installée le dit sous le vivier, en jaune, avec une recherche web. La voiture du
   joueur porte sa classe. Sous la catégorie du joueur, un encadré en deux
   colonnes : en vrai (le classement FIA des pilotes, ce que les classes du
   règlement imposent — un pilote d'une catégorie par équipage, celui qui

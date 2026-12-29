@@ -302,7 +302,7 @@ pub fn run() {
             commands::championship::championship_team_seasons,
             commands::championship::championship_team_disciplines,
             commands::championship::championship_generator_pool,
-            commands::championship::championship_livery_counts,
+            commands::championship::championship_liveries,
             commands::championship::championship_track_layouts,
             commands::championship::championship_car_classes,
             commands::championship::championship_fits,

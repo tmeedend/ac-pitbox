@@ -4715,7 +4715,34 @@
       "rounds": "{count} rounds",
       "calendarOf": "Real calendar {year}"
     },
+    "carSheet": {
+      "year": "Year",
+      "power": "Declared power",
+      "weight": "Declared weight",
+      "driver": "Driver",
+      "livery": "Livery",
+      "you": "You",
+      "notDeclared": "Not declared",
+      "replace": "Replace this car…",
+      "driveTeam": "Drive for this team",
+      "drive": "Drive this car"
+    },
     "wizard": {
+      "changeNumbers": "Change the numbers…",
+      "grid": {
+        "youAlone": "You, alone",
+        "youAndOne": "You and 1 teammate",
+        "youAnd": "You and {count} teammates",
+        "oneLivery": "1 livery",
+        "with": "with {car}",
+        "noTeam": "No team",
+        "addTeam": "+ Add a team",
+        "leftOut": "Left out: {count}",
+        "other": "Another category",
+        "noTeamLeft": "No team left",
+        "noPlaceLeft": "No place left",
+        "bring": "Bring in {car}"
+      },
       "cancel": "Cancel",
       "seasons": "{count} seasons",
       "formats": "{count} formats",

@@ -4715,7 +4715,34 @@
       "rounds": "{count} manches",
       "calendarOf": "Calendrier réel {year}"
     },
+    "carSheet": {
+      "year": "Année",
+      "power": "Puissance déclarée",
+      "weight": "Poids déclaré",
+      "driver": "Pilote",
+      "livery": "Livrée",
+      "you": "Vous",
+      "notDeclared": "Non déclaré",
+      "replace": "Remplacer cette voiture…",
+      "driveTeam": "Courir pour cette écurie",
+      "drive": "Conduire cette voiture"
+    },
     "wizard": {
+      "changeNumbers": "Changer les nombres…",
+      "grid": {
+        "youAlone": "Vous, seul",
+        "youAndOne": "Vous et 1 coéquipier",
+        "youAnd": "Vous et {count} coéquipiers",
+        "oneLivery": "1 livrée",
+        "with": "avec {car}",
+        "noTeam": "Sans écurie",
+        "addTeam": "+ Ajouter une écurie",
+        "leftOut": "Écartées : {count}",
+        "other": "Une autre catégorie",
+        "noTeamLeft": "Plus d'écurie libre",
+        "noPlaceLeft": "Plus de place",
+        "bring": "Faire courir {car}"
+      },
       "cancel": "Annuler",
       "seasons": "{count} saisons",
       "formats": "{count} formats",

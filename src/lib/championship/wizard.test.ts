@@ -17,6 +17,7 @@ import {
   seasonCars,
   chronological,
   refreshRounds,
+  otherCategories,
   outOfEra,
   trackFits,
   recognizedCircuits,
@@ -1266,6 +1267,26 @@ const HYBRID = [
   { id: "d_77_Mercedes-AMG_F1_W12_E_Performance", team: null },
   { id: "e_16_Scuderia_Ferrari_SF21", team: null },
 ];
+
+describe("the cars left out of a season for their category (CHAMP§14.1bis)", () => {
+  it("lists the discipline's families in another class, of the era, the closest first", () => {
+    const of = (id: string, cls: string | null, year: number, family: string | null) => ({ ...car(id, cls, year), class_family: family });
+    const cars = [
+      of("f1", "grand_prix", 2026, "openwheel"),
+      of("f3", "formula_tier3", 2024, "openwheel"),
+      of("f2", "formula_tier2", 2026, "openwheel"),
+      of("tagged", null, 2025, null),
+      of("old_f2", "formula_tier2", 1980, "openwheel"),
+      of("gt3", "gt3", 2026, "gt"),
+    ];
+    const families = (c: { id_interne: string; class_family: string | null }) =>
+      c.id_interne === "tagged" ? ["openwheel"] : c.class_family ? [c.class_family] : [];
+    const FIT = shippedFits.disciplines.grand_prix;
+    expect(otherCategories(cars, FIT, 2026, families, false)).toEqual(["f2", "tagged", "f3"]);
+    expect(otherCategories(cars, FIT, 2026, families, true), "all eras").toEqual(["f2", "tagged", "f3", "old_f2"]);
+    expect(otherCategories(cars.slice(1), FIT, 2026, families, true), "no car of the discipline: nothing to compare").toEqual([]);
+  });
+});
 
 describe("the opponents' pool (CHAMP§14.1bis)", () => {
   const ORDERED = {

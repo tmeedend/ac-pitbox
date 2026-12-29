@@ -1,10 +1,8 @@
 <script lang="ts">
   // The field's numbers in the creation wizard (CHAMP§14.1bis): one per class,
   // or one per driver category with the size of a team, and their bars.
-  import { openUrl } from "@tauri-apps/plugin-opener";
   import { t } from "$lib/i18n/index.svelte";
   import { carClassName, categoryName, optionalText } from "$lib/championship/labels";
-  import { webSearchUrl } from "$lib/online/outside";
   import { teamChunks } from "$lib/championship/wizard";
   import type { CarClass, RealClassField, Ruleset } from "$lib/championship/championship";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
@@ -65,7 +63,6 @@
     {#each classRows as c (c.id)}
       {@const about = optionalText(`championship.classAbout.${c.id}`)}
       {@const cb = classBars[c.id]}
-      {@const has = installedIn(c.id)}
       <div class="crow">
         <div>
           <div class="cname"><i class="sw" style:background={classColor(c.id)}></i><b>{carClassName(c)}</b></div>
@@ -79,18 +76,9 @@
               {#if cb.alone > 0}<span class="tgroup">{#each Array(cb.alone) as _, j (j)}<i class="lone" style:background={classColor(c.id)}></i>{/each}</span>{/if}
             </div>
           </div>
-          {#if has}
-            <div class="quiet small">
-              {t("championship.wizard.classInstalled", { count: has })} · {t("championship.wizard.classShape", { teams: cb.chunks.length, size: cb.size, alone: cb.alone })}
-            </div>
-          {:else}
-            <div class="nocar small">
-              {t("championship.wizard.noClassCar", { name: carClassName(c) })}
-              <button class="link" type="button" onclick={() => void openUrl(webSearchUrl(carClassName(c))).catch((e) => console.error("openUrl", e))}>
-                {t("championship.wizard.searchClass", { name: carClassName(c) })}
-              </button>
-            </div>
-          {/if}
+          <div class="quiet small">
+            {t("championship.wizard.classInstalled", { count: installedIn(c.id) })} · {t("championship.wizard.classShape", { teams: cb.chunks.length, size: cb.size, alone: cb.alone })}
+          </div>
         </div>
       </div>
     {/each}
@@ -184,17 +172,6 @@
     width: 10px;
     height: 10px;
     border-radius: 2px;
-  }
-  .link {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--blue);
-    cursor: pointer;
-    text-align: left;
-  }
-  .nocar {
-    color: var(--yellow);
   }
   .tgroup i.lone {
     opacity: 0.5;

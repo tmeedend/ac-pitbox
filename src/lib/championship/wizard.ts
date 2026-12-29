@@ -671,6 +671,22 @@ export function seasonCars<T extends CarFacts>(
     .sort((a, b) => yearGap(a.year, season) - yearGap(b.year, season));
 }
 
+/** The cars of the discipline's own families that race in another category —
+ * the F2s beside a Grand Prix —, those of the era or, `allEras`, all of them,
+ * the closest to the season's year first (CHAMP§14.1bis). */
+export function otherCategories<T extends CarFacts & Pick<ModCard, "class_family">>(
+  cars: T[],
+  fit: Fit,
+  season: number | null,
+  familiesOf: (car: T) => string[],
+  allEras: boolean,
+): string[] {
+  const own = new Set(cars.filter((c) => carFits(c, fit)).map((c) => c.class_family));
+  return (allEras ? seasonCars : eraCars)(cars, fit, season, (c) => familiesOf(c).some((f) => own.has(f)))
+    .filter((c) => !carFits(c, fit))
+    .map((c) => c.id_interne);
+}
+
 /** The ids of a ruleset's suggested cars that are installed, in the order the
  * ruleset lists them: they come before any car the discipline's fit finds. */
 export function installedSuggested(

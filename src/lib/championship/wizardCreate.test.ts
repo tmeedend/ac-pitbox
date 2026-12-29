@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The backend, answered by command: a blank draft, the settings as given, no
 // field, and the championship as saved.
 const saved: { championship: unknown }[] = [];
-const drawn: { mode: unknown; player_skin: string | null }[] = [];
+const made: string[] = [];
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
     switch (cmd) {
@@ -21,9 +21,9 @@ vi.mock("@tauri-apps/api/core", () => ({
         };
       case "championship_apply_recommended":
         return args.settings;
-      case "championship_generate":
-        drawn.push(args.generator as (typeof drawn)[number]);
-        return [];
+      case "championship_save_team":
+        made.push((args.team as { name: string }).name);
+        return { ...(args.team as object), id: `t${made.length}` };
       case "championship_save":
         saved.push({ championship: args.championship });
         return args.championship;
@@ -41,8 +41,25 @@ import { emptyRuleset } from "./edit";
 import type { Championship, RealRound, Session } from "./championship";
 import type { ModCard } from "$lib/library/library";
 import type { WizardChoice } from "./wizardCreate";
+import { drawField, type FieldInput } from "./fieldDraw";
 
 const real = (track: string, date: string): RealRound => ({ track, layout: null, date });
+
+const field = (over: Partial<FieldInput>, places = 1): FieldInput => ({
+  plan: { counts: { "": places }, perTeam: 2, teamed: null },
+  categories: [],
+  playerCategory: null,
+  inTeams: false,
+  playerCar: "car",
+  playerSkin: null,
+  pool: [],
+  sameCar: null,
+  liveries: {},
+  close: {},
+  classOf: {},
+  byHand: {},
+  ...over,
+});
 
 function choice(rounds: RealRound[]): WizardChoice {
   return {
@@ -53,14 +70,10 @@ function choice(rounds: RealRound[]): WizardChoice {
     spread: false,
     timeFollows: false,
     wearFollows: false,
-    field: { counts: { "": 1 }, perTeam: 2, teamed: null },
+    field: field({}),
     teams: "none",
     savedTeamIds: [],
-    playerCar: "car",
-    playerCategory: null,
     poolMode: { type: "same_category" },
-    pool: [],
-    liveries: [],
     liveryFacts: [],
     rounds: rounds.map((r) => ({
       track: { id_interne: r.track } as ModCard,
@@ -98,11 +111,26 @@ describe("createFromWizard", () => {
   // CHAMP§14.1bis: the field is drawn from the cars in the wizard's order,
   // the closest to the season's year first; the season keeps the choice made.
   it("draws the field in the pool's order and keeps the pool chosen", async () => {
-    await createFromWizard({ ...choice([]), pool: ["car_2026", "car_2020"] }, (id) => id);
-    expect(drawn.at(-1)?.mode, "as listed").toEqual({ type: "manual", car_ids: ["car_2026", "car_2020"] });
-    expect((saved.at(-1)?.championship as Championship).generator, "to draw again").toMatchObject({
-      mode: { type: "same_category" },
-    });
+    await createFromWizard({ ...choice([]), field: field({ pool: ["car_2026", "car_2020"] }, 3) }, (id) => id);
+    const c = saved.at(-1)?.championship as Championship;
+    expect(c.entries.map((e) => e.car_id), "as listed").toEqual(["car", "car_2026", "car_2020"]);
+    expect(c.generator, "to draw again").toMatchObject({ mode: { type: "same_category" }, opponents: 2 });
+  });
+
+  // CHAMP§14.1bis: what the step showed is what is written, teams included.
+  it("creates the field the step showed, a team per car", async () => {
+    const liveries = { car: ["c1", "c2"], a: ["a1", "a2"], b: ["b1"] };
+    const input = field({ inTeams: true, pool: ["a", "b"], liveries }, 6);
+    await createFromWizard({ ...choice([]), field: input, teams: "create" }, (id) => id);
+    const c = saved.at(-1)?.championship as Championship;
+    const shown = drawField(input);
+    expect(c.entries.map((e) => [e.car_id, e.skin])).toEqual(shown.entries.map((e) => [e.car_id, e.skin]));
+    expect(
+      c.team_ids.map((id) => c.entries.filter((e) => e.team_id === id).map((e) => e.skin)),
+      "the same teams",
+    ).toEqual(shown.units.map((u) => u.entries.map((e) => e.skin)));
+    expect(new Set(c.entries.map((e) => e.id)).size, "an id of its own each").toBe(6);
+    expect(made.length).toBe(3);
   });
 
   // CHAMP§6.3: each round runs its real days and hours, a sprint round its
@@ -145,9 +173,11 @@ describe("createFromWizard", () => {
 
   // CHAMP§7.1: the player's livery is never given to an opponent, chosen or not.
   it("names the player's livery, so that no opponent in the same car takes it", async () => {
-    const liveryFacts = [{ id: "00_first", team: null }, { id: "01_second", team: null }];
-    await createFromWizard({ ...choice([]), pool: ["car"], liveryFacts }, (id) => id);
-    expect(drawn.at(-1)?.player_skin, "the folder's first").toBe("00_first");
+    const liveries = { car: ["00_first", "01_second"] };
+    await createFromWizard({ ...choice([]), field: field({ pool: ["car"], liveries }, 4) }, (id) => id);
+    const c = saved.at(-1)?.championship as Championship;
+    expect(c.entries.map((e) => e.skin), "the folder's first is the player's").toEqual(["00_first", "01_second", "01_second", "01_second"]);
+    expect(c.generator).toMatchObject({ player_skin: "00_first" });
   });
 
   // CHAMP§7.3: the season keeps the shift of its categories' bands, and only
