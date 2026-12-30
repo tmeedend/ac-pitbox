@@ -219,10 +219,9 @@ local function owedItems(s)
   -- Over the line, a penalty not served is what Pit Box makes of it: time.
   local car = ac.getCar(0)
   local over = car and car.isRaceFinished
-  local dt = app.driveThroughS
   if over then
-    if s.pending > 0 then add(string.format('DRIVE-THROUGH NOT SERVED +%d S', s.pending * dt), C.badText) end
-    for _, sec in ipairs(s.stopAndGo) do add(string.format('STOP-AND-GO NOT SERVED +%d S', dt + sec), C.badText) end
+    if s.pending > 0 then add(string.format('DRIVE-THROUGH NOT SERVED +%d S', s.pending * app.driveThroughCost()), C.badText) end
+    for _, sec in ipairs(s.stopAndGo) do add(string.format('STOP-AND-GO NOT SERVED +%d S', app.stopAndGoCost(sec)), C.badText) end
   else
     if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.badText) end
     for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.badText) end

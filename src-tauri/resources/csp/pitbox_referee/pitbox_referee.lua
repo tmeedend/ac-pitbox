@@ -1412,15 +1412,23 @@ local function gridPlace(i)
   return place
 end
 
+-- What a penalty not served costs at the finish (as `stewarding::judge`):
+-- a drive-through, a stop-and-go of `sec` seconds, and all of a car's.
+local function driveThroughCost() return DRIVE_THROUGH_S end
+local function stopAndGoCost(sec) return DRIVE_THROUGH_S + sec end
+local function unservedCost(s)
+  local seconds = s.pending * driveThroughCost()
+  for _, sec in ipairs(s.stopAndGo) do seconds = seconds + stopAndGoCost(sec) end
+  return seconds
+end
+
 -- What Pit Box will add to the player's race at the finish, from what the
 -- app called and noted (as `stewarding::judge`): seconds, and whether a
 -- missed stop disqualifies.
 local function owedAtFinish(s)
   -- Out at the black flag: disqualified, nothing to add (DISC§6.6).
   if s.blackFlag then return 0, true end
-  local seconds = (s.dueSeconds or 0) + (s.jumpSeconds or 0) + s.pending * DRIVE_THROUGH_S
-  for _, sec in ipairs(s.stopAndGo) do seconds = seconds + DRIVE_THROUGH_S + sec end
-  return seconds, s.missedStop == true
+  return (s.dueSeconds or 0) + (s.jumpSeconds or 0) + unservedCost(s), s.missedStop == true
 end
 
 -- The end of the player's session, said once (DISC§6.5): a race's finish
@@ -1438,8 +1446,7 @@ local function watchEnd()
     local seconds, dq = owedAtFinish(s)
     local text = string.format('Race over: P%d on the road', car.racePosition)
     -- What the unserved penalties became, as Pit Box converts them.
-    local unserved = s.pending * DRIVE_THROUGH_S
-    for _, sec in ipairs(s.stopAndGo) do unserved = unserved + DRIVE_THROUGH_S + sec end
+    local unserved = unservedCost(s)
     if s.blackFlag then
       text = text .. ', DQ: black flag'
     elseif dq then
@@ -1673,7 +1680,8 @@ windows.install({
   rules = rules,
   sim = sim,
   state = function(i) return was[i] end,
-  driveThroughS = DRIVE_THROUGH_S,
+  driveThroughCost = driveThroughCost,
+  stopAndGoCost = stopAndGoCost,
   kind = function()
     local s = sessionOf()
     return s and s[1]

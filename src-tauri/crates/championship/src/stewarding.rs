@@ -613,6 +613,23 @@ pub struct Driving {
 const STINT_GRACE_MS: u64 = 5 * 60_000;
 const STINT_STOP_AND_GO_SECONDS: u32 = 10;
 
+fn mandatory_stop(p: &crate::ruleset::JudgedParams) -> MandatoryStop {
+    let minutes = |m: u32| u64::from(m) * 60_000;
+    MandatoryStop {
+        from_ms: minutes(p.stop_from_minute.unwrap_or(20)),
+        to_ms: minutes(p.stop_to_minute.unwrap_or(30)),
+        min_ms: u64::from(p.stop_min_seconds.unwrap_or(60)) * 1000,
+        count: p.stop_count.unwrap_or(1).max(1),
+        measure: p.stop_measure.unwrap_or_default(),
+        min_ms_by_car: Vec::new(),
+        sanctions: p.stop_sanctions.unwrap_or_default(),
+        driver_change: p.stop_driver_change.unwrap_or(false),
+        from_percent: p.stop_from_percent.filter(|_| p.stop_to_percent.is_some()),
+        to_percent: p.stop_to_percent.filter(|_| p.stop_from_percent.is_some()),
+        min_tyres: p.stop_min_tyres.unwrap_or(0),
+    }
+}
+
 /// The sanctions of a ruleset, by its season (`None`: today's).
 pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
     let modern = season.is_none_or(|y| y >= 2020);
@@ -663,22 +680,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             gap_ms: p.drs_gap_ms.unwrap_or(1000),
             from_lap: p.drs_from_lap.unwrap_or(3),
         }),
-        mandatory_stop: judged.mandatory_stop.then(|| {
-            let minutes = |m: u32| u64::from(m) * 60_000;
-            MandatoryStop {
-                from_ms: minutes(p.stop_from_minute.unwrap_or(20)),
-                to_ms: minutes(p.stop_to_minute.unwrap_or(30)),
-                min_ms: u64::from(p.stop_min_seconds.unwrap_or(60)) * 1000,
-                count: p.stop_count.unwrap_or(1).max(1),
-                measure: p.stop_measure.unwrap_or_default(),
-                min_ms_by_car: Vec::new(),
-                sanctions: p.stop_sanctions.unwrap_or_default(),
-                driver_change: p.stop_driver_change.unwrap_or(false),
-                from_percent: p.stop_from_percent.filter(|_| p.stop_to_percent.is_some()),
-                to_percent: p.stop_to_percent.filter(|_| p.stop_from_percent.is_some()),
-                min_tyres: p.stop_min_tyres.unwrap_or(0),
-            }
-        }),
+        mandatory_stop: judged.mandatory_stop.then(|| mandatory_stop(p)),
         driving: judged.driving_times.then(|| {
             let ms = |m: Option<u32>| m.map(|m| u64::from(m) * 60_000);
             Driving {
