@@ -1309,12 +1309,12 @@
   }
   .what,
   .quiet,
-  summary.source {
-    cursor: pointer;
-  }
   .source {
     color: var(--muted);
     margin: 0;
+  }
+  summary.source {
+    cursor: pointer;
   }
   .source {
     font-size: 12px;
