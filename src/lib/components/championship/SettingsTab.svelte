@@ -38,6 +38,7 @@
     SESSION_KEYS,
     TEMPLATE_KEYS,
     TEMPLATES,
+    calendarDate,
     categoryName,
     counted,
     rulesetName,
@@ -65,6 +66,7 @@
   const c = $derived(view.championship);
   const conditions = $derived(c.settings.conditions);
   const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(i18n.locale, { dateStyle: "medium" }) : "—");
+  const roundDay = (iso: string | null) => (iso ? calendarDate(iso) : "—");
   const onOff = (on: boolean) => t(on ? "championship.cond.on" : "championship.cond.off");
 
   type Section = "season" | "rounds" | "music";
@@ -98,8 +100,8 @@
     c.rounds.length
       ? t("championship.settings.datesRange", {
           rounds: counted("rounds", c.rounds.length),
-          first: day(c.rounds[0].date ?? ""),
-          last: day(c.rounds.at(-1)!.date ?? ""),
+          first: roundDay(c.rounds[0].date),
+          last: roundDay(c.rounds.at(-1)!.date),
         })
       : "",
   );
@@ -112,7 +114,7 @@
     const realLost = unrun.filter((r) => real.get(r.id) === r.date).length;
     const weatherLost = unrun.filter((r) => currentReading(r, 0)).length;
     const lines = [
-      t("championship.settings.spaceAsk", { n: cadence, date: day(first) }),
+      t("championship.settings.spaceAsk", { n: cadence, date: roundDay(first) }),
       realLost ? t("championship.settings.spaceLosesReal", { rounds: counted("rounds", realLost) }) : t("championship.settings.spaceLosesDates"),
       ...(weatherLost ? [t("championship.settings.spaceLosesWeather", { rounds: counted("rounds", weatherLost) })] : []),
       ...(run.length ? [t("championship.settings.spaceKeepsRun")] : []),

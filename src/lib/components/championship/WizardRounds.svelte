@@ -6,7 +6,8 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { webSearchUrl } from "$lib/online/outside";
   import type { Snippet } from "svelte";
-  import { i18n, t } from "$lib/i18n/index.svelte";
+  import { t } from "$lib/i18n/index.svelte";
+  import { calendarDate } from "$lib/championship/labels";
   import type { ModCard } from "$lib/library/library";
   import {
     addPlannedRound,
@@ -95,10 +96,6 @@
     picking = rounds.length;
     query = "";
   }
-  const day = (iso: string | null) =>
-    iso
-      ? new Date(`${iso}T00:00:00Z`).toLocaleDateString(i18n.locale, { dateStyle: "medium", timeZone: "UTC" })
-      : "";
   // The rounds with fewer starting places than the grid.
   const short = $derived(rounds.flatMap((r, i) => (tooFewPlaces(r) === null ? [] : [i])));
   const shortList = $derived(
@@ -147,7 +144,7 @@
         {#if tooFewPlaces(r) !== null}
           <span class="pill warn">{t("championship.wizard.roundPlaces", { places: tooFewPlaces(r) ?? 0 })}</span>
         {/if}
-        <span class="mono date">{day(roundDate(r))}</span>
+        <span class="mono date">{roundDate(r) ? calendarDate(roundDate(r)!) : ""}</span>
         <button class="btn" type="button" onclick={() => open(i)}>{t("championship.wizard.change")}</button>
         <button class="btn" type="button" aria-label={t("championship.wizard.removeRound")} title={t("championship.wizard.removeRound")} onclick={() => remove(i)}>×</button>
       </div>

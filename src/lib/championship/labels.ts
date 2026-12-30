@@ -630,6 +630,11 @@ export function transposedText(ruleset: Ruleset, on: RetainedRounds, rounds: num
   return null;
 }
 
+/** A calendar date (`YYYY-MM-DD`) as the language writes it, read in UTC: in
+ * local time it is the day before, west of Greenwich. */
+export const calendarDate = (iso: string): string =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(i18n.locale, { dateStyle: "medium", timeZone: "UTC" });
+
 /** Day `day` of a round's weekend as a weekday (« Sat », or « Saturday 27
  * April » with `long`); `null` for an undated round (CHAMP§6.3). */
 export function weekdayLabel(round: Round, day: number, long = false): string | null {
