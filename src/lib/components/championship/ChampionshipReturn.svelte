@@ -17,7 +17,9 @@
   import { PENALTY_KEYS, SESSION_KEYS, sessionLabel, sessionName, penaltyReason, counted } from "$lib/championship/labels";
   import { penaltyValue } from "$lib/championship/standingsView";
   import { fmtDuration } from "$lib/format";
+  import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import PenaltyDialog from "./PenaltyDialog.svelte";
+  import { incidentRows, type IncidentRow } from "$lib/championship/incidents";
   import { roundTag } from "$lib/championship/edit";
   import { tableLines } from "$lib/championship/sessionTable";
   import { driverName, moves, playerTable, tableOf } from "$lib/championship/standingsView";
@@ -60,6 +62,7 @@
   $effect(() => {
     const id = launchId;
     tab = null;
+    othersShown = false;
     waiting = true;
     return followReturn({
       read: () => championshipReturn(id),
@@ -104,7 +107,23 @@
   const name = (entryId: string) =>
     view ? driverName(view.drivers, entryId, view.player_id, t("championship.entries.you")) : entryId;
 
+  const incidents = $derived(incidentRows(view?.incidents ?? [], view?.player_id ?? null));
+  /** The contacts between AI drivers, folded behind their number. */
+  let othersShown = $state(false);
+  let menu = $state<{ x: number; y: number; row: IncidentRow } | null>(null);
   let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
+
+  function openMenu(e: MouseEvent, row: IncidentRow) {
+    // Left to bubble, this very click would close the menu it opens.
+    e.stopPropagation();
+    const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { x: at.left, y: at.bottom + 4, row };
+  }
+
+  const penaltyFor = (entry: string) =>
+    entry === view?.player_id
+      ? t("championship.incidents.penalizeYou")
+      : t("championship.incidents.penalize", { driver: name(entry) });
 
   async function reload() {
     const id = launchId;
@@ -183,6 +202,23 @@
   {/if}
 </header>
 
+{#snippet contact(row: IncidentRow)}
+  {@const text = t("championship.incidents.contact", { a: name(row.entries[0]), b: name(row.entries[1]) })}
+  {@const when = [row.count > 1 && counted("contacts", row.count), moment(row.incident)].filter(Boolean).join(" · ")}
+  <div class="row" title="{text} · {when}">
+    <span class="what">{text}</span>
+    <span class="mono when">{when}</span>
+    <button
+      class="more"
+      type="button"
+      aria-haspopup="menu"
+      title={t("championship.round.more")}
+      aria-label={t("championship.round.more")}
+      onclick={(e) => openMenu(e, row)}>···</button
+    >
+  </div>
+{/snippet}
+
 {#if view && season && round}
   {@const [v, sn, r] = [view, season, round]}
   {#if play.error}<p class="errbox">{play.error}</p>{/if}
@@ -244,41 +280,6 @@
     </section>
 
     <div class="side">
-      {#if v.incidents.length > 0 || v.penalties.length > 0}
-        <section class="blk">
-          <div class="blk-h">
-            <span class="blk-t">{t("championship.incidents.title")}</span>
-            <span class="blk-n">
-              {counted("contacts", v.incidents.length)} · {counted("penalties", v.penalties.length)}
-            </span>
-          </div>
-          <div class="blk-b">
-            {#each v.incidents as i, k (k)}
-              <div class="row">
-                <span class="what">
-                  {t("championship.incidents.contact", { a: name(i.entries[0]), b: name(i.entries[1]) })}
-                  <span class="mono when">{moment(i)}</span>
-                </span>
-                {#each i.entries as entry (entry)}
-                  <button class="btn" type="button" onclick={() => (penalizing = { incident: i, entry })}>
-                    {t("championship.incidents.penalize", { driver: name(entry) })}
-                  </button>
-                {/each}
-              </div>
-            {/each}
-            {#each v.penalties as p (p.id)}
-              <div class="row">
-                <span class="what">
-                  {name(p.entry_id)} · {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}
-                  {#if p.reason}<span class="when">{penaltyReason(p)}</span>{/if}
-                </span>
-                <button class="btn" type="button" onclick={() => void cancel(p.id)}>{t("championship.penalty.remove")}</button>
-              </div>
-            {/each}
-          </div>
-        </section>
-      {/if}
-
       <section class="blk">
         <div class="blk-h">
           <span class="blk-t"
@@ -304,10 +305,57 @@
           </tbody>
         </table>
       </section>
+
+      {#if v.incidents.length > 0 || v.penalties.length > 0}
+        <section class="blk">
+          <div class="blk-h">
+            <span class="blk-t">{t("championship.incidents.title")}</span>
+            <span class="blk-n">
+              {counted("contacts", v.incidents.length)} · {counted("penalties", v.penalties.length)}
+            </span>
+          </div>
+          <div class="blk-b">
+            {#each incidents.mine as row (row.incident)}{@render contact(row)}{/each}
+            {#if incidents.others.length > 0}
+              <button class="fold" type="button" aria-expanded={othersShown} onclick={() => (othersShown = !othersShown)}>
+                {othersShown ? "▾" : "▸"}
+                {t("championship.incidents.others", {
+                  contacts: counted("contacts", incidents.others.reduce((n, r) => n + r.count, 0)),
+                })}
+              </button>
+              {#if othersShown}
+                {#each incidents.others as row (row.incident)}{@render contact(row)}{/each}
+              {/if}
+            {/if}
+            {#each v.penalties as p (p.id)}
+              <div class="row">
+                <span class="what">
+                  {name(p.entry_id)} · {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}
+                </span>
+                {#if p.reason}<span class="when">{penaltyReason(p)}</span>{/if}
+                <button class="btn" type="button" onclick={() => void cancel(p.id)}>{t("championship.penalty.remove")}</button>
+              </div>
+            {/each}
+          </div>
+        </section>
+      {/if}
     </div>
   </div>
 {:else if opened.error}
   <p class="errbox">{opened.error}</p>
+{/if}
+
+{#if menu}
+  {@const row = menu.row}
+  <ContextMenu
+    x={menu.x}
+    y={menu.y}
+    items={row.entries.map((entry) => ({
+      label: penaltyFor(entry),
+      onclick: () => (penalizing = { incident: row.incident, entry }),
+    }))}
+    onclose={() => (menu = null)}
+  />
 {/if}
 
 {#if view && penalizing}
@@ -390,19 +438,41 @@
   }
   .row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: 8px;
-    padding: 8px 0;
+    padding: 4px 0;
     border-bottom: 1px solid var(--line);
     font-size: 12px;
+    white-space: nowrap;
   }
+  /* The moment stays whole; the names give way, whole in the tooltip. */
   .what {
-    flex: 1 0 100%;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--txt2);
   }
   .when {
-    display: block;
+    font-size: 11px;
     color: var(--muted);
+  }
+  .more,
+  .fold {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .more {
+    padding: 2px 6px;
+  }
+  .fold {
+    padding: 8px 0;
+    font-size: 12px;
+  }
+  .more:hover,
+  .fold:hover {
+    color: var(--txt);
   }
 </style>

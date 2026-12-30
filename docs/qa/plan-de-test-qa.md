@@ -288,6 +288,9 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] P6 donne +1 point (barème 1998).
 - [ ] Deuxième course avec une pénalité non purgée : la ligne « Your race » l’explique.
 - [ ] Quitter le jeu : Pit Box ouvre le retour de course, avec le circuit et la voiture de la manche, la place, les places gagnées depuis la grille, les points et le classement mis à jour ; les noms sont ceux vus en jeu.
+- [ ] Lancer la séance suivante depuis cet écran, la courir, revenir : son onglet s’ouvre, et la barre propose la séance d’après, jamais celle qu’on vient de courir.
+- [ ] Quitter une séance avant le premier tour bouclé : l’écran dit que ce lancement n’a donné aucun résultat. Une qualification sans tour valable dit « Aucun temps ».
+- [ ] Incidents : les contacts du joueur d’abord, une ligne par adversaire avec le nombre, ceux entre IA repliés ; la pénalité est dans « ··· » ; le classement se voit au-dessus.
 - [ ] « Passer cette manche… » sur la manche suivante : le joueur y est « Non partant », sans point, et la saison avance d’une manche.
 - [ ] « Passer cette manche… » en karting monotype à 10 karts, puis en Groupe C 1982 à 4 voitures : la manche est « courue », le bouton disparaît, aucun message d’erreur. Le repêchage du karting, sans partant, est « passé ».
 

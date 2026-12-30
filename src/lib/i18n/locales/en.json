@@ -4423,7 +4423,9 @@
       "title": "Incidents",
       "moment": "{session} · lap {lap} · {time}",
       "contact": "{a} and {b} touched",
-      "penalize": "Penalize {driver}…"
+      "penalize": "Give {driver} a penalty…",
+      "penalizeYou": "Give yourself a penalty…",
+      "others": "Between other drivers: {contacts}"
     },
     "import": {
       "title": "Imported: {name}",

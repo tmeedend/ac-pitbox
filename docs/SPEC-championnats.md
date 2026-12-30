@@ -1792,11 +1792,11 @@ clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
   de la manche, quand Pit Box la construit (§8.3), avec les voitures que le
   règlement en écarte (107 %, `DISC§9.3` ; placées d'avance, `DISC§13.3`).
   Quand le jeu la construit lui-même au lancement de cette course, rien ;
-- **à côté, les incidents** (`DISC§7.3`), ce qui reste à juger d'abord, les
+- **à côté, le classement après la séance**, celui de la classe du joueur quand
+  la saison en a : les dix premiers et le joueur, les places prises et les
+  points marqués ;
+- **sous lui, les incidents** (`DISC§7.3`), ce qui reste à juger d'abord, les
   pénalités données ensuite ;
-- **le classement après la séance**, celui de la classe du joueur quand la
-  saison en a : les dix premiers et le joueur, les places prises et les points
-  marqués ;
 - le replay et les screenshots, comme pour toute session.
 
 Les noms sont partout ceux du championnat ; un pilote « Auto » y prend le nom

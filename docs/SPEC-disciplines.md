@@ -980,14 +980,19 @@ transposition des résultats retenus (§4.1).
 
 ### 7.3 Les incidents
 
-Sur l'écran de résultat d'une manche, sous le bloc du championnat, un bloc
-*Incidents* : les pénalités du lancement, une automatique nommée par sa règle,
-puis les contacts entre deux voitures que l'app a notés, avec leur moment
-(session, tour, temps) et les deux pilotes. Un contact noté par les deux
+Sur l'écran de résultat d'une manche, sous le classement, un bloc
+*Incidents* : les contacts entre deux voitures que l'app a notés, avec leur
+moment (session, tour, temps) et les deux pilotes, puis les pénalités du
+lancement, une automatique nommée par sa règle. Un contact noté par les deux
 voitures n'en fait qu'un. Les contacts avec le décor n'y sont pas.
 
-Gestes : « Sanctionner… » pour chacun des deux pilotes, la boîte de pénalité
-existante sur la session du contact ; retirer une pénalité, automatique ou non.
+**Une ligne par paire de voitures et par séance**, au moment de leur premier
+contact, avec leur nombre quand elles se sont touchées plusieurs fois. Ceux du
+joueur d'abord ; ceux entre les autres pilotes sont repliés derrière leur
+nombre.
+
+Gestes : le menu « ··· » d'une ligne donne une pénalité à l'un des deux
+pilotes, par la boîte de pénalité existante sur la session du contact ; retirer une pénalité, automatique ou non.
 Partout ailleurs (manche, classement), une pénalité automatique porte le nom de
 sa règle comme motif.
 

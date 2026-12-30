@@ -4423,7 +4423,9 @@
       "title": "Incidents",
       "moment": "{session} · tour {lap} · {time}",
       "contact": "{a} et {b} se sont touchés",
-      "penalize": "Sanctionner {driver}…"
+      "penalize": "Donner une pénalité à {driver}…",
+      "penalizeYou": "Vous donner une pénalité…",
+      "others": "Entre les autres pilotes : {contacts}"
     },
     "import": {
       "title": "Importé : {name}",
