@@ -44,7 +44,7 @@
   } from "$lib/championship/labels";
   import { loadWeathers, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import { knockoutStages } from "$lib/championship/wizard";
-  import { ownWeekends, roundsWithOwn, type OwnKey } from "$lib/championship/settingsSummary";
+  import { calendarYears, ownWeekends, roundsWithOwn, type OwnKey } from "$lib/championship/settingsSummary";
   import { pickChampionshipImage } from "$lib/championship/picture";
   import { AGGRESSION_MAX, AGGRESSION_MIN, AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/launch";
   import { SIMULATION_RATES } from "$lib/launch/simulationRates";
@@ -91,7 +91,7 @@
   const real = $derived(realDates(c, calendar));
   const isReal = $derived(onRealDates(c, calendar));
   const offReal = $derived(c.rounds.some((r) => !run.includes(r.id) && real.has(r.id) && real.get(r.id) !== r.date));
-  const realName = $derived(t("championship.settings.realCalendar", { year: view.ruleset.season ?? "" }).trim());
+  const realName = $derived(t("championship.settings.realCalendar", { year: calendarYears(real.values()) }).trim());
   const first = $derived(c.settings.first_date ?? view.calendar_start);
   const datesRange = $derived(
     c.rounds.length

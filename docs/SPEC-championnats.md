@@ -470,7 +470,7 @@ qui suit la dernière, et la supprimer ne déplace pas les autres.
   le geste n’est plus offert quand toutes le sont.
 - **Une manche garde sa date réelle** (`real_date`, facultatif) : la ligne des
   réglages dit « Calendrier réel 2026 » quand les manches sont à leurs vraies
-  dates, et **« Revenir aux vraies dates »** les rend aux manches que la saison
+  dates (l'année est celle de ces dates, pas celle du règlement), et **« Revenir aux vraies dates »** les rend aux manches que la saison
   réelle connaît. Une saison enregistrée avant ce champ n'en déduit une que
   tant que toutes ses manches sont sur des dates du calendrier réel.
 

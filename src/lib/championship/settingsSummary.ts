@@ -18,6 +18,13 @@ export function roundsWithOwn(rounds: readonly Round[], keys: readonly OwnKey[])
   ).length;
 }
 
+/** The year the real dates of the rounds are in, "2025–2026" for a season
+ * over two: the dates say it, whatever ruleset the season is on now. */
+export function calendarYears(dates: Iterable<string>): string {
+  const years = [...new Set([...dates].map((d) => d.slice(0, 4)))].sort();
+  return years.length > 1 ? `${years[0]}–${years.at(-1)}` : (years[0] ?? "");
+}
+
 /** The rounds with a weekend of their own, and whether they are all sprint
  * ones in a season that is not made of them. */
 export function ownWeekends(
