@@ -4218,6 +4218,12 @@
         "manual": "A mano",
         "same_car": "Stessa auto"
       },
+      "eraYears": {
+        "label": "Anni",
+        "from": "Anno più vecchio",
+        "to": "Anno più recente",
+        "undatedOut": "anno sconosciuto, escluse: {count}"
+      },
       "poolEmpty": "Nessuna auto trovata per {places} posti: correrebbe solo la tua.",
       "poolRepeats": "{found} livree diverse per {places} posti: si ripetono.",
       "poolFound": "{found} auto trovate per {places} posti",

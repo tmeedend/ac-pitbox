@@ -782,6 +782,27 @@ export function eraCars<T extends CarFacts>(
 export const ofEra = (year: number | null, season: number | null) =>
   season === null || year === null || (year <= season && season - year <= ERA_YEARS);
 
+/** The years « same era » may be narrowed within, `eras` being its cars: the
+ * season's era, or for a season without a year the years of its cars; `null`
+ * when there is nothing to narrow (no dated car, a single year). */
+export function eraSpan(eras: readonly Pick<ModCard, "year">[], season: number | null): [number, number] | null {
+  const years = poolYears(eras);
+  if (!years) return null;
+  if (season !== null) return [season - ERA_YEARS, season];
+  return years[0] < years[1] ? years : null;
+}
+
+/** The years asked for, `null` when they are the whole span: nothing is
+ * narrowed then, and the undated cars stay in. */
+export function narrowedYears(low: number, high: number, span: [number, number]): [number, number] | null {
+  return low <= span[0] && high >= span[1] ? null : [low, high];
+}
+
+/** Of the years asked for, both included. An undated car is of none: nothing
+ * says it belongs between two chosen years (CHAMP§14.1bis). */
+export const withinYears = (year: number | null, years: [number, number] | null) =>
+  years === null || (year !== null && year >= years[0] && year <= years[1]);
+
 /** Where the opponents are drawn from in the wizard, in the order offered. */
 export const POOL_CHOICES = [
   "suggested",

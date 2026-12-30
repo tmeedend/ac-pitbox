@@ -4966,6 +4966,12 @@
         "manual": "À la main",
         "same_car": "Même voiture"
       },
+      "eraYears": {
+        "label": "Années",
+        "from": "Année la plus ancienne",
+        "to": "Année la plus récente",
+        "undatedOut": "sans année connue, laissées de côté : {count}"
+      },
       "poolEmpty": "Aucune voiture trouvée pour {places} places : seule la tienne courrait.",
       "poolRepeats": "{found} livrées différentes pour {places} places : elles se répètent.",
       "poolFound": "{found} voitures trouvées pour {places} places",
@@ -5044,6 +5050,7 @@
         "suggested": "Aucune des voitures conseillées n'est installée.",
         "same_car": "Votre voiture n'a pas d'autre livrée.",
         "era": "Aucune voiture installée de la discipline des dix ans qui mènent à la saison.",
+        "eraYears": "Aucune voiture installée de la discipline de {from} à {to}.",
         "family": "Aucune voiture installée ne va avec la discipline.",
         "category": "Aucune autre voiture installée dans la classe de votre voiture.",
         "manual": "Aucune voiture choisie pour l'instant."

@@ -421,6 +421,15 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] 1975, distance réelle : Montjuïc fait 284 km (75 tours), pas les 29 tours courus ; départ à 12:30, dit « horaire de la saison réelle ». Buenos Aires garde un horaire typique, suivi d’un astérisque (survol : « horaire typique »). Kyalami affiche 14:00* : le survol dit que l’heure vient d’une seule source.
 - [ ] Fiche du règlement 1975 : demi-points en Espagne et en Autriche.
 
+### A4 — Championnat : années de « Même époque » (4 min)
+
+- [ ] Nouveau championnat, Grand Prix récent, étape du plateau, « Même époque » : un curseur « Années » à deux poignées couvre les dix ans d’avant jusqu’à la saison. Avec un autre choix d’adversaires, il disparaît.
+- [ ] Resserrer les années : le nombre de « Même époque », la grille et les voitures écartées suivent ; les voitures sans année connue sortent, et leur nombre est dit. Remettre les deux poignées aux extrémités : elles reviennent.
+- [ ] Amener les deux poignées sur la même année : elles restent côte à côte et se reprennent toutes les deux. Pousser l’une au-delà de l’autre l’entraîne.
+- [ ] Resserrer jusqu’à manquer de voitures : l’étape reste sur « Même époque » et dit que les livrées se répètent, ou que seule la voiture du joueur courrait.
+- [ ] Créer le championnat avec des années resserrées : l’onglet Plateau n’a que des voitures de ces années, celle du joueur mise à part.
+- [ ] À la manette : chaque poignée s’atteint, se règle après validation et se quitte.
+
 ## Signaler un problème
 
 Pour chaque ❌, une fiche :

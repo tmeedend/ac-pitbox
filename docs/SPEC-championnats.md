@@ -1393,7 +1393,8 @@ rend l'étape où on l'avait laissée.
   saison ou des dix ans d'avant, jamais d'après : une voiture plus récente
   n'avait pas encore couru ; une voiture sans année y entre aussi, après les
   datées, rien ne disant qu'elle est d'une autre époque, et la liste des
-  voitures la marque « année inconnue ») ; toutes époques (ce qui va avec la discipline) ; même catégorie
+  voitures la marque « année inconnue » ; un curseur à deux poignées, affiché
+  avec ce choix, resserre ces années, voir plus bas) ; toutes époques (ce qui va avec la discipline) ; même catégorie
   que le joueur ; à la main. En saison à plateau par classe, « même époque » et
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
   classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la
@@ -1409,7 +1410,18 @@ rend l'étape où on l'avait laissée.
   plateau par classe, chaque classe compte les siennes. **Les voitures les plus
   proches de l'année de la saison sont tirées d'abord**, à année égale celles
   proches de la voiture du joueur en kg/ch (SPEC-classes.md §8) ; les voitures
-  conseillées et celles choisies à la main gardent leur ordre. **Le défaut
+  conseillées et celles choisies à la main gardent leur ordre. **Le curseur
+  « Années » de « même époque »** va des dix ans d'avant à l'année de la saison
+  (de la plus ancienne à la plus récente de ses voitures pour une saison sans
+  année) et part de toute l'étendue. Les deux années sont comprises. Le nombre
+  du choix, la grille montrée, les voitures écartées et le championnat créé les
+  suivent ; la voiture du joueur reste la sienne. **Dès qu'une borne est
+  resserrée, les voitures sans année connue sortent**, et l'étape dit combien ;
+  les deux bornes remises aux extrémités les reprennent. Resserrer retient
+  « même époque », même si ses voitures ne suffisent plus : l'étape le dit et
+  propose un autre choix. Changer de vivier ou de saison remet toute l'époque ;
+  bouger une borne oublie les voitures mises à la main. Le curseur ne s'affiche
+  pas sans voiture datée. **Le défaut
   n'est jamais un choix vide** : le premier, dans cet ordre, qui remplit les
   places ; sinon celui qui trouve le plus ; jamais « À la main ». **Un choix
   qui ne remplit pas les places le dit avant la création** — un vivier vide :
