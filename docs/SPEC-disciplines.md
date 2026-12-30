@@ -454,7 +454,7 @@ minimale, comme le pilote seul du règlement réel.
 **AC ne change pas de pilote hors ligne ; l'app le simule.** À chaque arrêt,
 une IA prend le niveau du pilote suivant de son équipage : un relais Bronze
 roule plus lentement qu'un relais Pro. Son nom à l'écran reste celui de la
-voiture (CSP ne renomme que le joueur) ; le journal sait qui conduit. Le
+voiture ; le journal sait qui conduit. Le
 pilote suivant est celui qui a le moins conduit jusque-là.
 
 **Le joueur** se voit proposer « Passer le relais » à un arrêt, par une touche
@@ -1229,6 +1229,16 @@ concernée : la qualification sur un
 tour (2003–2005, que le Tourisme a désormais, §13.2), courue comme une
 qualification unique, et les pneus de départ imposés aux qualifiés de la
 dernière partie.
+
+**En 2026, l'app ne juge ni le mode ligne droite ni le mode dépassement** : la
+voiture les offre ou non, sans contrôle. Le règlement réel (FIA 2026, section
+B, édition 9, B7.1 et B7.2) :
+
+- **mode ligne droite** : ouvert à tous, sans écart à tenir ;
+- **mode dépassement** : l'écart se mesure à une ligne de détection propre au
+  circuit ; permis dès que le premier franchit cette ligne après le départ ;
+  coupé sous voiture de sécurité jusqu'à ce que toutes les voitures aient
+  repassé la ligne, et coupé sur piste glissante.
 
 ### 9.2 Le format à deux qualifications
 

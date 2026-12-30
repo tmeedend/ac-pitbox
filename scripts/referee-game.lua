@@ -50,6 +50,8 @@ local DWriteFont = setmetatable({ Weight = { Regular = 400, Medium = 500, SemiBo
 -- than it is. `pressing`: the button or checkbox the player presses, or
 -- `<slider's label>=<value>`, the slider the player moved and where to.
 local drawing, pressing, fonts = nil, nil, {}
+-- The collapsible blocks the player opened, by label: closed at first.
+local unfolded = {}
 local function item(...)
   if drawing then drawing[#drawing + 1] = { ... } end
 end
@@ -131,6 +133,13 @@ local UI = {
     item('button', tostring(s))
     return s == pressing
   end,
+  -- A press on its label folds or unfolds it; its content runs unfolded only.
+  treeNode = function(label, content)
+    if label == pressing then unfolded[label] = not unfolded[label] end
+    item('tree', tostring(label), unfolded[label] and 1 or 0)
+    if unfolded[label] then content() end
+  end,
+  sameLine = function() item('same') end,
   slider = function(label, value, min, max)
     item('slider', tostring(label), value, min, max)
     local name, moved = (pressing or ''):match('^(.*)=(%-?[%d.]+)$')
@@ -203,6 +212,17 @@ local function newCar(i, c)
     index = i - 1,
     isConnected = true,
     fuel = c.fuel or 50,
+    maxFuel = c.maxFuel or 100,
+    -- Zero until the game has measured a lap.
+    fuelPerLap = c.fuelPerLap or 0,
+    -- The names of its tyre sets, short and long: `{ 'S', 'Soft' }` each.
+    tyres = c.tyres or { { 'M', 'Medium' } },
+    gear = 1,
+    isAIGoingToPits = false,
+    drsPresent = false,
+    drsAvailable = false,
+    mgukDelivery = 0,
+    mgukDeliveryCount = c.mguk or 0,
     aiLevel = c.aiLevel or 0.9,
     name = c.name or ('Car ' .. (i - 1)),
     compoundIndex = 0,
@@ -236,6 +256,8 @@ local function game(path, job, opts)
     sessions = opts.sessions,
     cars = {},
     calls = {},
+    -- What the app wrote in CSP's log.
+    log = {},
     messages = {},
     journal = nil,
     sim = {
@@ -300,10 +322,22 @@ local function game(path, job, opts)
     getDriverNumber = function(i) return w.cars[i] and (w.cars[i].number or i + 1) or 0 end,
     getDriverNationCode = function(i) return w.cars[i] and (w.cars[i].nation or 'ITA') end,
     getTrackName = function() return opts.trackName or '' end,
-    getTyresName = function(i) return w.cars[i] and (w.cars[i].tyre or 'M') end,
+    getTyresName = function(i, k)
+      local car = w.cars[i]
+      if k and k >= 0 then return car and car.tyres[k + 1] and car.tyres[k + 1][1] end
+      return car and (car.tyre or 'M')
+    end,
+    getTyresLongName = function(i, k)
+      local t = w.cars[i] and w.cars[i].tyres[k + 1]
+      return t and t[2] .. ' (' .. t[1] .. ')'
+    end,
+    getMGUKDeliveryName = function(_, k) return 'Program ' .. k end,
+    log = function(text) w.log[#w.log + 1] = text end,
     getDriverTeam = function(i) return w.cars[i] and (w.cars[i].team or '') end,
     getCarID = function(i) return w.cars[i] and 'a_car' end,
     getPatchVersionCode = function() return 3000 end,
+    getPatchVersion = function() return '0.3.0' end,
+    getTrackFullID = function() return 'a_track' end,
     setMessage = function(_, text) w.messages[#w.messages + 1] = text end,
     -- Kept by the game between sessions; here, for this game only.
     storage = function(defaults)
@@ -379,7 +413,7 @@ local function game(path, job, opts)
     w.journal = data
     return true
   end
-  script = {}
+  script, unfolded = {}, {}
   -- The app's modules, beside its script, loaded afresh for each game.
   fontDir = folderOf(path) .. 'fonts/'
   local modules = folderOf(path) .. '?.lua'

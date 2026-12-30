@@ -121,10 +121,32 @@ montre alors, la fenêtre principale restant la même :
 - **« Autopilot »** : la voiture du joueur confiée au pilote automatique, et
   rendue au second clic : un essai se mène sans volant, à la manette ou les
   mains libres ;
+- **les boutons d'essai**, chacun un ou plusieurs appels de CSP et rien
+  d'autre, sur la voiture choisie par « Car: < 1 > » (une IA), rangés en
+  groupes repliés : « Pits », « Fuel », « Safety car », « 2026 », « Name »,
+  « No input ». « Tyres in box » et « Cancel on exit » s'arment : ils
+  agissent une seule fois, au stand et à la sortie de la voie ;
+- **« Dump cars »** et les trois dernières lignes de **la trace** (plus bas) ;
 - **les derniers messages** de l'app, avec leur moment : une bannière ratée,
   ou recouverte par la suivante, se relit là ;
 - **les derniers événements du journal** : ce que l'app a noté, de quelle
   voiture, à quel tour.
+
+### La trace
+
+On conduit : la trace note à la place du pilote. Elle s'écrit dans le journal
+de CSP, `Documents\Assetto Corsa\logs\custom_shaders_patch.log`, en lignes
+qui contiennent `pitbox_probe`. **Le jeu réécrit ce fichier à chaque
+lancement** : le copier avant de relancer. Chaque ligne donne le temps de la
+séance en secondes, les tours bouclés par la voiture et son numéro, puis :
+
+- à chaque appui, l'appel tel qu'il est fait, ses arguments et sa réponse
+  (« not in this CSP » quand cette version ne l'a pas) ;
+- pour toute IA déjà visée par un bouton, chaque changement : appelée au
+  stand, dans la voie, à son stand, gomme, essence (par demi-litre), pneus
+  remis à neuf, rapport au stand, arrêt et départ ;
+- « Dump cars » : la version de CSP, le circuit, l'accès à la physique, puis
+  chaque voiture (gommes, essence, tours restants, DRS, programmes du MGU-K).
 
 ## Les essais
 
@@ -141,7 +163,7 @@ exécuté d'abord.
       contact provoqué exprès ;
 - [ ] la version de CSP, à noter : elle fixera la version minimale (DISC§7.4) ;
 - [ ] la fenêtre « Pit Box Referee - test » s'ouvre à côté de la principale,
-      à sa taille (400 × 520), sans ligne coupée ;
+      à sa taille (400 × 740), sans ligne coupée ;
 - [ ] **une capture d'écran d'une bannière « Pit Box »** : l'aperçu s'y calera,
       comme il s'est calé sur celle de la fenêtre.
 
@@ -233,6 +255,64 @@ Le plus riche : à lui seul, il voit la moitié des règles.
 - [ ] **Grand Prix 2005** : un changement de pneus au stand sanctionné au retour ;
 - [ ] **GT sprint** : l'arrêt mesuré de l'entrée à la sortie de la voie.
 
+### E9 — Les stands de l'IA (15 min)
+
+Monza de Kunos **non modifié**, voitures Kunos à au moins deux gommes sèches,
+5 IA, 10 tours, un règlement sans ravitaillement interdit.
+
+- [ ] `Dump cars` sur la grille : `physics.allowed()` répond oui sur un
+      circuit d'origine ;
+- [ ] `Tyres now` en piste sur la voiture 1 : la gomme change-t-elle
+      aussitôt, ou au prochain arrêt ?
+- [ ] `Call` puis `Tyres in box` sur la voiture 2 : change-t-elle de gomme ?
+      les quatre `tyreVirtualKM` repartent-ils de zéro ?
+- [ ] `Call` seul sur la voiture 3 : que fait le jeu de lui-même (gommes,
+      essence) ? revient-elle au tour suivant ?
+- [ ] `Call` et `Cancel on exit` sur la voiture 4 : ne revient-elle plus ?
+- [ ] `+20 L, 1 lap` sur la voiture 5 : rentre-t-elle d'elle-même ?
+      prend-elle 20 L, ou jusqu'au niveau demandé ? Puis `+20 L, default` : ne
+      rentre-t-elle plus ?
+- [ ] `Rename` : le nom change-t-il dans le classement et au-dessus de la
+      voiture ?
+
+### E10 — La sortie de la voiture de sécurité (10 min)
+
+Même course, sur une IA de fin de grille, **en course** :
+`setAITimeToStart` n'a marché jusqu'ici qu'en qualification.
+
+- [ ] `Hold` : reste-t-elle à son stand deux tours entiers, sans abandonner ?
+- [ ] `Release` : sort-elle seule par la voie des stands ? en combien de
+      secondes ?
+- [ ] sinon `Gear 1` : part-elle ?
+- [ ] `80 km/h` une fois en piste : les IA qui arrivent derrière la
+      suivent-elles ou la doublent-elles ?
+- [ ] `Call` : rentre-t-elle à son stand ?
+
+### E11 — Grand Prix 2026 (20 min)
+
+Le règlement `builtin-gp-2026`, **une seule voiture pour tous** (une monoplace
+hybride de 2026, à l'essai Formula Hybrid X 2026), 7 IA, 10 tours, aucun arrêt
+demandé à la main.
+
+- [ ] **sans rouler, essence laissée par défaut** : `Dump cars` sur la grille
+      d'une course de 10 tours, puis de 30. L'essence des IA change-t-elle avec
+      la distance ? celle du joueur reste-t-elle à 50 L ?
+- [ ] `Dump cars` encore après deux tours, quand `fuelPerLap` est connu :
+      chacun a-t-il de quoi finir, joueur compris ?
+- [ ] laisser courir : une IA rentre-t-elle pour de l'essence ? après le
+      retrait, revient-elle en boucle ou tombe-t-elle en panne ?
+- [ ] seulement si quelqu'un part trop court : `Fill for the race`, et toutes
+      finissent-elles sans s'arrêter ?
+- [ ] une IA appelée avec `Tyres in box` : gomme changée, essence inchangée à
+      la sortie ;
+- [ ] le joueur seul en piste : son aileron s'ouvre-t-il à chaque tour, sans
+      voiture devant ? dès le premier tour ? les IA ouvrent-elles le leur ?
+- [ ] `Delivery +1` : quel programme correspond au mode dépassement ? l'IA y
+      reste-t-elle, ou la voiture le refuse-t-elle ?
+- [ ] « Call the safety car » : retardés, relance, **toutes** les IA reprennent
+      leur rythme (doute de `csp-en-jeu.md`) ;
+- [ ] au retour : une seule gomme courue disqualifie le joueur, deux non.
+
 ### Dans tous les essais : les messages
 
 - [ ] deux messages au même instant (« Green flag » et « Jump start » au
@@ -244,5 +324,5 @@ Le plus riche : à lui seul, il voit la moitié des règles.
 Une ligne par passage : la date, le commit, et pour chaque essai ✅, ❌ ou ➖
 (pas fait), avec ce qui a cloché.
 
-| Date | Commit | E0 | E1 | E2 | E3 | E4 | E5–E8 | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Date | Commit | E0 | E1 | E2 | E3 | E4 | E5–E8 | E9 | E10 | E11 | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

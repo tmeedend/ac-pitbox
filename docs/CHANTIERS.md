@@ -70,7 +70,49 @@ et le détail plus bas) dès qu'elle est faite.
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Fiche en showroom** | la mise en page des fiches voiture et circuit est adoptée ; reste à garder le focus dans les autres fenêtres de l'app | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Modes de CSP dans la galerie des types** | rien d'implémenté ; le format est lu dans le code de CM et de CSP (2026-12-30) ; à essayer d'abord : lancer un de ces modes par notre `presetFile` | SESSION§1.1, `docs/CHANTIERS.md` |
+| **Arrêts de l'IA et voiture de sécurité physique** | lot 1 fait (2026-12-30) : de quoi essayer les appels de CSP en jeu, boutons, trace et protocole ; restent les essais E9, E10 et E11, puis le lot 2 écrit d'après eux ; un doute sur `holdAI` | `docs/essais-championnats/README.md`, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), deux étapes de l'assistant de création de championnat, et trois blocs de `pitbox_referee.lua` ; un essai en jeu de `pacing.lua` | `docs/CHANTIERS.md` |
+
+---
+
+## Arrêts de l'IA et voiture de sécurité physique (2026-12-30)
+
+On veut que l'IA fasse de vrais arrêts (gommes, essence), puis une voiture de
+sécurité visible en piste. Tout repose sur des appels de CSP jamais vus en
+jeu : le lot 1 ne livre que de quoi les essayer (`probes.lua`, dans la fenêtre
+de test, jamais dans une version livrée). Le comportement en course n'a pas
+changé.
+
+- [ ] **Les essais E9, E10 et E11** (`docs/essais-championnats/README.md`) ;
+      leurs résultats vont dans `csp-en-jeu.md`.
+- [ ] **Le doute sur `holdAI`** (DISC§12.3) : il appelle
+      `overrideAIRequestedFuel(i, litres)` sans troisième argument, ce qui vaut
+      « ravitailler après 10 000 tours ». Une IA du Groupe C pourrait ne plus
+      jamais ravitailler d'elle-même. E9 tranche.
+- [ ] **L'essence du départ sans ravitaillement** : relevé le 2026-12-05, rien
+      de réglé à la main, 50 L pour le joueur (la valeur par défaut) et environ
+      38,8 L pour les IA, donc choisis par le jeu ; on ne sait pas s'il les
+      calcule d'après la distance. Quand le ravitaillement est interdit,
+      l'essence ajoutée est retirée aux IA aussi : qui part trop court ne peut
+      pas finir. Concerne tout Grand Prix depuis 2010. E11 tranche.
+
+**Lot 2, à écrire d'après ce qui aura marché, pas avant** :
+
+1. l'arrêt complet de l'IA : gomme, durée, annulation à la sortie, deux gommes
+   sèches tenues par les IA aussi ;
+2. l'essence du départ quand le ravitaillement est interdit : prévenir le
+   joueur sur la grille s'il n'a pas de quoi finir, compléter les IA seulement
+   si le jeu ne le fait pas ; et `holdAI` corrigé ;
+3. les noms des équipiers d'une IA à chaque relais ;
+4. le mode dépassement de 2026, si la voiture laisse changer de programme ;
+5. la voiture de sécurité physique en tête de la file actuelle, ajoutée à la
+   grille par Pit Box, exclue du classement et des points, avec retour à la
+   neutralisation virtuelle si elle se bloque.
+
+Pour l'écrire : Tyre AI Pitstop, RARE, Smart Grid et ACF Race Control n'ont
+aucune licence trouvée, rien ne s'en reprend. AdvancedIA
+(github.com/VincentChevalier44/AdvancedIA) est sous licence MIT : on peut s'en
+inspirer, et tout extrait repris garde sa mention.
 
 ---
 

@@ -10,7 +10,7 @@ Pit Box est un gestionnaire de mods pour Assetto Corsa. Pendant une manche de ch
 | --- | --- | --- |
 | Où | http://localhost:4173, lancé avec `npm run referee:live` | Assetto Corsa avec CSP, par Content Manager |
 | Ce qu’on vérifie | La logique : quand une fenêtre s’ouvre, ce qu’elle dit, l’ordre des messages | Le rendu : affichage par-dessus l’image, masquage, place des fenêtres, vraies données |
-| Durée | Environ 70 minutes pour les neuf scénarios | Environ 60 minutes pour les huit scénarios |
+| Durée | Environ 70 minutes pour les neuf scénarios | Environ 105 minutes pour les neuf scénarios |
 | Matériel | Clavier ou manette Xbox | Volant ou manette |
 
 **Une seule page de banc à la fois** : la dernière page ouverte prend la course, les autres s’arrêtent. Ne garder qu’un onglet.
@@ -288,7 +288,7 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
 
 ## Scénarios dans le vrai jeu
 
-Huit scénarios, environ 60 minutes. Ils vérifient ce que le banc ne peut pas montrer. Les quatre premiers sont prioritaires : si J1 échoue, la TV d’époque ne s’affiche pas du tout.
+Neuf scénarios, environ 105 minutes. Ils vérifient ce que le banc ne peut pas montrer. Les quatre premiers sont prioritaires : si J1 échoue, la TV d’époque ne s’affiche pas du tout.
 
 Avant de commencer, noter la version de CSP, la résolution de l’écran et si le jeu est en plein écran. Séance type : **Grand Prix 1998, Monza, course de 3 tours contre l’IA**, immersion **Period TV**, puis **Load the default layout** dans Settings.
 
@@ -390,6 +390,14 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Une IA arrêtée sur la piste : voiture de sécurité ; après une minute, l’IA est retirée et la course repart un tour plus tard.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.
+
+### J9 — Les appels de CSP à essayer (version de développement, 45 min)
+
+Trois essais à la fenêtre « Pit Box Referee - test », décrits pas à pas dans `docs/essais-championnats/README.md` ; la trace fait le relevé.
+
+- [ ] **E9** : les stands de l’IA (gommes, essence, annulation, nom).
+- [ ] **E10** : la sortie de la voiture de sécurité, depuis le stand.
+- [ ] **E11** : Grand Prix 2026 (essence du départ, aileron, mode dépassement).
 
 ## Scénarios dans l’application
 

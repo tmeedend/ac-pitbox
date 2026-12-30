@@ -22,11 +22,12 @@ L'autopilote, lui, démarre le moteur de lui-même.
 ## Rejouer un appel à la main
 
 La fenêtre de test (version de dev de Pit Box, le mode test du README) a ses
-boutons d'essai : chacun fait l'appel tel quel, rien d'autre —
-`setCarNoInput` mis et levé, `lockUserControlsFor(10)` puis `(0)`,
-`setAINoInput` sur la voiture 1, mis et levé. Pour un ❓ : n'importe quelle
-séance, contact et démarreur attribués, et l'on note ce que fait la voiture
-après chaque bouton.
+boutons d'essai : chacun fait l'appel tel quel, rien d'autre, sur l'IA
+choisie en tête, et la trace le note dans le journal de CSP (README, « La
+trace »). `setCarNoInput` mis et levé, `lockUserControlsFor(10)` puis `(0)`
+et `setAINoInput` mis et levé sont dans « No input ». Pour un ❓ : n'importe
+quelle séance, contact et démarreur attribués, et l'on note ce que fait la
+voiture après chaque bouton.
 
 ## Retenir et relâcher une voiture
 
@@ -51,6 +52,30 @@ après chaque bouton.
 | `physics.teleportCarTo(0, ac.SpawnSet.HotlapStart)` | la voiture du joueur atterrit dans la voie des stands (essai 2) ; le mode Revenant du CSP note des coordonnées absurdes sur certains circuits | ❌ | ne pas s'en servir |
 | `physics.teleportCarTo(i, ac.SpawnSet.HotlapStart)` pour une IA | posée là, elle ne roule jamais, et les IA s'y empilent (essai 1) | ❌ | ne pas s'en servir |
 | Le point `HOTLAP_START` d'Anglesey | il est après la ligne : un tour entier avant le tour lancé (essai 1) | ✅ | un départ de hotlap n'est pas un départ de tour lancé |
+
+## Jamais vus en jeu : à essayer (E9, E10, E11)
+
+Ce que dit le SDK, et rien d'autre ; la règle s'écrira après l'essai.
+
+| Appel | Ce que dit le SDK | Confiance | Question |
+| --- | --- | --- | --- |
+| `physics.setAIPitStopRequest(i, true)` | « Controls if AI goes to pits or not » | ❓ | que fait le jeu de lui-même au stand (gommes, essence) ? l'IA revient-elle au tour suivant ? |
+| `physics.setAIPitStopRequest(i, false)` | depuis CSP 0.3.0-preview147, interdit aussi le stand un court moment | ❓ | à la sortie de la voie, empêche-t-il l'IA de revenir ? |
+| `physics.setAITyres(i, gomme)` | « Sets currently selected tyres, resetting damage as well » ; ne dit pas quand l'appeler | ❓ | en piste ou au stand ? les pneus repartent-ils neufs ? |
+| `physics.overrideAIRequestedFuel(i, litres, tours)` | l'essence que l'IA demandera la prochaine fois ; elle rentre après ce nombre de tours, **10 000 par défaut** ; `math.huge` lève la consigne | ❓ | une quantité ou un niveau ? sans troisième argument, l'IA ne ravitaille-t-elle plus d'elle-même ? |
+| `physics.setCarFuel(i, litres)` pour une IA, en course | fixe l'essence et invalide le tour en cours | ❓ | l'IA finit-elle alors sans s'arrêter ? |
+| `physics.setAITimeToStart(i, 1e6)` puis `(i, 0)`, **en course** | le délai avant de rouler, « usually, in pit stop » | ❓ | vu en qualification seulement (plus haut) |
+| `physics.setAIStopCounter(i, 0)` | l'IA freine le temps donné ; 0 la fait repartir | ❓ | aide-t-il à relâcher une IA retenue ? |
+| `physics.setAILapsToComplete(i, 50)`, **en course** | les tours qui restent avant de rentrer au stand | ❓ | vu en qualification seulement (plus haut) |
+| `physics.awakeCar(i)` | « Stops car from sleeping » | ❓ | nécessaire après une longue attente ? |
+| `physics.engageGear(i, 1)` | force un rapport, invalide le tour | ❓ | fait-il partir une IA qui accélère sans avancer ? |
+| `physics.setAITopSpeed(i, 80)` sur une seule IA | plafonne la vitesse de l'IA ; `1e9` lève la limite | ❓ | les IA de derrière la suivent-elles ou la doublent-elles ? |
+| `physics.setCarDRS(i, true)` pour une IA | ouvre ou ferme le DRS s'il est présent et disponible | ❓ | commande-t-il l'aileron d'une voiture de 2026 ? |
+| `physics.setMGUKDelivery(i, programme)` | change le programme du MGU-K ; pour le joueur, le SDK conseille `ac.setMGUKDelivery` | ❓ | quel programme est le mode dépassement ? l'IA y reste-t-elle ? |
+| `physics.setAIDriverName(i, nom, nation)` | renomme une IA, « hot driver swapping » ; rend `false` si rien n'a changé | ❓ | le nom change-t-il au classement et au-dessus de la voiture ? |
+
+**À ne pas essayer** : `physics.setTyresCompound`, que le SDK réserve au
+dernier recours (« might cause physics to explode »).
 
 ## Ce qui invalide un tour
 

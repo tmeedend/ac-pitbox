@@ -396,6 +396,8 @@ local function tyreKms(car)
   return kms
 end
 
+probes.install({ tyreKms = tyreKms })
+
 local function tyresChanged(before, car)
   local after = before and tyreKms(car)
   if not after then return nil end
@@ -1550,6 +1552,7 @@ function script.update(dt)
     endSaid, timeUp = false, nil
     letParkedGo()
     choosePenalties()
+    probes.reset()
   end
   if canAct then
     local s = job.sessions and job.sessions[sim.currentSessionIndex + 1]
@@ -1584,6 +1587,7 @@ function script.update(dt)
   if isRace() and sim.isSessionStarted then pacing.update() end
   noteQualiBests()
   watchEnd()
+  probes.update()
   if sim.isSessionStarted then started = true end
   windows.update()
   saveTimer = saveTimer - dt
@@ -1612,7 +1616,7 @@ function windowTest()
     autopilot = not autopilot
     physics.setCarAutopilot(autopilot, true)
   end
-  if canAct then probes.draw() end
+  probes.draw(canAct)
   -- Why a trial makes no time: CSP's autopilot invalidates the lap it
   -- starts in (`physics.setCarAutopilot`, CSP's lua-sdk), a cut the lap.
   local car = ac.getCar(0)

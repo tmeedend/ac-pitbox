@@ -1017,6 +1017,7 @@ end)
 case('the test window plays the calls whose release failed, as they are', function()
   local w = game({ test = true, sanctions = {} }, { sessions = race, cars = { {}, {} } })
   w.start()
+  window(windowTest, 'No input')
   for _, b in ipairs({ 'setCarNoInput: off', 'setCarNoInput: on', 'lockUserControlsFor(10)',
     'lockUserControlsFor(0)', 'setAINoInput(1): off', 'setAINoInput(1): on' }) do
     window(windowTest, b)
@@ -1029,6 +1030,179 @@ case('the test window plays the calls whose release failed, as they are', functi
   end
   check(table.concat(made, ' ') == 'setCarNoInput(true,nil) setCarNoInput(false,nil) lockUserControlsFor(10,nil) '
     .. 'lockUserControlsFor(0,nil) setAINoInput(1,true) setAINoInput(1,false)', 'each call as it is: ' .. table.concat(made, ' '))
+end)
+
+-- The probes' game: two AIs of three tyre sets (one of them wet), an MGU-K of
+-- four programs, a race of ten laps. `made(w)`: the calls to `physics` since
+-- the last time it was asked, as Lua would write them.
+local function probed(opts)
+  local tyres = { { 'S', 'Soft' }, { 'W', 'Wet' }, { 'H', 'Hard' } }
+  local w = game({ test = true, sanctions = {} }, { sessions = race, physics = opts and opts.physics,
+    cars = { { fuelPerLap = 2 }, { fuel = 30, tyres = tyres, mguk = 4, fuelPerLap = 12 }, { fuel = 30, tyres = tyres } } })
+  w.start()
+  return w
+end
+local function made(w)
+  local list = {}
+  for _, c in ipairs(w.calls) do
+    local args = {}
+    for k = 1, #c.args do args[k] = tostring(c.args[k]) end
+    list[#list + 1] = c.name .. '(' .. table.concat(args, ',') .. ')'
+  end
+  for k = #w.calls, 1, -1 do w.calls[k] = nil end
+  return table.concat(list, ' ')
+end
+local function traced(w, text)
+  local n = 0
+  for _, line in ipairs(w.log) do
+    if line:find('pitbox_probe', 1, true) == 1 and line:find(text, 1, true) then n = n + 1 end
+  end
+  return n
+end
+
+case('each probe makes its calls in order on the car aimed at, and traces them', function()
+  local w = probed()
+  local _, folded = window(windowTest)
+  check(folded:find('Call', 1, true) == nil, 'every group folded at first: ' .. folded)
+  made(w)
+  window(windowTest, '>')
+  for _, group in ipairs({ 'Pits', 'Fuel', 'Safety car', '2026', 'Name' }) do window(windowTest, group) end
+  check(made(w) == '', 'aiming and unfolding call nothing')
+  local _, buttons = window(windowTest)
+  check(buttons:find('Delivery +1', 1, true) == nil, 'no delivery to change on car 2: ' .. buttons)
+  window(windowTest, '<')
+  local noted = #w.journal.events
+  for _, p in ipairs({
+    { 'Call', 'setAIPitStopRequest(1,true)' },
+    { 'Cancel', 'setAIPitStopRequest(1,false)' },
+    { 'Tyres now', 'setAITyres(1,2)' },
+    { '+20 L, 1 lap', 'overrideAIRequestedFuel(1,50,1)' },
+    { '+20 L, default', 'overrideAIRequestedFuel(1,50)' },
+    { 'Off', 'overrideAIRequestedFuel(1,' .. tostring(math.huge) .. ')' },
+    { 'Hold', 'teleportCarTo(1,PIT) setAITimeToStart(1,1000000)' },
+    { 'Release', 'setAITimeToStart(1,0) setAIStopCounter(1,0) setAIPitStopRequest(1,false) '
+      .. 'setAILapsToComplete(1,50) awakeCar(1)' },
+    { 'Gear 1', 'engageGear(1,1)' },
+    { '80 km/h', 'setAITopSpeed(1,80)' },
+    { 'No limit', 'setAITopSpeed(1,1000000000)' },
+    { 'Wing: off', 'setCarDRS(1,true)' },
+    { 'Wing: on', 'setCarDRS(1,false)' },
+    { 'Delivery +1', 'setMGUKDelivery(1,1)' },
+    { 'Rename', 'setAIDriverName(1,Test Driver)' },
+  }) do
+    local before = #w.log
+    window(windowTest, p[1])
+    local got = made(w)
+    check(got == p[2], p[1] .. ': ' .. got)
+    check(#w.log == before + 1, p[1] .. ': one line of trace')
+  end
+  check(traced(w, 'car=1 [Tyres now] setAITyres(1, 2)') == 1, 'the call and its arguments, traced')
+  w.cars[1].compoundIndex = 2
+  window(windowTest, 'Tyres now')
+  check(made(w) == 'setAITyres(1,0)', 'past the last set, the first dry one; never the wet one')
+  w.cars[1].mgukDelivery = 3
+  window(windowTest, 'Delivery +1')
+  check(made(w) == 'setMGUKDelivery(1,0)', 'past the last program, the first')
+  w.frame()
+  check(#w.journal.events == noted, 'nothing of it in the journal')
+end)
+
+case('a car of one dry set is offered no tyre probe', function()
+  local w = game({ test = true, sanctions = {} },
+    { sessions = race, cars = { {}, { tyres = { { 'S', 'Soft' }, { 'I', 'Intermediate' } } } } })
+  w.start()
+  local _, buttons = window(windowTest, 'Pits')
+  check(buttons:find('Call', 1, true) ~= nil and buttons:find('Tyres', 1, true) == nil, 'no tyres: ' .. buttons)
+end)
+
+case('the race filled leaves alone a car whose lap is not measured', function()
+  local w = probed()
+  w.cars[0].lapCount = 4
+  window(windowTest, 'Fuel')
+  made(w)
+  window(windowTest, 'Fill for the race')
+  -- 2 L x (6 laps + 1); 12 L x 11 is over the tank of 100; car 2 has no fuelPerLap.
+  local got = made(w)
+  check(got == 'setCarFuel(0,14) setCarFuel(1,100)', 'the player and car 1: ' .. got)
+  check(traced(w, 'car=2 [Fill for the race] not touched: fuelPerLap still 0') == 1, 'the trace says so for car 2')
+end)
+
+case('the armed probes play once, at the box and at the pit exit', function()
+  local w = probed()
+  window(windowTest, 'Pits')
+  made(w)
+  window(windowTest, 'Tyres in box')
+  window(windowTest, 'Cancel on exit')
+  local car = w.cars[1]
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 60 end)
+  w.frame(function() car.isInPit, car.speedKmh = true, 10 end)
+  check(made(w) == '', 'nothing before it stands at its box')
+  w.frame(function() car.speedKmh = 0 end)
+  w.frame()
+  local got = made(w)
+  check(got == 'setAITyres(1,2)', 'the tyres, once: ' .. got)
+  w.frame(function() car.isInPit = false end)
+  check(made(w) == '', 'not cancelled in the lane')
+  w.frame(function() car.isInPitlane = false end)
+  w.frame()
+  got = made(w)
+  check(got == 'setAIPitStopRequest(1,false)', 'cancelled on the way out, once: ' .. got)
+  w.stop(1, 20, 20)
+  check(made(w) == '', 'nothing at the next stop')
+end)
+
+case('the trace follows the AIs aimed at, and only them', function()
+  local w = probed()
+  window(windowTest, 'Pits')
+  window(windowTest, 'Call')
+  local at = #w.log
+  local car = w.cars[1]
+  w.frame(function() car.isAIGoingToPits = true end)
+  w.frame(function() car.isInPitlane, car.gear = true, 2 end)
+  w.frame(function() car.isInPit, car.fuel = true, 29.8 end)
+  w.frame(function() car.fuel = 29.4 end)
+  w.frame(function()
+    car.compoundIndex = 2
+    car.wheels[0].tyreVirtualKM, car.wheels[3].tyreVirtualKM = 0, 0
+  end)
+  w.frame(function() car.speedKmh = 40 end)
+  w.frame(function() w.cars[2].isInPitlane = true end)
+  local got = {}
+  for k = at + 1, #w.log do got[#got + 1] = w.log[k]:gsub('^pitbox_probe t=[%d.]+ lap=0 car=1 ', '') end
+  check(table.concat(got, ' | ') == 'isAIGoingToPits: false -> true | isInPitlane: false -> true | '
+    .. 'isInPit: false -> true | fuel: 30 -> 29.40 | compoundIndex: 0 -> 2 (Hard (H)) | '
+    .. 'tyreVirtualKM back to zero: wheels 0 3 | moving', 'each change, a line: ' .. table.concat(got, ' | '))
+  w.frame(function() car.gear = 1 end)
+  check(traced(w, 'gear: 2 -> 1') == 1, 'its gear in the pits')
+  local texts = window(windowTest)
+  check(texts:find('gear: 2 -> 1', 1, true) ~= nil, 'the last lines shown in the window')
+  check(texts:find('isAIGoingToPits', 1, true) == nil, 'the last three only')
+end)
+
+case('the cars dumped, even where the physics is refused', function()
+  local w = probed({ physics = false })
+  local _, buttons = window(windowTest)
+  check(buttons == 'Dump cars', 'nothing else offered: ' .. buttons)
+  window(windowTest, 'Dump cars')
+  check(#w.log == 4, 'the game, then a line per car: ' .. #w.log)
+  check(traced(w, 'csp=0.3.0 (3000) track=a_track physics.allowed=false') == 1, 'the game')
+  check(traced(w, 'car=1 model=a_car tyres=[0:S/Soft (S), 1:W/Wet (W), 2:H/Hard (H)] fitted=0 fuel=30 maxFuel=100 '
+    .. 'fuelPerLap=12 lapsLeft=10') == 1, 'its tyres and its fuel')
+  check(traced(w, 'programs=[0:Program 0, 1:Program 1, 2:Program 2, 3:Program 3]') == 1, 'its programs, named')
+end)
+
+case('a new session disarms the probes, and nothing is traced out of the test mode', function()
+  local w = probed()
+  window(windowTest, 'Pits')
+  window(windowTest, 'Tyres in box')
+  w.nextSession(1, { race[1], race[1] }, { {}, { tyres = { { 'S', 'Soft' }, { 'H', 'Hard' } } } })
+  made(w)
+  w.stop(1, 20, 20)
+  check(made(w) == '', 'nothing left armed')
+  local released = game({ sanctions = {} }, { sessions = race, cars = { {}, {} } })
+  released.start()
+  released.stop(1, 20, 40)
+  check(#released.log == 0, 'a released build writes no trace')
 end)
 
 case('a fact noted between two sessions keeps a time the journal can read', function()

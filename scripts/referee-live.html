@@ -392,7 +392,7 @@ function renderState() {
 // closes both, as CSP's does.
 const FONTS = { Consolas: "Consolas,ui-monospace,monospace", "Segoe UI": "'Segoe UI',system-ui,sans-serif",
   Barlow: "Barlow,'Segoe UI',sans-serif", "Barlow Condensed": "'Barlow Condensed','Segoe UI',sans-serif" };
-const HOME = { main: [1540, 770], test: [370, 430], settings: [1150, 340] };
+const HOME = { main: [1540, 770], test: [370, 330], settings: [1150, 340] };
 const ui = { folded: new Set(), pos: {}, z: {}, top: 10 };
 let drag = null, barItems = [];
 // A slider held: the windows wait to be redrawn, which would drop it mid-drag.
@@ -510,10 +510,12 @@ function drawWindows() {
     head.append(ctl);
     const body = document.createElement("div");
     body.className = "body";
+    let same = false;
     for (const [kind, s, ...rest] of shot.items) {
+      if (kind === "same") { same = true; continue; }
       const line = document.createElement("div");
-      if (kind === "button" || kind === "checkbox" || kind === "radio") {
-        const mark = kind === "radio" ? (rest[0] ? "◉" : "○") : rest[0] ? "☑" : "☐";
+      if (kind === "button" || kind === "checkbox" || kind === "radio" || kind === "tree") {
+        const mark = kind === "tree" ? (rest[0] ? "▾" : "▸") : kind === "radio" ? (rest[0] ? "◉" : "○") : rest[0] ? "☑" : "☐";
         const b = text(document.createElement("span"), kind === "button" ? s : `${mark} ${s.replace(/##.*/, "")}`);
         b.className = kind === "button" ? "btn" : "check";
         // The script sees the press the next time it draws the window, as in CSP.
@@ -537,7 +539,9 @@ function drawWindows() {
         line.className = "slider";
       }
       else text(line, s);
-      body.append(line);
+      if (same && body.lastChild) body.lastChild.append(" ", ...line.childNodes);
+      else body.append(line);
+      same = false;
     }
     div.append(head, body);
     $("stage").append(div);
