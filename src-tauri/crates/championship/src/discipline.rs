@@ -178,6 +178,9 @@ struct Season {
     has_note: bool,
     #[serde(default)]
     suggested_cars: Vec<crate::ruleset::SuggestedCar>,
+    /// The fuel of every car for the race, when limited (DISC§12.3).
+    #[serde(default)]
+    fuel: Vec<crate::ruleset::FuelAllocation>,
     /// Its real weekend, field and calendar, when sourced (CHAMP§7).
     #[serde(default)]
     real: Option<crate::ruleset::RealSeason>,
@@ -229,6 +232,7 @@ fn ruleset(s: Season, sources: &[String], period: Option<crate::stewarding::Peri
         judged: Judged { period, ..s.judged },
         unjudged: s.unjudged,
         suggested_cars: s.suggested_cars,
+        fuel: s.fuel,
         sources: sources.to_vec(),
         real: s.real,
         ..Ruleset::default()

@@ -420,6 +420,11 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] 1970, avec le Spa d’aujourd’hui seulement : la manche belge court « à la place de » l’ancien tracé. Avec le Red Bull Ring seulement : la manche autrichienne ne le dit pas installé comme Österreichring.
 - [ ] 1975, distance réelle : Montjuïc fait 284 km (75 tours), pas les 29 tours courus ; départ à 12:30, dit « horaire de la saison réelle ». Buenos Aires garde un horaire typique, suivi d’un astérisque (survol : « horaire typique »). Kyalami affiche 14:00* : le survol dit que l’heure vient d’une seule source.
 - [ ] Fiche du règlement 1975 : demi-points en Espagne et en Autriche.
+- [ ] Grand Prix 2010 : 19 manches, du 14 mars au 14 novembre, voiture conseillée RSS Formula 2010. Suzuka : qualification le dimanche à 10:00, course à 15:00. Bahreïn : sans tracé « Endurance » installé, la manche court « à la place de ».
+- [ ] Grand Prix 1986 : 16 manches, du 23 mars au 26 octobre, voiture conseillée Lotus 98T. Monaco part à 15:30, sans astérisque ; Detroit affiche 15:00* (une seule source).
+- [ ] Fiche du règlement 1986 : « Allocation de carburant pour la course », 195 L pour la course.
+- [ ] En jeu, 1986, Lotus 98T, course à 10 % de la distance, consommation à 100 % : au départ, l’essence est ramenée à 20 L environ et le message dit « Fuel allocation: start fuel cut to the allocation », puis ce qu’il reste. Les IA finissent sans panne.
+- [ ] Même course, vitesse du temps ×10 et « Suivent la vitesse du temps » : le plein de 195 L reste entier.
 
 ## Signaler un problème
 

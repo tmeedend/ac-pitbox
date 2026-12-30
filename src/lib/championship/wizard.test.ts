@@ -1897,8 +1897,8 @@ describe("the GT1 seasons of 1997 and 1998 in any library", () => {
   });
 });
 
-// CHAMP§7, CHAMP§14.1bis: the Grand Prix real seasons of 1962 to 1975, 2000, 2004,
-// 2005 and 2013 on made-up libraries - the shipped data, no installed mod
+// CHAMP§7, CHAMP§14.1bis: the Grand Prix real seasons of 1962 to 1986, 2000, 2004,
+// 2005, 2010 and 2013 on made-up libraries - the shipped data, no installed mod
 // named. A season depends on no library: what the library holds only decides
 // the state of each round and the cars on offer.
 describe("the 1962 to 2013 Grand Prix real seasons in any library", () => {
@@ -1916,6 +1916,7 @@ describe("the 1962 to 2013 Grand Prix real seasons in any library", () => {
     expect(minutes(2026)).toEqual([18, 15, 13]);
     expect(minutes(2021)).toEqual([18, 15, 12]);
     expect(minutes(2013)).toEqual([20, 15, 10]);
+    expect(minutes(2010)).toEqual([20, 15, 10]);
   });
   const calendarOf = (year: number) => season(year).real!.calendar as RealRound[];
   const accept = { fit: GP, fits: FITS };
@@ -1954,10 +1955,11 @@ describe("the 1962 to 2013 Grand Prix real seasons in any library", () => {
     circuit("korea", "Korean International Circuit", ["#circuit"], ["gp"], 2020),
     circuit("yas", "Yas Marina", ["#circuit"], ["gp"], 2020),
     circuit("cota", "COTA", ["#circuit"], ["gp"], 2020),
+    circuit("valencia", "Valencia Street Circuit", ["#street"], ["gp"], 2010),
   ];
 
   it("on the base game alone, every round has its line, the absent circuits are said and never replaced by a wrong one", () => {
-    for (const year of [2000, 2004, 2005, 2013]) {
+    for (const year of [1986, 2000, 2004, 2005, 2010, 2013]) {
       const rounds = plan(year, baseGame);
       expect(rounds.length, `${year}: a round per real round`).toBe(season(year).races);
       expect(rounds.every((r) => r.real !== null), `${year}: every round keeps its real circuit`).toBe(true);
@@ -2021,6 +2023,9 @@ describe("the 1962 to 2013 Grand Prix real seasons in any library", () => {
     expect(aside(2004), "the modern Hockenheim is the one of 2004").toEqual([]);
     expect(aside(2005)).toEqual([]);
     expect(aside(2013)).toEqual([]);
+    expect(aside(2010), "only the longer loop of Bahrain stands in").toEqual([
+      ["Bahrain International Circuit", "replacement"],
+    ]);
     const hockenheim = plan(2000, everyCircuit).find((r) => r.real?.track === "Hockenheimring")!;
     expect(hockenheim, "on the installed circuit's own layout, not the old one").toMatchObject({
       layout: "gp",

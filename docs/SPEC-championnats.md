@@ -709,8 +709,8 @@ pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
 règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
 celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
 pas sourcée. Aujourd'hui : le Super Tourisme 1997 à 1999, le championnat
-allemand 1991 et 1992, le Grand Prix 1962, 1967, 1970, 1975, 1990, 1991, 2000,
-2004, 2005, 2013, 2021 et 2026, le GT mondial 1997, 1998 et 2003 et européen 2016 (sprint et endurance),
+allemand 1991 et 1992, le Grand Prix 1962, 1967, 1970, 1975, 1986, 1990, 1991,
+2000, 2004, 2005, 2010, 2013, 2021 et 2026, le GT mondial 1997, 1998 et 2003 et européen 2016 (sprint et endurance),
 l'endurance mondiale 2024, le Groupe C 1989, le stock-car 2021 et les
 monoplaces américaines 2021. **Une saison réelle ne dépend
 d'aucune bibliothèque** : ce sont des faits sur la saison telle qu'elle a été

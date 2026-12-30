@@ -543,9 +543,20 @@ pub struct CarFuel {
 impl CarFuel {
     /// The fuel of class `class` in a race of `event`: the 24 h allocation
     /// in a race of 24 h, at the share `played` of it (unknown: nothing
-    /// held), else the one for 1000 km. `None`: nothing known to hold.
-    pub fn of(ruleset: &Ruleset, class: Option<&str>, event: Option<&EventScale>, played: Option<f64>) -> Option<Self> {
-        let f = ruleset.fuel.iter().find(|f| Some(f.class.as_str()) == class)?;
+    /// held), else the one for 1000 km, or the one for a race spread over
+    /// the `race_km` written for it, so that a shortened race has its share.
+    /// `None`: nothing known to hold.
+    pub fn of(
+        ruleset: &Ruleset,
+        class: Option<&str>,
+        event: Option<&EventScale>,
+        played: Option<f64>,
+        race_km: Option<u32>,
+    ) -> Option<Self> {
+        let f = ruleset
+            .fuel
+            .iter()
+            .find(|f| f.class.is_empty() || Some(f.class.as_str()) == class)?;
         if event.is_some_and(|e| e.race_minutes.is_some_and(|m| m >= 24 * 60)) {
             return Some(Self {
                 litres: Some(f64::from(f.per_24h?) * played?),
@@ -553,9 +564,13 @@ impl CarFuel {
                 refuels_per_km: None,
             });
         }
+        let (litres, km) = match f.per_race {
+            Some(litres) => (litres, race_km.filter(|km| *km > 0)?),
+            None => (f.per_1000_km?, 1000),
+        };
         Some(Self {
             litres: None,
-            per_km: Some(f64::from(f.per_1000_km?) / 1000.0),
+            per_km: Some(f64::from(litres) / f64::from(km)),
             refuels_per_km: f.max_refuels_per_1000_km.map(|n| f64::from(n) / 1000.0),
         })
     }
@@ -578,6 +593,19 @@ pub struct ByDriver {
 }
 
 impl Sanctions {
+    /// The fuel allocations at the consumption the game runs, `rate` times
+    /// the real one (DISC§12.3): a race shortened with the consumption raised
+    /// to match burns as much as the full one. No consumption, nothing held.
+    pub fn at_fuel_rate(&mut self, rate: f64) {
+        if rate <= 0.0 {
+            self.fuel = None;
+        }
+        for f in self.fuel.iter_mut().flatten().flatten() {
+            f.litres = f.litres.map(|l| l * rate);
+            f.per_km = f.per_km.map(|l| l * rate);
+        }
+    }
+
     /// The minutes of the regulation brought to a race `factor` times its
     /// length (DISC§6.1): the stop window and the driving times keep their
     /// share of the race. The stop minimum, a time in the pit lane, stays.

@@ -61,7 +61,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
 | **Saison à week-ends de formats différents** | en partie : une manche réelle porte son week-end (sprints 2021 et 2026) ; reste le mélange de formats et d'engagés ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
-| **Horaires réels sans source** | à compléter si une source se trouve : quatre courses de 1967, quatre de 1991, onze de 1962, 1970 et 1975, le tourisme et une partie du GT et du Groupe C ; celles qui n'ont que Racing Sports Cars portent un astérisque | `docs/CHANTIERS.md` |
+| **Horaires réels sans source** | à compléter si une source se trouve : quatre courses de 1967, quatre de 1991, onze de 1962, 1970 et 1975, quatorze de 1986, le tourisme et une partie du GT et du Groupe C ; celles qui n'ont que Racing Sports Cars portent un astérisque | `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; **livré dans l'installateur depuis la 0.13.0, sans ses outils de championnat** (à rallumer avec eux : `championship::OFFERED`) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; lot 7 fait (traduire les descriptions des mods, 2026-12-28), à essayer avec un vrai assistant ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
@@ -756,7 +756,8 @@ pastille `livery.png` ni de « dont N ajouté ».
       - Grand Prix 1962 : Zandvoort, Monaco, Spa, Aintree, Watkins Glen. 1970 :
         Jarama. 1975 : Buenos Aires, Interlagos, Monaco, Zolder, Watkins Glen.
         Zandvoort, Hockenheim et Watkins Glen 1970 et Kyalami 1975 n'ont qu'une
-        source, qui ne dit pas si l'heure est celle prévue ;
+        source, qui ne dit pas si l'heure est celle prévue. 1986 : toutes sauf
+        Monaco ; Detroit n'a que Racing Sports Cars ;
       - Groupe C 1989 : Suzuka, Dijon, Jarama, Donington, Mexico ;
       - GT mondial 1997 : Hockenheim, Helsinki, Nürburgring, Spa, A1-Ring,
         Mugello, Laguna Seca. 1998 : Oschersleben, Hockenheim, Dijon,
@@ -1089,8 +1090,15 @@ pastille `livery.png` ni de « dont N ajouté ».
       Formule 2 du Nürburgring 1967 sont écrits, pas modélisés.
       **Grand Prix 1962, 1970 et 1975 ajoutés** (2026-12-30), sur le modèle de
       1967, avec les voitures conseillées de ces quatre saisons. Ordre demandé
-      pour la suite : 2010, 1986, 1997, 1979, 1994, sans vrai nom de pilote ni
-      d'écurie. Piège payé : l'encart Wikipédia de Zandvoort 1970 dit 90 tours,
+      pour la suite : 1997, 1979, 1994, sans vrai nom de pilote ni d'écurie.
+      **2010 et 1986 ajoutés** (2026-12-30), 1986 avec ses 195 L d'essence par
+      voiture (DISC§12.3), pas encore essayés en jeu. Deux écarts de 2010
+      avec le règlement, non corrigés : les tours derrière la voiture de
+      sécurité comptent dans le délai d'une pénalité (l'article 16.4 b les en
+      retire), et l'amende de vitesse des essais y est dite sans montant
+      (200 € par km/h, article 30.12). Hockenheim 1990 et 1991 ne porte pas
+      `Old`, alors que c'est le tracé de 1986 et de 2000.
+      Piège payé : l'encart Wikipédia de Zandvoort 1970 dit 90 tours,
       la course en a fait 80 ; recouper les tours avec ceux du vainqueur.
       **Limites repérées, non corrigées** : un layout se porte par un mot
       (`Old`, `Bugatti`) et un mod qui dit l'époque dans son nom plutôt que
