@@ -226,8 +226,12 @@ fn add_classes(
                 .unwrap_or(ruleset.retained),
             ..plain.clone()
         };
+        let entries: Vec<_> = champ.entries.iter().filter(|e| key.holds(e)).cloned().collect();
+        // Only the teams running in the class are on its table.
+        let runs = |id: &String| entries.iter().any(|e| e.team_id.as_ref() == Some(id));
         let sub = Championship {
-            entries: champ.entries.iter().filter(|e| key.holds(e)).cloned().collect(),
+            team_ids: champ.team_ids.iter().filter(|id| runs(id)).cloned().collect(),
+            entries,
             ..champ.clone()
         };
         let s = standings(&sub, &within_class(results, &sub), penalties, &plain, season_over);
@@ -520,6 +524,7 @@ pub(crate) mod tests {
             overrides: Default::default(),
             weather_seed: 1,
             real_weather: None,
+            real_date: None,
             format_overridden: false,
             days: Default::default(),
             sessions: crate::format::Template::GrandPrix.sessions(),
@@ -1273,6 +1278,43 @@ pub(crate) mod tests {
         );
         assert_eq!(s.classes[0].drivers[0].points, 10.0, "b wins its class");
         assert_eq!(points_of(&s, "b"), 8.0, "and is second overall");
+    }
+
+    /// CHAMP§9.3: a class's teams table holds the teams running in that class.
+    #[test]
+    fn a_class_table_lists_its_own_teams_only() {
+        let mut entries: Vec<Entry> = [("a", "one"), ("b", "two")]
+            .iter()
+            .map(|(id, team)| entry(id, Some(team)))
+            .collect();
+        for (e, class) in entries.iter_mut().zip(["c1", "c2"]) {
+            e.car_class = Some(class.into());
+        }
+        let mut c = champ(entries, vec![round("r1")]);
+        c.team_ids = vec!["one".into(), "two".into()];
+        let class = |id: &str| crate::classes::CarClass {
+            id: id.into(),
+            name: None,
+            classes: Vec::new(),
+            years: None,
+            tags: Vec::new(),
+            families: Vec::new(),
+            qualifying_category: None,
+            crew_requires: None,
+        };
+        let r = Ruleset {
+            points: vec![10.0, 8.0],
+            car_classes: vec![class("c1"), class("c2")],
+            ..Ruleset::default()
+        };
+        let s = standings(&c, &race("r1", &["a", "b"]), &[], &r, false);
+        let teams: Vec<Vec<&str>> = s
+            .classes
+            .iter()
+            .map(|t| t.teams.iter().map(|x| x.team_id.as_str()).collect())
+            .collect();
+        assert_eq!(teams, [vec!["one"], vec!["two"]], "each class its own teams");
+        assert_eq!(s.teams.len(), 2, "the overall table keeps them all");
     }
 
     /// A round of three races (the 2021 tier 3): one qualifying (rank 1),

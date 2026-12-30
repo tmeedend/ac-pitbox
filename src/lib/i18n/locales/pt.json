@@ -4084,8 +4084,6 @@
     },
     "wizard": {
       "cancel": "Cancelar",
-      "seasons": "{count} temporadas",
-      "formats": "{count} formatos",
       "toCome": "Por vir",
       "perRound": "≈ {time} por ronda",
       "cars": "{count} carros",
@@ -4221,8 +4219,6 @@
       "liveryCount": "{count} pinturas",
       "takePool": "Pegar {choice} ({count} pinturas)",
       "playerLivery": "Sua pintura",
-      "realSeason": "1 temporada real",
-      "realSeasons": "{count} temporadas reais",
       "realLegend": "Temporada real: calendário, grelha e durações"
     },
     "home": {
@@ -4260,7 +4256,13 @@
       "podiumsOne": "{count} pódio",
       "podiums": "{count} pódios",
       "missingOne": "{count} ausente da biblioteca",
-      "missing": "{count} ausentes da biblioteca"
+      "missing": "{count} ausentes da biblioteca",
+      "seasonsOne": "{count} temporada",
+      "seasons": "{count} temporadas",
+      "formatsOne": "{count} formato",
+      "formats": "{count} formatos",
+      "realSeasonsOne": "{count} temporada real",
+      "realSeasons": "{count} temporadas reais"
     }
   },
   "linkList": {

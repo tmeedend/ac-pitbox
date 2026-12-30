@@ -53,6 +53,9 @@
     currentCarId?: string | null;
     /** A narrowing the grid's own screen brings, on when the picker opens. */
     prefilter?: { label: string; test: (car: ModCard) => boolean };
+    /** Within `prefilter`, the cars it keeps unless a second switch asks for
+     * the others: a season's era (CHAMP§14.1bis). */
+    era?: { label: string; test: (car: ModCard) => boolean };
     /** A choice made for a season being created rather than for a grid: its
      * title, the cars in its order with their pictures, those already chosen
      * ticked, and the car the list opens on when none is. */
@@ -80,6 +83,7 @@
     slotNumber = 1,
     currentCarId = null,
     prefilter,
+    era,
     choice,
     onadd,
     onreplace,
@@ -87,6 +91,8 @@
   }: Props = $props();
 
   let narrowed = $state(true);
+  let otherEras = $state(false);
+  const kept = (c: ModCard) => !prefilter || !narrowed || (prefilter.test(c) && (!era || otherEras || era.test(c)));
 
   const defs = untrack(() => withClassLabels(withCountryLabels(filterDefs("Car"))));
 
@@ -100,7 +106,7 @@
     );
   const results = $derived(
     (choice?.order ?? byBrand)(
-      pool.filter((c) => matchesFilters(c) && matchesQuery(c, query) && (!prefilter || !narrowed || prefilter.test(c))),
+      pool.filter((c) => matchesFilters(c) && matchesQuery(c, query) && kept(c)),
     ),
   );
   const title = $derived(
@@ -247,6 +253,10 @@
         <div class="pre">
           <Switch on={narrowed} label={prefilter.label} onclick={() => (narrowed = !narrowed)} />
           <span>{prefilter.label}</span>
+          {#if era && narrowed}
+            <Switch on={otherEras} label={era.label} onclick={() => (otherEras = !otherEras)} />
+            <span>{era.label}</span>
+          {/if}
         </div>
       {/if}
     </div>

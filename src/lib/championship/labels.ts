@@ -358,7 +358,7 @@ export function outcomeText(l: TableLine, place: number | null): string {
 
 export type Counted =
   | "rounds" | "entries" | "teams" | "laps" | "days" | "cars" | "drivers" | "roundsRun"
-  | "items" | "contacts" | "penalties" | "wins" | "podiums" | "missing";
+  | "items" | "contacts" | "penalties" | "wins" | "podiums" | "missing" | "ownRounds" | "sprintRounds" | "sprintWeekends" | "reachedRounds" | "seasons" | "formats" | "realSeasons";
 
 /** « 23 rounds », « 1 round »: a number and what it counts, in the plural the
  * language gives it (zero is singular in French). */
@@ -629,6 +629,11 @@ export function transposedText(ruleset: Ruleset, on: RetainedRounds, rounds: num
   if (on.kind === "all" && on.dropped > 0) return t("championship.chip.dropped", { n: on.dropped });
   return null;
 }
+
+/** A calendar date (`YYYY-MM-DD`) as the language writes it, read in UTC: in
+ * local time it is the day before, west of Greenwich. */
+export const calendarDate = (iso: string): string =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(i18n.locale, { dateStyle: "medium", timeZone: "UTC" });
 
 /** Day `day` of a round's weekend as a weekday (« Sat », or « Saturday 27
  * April » with `long`); `null` for an undated round (CHAMP§6.3). */

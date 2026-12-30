@@ -655,7 +655,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 1180px;
+    max-width: var(--champ-width);
   }
   .head {
     display: flex;

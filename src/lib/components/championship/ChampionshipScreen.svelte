@@ -7,7 +7,9 @@
   // A round opens on top (`nav.openPack`, CHAMP§14.3).
   import { disciplineCar } from "$lib/championship/disciplineCars";
   import { untrack } from "svelte";
-  import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import { confirm } from "@tauri-apps/plugin-dialog";
+  import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
+  import { pickChampionshipImage } from "$lib/championship/picture";
   import ExportDialog from "$lib/components/share/ExportDialog.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -21,7 +23,6 @@
     championshipImage,
     deleteChampionship,
     duplicateChampionship,
-    setChampionshipImage,
     setChampionshipState,
   } from "$lib/championship/championship";
   import { GRID_KEYS, STATE_KEYS, bonusOf, rulesetName, counted } from "$lib/championship/labels";
@@ -39,6 +40,7 @@
   import RoundScreen from "./RoundScreen.svelte";
   import RulesetsScreen from "./RulesetsScreen.svelte";
   import MissingContent from "./MissingContent.svelte";
+  import { playerStanding } from "$lib/championship/standingsView";
 
   let { id }: { id: string } = $props();
 
@@ -92,7 +94,7 @@
   const pic = $derived(picture ?? disciplineCar(view?.ruleset.discipline));
   const rulesetLabel = $derived(view ? rulesetName(view.ruleset) : "");
   const player = $derived(
-    view && c ? view.standings.drivers.find((d) => c.entries.find((e) => e.id === d.entry_id)?.is_player) : undefined,
+    view && c ? playerStanding(view.standings, c.entries.find((e) => e.is_player)?.id ?? null) : undefined,
   );
   const runCount = $derived(view?.standings.rounds_run ?? 0);
 
@@ -136,18 +138,20 @@
   }
 
   async function pickImage() {
-    const picked = await open({
-      multiple: false,
-      title: t("championship.season.pickImage"),
-      filters: [{ name: "Image", extensions: ["jpg", "jpeg", "png", "webp"] }],
-    });
-    if (!picked || typeof picked !== "string") return;
     try {
-      await setChampionshipImage(id, picked);
-      await reload();
+      await pickChampionshipImage(id);
     } catch (e) {
       error = errorText(e);
     }
+  }
+
+  // The season's own gestures, out of the way of the ones its time asks for.
+  let menu = $state<{ x: number; y: number } | null>(null);
+  function openMenu(e: MouseEvent) {
+    // Left to bubble, this very click would close the menu it opens.
+    e.stopPropagation();
+    const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    menu = { x: at.left, y: at.bottom + 4 };
   }
 
   /** A new draft from this season, opened in its place (CHAMP§3.1). */
@@ -214,14 +218,14 @@
               {t("championship.season.reopen")}
             </button>
           {/if}
-          <button class="btn" type="button" onclick={() => void pickImage()}>{t("championship.season.image")}</button>
-          <button class="btn" type="button" onclick={() => void duplicate()}>
-            {t("championship.season.duplicate")}
-          </button>
-          <button class="btn" type="button" onclick={() => (exporting = true)}>{t("share.export")}</button>
-          <button class="btn btn-ghost" type="button" onclick={() => void remove()}>
-            {t("championship.season.delete")}
-          </button>
+          <button
+            class="btn"
+            type="button"
+            aria-haspopup="menu"
+            title={t("championship.season.more")}
+            aria-label={t("championship.season.more")}
+            onclick={openMenu}>···</button
+          >
         </div>
       {/if}
     </header>
@@ -288,6 +292,20 @@
   </div>
 {/if}
 
+{#if menu}
+  <ContextMenu
+    x={menu.x}
+    y={menu.y}
+    onclose={() => (menu = null)}
+    items={[
+      { label: t("championship.season.image"), onclick: () => void pickImage() },
+      { label: t("championship.season.duplicate"), onclick: () => void duplicate() },
+      { label: t("share.export"), onclick: () => (exporting = true) },
+      { label: t("championship.season.delete"), danger: true, onclick: () => void remove() },
+    ]}
+  />
+{/if}
+
 {#snippet resultsOption()}
   <label class="with-results">
     <Switch on={withResults} labelledby="share-with-results" onclick={() => (withResults = !withResults)} />
@@ -314,7 +332,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 1180px;
+    max-width: var(--champ-width);
     /* The tabs lay their columns out on the room really there (CLAUDE.md:
        a layout threshold is a container query, never a media query). */
     container-type: inline-size;
@@ -387,6 +405,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+  /* A long points scale (karting) wraps in its chip instead of running under
+     the season's progress. */
+  .chips > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .progress {
     flex: none;

@@ -218,7 +218,7 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
 fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Round>> {
     let mut stmt = conn.prepare(
         "SELECT id, track_id, track_layout, date, name, overrides, weather_seed, format_overridden,
-                real_weather, date_note, days, event, teammate_qualifying, points_factor
+                real_weather, date_note, days, event, teammate_qualifying, points_factor, real_date
          FROM championship_round WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -228,6 +228,7 @@ fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Ro
             track_layout: r.get(2)?,
             date: r.get(3)?,
             date_note: r.get(9)?,
+            real_date: r.get(14)?,
             name: r.get(4)?,
             overrides: parse(&r.get::<_, String>(5)?, "round overrides"),
             weather_seed: r.get::<_, String>(6)?.parse().unwrap_or(0),
@@ -490,8 +491,8 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
     conn.execute(
         "INSERT INTO championship_round (id, championship_id, rank, track_id, track_layout, date, name,
              overrides, weather_seed, format_overridden, real_weather, date_note, days, event, teammate_qualifying,
-             points_factor)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+             points_factor, real_date)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
         params![
             r.id,
             championship,
@@ -509,6 +510,7 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
             r.event,
             r.teammate_qualifying.as_ref().map(json),
             r.points_factor,
+            r.real_date,
         ],
     )?;
     // The weekend as sessions (CHAMP§3): `launch_rank` stays 0 and `rank` is
@@ -989,6 +991,7 @@ mod tests {
                 },
                 weather_seed: u64::MAX - 3,
                 real_weather: None,
+                real_date: None,
                 format_overridden: true,
                 days: [(0, rain)].into(),
                 sessions,
@@ -1106,6 +1109,23 @@ mod tests {
         assert_eq!(back.rounds[2].date_note.as_deref(), Some("Août 1991"), "the text kept");
         save_championship(&conn, &back, "t2").unwrap();
         assert_eq!(load_championship(&conn, "c1").unwrap().unwrap(), back, "saved as read");
+    }
+
+    /// CHAMP§5.6: the real date is kept, and a round saved before it (NULL)
+    /// has none.
+    #[test]
+    fn a_round_keeps_its_real_date_and_an_older_one_has_none() {
+        let base = crate::testutil::temp_dir("champ-real-date");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        let mut c = season();
+        c.rounds[0].real_date = Some("1991-03-10".into());
+        save_championship(&conn, &c, "t1").unwrap();
+        let back = load_championship(&conn, "c1").unwrap().unwrap();
+        assert_eq!(back.rounds[0].real_date.as_deref(), Some("1991-03-10"), "kept");
+        conn.execute("UPDATE championship_round SET real_date = NULL", [])
+            .unwrap();
+        let back = load_championship(&conn, "c1").unwrap().unwrap();
+        assert_eq!(back.rounds[0].real_date, None, "an older round has none");
     }
 
     /// CHAMP§7.3: an entry saved before classes existed (NULL in both

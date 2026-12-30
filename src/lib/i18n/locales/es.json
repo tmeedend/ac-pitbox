@@ -4084,8 +4084,6 @@
     },
     "wizard": {
       "cancel": "Cancelar",
-      "seasons": "{count} temporadas",
-      "formats": "{count} formatos",
       "toCome": "Por venir",
       "perRound": "≈ {time} por ronda",
       "cars": "{count} coches",
@@ -4221,8 +4219,6 @@
       "liveryCount": "{count} decoraciones",
       "takePool": "Tomar {choice} ({count} decoraciones)",
       "playerLivery": "Tu decoración",
-      "realSeason": "1 temporada real",
-      "realSeasons": "{count} temporadas reales",
       "realLegend": "Temporada real: calendario, parrilla y duraciones"
     },
     "home": {
@@ -4260,7 +4256,13 @@
       "podiumsOne": "{count} podio",
       "podiums": "{count} podios",
       "missingOne": "{count} ausente de la biblioteca",
-      "missing": "{count} ausentes de la biblioteca"
+      "missing": "{count} ausentes de la biblioteca",
+      "seasonsOne": "{count} temporada",
+      "seasons": "{count} temporadas",
+      "formatsOne": "{count} formato",
+      "formats": "{count} formatos",
+      "realSeasonsOne": "{count} temporada real",
+      "realSeasons": "{count} temporadas reales"
     }
   },
   "linkList": {

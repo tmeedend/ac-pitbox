@@ -581,6 +581,7 @@ fn build_rounds(
                 track_layout: r.track_layout.clone().filter(|l| !l.is_empty()),
                 date: r.date.clone(),
                 date_note: None,
+                real_date: kept.and_then(|k| k.real_date.clone()),
                 name: r.name.as_deref().map(short),
                 overrides: r.overrides.clone(),
                 weather_seed: kept.map_or_else(champ::new_seed, |k| k.weather_seed),

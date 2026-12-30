@@ -357,6 +357,7 @@ fn rounds_of(
             overrides: overrides_of(r, season),
             weather_seed: new_seed(),
             real_weather: None,
+            real_date: None,
             format_overridden: false,
             days: Default::default(),
             sessions: format.to_vec(),

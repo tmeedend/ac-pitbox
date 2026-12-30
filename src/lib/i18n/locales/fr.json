@@ -4015,10 +4015,10 @@
       "importFilter": "Championnat (.pitbox, .champ)",
       "others": "Autres saisons en cours",
       "finished": "Saisons terminées",
-      "yourCarMissing": "Ta voiture n'est pas installée",
+      "yourCarMissing": "Votre voiture n'est pas installée",
       "ready": "Prêt à démarrer",
       "openSeason": "Ouvrir la saison",
-      "you": "Ta place",
+      "you": "Votre place",
       "behind": "À {points} pts du premier",
       "lastResult": "Dernier résultat",
       "final": "P{n} au classement final",
@@ -4038,16 +4038,9 @@
       "season": "Saison"
     },
     "season": {
-      "about": "Championnat",
-      "scoring": "Points et pénalités",
       "calendar": "Calendrier",
       "firstDate": "Première manche",
       "cadence": "Jours entre deux manches",
-      "regenerate": "Régénérer les dates",
-      "regenerateConfirm": "La date de chaque manche est réécrite, dans l'ordre actuel.",
-      "weekendDefault": "Week-end par défaut",
-      "weatherDefault": "Météo par défaut",
-      "conditionsDefault": "Conditions par défaut",
       "name": "Nom",
       "author": "Auteur",
       "dates": "Créé le {created} · modifié le {updated}",
@@ -4074,7 +4067,10 @@
       "spread": "Étaler sur le week-end",
       "backToDraft": "Revenir au brouillon",
       "roundOf": "Manche {n} sur {count}",
-      "categoryShift": "Plages des catégories de pilote"
+      "categoryShift": "Plages des catégories de pilote",
+      "more": "Image, dupliquer, exporter, supprimer",
+      "space": "Espacer les manches régulièrement…",
+      "backToReal": "Revenir aux vraies dates"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -4346,7 +4342,7 @@
     },
     "generator": {
       "title": "Remplir depuis la bibliothèque",
-      "playerCar": "Ta voiture",
+      "playerCar": "Votre voiture",
       "pool": "Adversaires",
       "sameCar": "Même voiture",
       "sameBrandClass": "Même marque et même classe",
@@ -4483,7 +4479,7 @@
       "skinMissing": "La livrée {subject} manque : la voiture partira avec une autre.",
       "noEntries": "Aucun engagé pour l'instant.",
       "noRounds": "Aucune manche pour l'instant.",
-      "playerNotEntered": "Tu n'es pas dans la liste des engagés.",
+      "playerNotEntered": "Vous n'êtes pas dans la liste des engagés.",
       "gridExceedsTrack": "Plus de voitures que de places au stand sur ce circuit.",
       "noAiLine": "Pas de tracé IA sur ce circuit : les adversaires IA ne pourront pas y rouler.",
       "trackOutOfEra": "Un circuit de {subject}, à plus de dix ans de la saison.",
@@ -4657,7 +4653,7 @@
       "maxContinuous": "Au volant d'affilée au plus (min)",
       "minDriver": "Chaque pilote au moins (min)",
       "maxDriver": "Chaque pilote au plus (min)",
-      "teammateQualifying": "Ton coéquipier IA en qualification",
+      "teammateQualifying": "Votre coéquipier IA en qualification",
       "simulated": "Simulé",
       "driven": "Roulé au pilote automatique",
       "seasons": "Celui de la saison",
@@ -4827,8 +4823,6 @@
         "bring": "Faire courir {car}"
       },
       "cancel": "Annuler",
-      "seasons": "{count} saisons",
-      "formats": "{count} formats",
       "toCome": "À venir",
       "perRound": "≈ {time} par manche",
       "cars": "{count} voitures",
@@ -4914,6 +4908,7 @@
       "name": "Nom",
       "editable": "Tout reste modifiable jusqu'au départ de la saison.",
       "back": "Retour",
+      "leaveConfirm": "Quitter l'assistant ? Vos choix seront perdus.",
       "saveDraft": "Enregistrer en brouillon",
       "continue": "Continuer",
       "create": "Créer le championnat",
@@ -4937,7 +4932,7 @@
       "unknownYear": "année inconnue",
       "pickThis": "Prendre cette voiture",
       "pickCount": "Prendre {count}",
-      "playerCategory": "Ta catégorie",
+      "playerCategory": "Votre catégorie",
       "poolTitle": "Adversaires",
       "pool": {
         "suggested": "Voitures conseillées",
@@ -4968,14 +4963,12 @@
         "overcast": "Pit Box · variable",
         "wet": "Pit Box · humide"
       },
-      "gridTooBig": "Plateau de {cars} voitures : les manches sur un circuit qui a moins de places au départ ne pourront pas être lancées.",
+      "gridTooBig": "Plateau de {cars} voitures : ces manches ont moins de places au départ et ne pourront pas être lancées — {rounds}.",
       "roundPlaces": "{places} places",
       "outOfEra": "Circuit de {year}",
       "liveryCount": "{count} livrées",
       "takePool": "Prendre {choice} ({count} livrées)",
-      "playerLivery": "Ta livrée",
-      "realSeason": "1 saison réelle",
-      "realSeasons": "{count} saisons réelles",
+      "playerLivery": "Votre livrée",
       "realLegend": "Saison réelle : calendrier, plateau et durées",
       "legend": {
         "season": "une saison",
@@ -4983,7 +4976,6 @@
         "whole": "un règlement sur plusieurs années",
         "today": "aujourd’hui : sans année, sans saison réelle"
       },
-      "realCount": "{count} saison(s) réelle(s)",
       "today": {
         "name": "Aujourd’hui",
         "noYear": "sans année",
@@ -5069,7 +5061,11 @@
       "installNoCsp": "Sans CSP : un seul ciel par manche, pas de pluie.",
       "installCsp": "CSP {version} : pluie et ciel qui change.",
       "installPure": "Pure est installé : ses plans se choisissent manche par manche.",
-      "breakYears": "{count} ans"
+      "breakYears": "{count} ans",
+      "perSeason": "≈ {time} par manche, ≈ {season} pour la saison",
+      "changeTrack": "Changer de circuit",
+      "reduceField": "Réduire le plateau",
+      "otherEras": "Autres époques"
     },
     "home": {
       "podium": "Le podium du titre",
@@ -5116,9 +5112,11 @@
     },
     "skip": {
       "action": "Passer cette manche…",
+      "blockedGame": "Le jeu tourne : attendez la fin de la séance.",
+      "blockedEntries": "La saison est bloquée par un problème d'engagés, à corriger d'abord.",
       "title": "Passer cette manche",
-      "confirm": "À tirer sans toi : {sessions}. Tu n'es pas au départ et tu ne marques aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé ».",
-      "confirmLeft": "À tirer sans toi : {sessions}. Tu es classé à l'abandon là où tu as déjà couru : {left}. Tu n'es au départ d'aucune autre et tu n'y marques aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé »."
+      "confirm": "À tirer sans vous : {sessions}. Vous n'êtes pas au départ et vous ne marquez aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé ».",
+      "confirmLeft": "À tirer sans vous : {sessions}. Vous êtes classé à l'abandon là où vous avez déjà couru : {left}. Vous n'êtes au départ d'aucune autre et vous n'y marquez aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé »."
     },
     "count": {
       "roundsOne": "{count} manche",
@@ -5148,7 +5146,71 @@
       "podiumsOne": "{count} podium",
       "podiums": "{count} podiums",
       "missingOne": "{count} absent de la bibliothèque",
-      "missing": "{count} absents de la bibliothèque"
+      "missing": "{count} absents de la bibliothèque",
+      "ownRoundsOne": "{count} manche a la sienne",
+      "ownRounds": "{count} manches ont la leur",
+      "sprintRoundsOne": "{count} manche sprint a la sienne",
+      "sprintRounds": "{count} manches sprint ont la leur",
+      "sprintWeekendsOne": "{count} manche est un sprint",
+      "sprintWeekends": "{count} manches sont des sprints",
+      "reachedRoundsOne": "S'applique à {count} manche",
+      "reachedRounds": "S'applique à {count} manches",
+      "seasonsOne": "{count} saison",
+      "seasons": "{count} saisons",
+      "formatsOne": "{count} format",
+      "formats": "{count} formats",
+      "realSeasonsOne": "{count} saison réelle",
+      "realSeasons": "{count} saisons réelles"
+    },
+    "settings": {
+      "sections": "Sections des réglages",
+      "section": {
+        "season": "La saison",
+        "rounds": "Chaque manche",
+        "music": "Musique"
+      },
+      "about": {
+        "season": "Nom, règlement, dates, adversaires",
+        "rounds": "Week-end, météo, conditions",
+        "music": "Saison, jour de course, résultat"
+      },
+      "change": "Modifier",
+      "identity": "Identité",
+      "picture": "Image",
+      "pictureOwn": "Votre image",
+      "pictureDiscipline": "La voiture de la discipline",
+      "authorDescription": "Auteur et description",
+      "none": "Aucun",
+      "rules": "Règlement",
+      "readSheet": "Lire la fiche",
+      "dates": "Dates",
+      "bandsUnchanged": "Inchangées",
+      "ownLengths": "Chaque manche a ses propres durées : elles se changent sur la manche, « Régler le week-end… ».",
+      "levelAlike": "{n} %, tous pareils",
+      "levelSpread": "{n} % ± {spread}",
+      "sessions": "Séances",
+      "conditions": "Conditions",
+      "group": {
+        "lengths": "Durées des séances",
+        "time": "Heure",
+        "track": "Températures et piste",
+        "rates": "Dégâts, carburant, usure",
+        "blankets": "Couvertures chauffantes"
+      },
+      "lengthsValue": "Essais {practice} min · qualification {qualifying} min · course {laps}",
+      "clockReal": "horloge à vitesse réelle",
+      "clockFaster": "horloge {n} fois plus rapide",
+      "realCalendar": "Calendrier réel {year}",
+      "chosenDates": "Vos dates",
+      "datesRange": "{rounds}, du {first} au {last}",
+      "spaceAsk": "Placer les manches à {days} d'écart à partir du {date} ?",
+      "spaceLosesReal": "Perdu : les vraies dates de {rounds}.",
+      "spaceLosesDates": "Toutes les dates non courues sont réécrites, celles posées à la main comprises.",
+      "spaceLosesWeather": "La météo réelle déjà lue pour {rounds} sera relue aux nouvelles dates.",
+      "spaceKeepsRun": "Les manches déjà courues gardent leur date.",
+      "spaceBlocked": "Pas de place avant une manche déjà courue pour {rounds} : dates inchangées.",
+      "pair": "{label} : {value}",
+      "spaceUndo": "« Revenir aux vraies dates » les rend."
     }
   },
   "linkList": {

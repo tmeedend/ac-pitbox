@@ -176,6 +176,9 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // A date written as free text, kept beside the date every round now has
     // (CHAMP§5.5, CHAMP§5.6). NULL for a round that never had one.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN date_note TEXT", []);
+    // The date the real season ran a round (CHAMP§5.6), to put spaced dates
+    // back; NULL for every round saved before.
+    let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN real_date TEXT", []);
     // The weekend as sessions (CHAMP§3, CHAMP§6): each session's rank in its
     // round, its day and its own start; the overrides by day. NULL ranks mark
     // the rows of an earlier version, stored launch by launch, read as such

@@ -8,17 +8,20 @@
   let {
     reason,
     fill = false,
+    align = "left",
     children,
   }: {
     reason: string | null;
     /** The control takes the whole width it is given. */
     fill?: boolean;
+    /** `"right"` for a control against the right edge: the bubble grows inwards. */
+    align?: "left" | "right";
     children: Snippet;
   } = $props();
 </script>
 
 {#if reason}
-  <span class="frozen"><Tooltip text={reason} align="left" {fill}>{@render children()}</Tooltip></span>
+  <span class="frozen"><Tooltip text={reason} {align} {fill}>{@render children()}</Tooltip></span>
 {:else}
   {@render children()}
 {/if}
