@@ -10,6 +10,7 @@
     UNJUDGED_KEYS,
     bonusOf,
     categoryName,
+    counted,
     eraTextKey,
     optionalText,
     realCalendarLabel,
@@ -118,7 +119,7 @@
         {#if b.today.length}
           <span>{b.today.length === 1 ? t("championship.wizard.today.one") : t("championship.wizard.today.count", { count: b.today.length })}</span>
         {:else if n}
-          <span class="realn">{t("championship.wizard.realCount", { count: n })}</span>
+          <span class="realn">{counted("realSeasons", n)}</span>
         {/if}
       </div>
     {/each}

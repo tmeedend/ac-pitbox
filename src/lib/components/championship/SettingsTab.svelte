@@ -110,8 +110,8 @@
     const weatherLost = unrun.filter((r) => currentReading(r, 0)).length;
     const lines = [
       t("championship.settings.spaceAsk", { n: cadence, date: day(first) }),
-      realLost ? t("championship.settings.spaceLosesReal", { count: realLost }) : t("championship.settings.spaceLosesDates"),
-      ...(weatherLost ? [t("championship.settings.spaceLosesWeather", { count: weatherLost })] : []),
+      realLost ? t("championship.settings.spaceLosesReal", { rounds: counted("rounds", realLost) }) : t("championship.settings.spaceLosesDates"),
+      ...(weatherLost ? [t("championship.settings.spaceLosesWeather", { rounds: counted("rounds", weatherLost) })] : []),
       ...(run.length ? [t("championship.settings.spaceKeepsRun")] : []),
       ...(realLost ? [t("championship.settings.spaceUndo")] : []),
     ];

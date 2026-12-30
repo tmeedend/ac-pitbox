@@ -4083,8 +4083,6 @@
     },
     "wizard": {
       "cancel": "Annulla",
-      "seasons": "{count} stagioni",
-      "formats": "{count} formati",
       "toCome": "Da fare",
       "perRound": "≈ {time} per round",
       "cars": "{count} auto",
@@ -4220,8 +4218,6 @@
       "liveryCount": "{count} livree",
       "takePool": "Prendi {choice} ({count} livree)",
       "playerLivery": "La tua livrea",
-      "realSeason": "1 stagione reale",
-      "realSeasons": "{count} stagioni reali",
       "realLegend": "Stagione reale: calendario, schieramento e durate"
     },
     "home": {
@@ -4259,7 +4255,13 @@
       "podiumsOne": "{count} podio",
       "podiums": "{count} podi",
       "missingOne": "{count} assente dalla libreria",
-      "missing": "{count} assenti dalla libreria"
+      "missing": "{count} assenti dalla libreria",
+      "seasonsOne": "{count} stagione",
+      "seasons": "{count} stagioni",
+      "formatsOne": "{count} formato",
+      "formats": "{count} formati",
+      "realSeasonsOne": "{count} stagione reale",
+      "realSeasons": "{count} stagioni reali"
     }
   },
   "linkList": {

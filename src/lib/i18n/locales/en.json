@@ -4821,8 +4821,6 @@
         "bring": "Bring in {car}"
       },
       "cancel": "Cancel",
-      "seasons": "{count} seasons",
-      "formats": "{count} formats",
       "toCome": "To come",
       "perRound": "≈ {time} per round",
       "cars": "{count} cars",
@@ -4969,8 +4967,6 @@
       "liveryCount": "{count} liveries",
       "takePool": "Take {choice} ({count} liveries)",
       "playerLivery": "Your livery",
-      "realSeason": "1 real season",
-      "realSeasons": "{count} real seasons",
       "realLegend": "Real season: calendar, field and lengths",
       "legend": {
         "season": "a season",
@@ -4978,7 +4974,6 @@
         "whole": "a ruleset over several years",
         "today": "today: no year, no real season"
       },
-      "realCount": "{count} real season(s)",
       "today": {
         "name": "Today",
         "noYear": "no year",
@@ -5157,7 +5152,13 @@
       "sprintWeekendsOne": "{count} round is a sprint one",
       "sprintWeekends": "{count} rounds are sprint ones",
       "reachedRoundsOne": "Applies to {count} round",
-      "reachedRounds": "Applies to {count} rounds"
+      "reachedRounds": "Applies to {count} rounds",
+      "seasonsOne": "{count} season",
+      "seasons": "{count} seasons",
+      "formatsOne": "{count} format",
+      "formats": "{count} formats",
+      "realSeasonsOne": "{count} real season",
+      "realSeasons": "{count} real seasons"
     },
     "settings": {
       "sections": "Settings sections",
@@ -5202,9 +5203,9 @@
       "chosenDates": "Your dates",
       "datesRange": "{rounds}, {first} to {last}",
       "spaceAsk": "Put a round every {n} days from {date}?",
-      "spaceLosesReal": "Lost: the real dates of {count} rounds.",
+      "spaceLosesReal": "Lost: the real dates of {rounds}.",
       "spaceLosesDates": "Every date not run is rewritten, the ones set by hand included.",
-      "spaceLosesWeather": "The real weather already read for {count} rounds is read again for the new dates.",
+      "spaceLosesWeather": "The real weather already read for {rounds} is read again for the new dates.",
       "spaceKeepsRun": "Rounds already run keep their date.",
       "spaceUndo": "“Back to the real dates” brings them back."
     }

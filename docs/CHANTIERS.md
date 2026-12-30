@@ -1038,7 +1038,6 @@ pastille `livery.png` ni de « dont N ajouté ».
       voitures, largeur unique et les défauts notés. Vu dans l'app sur une
       copie des données, à 1280, 1920 et 2560 px.
       **Vu en passant, non traité** :
-      - l'assistant écrit « 1 seasons », « 1 formats » ;
       - les durées des réglages ne s'appliquent à aucune manche qui porte les
         siennes : sur une saison réelle, la ligne le dit mais ne sert à rien ;
       - espacer les dates alors qu'une manche non courue précède une manche

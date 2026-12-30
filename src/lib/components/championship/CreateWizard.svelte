@@ -265,9 +265,9 @@
     const formats = all.length - seasons;
     const real = all.filter((r) => r.real).length;
     return [
-      seasons ? t("championship.wizard.seasons", { count: seasons }) : null,
-      real === 1 ? t("championship.wizard.realSeason") : real ? t("championship.wizard.realSeasons", { count: real }) : null,
-      formats ? t("championship.wizard.formats", { count: formats }) : null,
+      seasons ? counted("seasons", seasons) : null,
+      real ? counted("realSeasons", real) : null,
+      formats ? counted("formats", formats) : null,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -858,7 +858,7 @@
             {/each}
             <button class="tile dashed" class:on={discipline === MINE} type="button" disabled={!ofDiscipline(MINE).length} onclick={() => pickDiscipline(MINE)} ondblclick={() => openDiscipline(MINE)}>
               <span class="tname">{t("disciplines.sheet.mine")}</span>
-              <span class="tcount mono">{t("championship.wizard.formats", { count: ofDiscipline(MINE).length })}</span>
+              <span class="tcount mono">{counted("formats", ofDiscipline(MINE).length)}</span>
             </button>
             <button class="tile dashed" type="button" onclick={onimport}>
               <span class="tname">{t("championship.wizard.importChamp")}</span>
