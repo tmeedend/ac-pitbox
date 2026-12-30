@@ -40,6 +40,7 @@
   import RoundScreen from "./RoundScreen.svelte";
   import RulesetsScreen from "./RulesetsScreen.svelte";
   import MissingContent from "./MissingContent.svelte";
+  import { playerStanding } from "$lib/championship/standingsView";
 
   let { id }: { id: string } = $props();
 
@@ -93,7 +94,7 @@
   const pic = $derived(picture ?? disciplineCar(view?.ruleset.discipline));
   const rulesetLabel = $derived(view ? rulesetName(view.ruleset) : "");
   const player = $derived(
-    view && c ? view.standings.drivers.find((d) => c.entries.find((e) => e.id === d.entry_id)?.is_player) : undefined,
+    view && c ? playerStanding(view.standings, c.entries.find((e) => e.is_player)?.id ?? null) : undefined,
   );
   const runCount = $derived(view?.standings.rounds_run ?? 0);
 

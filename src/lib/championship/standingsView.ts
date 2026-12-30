@@ -95,6 +95,11 @@ export function playerTable(s: Standings, player: string | null): number {
   return -1;
 }
 
+/** The player's line in the table they follow: the rank and points said of them
+ * everywhere (CHAMP§14.2). */
+export const playerStanding = (s: Standings, player: string | null) =>
+  tableOf(s, playerTable(s, player)).drivers.find((d) => d.entry_id === player);
+
 /** The table the season's home shows (CHAMP§14.2): the overall one when the
  * ruleset keeps it (CHAMP§9.3), else the class the player follows. */
 export const homeTable = (s: Standings, keepsOverall: boolean, player: string | null): number =>

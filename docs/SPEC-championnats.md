@@ -1636,7 +1636,9 @@ une manche, les règlements, le retour de course, l'assistant) : 1 320 px.
 
 **L'en-tête d'un championnat** garde à portée le geste de son temps (revenir en
 brouillon, rouvrir) ; l'image, la copie, l'export et la suppression sont dans
-son menu « ··· ».
+son menu « ··· ». Le rang et les points qu'il annonce sont ceux de la table que
+suit le joueur (celle de sa classe dans une saison à classes), comme sur
+l'accueil et le bilan.
 
 **L'onglet Classement** montre, pour chaque pilote, sa place et ce qu'il a
 gagné ou perdu depuis la manche précédente, ses points et son retard sur le
