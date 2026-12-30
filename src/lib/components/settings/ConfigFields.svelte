@@ -1,6 +1,7 @@
 <script lang="ts">
   import PathField from "./PathField.svelte";
   import Tooltip from "$lib/components/ui/Tooltip.svelte";
+  import TwoFoldersNote from "./TwoFoldersNote.svelte";
   import type { AppConfig, ConfigValidation } from "$lib/config";
   import { openDeveloperModeSettings } from "$lib/config";
   import { t } from "$lib/i18n/index.svelte";
@@ -52,6 +53,7 @@
 
 <div class="deploy-block">
   <div class="row1"><span class="label">{t("settings.deployMode")}</span></div>
+  <TwoFoldersNote />
 
   <label class="radio-opt">
     <input type="radio" name="deploy_mode" value="hardlink" bind:group={config.prefs.deploy_mode} />

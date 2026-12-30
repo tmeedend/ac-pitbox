@@ -14,6 +14,7 @@
   import { requestSection } from "$lib/shell/nav.svelte";
   import FilterBar from "$lib/components/filters/FilterBar.svelte";
   import Tooltip from "$lib/components/ui/Tooltip.svelte";
+  import TwoFoldersNote from "$lib/components/settings/TwoFoldersNote.svelte";
   import { parseFilters, serializeFilters, type FilterMap, type FilterOption } from "$lib/library/filters";
   import GameFolderTree from "./GameFolderTree.svelte";
   import GameFolderResults from "./GameFolderResults.svelte";
@@ -386,6 +387,8 @@
         <button type="button" class="btn btn-ghost" disabled={!!running} onclick={() => void scan()}>⟳ {t("gamefolder.rescan")}</button>
       </div>
     </div>
+
+    <TwoFoldersNote folded />
 
     {#if scanError}<p class="errbox">{scanError}</p>{/if}
     {#if index?.stale && !running}
