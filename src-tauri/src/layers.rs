@@ -169,6 +169,85 @@ pub fn store_layer(
     Ok((id, extracted))
 }
 
+/// What an incoming layer is to those its host already has (§4.3).
+#[derive(Debug)]
+pub enum Twin {
+    /// Nothing here looks like it.
+    None,
+    /// The very same files — or, for a layer in the showcase, the paths its
+    /// manifest kept.
+    Same(overlay::LayerRow),
+    /// The same archive name, or at least half of the layer's files: an
+    /// update or another extension, and nothing on the disk says which.
+    Likely(LikelyTwin),
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct LikelyTwin {
+    pub layer_id: String,
+    /// As the user reads it in « Couches & extensions ».
+    pub name: String,
+    pub imported_at: String,
+    /// How many of the layer's `total` files the incoming one also brings.
+    pub shared: usize,
+    pub total: usize,
+}
+
+/// Compares the files of `dir` with each layer of `parent_id`.
+///
+/// **The archive's name never decides**: modders name their archives after
+/// the track, so two unrelated extensions of Spa both come as `spa.zip`, and
+/// replacing on the name alone deleted the first one. Nor do the files: two
+/// texture packs rewrite the same ones. Both only make a question.
+pub fn twin_of(
+    conn: &Connection,
+    library: &Path,
+    parent_id: &str,
+    kind: HostKind,
+    dir: &Path,
+    archive_name: &str,
+) -> Result<Twin, String> {
+    let incoming = crate::identity::rel_files(dir);
+    let mut likely: Option<(bool, LikelyTwin)> = None;
+    for layer in overlay::list_layers(conn, parent_id, kind).map_err(|e| e.to_string())? {
+        let Some(stored) = crate::libpath::resolve(Some(library), &layer.library_path) else {
+            continue;
+        };
+        let files = crate::skeleton::original_files(&stored);
+        let same = files == incoming
+            && (layer.is_skeleton()
+                || !crate::identity::content_differs(dir, &stored).unwrap_or_else(|e| {
+                    // Unread is not "the same": the question loses nothing.
+                    log::warn!("layer {} not compared: {e}", layer.id);
+                    true
+                }));
+        if same {
+            return Ok(Twin::Same(layer));
+        }
+        let shared = files.intersection(&incoming).count();
+        let same_archive = layer.source_archive.as_deref() == Some(archive_name);
+        if !same_archive && (shared == 0 || shared * 2 < files.len()) {
+            continue;
+        }
+        if likely
+            .as_ref()
+            .is_none_or(|(archive, l)| (same_archive, shared) > (*archive, l.shared))
+        {
+            likely = Some((
+                same_archive,
+                LikelyTwin {
+                    layer_id: layer.id,
+                    name: layer.display_name_user.unwrap_or(layer.name),
+                    imported_at: layer.imported_at,
+                    shared,
+                    total: files.len(),
+                },
+            ));
+        }
+    }
+    Ok(likely.map_or(Twin::None, |(_, l)| Twin::Likely(l)))
+}
+
 /// Gives an existing layer new content (§4.6ter): the same proposed folder,
 /// answered "add to the mod's folder" again, in a newer archive. The layer
 /// keeps its id, its place in the order and its on/off state — only what it
@@ -200,12 +279,33 @@ pub fn refill_layer(
     if !dest.starts_with(library.join("layers")) {
         return Err(format!("layer outside the library: {}", dest.display()));
     }
-    if dest.exists() {
-        std::fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
+    // The old files step aside until the new ones are in: a full disk or a
+    // locked file must not leave the layer with neither.
+    let aside = dest.exists().then(|| importer::unique_dir(&dest));
+    if let Some(aside) = &aside {
+        std::fs::rename(&dest, aside).map_err(|e| e.to_string())?;
     }
     let kind = HostKind::parse(&layer.parent_kind);
     let res_dir = resources::resources_dir_for(library, kind.category(), &[&layer.parent_id]);
-    resources::file_mod(src_dir, &dest, &res_dir, mode, move_files, resources::Source::ModFolder)?;
+    let filed = resources::file_mod(src_dir, &dest, &res_dir, mode, move_files, resources::Source::ModFolder);
+    if let Err(e) = filed {
+        if let Some(aside) = &aside {
+            if dest.exists() {
+                if let Err(e) = std::fs::remove_dir_all(&dest) {
+                    log::warn!("refill_layer: half-written {} left: {e}", dest.display());
+                }
+            }
+            if let Err(e) = std::fs::rename(aside, &dest) {
+                log::warn!("refill_layer: {} not put back: {e}", aside.display());
+            }
+        }
+        return Err(e);
+    }
+    if let Some(aside) = &aside {
+        if let Err(e) = std::fs::remove_dir_all(aside) {
+            log::warn!("refill_layer: old files left in {}: {e}", aside.display());
+        }
+    }
     overlay::update_layer_content(
         conn,
         &layer.id,

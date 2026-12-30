@@ -25,6 +25,7 @@ import {
   type ImportProgress,
   type ImportDecision,
   type ImportedMod,
+  type LikelyTwin,
   type ModKind,
   type SoundOff,
 } from "$lib/library/library";
@@ -37,9 +38,13 @@ export interface PendingConflict {
   oldName: string;
 }
 
-/** Import ambigu à trancher (§4.4) : mise à jour ou extension ? */
+type ImportSource = { paths: string[]; folder: boolean; copy: boolean };
+
+/** Import ambigu à trancher (§4.4) : mise à jour ou extension ? With `twin`,
+ * the question is about a layer: an update of that one, or another (§4.3)? */
 export interface PendingAmbiguous {
   id: string;
+  twin: LikelyTwin | null;
   name: string;
   added: number;
   overwritten: number;
@@ -208,6 +213,25 @@ export function setCopyMode(v: boolean): void {
   setUiPref(StorageKey.importCopy, String(v));
 }
 
+/** What a decision about this mod is keyed by, and its line found again. */
+const decisionKey = (m: ImportedMod): string => m.decision_key ?? m.id_interne;
+
+/** The questions these mods leave open: update or extension (§4.4), and
+ * update of a layer or another one (§4.3). */
+function ambiguities(mods: ImportedMod[], source: ImportSource): PendingAmbiguous[] {
+  return mods
+    .filter((m) => m.outcome === "AMBIGUOUS" || m.outcome === "LAYER_TWIN")
+    .map((m) => ({
+      id: decisionKey(m),
+      twin: m.outcome === "LAYER_TWIN" ? (m.twin ?? null) : null,
+      name: m.display_name ?? m.id_interne,
+      added: m.added_count ?? 0,
+      overwritten: m.overwritten_count ?? 0,
+      total: m.existing_total ?? 0,
+      source,
+    }));
+}
+
 /** Lance un import et récolte conflits flous + cas ambigus (§4.2/§4.4). La
  * `source` est mémorisée pour pouvoir reprendre un cas ambigu après décision. */
 async function runImport(source: {
@@ -261,16 +285,7 @@ async function runImport(source: {
     // pour la reprise — renvoyer le lot entier ferait re-décompresser quarante
     // archives pour trancher un mod (§4.4).
     importState.pendingAmbiguous = report.flatMap((a, i) =>
-      a.mods
-        .filter((m) => m.outcome === "AMBIGUOUS")
-        .map((m) => ({
-          id: m.id_interne,
-          name: m.display_name ?? m.id_interne,
-          added: m.added_count ?? 0,
-          overwritten: m.overwritten_count ?? 0,
-          total: m.existing_total ?? 0,
-          source: { ...source, paths: [source.paths[i] ?? source.paths[0]] },
-        })),
+      ambiguities(a.mods, { ...source, paths: [source.paths[i] ?? source.paths[0]] }),
     );
     // Fragments dont l'hôte manque (§4.3bis) : même mécanique de reprise que
     // ci-dessus, seule la question posée change.
@@ -284,7 +299,7 @@ async function runImport(source: {
       const mods = a.mods
         .filter((m) => m.outcome === "HOST_MISSING" || m.outcome === "HOST_UNKNOWN")
         .map((m) => ({
-          id: m.id_interne,
+          id: decisionKey(m),
           name: m.display_name ?? m.id_interne,
           hostId: m.host_id ?? null,
           kind: m.kind,
@@ -391,9 +406,11 @@ export async function pickAndImportFolder(): Promise<void> {
  * décision pour cet id. Les mods déjà importés reviennent en « doublon ». */
 export async function resolveAmbiguous(
   item: PendingAmbiguous,
-  decision: "update" | "extension",
+  decision: ImportDecision["decision"],
 ): Promise<void> {
-  importState.pendingAmbiguous = importState.pendingAmbiguous.filter((p) => p.id !== item.id);
+  // Two archives may each bring a folder of the same name: only this one's
+  // question is answered.
+  importState.pendingAmbiguous = importState.pendingAmbiguous.filter((p) => p !== item);
   await resumeWithDecision(item, decision);
 }
 
@@ -413,7 +430,7 @@ export async function resolveFragment(
  * remplace sa ligne dans les rapports affichés. Commun aux deux arbitrages :
  * la question diffère, la reprise est la même. */
 async function resumeWithDecision(
-  item: { id: string; source: { paths: string[]; folder: boolean; copy: boolean } },
+  item: { id: string; source: ImportSource },
   decision: ImportDecision["decision"],
 ): Promise<void> {
   await whileImporting(item.source.paths.length, async () => {
@@ -422,17 +439,21 @@ async function resumeWithDecision(
       ? await importFolders(item.source.paths, item.source.copy, decisions)
       : await importArchives(item.source.paths, decisions);
     // Fusionne : remplace la ligne du mod tranché dans le rapport affiché.
-    const resolved = report.flatMap((a) => a.mods).find((m) => m.id_interne === item.id);
-    if (resolved) {
+    const archive = report.find((a) => a.mods.some((m) => decisionKey(m) === item.id));
+    const resolved = archive?.mods.find((m) => decisionKey(m) === item.id);
+    if (archive && resolved) {
       // Toute la pile, pas seulement le dernier rapport : le même mod peut
       // figurer dans un lot précédent encore affiché. Le tableau est partagé
       // avec `lastReport`, donc l'écran Import en rend compte lui aussi.
       for (const entry of importState.reports) {
         for (const a of entry.report) {
-          const i = a.mods.findIndex((m) => m.id_interne === item.id);
+          if (a.archive !== archive.archive) continue;
+          const i = a.mods.findIndex((m) => decisionKey(m) === item.id);
           if (i >= 0) a.mods[i] = resolved;
         }
       }
+      // « Extension » may in turn look like an extension already there.
+      importState.pendingAmbiguous = [...importState.pendingAmbiguous, ...ambiguities([resolved], item.source)];
       // An ambiguity settled as an update may have taken a sound off (§8.3).
       importState.pendingSounds = [...importState.pendingSounds, ...soundsTakenOff([resolved])];
     }
@@ -566,7 +587,15 @@ export async function runBulkImport(label: string, items: BulkExecItem[], copy: 
  * installé hors Pit Box qu'on ne touche pas (§8). Les compter comme importés
  * faisait mentir le titre du toast — « 1 élément importé » quand l'app venait
  * précisément de dire qu'elle n'avait rien fait (signalé à l'usage). */
-const WROTE_NOTHING = new Set(["DUPLICATE", "AMBIGUOUS", "UNMANAGED", "HOST_MISSING", "HOST_UNKNOWN"]);
+const WROTE_NOTHING = new Set([
+  "DUPLICATE",
+  "AMBIGUOUS",
+  "UNMANAGED",
+  "HOST_MISSING",
+  "HOST_UNKNOWN",
+  "LAYER_DUPLICATE",
+  "LAYER_TWIN",
+]);
 
 /** Résumé chiffré d'un rapport (§4.2). Un import peut ne produire aucun mod de
  * premier niveau (ex. un pack de skins rattaché à une voiture déjà connue) sans

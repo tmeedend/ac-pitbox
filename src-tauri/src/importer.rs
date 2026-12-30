@@ -44,7 +44,10 @@ pub struct ImportedMod {
     /// | "PARKED" | "HOST_MISSING" | "HOST_UNKNOWN" (§4.3bis)
     /// | "REHYDRATED" (ESPACE§7.3): the files of a version in the showcase are back
     /// | "LAYER_REHYDRATED" (ESPACE§7.5): those of a layer
-    /// | "LAYER_REPLACE" (§4.4): the archive replaced the layer it had laid.
+    /// | "LAYER_REPLACE" (§4.3): the user said it is an update of that layer.
+    /// | "LAYER_DUPLICATE" (§4.3): that layer is already there, file for file.
+    /// | "LAYER_TWIN" (§4.3): nothing written, it looks like a layer already
+    /// there (`twin`) and only the user knows whether it is the same.
     /// - EXTENSION : rangé comme couche à part, la base n'est jamais touchée.
     /// - AMBIGUOUS : rien écrit, on attend le choix de l'utilisateur.
     /// - PARKED : fragment rangé en couche d'un hôte absent, en attente de lui.
@@ -85,6 +88,14 @@ pub struct ImportedMod {
     /// so and offers to lay it again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sound_off: Option<crate::submods::SoundOff>,
+    /// What an [`ImportDecision`] about this one is keyed by: `id_interne`
+    /// names the host once a layer is attached, not what came in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision_key: Option<String>,
+    /// LAYER_TWIN: the layer it may be an update of, to ask about (§4.3).
+    /// EXTENSION: the one it was laid beside, nobody being there to ask.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub twin: Option<crate::layers::LikelyTwin>,
 }
 
 /// Décision explicite de l'utilisateur pour un mod resté ambigu (§4.4),
@@ -92,7 +103,8 @@ pub struct ImportedMod {
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImportDecision {
     pub id: String,
-    /// "update" | "extension"
+    /// "update" | "extension" | "park" | "standalone" | "layer_add" |
+    /// "layer_replace:<layer id>"
     pub decision: String,
 }
 

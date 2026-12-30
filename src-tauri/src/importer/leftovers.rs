@@ -907,26 +907,14 @@ fn flush_app_layers(f: &Filer, parts: Vec<AppLayerPart>, result: &mut ArchiveRes
                 .unwrap_or_else(|| f.archive_name.to_string())
                 .as_str(),
         );
-        // `copy: false` : le staging est un temporaire à nous, il se vide.
-        match layers::store_layer(
-            f.conn,
-            f.library,
-            &app_id,
-            crate::layers::HostKind::App,
-            &name,
-            &staged,
-            false,
-            &diff,
-            f.archive_name,
-            f.res_mode,
-        ) {
-            Ok(_) => {
-                // Remplacer le script principal d'une app change ce qu'elle
-                // *est* : autorisé, mais jamais en silence (§8.4). Lu sur
-                // le staging, avant qu'il ne soit consommé.
-                let replaces_main_script = ["py", "lua"]
-                    .iter()
-                    .any(|ext| staged.join(format!("{app_id}.{ext}")).is_file());
+        // Remplacer le script principal d'une app change ce qu'elle
+        // *est* : autorisé, mais jamais en silence (§8.4). Lu sur
+        // le staging, avant qu'il ne soit consommé.
+        let replaces_main_script = ["py", "lua"]
+            .iter()
+            .any(|ext| staged.join(format!("{app_id}.{ext}")).is_file());
+        match file_app_layer(f, &app_id, &name, &staged, &diff) {
+            Ok(()) => {
                 if replaces_main_script {
                     log::warn!("app layer {name}: replaces the main script of {app_id}");
                 }
@@ -948,6 +936,60 @@ fn flush_app_layers(f: &Filer, parts: Vec<AppLayerPart>, result: &mut ArchiveRes
         }
         remove_temp(&staged);
     }
+}
+
+/// Files one app's layer, or finds it already there (§4.3): the same files
+/// change nothing, and the same mod's layer is refilled when the new files
+/// cover every one of the old — nothing of it would have shown anyway. Any
+/// other look-alike is laid beside: nothing here can ask.
+fn file_app_layer(
+    f: &Filer,
+    app_id: &str,
+    name: &str,
+    staged: &Path,
+    diff: &identity::DiffStats,
+) -> Result<(), String> {
+    use crate::layers::{HostKind, Twin};
+    let twin = layers::twin_of(f.conn, f.library, app_id, HostKind::App, staged, f.archive_name)?;
+    let previous = match twin {
+        Twin::Same(layer) if !layer.is_skeleton() => return Ok(()),
+        Twin::Same(layer) => Some(layer),
+        Twin::Likely(l) if l.shared == l.total => crate::overlay::get_layer(f.conn, &l.layer_id)
+            .map_err(|e| e.to_string())?
+            .filter(|layer| layer.name == name),
+        _ => None,
+    };
+    // `copy: false` : le staging est un temporaire à nous, il se vide.
+    match previous {
+        Some(layer) => {
+            crate::apps::settle_before_layer_change(f.conn, f.cfg, app_id)?;
+            layers::refill_layer(
+                f.conn,
+                f.library,
+                &layer,
+                staged,
+                diff,
+                f.archive_name,
+                f.res_mode,
+                true,
+            )?;
+        }
+        None => {
+            layers::store_layer(
+                f.conn,
+                f.library,
+                app_id,
+                HostKind::App,
+                name,
+                staged,
+                false,
+                diff,
+                f.archive_name,
+                f.res_mode,
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Conserve une archive imbriquée qu'on n'a pas su ouvrir (§7.3) — sans jamais

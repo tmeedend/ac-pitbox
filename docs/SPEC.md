@@ -117,7 +117,18 @@ Pensé pour un lot de plusieurs dizaines de mods.
 
 **Reprise après arbitrage** : trancher un cas ambigu rejoue l'import de **ce mod-là seulement**, depuis sa seule source, re-décompressée — aucun dossier temporaire ne survit à l'import en attendant une réponse. Ce qui suit les mods (skins/sons, apps, restes) n'est pas rejoué.
 
-**Une couche a une identité** : son parent et l'archive dont elle vient. **Réimporter la même archive remplace la couche qu'elle avait posée** (priorité reprise), au lieu d'en empiler une seconde ; l'issue rapportée est une mise à jour **de la couche**, que le rapport distingue de celle du mod (« couche mise à jour », base intacte) et qui, comme une extension, ne réactive pas l'hôte. Une archive différente sur le même parent fait une seconde couche.
+**Reconnaître une couche déjà là** se fait en comparant ses fichiers à ceux des couches du même parent :
+
+| La nouvelle | Ce que fait l'app |
+| --- | --- |
+| a exactement les mêmes fichiers | rien : « extension identique — déjà là », quel que soit le nom de l'archive |
+| porte le même nom d'archive, ou au moins la moitié des fichiers d'une couche | **demande** : la remplacer, ou garder les deux |
+| ne ressemble à aucune | l'ajoute |
+
+- **Jamais de remplacement sans réponse** : beaucoup de moddeurs nomment leur archive d'après le circuit, donc deux extensions sans rapport s'appellent toutes deux `spa.zip`.
+- **En import de masse, où personne ne répond, les deux sont gardées** et le rapport le dit.
+- **Une couche remplacée reste la même** : nom, notes, rang et état actif sont repris ; seuls ses fichiers changent. Le rapport dit « couche mise à jour », et l'hôte n'est pas réactivé.
+- **Une couche d'app** (§8.4) ne pose pas de question : elle est remplacée quand le même mod en livre une qui recouvre tous ses fichiers, ajoutée à côté sinon.
 
 **Règle absolue** : le **contenu de base** (Kunos, `is_stock`) ne reçoit **jamais** de mise à jour, **toujours** une couche — même une « version améliorée complète » d'un circuit Kunos.
 

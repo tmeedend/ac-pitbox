@@ -154,6 +154,22 @@ fn a_mixed_apps_folder_is_split_between_the_app_and_the_extras() {
         "no app folder laid in the game"
     );
     assert_eq!(tree(&src).len(), 4, "copy mode: the source keeps its four files");
+
+    // §4.3: the same cameras again change nothing, and the next version of
+    // them takes the place of its own layer instead of stacking on it.
+    let layers = || crate::overlay::list_layers(&l.conn, "CamTool_2", crate::layers::HostKind::App).unwrap();
+    let first = layers().remove(0);
+    import_folder_for_test(&l.conn, &l.cfg, &l.rules, &src, true, &[]);
+    assert_eq!(layers().len(), 1, "imported twice, one layer");
+    write(
+        &apps.join("python").join("CamTool_2").join("data").join("cam.json"),
+        b"{\"v\":2}",
+    );
+    import_folder_for_test(&l.conn, &l.cfg, &l.rules, &src, true, &[]);
+    let now = layers();
+    assert_eq!((now.len(), &now[0].id), (1, &first.id), "refilled in place");
+    let file = l.library.join(&now[0].library_path).join("data/cam.json");
+    assert_eq!(std::fs::read(file).unwrap(), b"{\"v\":2}");
 }
 
 /// Rule (§7.3, golden rule n°3): an import in copy mode takes from the user's

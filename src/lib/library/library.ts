@@ -263,7 +263,11 @@ export interface ImportedMod {
     | "HOST_UNKNOWN"
     | "REHYDRATED"
     | "LAYER_REHYDRATED"
-    | "LAYER_REPLACE";
+    | "LAYER_REPLACE"
+    // The layer is already there, file for file (§4.3).
+    | "LAYER_DUPLICATE"
+    // Nothing written: it looks like a layer already there, see `twin`.
+    | "LAYER_TWIN";
   version_label: string | null;
   conflict: FuzzyConflict | null;
   /** Décompte de comparaison (§4.4), présent pour EXTENSION/AMBIGUOUS. */
@@ -285,6 +289,21 @@ export interface ImportedMod {
   /** UPDATE_REPLACE of a car whose sound mod was on (§8.3): the mod came off
    * the version left, the update plays its own sound. Absent otherwise. */
   sound_off?: SoundOff;
+  /** What an `ImportDecision` about this one is keyed by: `id_interne` names
+   * the host once a layer is attached. */
+  decision_key?: string;
+  /** LAYER_TWIN: the layer it may be an update of. EXTENSION: the one it was
+   * laid beside, nobody being there to ask (bulk import). */
+  twin?: LikelyTwin;
+}
+
+/** A layer of the same host that shares its archive name or its files (§4.3). */
+export interface LikelyTwin {
+  layer_id: string;
+  name: string;
+  imported_at: string;
+  shared: number;
+  total: number;
 }
 
 /** A sound mod taken off its car because the car changed version (§8.3). */
@@ -296,7 +315,7 @@ export interface SoundOff {
 /** Décision de reprise pour un import ambigu (§4.4) ou un fragment (§4.3bis). */
 export interface ImportDecision {
   id: string;
-  decision: "update" | "extension" | "park" | "standalone";
+  decision: "update" | "extension" | "park" | "standalone" | "layer_add" | `layer_replace:${string}`;
 }
 
 /** Couche/extension rattachée à une base (§4.4). */

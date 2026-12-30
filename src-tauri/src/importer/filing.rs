@@ -24,11 +24,17 @@ use super::{
 use crate::config::AppConfig;
 use crate::fragment::Host;
 use crate::identity::DiffStats;
+use crate::layers::Twin;
 use crate::modscan::{self, ModKind};
 use crate::overlay::ModRow;
 use crate::resources::ExtractionMode;
 use crate::rules::Rules;
 use crate::{harmonize, identity, inspect, layers, uijson};
+
+/// The answers to "is it an update of that layer?" (§4.3): lay it beside, or
+/// replace the layer whose id follows.
+const LAYER_ADD_DECISION: &str = "layer_add";
+const LAYER_REPLACE_DECISION: &str = "layer_replace:";
 
 /// What an incoming folder with the same signature is compared with: the files
 /// of a mod's active version in the library (`active_content_differs`).
@@ -126,18 +132,28 @@ pub(super) fn process_found(
         source,
         on_progress,
     };
-    let incoming = filing.read_incoming()?;
-    if let Some(done) = filing.fragment_without_host(&incoming)? {
-        return Ok(done);
-    }
-    // --- Résolution d'identité (§4.2/§4.4) ---
-    let existing = crate::overlay::get_mod(conn, &incoming.id_interne).map_err(|e| e.to_string())?;
-    if let Some(existing) = &existing {
-        if let Some(done) = filing.over_existing(&incoming, existing)? {
+    let key = incoming_name(&fm.dir, archive_name);
+    filing.file().map(|done| ImportedMod {
+        decision_key: Some(key),
+        ..done
+    })
+}
+
+impl Filing<'_> {
+    fn file(&self) -> Result<ImportedMod, String> {
+        let incoming = self.read_incoming()?;
+        if let Some(done) = self.fragment_without_host(&incoming)? {
             return Ok(done);
         }
+        // --- Résolution d'identité (§4.2/§4.4) ---
+        let existing = crate::overlay::get_mod(self.conn, &incoming.id_interne).map_err(|e| e.to_string())?;
+        if let Some(existing) = &existing {
+            if let Some(done) = self.over_existing(&incoming, existing)? {
+                return Ok(done);
+            }
+        }
+        self.new_version(incoming, existing.is_some())
     }
-    filing.new_version(incoming, existing.is_some())
 }
 
 /// Everything `process_found` was handed, so that each step takes `&self`
@@ -327,6 +343,22 @@ impl Filing<'_> {
                     _ => true,
                 };
                 if park {
+                    // The same files already wait for that host: nothing to add.
+                    if let Twin::Same(l) = layers::twin_of(
+                        self.conn,
+                        self.library,
+                        host_id,
+                        self.fm.kind.into(),
+                        &self.fm.dir,
+                        self.archive_name,
+                    )? {
+                        if !l.is_skeleton() {
+                            return Ok(Some(ImportedMod {
+                                host_id: Some(host_id.clone()),
+                                ..incoming.fragment_report("PARKED")
+                            }));
+                        }
+                    }
                     let (_, resources_extracted) = layers::store_layer(
                         self.conn,
                         self.library,
@@ -422,6 +454,8 @@ impl Filing<'_> {
         let resolved = match self.decision {
             Some("update") => ImportClass::Update,
             Some("extension") => ImportClass::Extension,
+            // Asked about a layer already here: a layer it is.
+            Some(d) if d == LAYER_ADD_DECISION || d.starts_with(LAYER_REPLACE_DECISION) => ImportClass::Extension,
             _ => class,
         };
         // Sauf pour un fragment (§4.3bis) : **jamais** de mise à jour. Il n'a
@@ -445,15 +479,8 @@ impl Filing<'_> {
             }
             // Nobody to ask (bulk import): what it always was (§4.3).
             ImportClass::Rebuild => Ok(None),
-            ImportClass::Ambiguous => {
-                // Import en masse : défaut sûr = extension (jamais destructif).
-                let (_, resources_extracted) = self.store_layer(incoming, diff)?;
-                let _ = crate::compose::recompose(conn, cfg, id_interne);
-                Ok(Some(ImportedMod {
-                    resources_extracted,
-                    ..incoming.counted("EXTENSION", diff)
-                }))
-            }
+            // Import en masse : défaut sûr = extension (jamais destructif).
+            ImportClass::Ambiguous => self.as_layer(incoming, diff).map(Some),
         }
     }
 
@@ -503,94 +530,96 @@ impl Filing<'_> {
         Ok((classify_diff(&diff), Some(diff)))
     }
 
-    /// Lays the incoming files as a layer on the existing mod.
+    /// Lays the incoming files as a layer on the existing mod, whose base is
+    /// never touched (§4.3) — or finds that this layer is already there.
     ///
-    /// Range comme couche à part — ne touche jamais la base (§4.4).
-    ///
-    /// **Une couche a une identité** : son parent et l'archive dont
-    /// elle vient. Réimporter la même archive remplace donc la
-    /// couche qu'elle avait posée, au lieu d'en empiler une seconde,
-    /// identique et rigoureusement inutile.
-    ///
-    /// Bug réel signalé sur `spa2022-release_V1-03.rar`, un layout
-    /// posé sur le circuit Kunos : deux imports de la même archive
-    /// donnaient deux couches, et le décompte affiché sur la fiche
-    /// trahissait la mécanique — « 109 ajoutés · 0 écrasés » pour la
-    /// première (comparée au circuit Kunos nu), « 0 ajouté · 109
-    /// écrasés » pour la seconde (comparée au circuit **déjà
-    /// composé** avec la première).
-    ///
-    /// Remplacer plutôt qu'ignorer : une archive au même nom peut
-    /// avoir été mise à jour, et c'est ce que fait déjà un mod
-    /// réimporté (§4.3). La priorité de la couche est reprise, sans
-    /// quoi elle repasserait en tête de pile à chaque réimport.
+    /// The very same files are a duplicate: real report, two imports of
+    /// `spa2022-release_V1-03.rar` made two layers. A layer that only looks
+    /// like one of the host's (`layers::twin_of`) is a question, never a
+    /// replacement: `spa.zip` is the name of many extensions of Spa. With
+    /// nobody to ask (bulk import) both stay, and the report says so — a
+    /// double is removed in a click, an extension deleted is lost.
     fn as_layer(&self, incoming: &Incoming, diff: Option<DiffStats>) -> Result<ImportedMod, String> {
-        let (conn, cfg, fm) = (self.conn, self.cfg, self.fm);
+        let kind = self.fm.kind.into();
         let id_interne = &incoming.id_interne;
-        // A layer that followed its host into the showcase comes back
-        // into its own row (ESPACE§7.5): same id, name, notes, place
-        // in the order and switch — never a second one next to it.
-        if let Some(freed) = crate::overlay::list_layers(conn, id_interne, fm.kind.into())
-            .unwrap_or_default()
-            .into_iter()
-            .find(|l| l.is_skeleton() && l.source_archive.as_deref() == Some(self.archive_name))
-        {
-            layers::refill_layer(
-                conn,
-                self.library,
-                &freed,
-                &fm.dir,
-                diff.as_ref().unwrap_or(&DiffStats::default()),
-                self.archive_name,
-                incoming.res_mode,
-                !self.copy,
-            )?;
-            if let Err(e) = crate::compose::recompose(conn, cfg, id_interne) {
-                log::warn!("recompose {id_interne} after a layer came back: {e}");
-            }
-            return Ok(ImportedMod {
-                fragment: incoming.is_fragment,
-                source_name: incoming.source_name.clone(),
-                // Not REHYDRATED: that one offers to activate the mod,
-                // and a layer's host may well still be in the showcase.
-                ..incoming.report("LAYER_REHYDRATED")
-            });
-        }
-        let replaced_priority = crate::overlay::list_layers(conn, id_interne, fm.kind.into())
-            .unwrap_or_default()
-            .into_iter()
-            .find(|l| l.source_archive.as_deref() == Some(self.archive_name))
-            .map(|l| {
-                let priority = l.priority;
-                if let Err(e) = crate::compose::remove_layer(conn, cfg, &l.id) {
-                    log::warn!("replace_layer {}: {e}", l.id);
-                }
-                priority
-            });
-        let (layer_id, resources_extracted) = self.store_layer(incoming, diff)?;
-        if let Some(priority) = replaced_priority {
-            let _ = crate::overlay::set_layer_priority(conn, &layer_id, priority);
-        }
-        // Couche active par défaut : composer tout de suite pour qu'elle
-        // apparaisse en jeu (§4.4). Best-effort, comme auto_activate.
-        let _ = crate::compose::recompose(conn, cfg, id_interne);
-        // A layer that replaces its predecessor is an update, not a new
-        // extension, and the report must say so. But an update *of the
-        // layer*: sharing UPDATE_REPLACE with a mod's own update made the
-        // report read "the track was replaced", showed a fragment's
-        // "no 3D model" warning on a layer sitting on a complete host, and
-        // re-activated the host as if it had been reimported.
-        let outcome = if replaced_priority.is_some() {
-            "LAYER_REPLACE"
-        } else {
-            "EXTENSION"
-        };
-        Ok(ImportedMod {
-            resources_extracted,
+        let about = |outcome: &str, diff| ImportedMod {
             fragment: incoming.is_fragment,
             source_name: incoming.source_name.clone(),
             ..incoming.counted(outcome, diff)
+        };
+        let twin = layers::twin_of(
+            self.conn,
+            self.library,
+            id_interne,
+            kind,
+            &self.fm.dir,
+            self.archive_name,
+        )?;
+        let likely = match twin {
+            // It followed its host into the showcase and comes back into its
+            // own row (ESPACE§7.5): same id, name, notes, place in the order
+            // and switch. Not REHYDRATED: that one offers to activate the
+            // mod, and a layer's host may well still be in the showcase.
+            Twin::Same(layer) if layer.is_skeleton() => {
+                self.refill(incoming, &layer, diff)?;
+                return Ok(about("LAYER_REHYDRATED", None));
+            }
+            Twin::Same(_) => return Ok(about("LAYER_DUPLICATE", None)),
+            Twin::Likely(l) => Some(l),
+            Twin::None => None,
+        };
+        if let Some(target) = self.decision.and_then(|d| d.strip_prefix(LAYER_REPLACE_DECISION)) {
+            let layer = crate::overlay::list_layers(self.conn, id_interne, kind)
+                .map_err(|e| e.to_string())?
+                .into_iter()
+                .find(|l| l.id == target)
+                .ok_or(crate::errors::LAYER_NOT_FOUND)?;
+            self.refill(incoming, &layer, diff)?;
+            return Ok(about("LAYER_REPLACE", diff));
+        }
+        if likely.is_some() && self.block_ambiguous && self.decision != Some(LAYER_ADD_DECISION) {
+            return Ok(ImportedMod {
+                twin: likely,
+                ..about("LAYER_TWIN", diff)
+            });
+        }
+        let (_, resources_extracted) = self.store_layer(incoming, diff)?;
+        // Couche active par défaut : composer tout de suite pour qu'elle
+        // apparaisse en jeu (§4.4). Best-effort, comme auto_activate.
+        self.recompose(id_interne);
+        Ok(ImportedMod {
+            resources_extracted,
+            twin: likely.filter(|_| !self.block_ambiguous),
+            ..about("EXTENSION", diff)
         })
+    }
+
+    /// New files for a layer of the host, which keeps its id, name, notes,
+    /// place in the order and switch.
+    fn refill(
+        &self,
+        incoming: &Incoming,
+        layer: &crate::overlay::LayerRow,
+        diff: Option<DiffStats>,
+    ) -> Result<(), String> {
+        layers::refill_layer(
+            self.conn,
+            self.library,
+            layer,
+            &self.fm.dir,
+            &diff.unwrap_or_default(),
+            self.archive_name,
+            incoming.res_mode,
+            !self.copy,
+        )?;
+        self.recompose(&incoming.id_interne);
+        Ok(())
+    }
+
+    fn recompose(&self, id: &str) {
+        if let Err(e) = crate::compose::recompose(self.conn, self.cfg, id) {
+            log::warn!("recompose {id} after a layer: {e}");
+        }
     }
 
     /// Stores the incoming files as a new layer of the existing mod, named

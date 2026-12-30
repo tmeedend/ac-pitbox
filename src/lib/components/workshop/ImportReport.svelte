@@ -31,7 +31,8 @@
   // Libellé + classe CSS de la pastille d'issue d'un mod importé.
   function outcomeChip(o: string): { cls: string; label: string } {
     if (o === "UPDATE_REPLACE" || o === "LAYER_REPLACE") return { cls: "upd", label: t("importOverlay.outcomeUpdate") };
-    if (o === "DUPLICATE") return { cls: "dup", label: t("importOverlay.outcomeDuplicate") };
+    if (o === "LAYER_TWIN") return { cls: "ext", label: t("importOverlay.outcomeTwin") };
+    if (o === "DUPLICATE" || o === "LAYER_DUPLICATE") return { cls: "dup", label: t("importOverlay.outcomeDuplicate") };
     if (o === "REHYDRATED" || o === "LAYER_REHYDRATED")
       return { cls: "upd", label: t("importOverlay.outcomeRehydrated") };
     if (o === "EXTENSION") return { cls: "ext", label: t("importOverlay.outcomeExtension") };
@@ -225,6 +226,10 @@
       {/if}
       {#if m.outcome === "DUPLICATE"}
         <span class="r-conflict">{t("importOverlay.duplicateNote")}</span>
+      {:else if m.outcome === "LAYER_DUPLICATE"}
+        <span class="r-conflict">{t("importOverlay.layerDuplicateNote")}</span>
+      {:else if m.outcome === "EXTENSION" && m.twin}
+        <span class="r-conflict">{t("importOverlay.twinKeptNote", { layer: m.twin.name, shared: m.twin.shared, total: m.twin.total })}</span>
       {:else if m.outcome === "EXTENSION" && m.source_name}
         <!-- Fragment rattaché (§4.3bis) : la décision a été prise sans rien
              demander, elle doit donc se lire ici — quoi, et sur quoi. -->
