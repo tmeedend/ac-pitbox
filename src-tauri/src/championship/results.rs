@@ -204,6 +204,11 @@ fn starting_grid(detail: &LaunchDetail, setup: &str, lines: &[&ResultLine]) -> O
         start_position: Option<usize>,
     }
     let (_, race) = detail.sessions.iter().find(|(kind, _)| kind.is_race())?;
+    // Left on its grid, the race is still to run, or was simulated since: the
+    // launch's qualifying alone stands behind the results.
+    if !lines.iter().any(|l| l.session == *race) {
+        return None;
+    }
     let (player, opponents) = detail.entries.split_first()?;
     let mut order = opponents.to_vec();
     match serde_json::from_str::<Sent>(setup).ok()?.start_position {
@@ -768,6 +773,12 @@ mod tests {
             order(&detail, game, &[]).is_none(),
             "a qualifying without result: unknown"
         );
+        for setup in [sent, game] {
+            assert!(
+                order(&detail, setup, &lines[..3]).is_none(),
+                "the race left on its grid, then simulated: it never started"
+            );
+        }
         detail.player_not_starting = true;
         assert_eq!(
             order(&detail, sent, &lines).unwrap(),

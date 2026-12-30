@@ -25,8 +25,9 @@ export interface ReturnFeed {
   read: () => Promise<ReturnView | null>;
   /** Opens the launch's season, or reads it again; rejects when it could not. */
   season: (championshipId: string) => Promise<void>;
-  /** `v`: the last view read. `waiting`: no result yet, one may still come. */
-  show: (v: ReturnView | null, waiting: boolean) => void;
+  /** `v`: the last view read. `waiting`: no result yet, one may still come.
+   * `error`: why the last try could not read; `null` when it did. */
+  show: (v: ReturnView | null, waiting: boolean, error: unknown) => void;
 }
 
 /** Feeds the screen of one launch until its result is in; returns what stops it. */
@@ -37,6 +38,7 @@ export function followReturn({ read, season, show }: ReturnFeed): () => void {
   let seasonRead = false;
   const turn = async (left: number) => {
     let missing: boolean;
+    let error: unknown = null;
     try {
       v = await read();
       if (stopped) return;
@@ -50,10 +52,11 @@ export function followReturn({ read, season, show }: ReturnFeed): () => void {
       // A try like any other: the wait must end, or the bar stays shut.
       console.warn("championship return not read", e);
       missing = true;
+      error = e;
     }
     if (stopped) return;
     const again = missing && left > 0;
-    show(v, again);
+    show(v, again, error);
     if (again) timer = setTimeout(() => void turn(left - 1), RETRY_MS);
   };
   void turn(RETRIES);

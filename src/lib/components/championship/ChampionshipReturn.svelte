@@ -7,6 +7,7 @@
   // given, and the standings after the session.
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
+  import { errorText } from "$lib/errors";
   import { openInSection } from "$lib/shell/nav.svelte";
   import {
     championshipReturn,
@@ -56,6 +57,8 @@
   let tab = $state<string | null>(null);
   /** The launch's result may still come in: nothing is run again meanwhile. */
   let waiting = $state(false);
+  /** Why the return could not be read; `null` when it was. */
+  let failed = $state<string | null>(null);
 
   // The season is opened as on its own screen: the tables and the action bar
   // read and change it there (CHAMP§14.3).
@@ -64,15 +67,17 @@
     tab = null;
     othersShown = false;
     waiting = true;
+    failed = null;
     return followReturn({
       read: () => championshipReturn(id),
       season: async (championshipId) => {
         await openChampionship(championshipId);
         if (opened.error) throw new Error(opened.error);
       },
-      show: (v, more) => {
+      show: (v, more, error) => {
         view = v;
         waiting = more;
+        failed = error === null ? null : errorText(error);
       },
     });
   });
@@ -137,7 +142,9 @@
     const id = launchId;
     try {
       const v = await championshipReturn(id);
-      if (id === launchId) view = v;
+      if (id !== launchId) return;
+      view = v;
+      if (!waiting) failed = null;
     } catch (e) {
       console.warn("championship return not read", e);
     }
@@ -287,12 +294,12 @@
         </table>
       {:else}
         {@const none = without(v, waiting)}
-        {#if none}
-          <p class="none">{t("championship.return.noResult", { sessions: none.map(label).join(" · ") })}</p>
-        {:else if waiting}
+        {#if waiting}
           <p class="none">{t("championship.return.reading")}</p>
-        {:else if opened.error}
-          <p class="errbox">{opened.error}</p>
+        {:else if failed}
+          <p class="errbox">{failed}</p>
+        {:else if none}
+          <p class="none">{t("championship.return.noResult", { sessions: none.map(label).join(" · ") })}</p>
         {/if}
       {/if}
     </section>
@@ -361,8 +368,8 @@
   </div>
 {:else if waiting}
   <p class="none">{t("championship.return.reading")}</p>
-{:else if opened.error}
-  <p class="errbox">{opened.error}</p>
+{:else if failed}
+  <p class="errbox">{failed}</p>
 {/if}
 
 {#if menu}

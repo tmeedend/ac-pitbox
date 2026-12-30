@@ -9,7 +9,7 @@
   import { gameSession } from "$lib/launch/gameSession.svelte";
   import { skipRound, type ChampionshipView, type Round } from "$lib/championship/championship";
   import { sessionLabel } from "$lib/championship/labels";
-  import { canSkip } from "$lib/championship/roundRun";
+  import { canSkip, skipConfirm } from "$lib/championship/roundRun";
   import { reload } from "$lib/championship/open.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
 
@@ -20,8 +20,9 @@
   let error = $state<string | null>(null);
 
   async function skip() {
-    const sessions = races.map((r) => sessionLabel(view, round, r, round.sessions[r].kind)).join(", ");
-    const ok = await confirm(t("championship.skip.confirm", { sessions }), {
+    const names = (ranks: number[]) => ranks.map((r) => sessionLabel(view, round, r, round.sessions[r].kind)).join(", ");
+    const { key, left } = skipConfirm(view.results, round.id, races);
+    const ok = await confirm(t(key, { sessions: names(races), left: names(left) }), {
       title: t("championship.skip.title"),
       kind: "warning",
     });

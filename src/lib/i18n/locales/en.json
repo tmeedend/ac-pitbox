@@ -5085,7 +5085,8 @@
     "skip": {
       "action": "Skip this round…",
       "title": "Skip this round",
-      "confirm": "To be drawn without you: {sessions}. You are not on the grid and score no points. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the “simulated” mark."
+      "confirm": "To be drawn without you: {sessions}. You are not on the grid and score no points. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the “simulated” mark.",
+      "confirmLeft": "To be drawn without you: {sessions}. You are classified as retired where you already ran: {left}. You are not on the grid of any other and score no points there. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the “simulated” mark."
     },
     "count": {
       "roundsOne": "{count} round",

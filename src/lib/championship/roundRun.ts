@@ -114,6 +114,13 @@ export function skipOf(launch: LaunchView, kinds: readonly SessionKind[], launch
 export const canSkip = (issues: readonly Pick<ChampionshipIssue, "severity" | "round_id">[]): boolean =>
   !issues.some((i) => i.severity === "blocking" && i.round_id === null);
 
+/** What skipping `races` is confirmed with: the player retires from those they
+ * `left`, and is not at the start of the others (CHAMP§14.4ter). */
+export function skipConfirm(results: readonly StoredResult[], roundId: string, races: readonly number[]) {
+  const left = races.filter((r) => begun(results, roundId, r));
+  return { key: left.length ? "championship.skip.confirmLeft" : "championship.skip.confirm", left };
+}
+
 /** The fallback of an interrupted session (CHAMP§14.4bis): a qualifying
  * leaves the race to start from the standings, a race is simulated. */
 export type Fallback = { kind: "standings_grid"; race: number } | { kind: "simulate"; race: number } | null;

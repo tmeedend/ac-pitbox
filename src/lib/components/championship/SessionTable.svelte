@@ -41,14 +41,19 @@
   const player = $derived(c.entries.find((e) => e.is_player)?.id);
 
   let error = $state<string | null>(null);
-  let menu = $state<{ x: number; y: number; line: TableLine } | null>(null);
+  let menu = $state<{ x: number; y: number; items: { label: string; onclick: () => void }[] } | null>(null);
   let penalizing = $state<TableLine | null>(null);
 
   function openMenu(e: MouseEvent, line: TableLine) {
     // Left to bubble, this very click would close the menu it opens.
     e.stopPropagation();
     const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { x: at.left, y: at.bottom + 4, line };
+    // The menu closes before it acts: what it does cannot be read from `menu`.
+    menu = {
+      x: at.left,
+      y: at.bottom + 4,
+      items: [{ label: t("championship.penalty.add"), onclick: () => (penalizing = line) }],
+    };
   }
 
   function behindText(b: Behind): string {
@@ -168,13 +173,7 @@
 </div>
 
 {#if menu}
-  {@const line = menu.line}
-  <ContextMenu
-    x={menu.x}
-    y={menu.y}
-    items={[{ label: t("championship.penalty.add"), onclick: () => (penalizing = line) }]}
-    onclose={() => (menu = null)}
-  />
+  <ContextMenu x={menu.x} y={menu.y} items={menu.items} onclose={() => (menu = null)} />
 {/if}
 
 {#if penalizing}

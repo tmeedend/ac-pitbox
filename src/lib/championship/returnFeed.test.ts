@@ -79,6 +79,22 @@ describe("the return from the game (CHAMP§14.4)", () => {
     ).toEqual([[[2], true], [[2], false]]);
   });
 
+  it("tells a reading that failed from a launch without a result", async () => {
+    const end = async (read: () => Promise<ReturnView | null>, season = async () => {}) => {
+      const errors: unknown[] = [];
+      followReturn({ read, season, show: (_, __, error) => errors.push(error) });
+      await vi.runAllTimersAsync();
+      return errors.at(-1);
+    };
+    const busy = new Error("busy");
+    const fails = async () => Promise.reject(busy);
+    let n = 0;
+    expect(await end(async () => (n++ === 0 ? back(2, []) : fails())), "read once, then no more: nobody knows").toBe(busy);
+    expect(await end(async () => back(2, [2]), fails), "the season unread").toBe(busy);
+    let m = 0;
+    expect(await end(async () => (m++ === 0 ? fails() : back(2, []))), "read again since: no result, for sure").toBeNull();
+  });
+
   it("gives up on a result that never comes, and shows nothing of a launch left", async () => {
     const log: string[] = [];
     follow([back(2, [])], log);

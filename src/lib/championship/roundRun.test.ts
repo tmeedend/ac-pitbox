@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchState, LaunchView, RoundView, SessionKind, StoredResult } from "./championship";
-import { barOf, begun, canSkip, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipOf } from "./roundRun";
+import { barOf, begun, canSkip, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipConfirm, skipOf } from "./roundRun";
 
 const launch = (sessions: number[], run = false, passed = false): LaunchView => ({
   sessions,
@@ -143,6 +143,11 @@ describe("skipping a round (CHAMP§14.4bis)", () => {
     expect(canSkip([{ severity: "blocking", round_id: "r" }])).toBe(true);
     expect(canSkip([{ severity: "warning", round_id: null }])).toBe(true);
     expect(canSkip([{ severity: "blocking", round_id: null }])).toBe(false);
+  });
+
+  it("says the player retires from a race they left, and is not at the start of the others", () => {
+    expect(skipConfirm([result(1, 4)], "r1", [1, 2])).toEqual({ key: "championship.skip.confirmLeft", left: [1] });
+    expect(skipConfirm([result(0)], "r1", [1, 2])).toEqual({ key: "championship.skip.confirm", left: [] });
   });
 });
 
