@@ -1630,6 +1630,9 @@ Les *Adversaires* (niveau et agressivité, chacun « centre ± écart ») sont c
 de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en
 donne pas d'autres.
 
+**Une seule largeur** pour les écrans de championnat (la liste, un championnat,
+une manche, les règlements, le retour de course, l'assistant) : 1 320 px.
+
 **L'en-tête d'un championnat** garde à portée le geste de son temps (revenir en
 brouillon, rouvrir) ; l'image, la copie, l'export et la suppression sont dans
 son menu « ··· ».

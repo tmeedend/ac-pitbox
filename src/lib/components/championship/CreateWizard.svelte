@@ -1230,6 +1230,7 @@
     margin-top: 12px;
   }
   .wizard {
+    max-width: var(--champ-width);
     display: flex;
     flex-direction: column;
     gap: 14px;

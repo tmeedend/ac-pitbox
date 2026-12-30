@@ -276,7 +276,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 1320px;
+    max-width: var(--champ-width);
   }
   .title {
     min-width: 0;

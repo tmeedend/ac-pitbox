@@ -331,7 +331,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 1180px;
+    max-width: var(--champ-width);
     /* The tabs lay their columns out on the room really there (CLAUDE.md:
        a layout threshold is a container query, never a media query). */
     container-type: inline-size;
