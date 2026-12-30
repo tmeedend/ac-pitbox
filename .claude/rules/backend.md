@@ -139,6 +139,13 @@ commandes sont `pub` et partagent `commands::prelude`.
   (`/D`, mode développeur : voiture ou circuit entier, jamais une junction),
   `create_file_link` (hardlink d'un fichier isolé : `remove_junction` le
   refuse, `others::take_back` prouve qu'il est à nous).
+- **Toute découverte en jeu s'écrit dans
+  `docs/essais-championnats/csp-en-jeu.md`**, pas seulement dans un
+  commentaire ou `docs/CHANTIERS.md` : un appel de CSP, comme ce que le jeu
+  fait seul (essence, gommes, IA, stands, résultats, séances, affichage,
+  lancement). Y noter date, version de CSP, voiture, circuit et séance, et
+  « non noté » plutôt qu'une supposition. Le commentaire utile au code reste à
+  sa place. À lire avant de compter sur un comportement du jeu.
 
 ## Tests Rust
 

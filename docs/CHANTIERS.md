@@ -89,11 +89,10 @@ changé.
       `overrideAIRequestedFuel(i, litres)` sans troisième argument, ce qui vaut
       « ravitailler après 10 000 tours ». Une IA du Groupe C pourrait ne plus
       jamais ravitailler d'elle-même. E9 tranche.
-- [ ] **L'essence du départ sans ravitaillement** : relevé le 2026-12-05, rien
-      de réglé à la main, 50 L pour le joueur (la valeur par défaut) et environ
-      38,8 L pour les IA, donc choisis par le jeu ; on ne sait pas s'il les
-      calcule d'après la distance. Quand le ravitaillement est interdit,
-      l'essence ajoutée est retirée aux IA aussi : qui part trop court ne peut
+- [ ] **L'essence du départ sans ravitaillement** : le jeu choisit celle des
+      IA, moins que le joueur (`csp-en-jeu.md`, « Essence et gommes ») ; on ne
+      sait pas s'il la calcule d'après la distance. Quand le ravitaillement est
+      interdit, l'essence ajoutée est retirée aux IA aussi : qui part trop court ne peut
       pas finir. Concerne tout Grand Prix depuis 2010. E11 tranche.
 
 **Lot 2, à écrire d'après ce qui aura marché, pas avant** :
@@ -722,10 +721,9 @@ pastille `livery.png` ni de « dont N ajouté ».
         9-6-4-3-2-1 tomberait sur une saison qui apporte ses résultats retenus ;
       - le point du meilleur tour comptait pour les constructeurs en
         2019–2024 : le brouillon disait l'inverse, le code compte comme le réel ;
-      - `physics.allowed()` répond oui hors ligne (première capture du test
-        n° 1, 2026-12-05), et l'état physique se lit pour les IA comme pour le
-        joueur. Au départ, les IA n'ont pas le même carburant que le joueur
-        (environ 38,8 L contre 50 L) et trois sur quatre pas le même composé.
+      - l'accès à la physique, l'essence et les gommes du départ (première
+        capture du test n° 1, 2026-12-05) :
+        `essais-championnats/csp-en-jeu.md`.
         **Restent à confirmer au premier lot de l'app**, qui est fait pour ça :
         roues hors piste qui montent à la coupe, DRS bloqué pour tous pendant
         une interdiction, carburant et composé qui changent à l'arrêt, contacts

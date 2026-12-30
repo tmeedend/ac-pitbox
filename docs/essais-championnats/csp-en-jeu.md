@@ -1,25 +1,60 @@
-# Le CSP en jeu — ce que fait vraiment chaque appel
+# Ce qu'on a constaté en jeu — les appels de CSP et le jeu lui-même
 
-Ce que l'app Pit Box (`src-tauri/resources/csp/pitbox_referee/`) a appris en
-jeu de l'API du CSP et du jeu lui-même, là où la documentation du SDK
-(`extension/internal/lua-sdk/ac_apps/lib.lua`) ne suffit pas ou se trompe.
-Le banc (`npm run test:lua`) ne prouve que les décisions de l'app : ce que le
-jeu en fait ne se voit qu'ici. **À lire avant d'appeler une fonction de
-`physics` qu'on n'a jamais vue marcher**, et à compléter après chaque essai.
+La référence de tout ce que Pit Box a appris du jeu : ce que fait vraiment
+chaque appel de CSP, et ce qu'Assetto Corsa fait seul (essence, gommes, IA,
+stands, résultats, séances, affichage, lancement). Le banc
+(`npm run test:lua`) ne prouve que les décisions de l'app : ce que le jeu en
+fait ne se voit qu'ici. **À lire avant d'appeler une fonction de `physics`
+jamais vue marcher ou de compter sur un comportement du jeu**, et à compléter
+après chaque essai.
 
-Chaque entrée : ce que dit le SDK, ce qu'on a vu, l'essai (date, numéro
-d'essai de la qualification sur un tour, `E0ter`), et la règle qu'on en tire.
-Confiance : ✅ vu marcher, ❌ vu échouer, ❓ à revérifier — un doute sur la
-cause.
+Un sujet qui a son propre document n'est pas recopié : voir « Ce qui est
+écrit ailleurs », en fin de page.
+
+## Lire et écrire un constat
+
+**L'origine**, une par ligne :
+
+- **vu** : nous l'avons vu en jeu, ou lu dans un fichier que le jeu a écrit ;
+- **doc CSP** : c'est la documentation du SDK qui le dit
+  (`extension/internal/lua-sdk/ac_apps/lib.lua`), pas nous ;
+- **rapporté** : une autre app le fait ou le dit, et elle est nommée.
+
+**La confiance** : ✅ vu marcher, ❌ vu échouer, ❓ à vérifier. **Seul un
+constat « vu » peut être ✅ ou ❌** ; les deux autres origines restent ❓
+jusqu'à notre propre essai.
+
+**Le contexte** : date, version de CSP, voiture, circuit, type de séance. La
+colonne « Essai » renvoie au tableau ci-dessous, qui les donne tous. **Un
+élément inconnu s'écrit « non noté », jamais deviné.**
+
+### Les essais
+
+| Essai | Date | CSP | Voiture du joueur | Circuit | Séance |
+| --- | --- | --- | --- | --- | --- |
+| **A** | 2026-12-05 | non noté | non noté | non noté | non noté |
+| **B** | 2026-12-07 | 0.3.2-preview2 (4305) | RSS Formula 1990 | Phoenix (`91phoenix`) | course (24 voitures) |
+| **C** | 2026-12-10 | 0.3.2-preview2 (4305) | VRC, tourisme 1997 (`vrc_erc_1997_beamer_csp`) | Anglesey National | qualification sur un tour (10 voitures) : premier essai des fenêtres |
+| **D1 à D5** | 2026-12-10 | 0.3.2-preview2 (4305) | la même | Anglesey National | qualification sur un tour (10 voitures) : les cinq essais `E0ter` |
+| **E** | 2026-12-10 | 0.3.2-preview2 (4305) | la même, contact attribué | Anglesey National | non noté : boutons d'essai |
+| **F** | 2026-12-10 | 0.3.2-preview2 (4305) | Alfa Romeo 155 V6 (Kunos) | Anglesey, tracé non noté | essais libres (10 voitures) : boutons d'essai |
+| **G** | 2026-12-14 | 0.3.2-preview2 (4305) | RSS GTM Adonis V8 Evo | Monza (`fn_monza`) | course, départ lancé (20 voitures) |
+| **H** | 2026-12-30 | 0.3.2-preview2 (4305) | RSS Formula Hybrid V12-R | Imola (`fn_imola`) | course de 10 tours (22 voitures) |
+
+Ce que les notes ne disaient pas a été retrouvé le 2026-12-30 dans les
+journaux de l'arbitre (qui portent le numéro de CSP), le journal des
+lancements et les copies de résultats de Content Manager. Pour l'essai A,
+aucun journal ne reste : les courses lancées ce jour-là l'ont été à Spa, à cinq
+voitures, mais rien ne relie la capture à l'une d'elles.
 
 **Piège de méthode** : certaines voitures (les VRC, entre autres) demandent
 de mettre le contact et de lancer le moteur à la main, chacun par sa touche.
 Sans ces touches attribuées, la voiture du joueur ne part pas — ce qui
-ressemble trait pour trait à une commande bloquée par l'app. Les essais 2 à 5
-du 2026-12-10 ont été passés ainsi : ce qu'ils disent du joueur est ❓.
-L'autopilote, lui, démarre le moteur de lui-même.
+ressemble trait pour trait à une commande bloquée par l'app. Les essais D2 à
+D5 ont été passés ainsi : ce qu'ils disent du joueur est ❓. L'autopilote,
+lui, démarre le moteur de lui-même.
 
-## Rejouer un appel à la main
+### Rejouer un appel à la main
 
 La fenêtre de test (version de dev de Pit Box, le mode test du README) a ses
 boutons d'essai : chacun fait l'appel tel quel, rien d'autre, sur l'IA
@@ -29,33 +64,51 @@ et `setAINoInput` mis et levé sont dans « No input ». Pour un ❓ : n'importe
 quelle séance, contact et démarreur attribués, et l'on note ce que fait la
 voiture après chaque bouton.
 
-## Retenir et relâcher une voiture
+## Les appels de CSP
 
-| Appel | Vu en jeu | Confiance | Règle |
-| --- | --- | --- | --- |
-| `physics.setAINoInput(i, true)` | l'IA reste garée à son stand (essais 2 et 3) | ✅ | garer une IA qui ne doit plus rouler |
-| `physics.setAINoInput(i, false)` | l'IA garée ne repart jamais, ni de son stand (essai 2) ni du départ du hotlap (essai 1). Rejoué au bouton (2026-12-10, voitures VRC) : relâchée, l'IA tourne le volant et accélère moteur, mais n'avance pas, comme si elle ne passait pas de vitesse ; pareil avec une voiture Kunos, le même jour : ce n'est pas la voiture | ❌ | ne jamais garer par `setAINoInput` une IA qu'on veut relâcher : la retenir et la relâcher par `setAITimeToStart` |
-| `physics.setAITimeToStart(i, 1e6)` | l'IA attend à son stand en début de séance (essais 4 et 5) | ✅ | la façon de faire attendre une IA |
-| `physics.setAITimeToStart(i, 0)` + `physics.setAILapsToComplete(i, 3)` | l'IA sort de son stand et roule (essais 4 et 5) | ✅ | la façon de la relâcher |
-| `physics.setCarNoInput(true)` | rejoué au bouton (2026-12-10, contact attribué) : la voiture freine jusqu'à l'arrêt et passe au point mort — pas toujours ; vaut aussi sous autopilote | ✅ | arrête la voiture du joueur ; `false` lui rend la main (rejoué le même jour) |
-| `physics.lockUserControlsFor(10)` puis `(0)` | rejoué au bouton (2026-12-10, contact attribué) : la voiture freine, s'arrête et passe au point mort ; `(0)` rend la main aussitôt, autopilote compris | ✅ | bloquer le joueur puis le relâcher marche : l'échec de l'essai 3 venait du contact non attribué. `1e6` n'a pas été rejoué |
-| `physics.lockUserControlsFor(0.5)` renouvelé à chaque image | joueur immobile une fois le renouvellement arrêté (essai 4) | ❓ | sans doute le contact, comme l'essai 3 ; pas rejoué |
+### L'accès à la physique
 
-| `physics.setAITopSpeed(i, 1000)` pour relâcher une IA | après une voiture de sécurité, des IA semblaient encore rouler très lentement (Imola, saison 2026) ; seules les voitures de la file étaient relâchées | ❓ | relâcher toutes les IA, à `1e9`, la valeur que donne le SDK pour « sans limite » ; à revérifier en jeu |
-| `physics.setCarPenalty(…)` | le jeu affiche sa propre bannière par-dessus les fenêtres de Pit Box (même essai) | ✅ | ne pas l'appeler : Pit Box juge seul la pénalité purgée |
+| Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| `physics.allowed()` répond oui hors ligne | vu | A | ✅ | l'app peut agir sur les voitures ; le vérifier quand même au démarrage |
+| l'état physique (essence, gomme…) se lit pour les IA comme pour le joueur | vu | A | ✅ | juger une IA sur ce qu'on lit d'elle |
 
-## Déplacer une voiture
+### Retenir et relâcher une voiture
 
-| Appel | Vu en jeu | Confiance | Règle |
-| --- | --- | --- | --- |
-| `physics.teleportCarTo(i, ac.SpawnSet.Pits)` | le joueur comme une IA reviennent à leur stand, à chaque fois (essais 1 à 5) | ✅ | le moyen sûr de sortir une voiture de la piste |
-| `physics.teleportCarTo(0, ac.SpawnSet.HotlapStart)` | la voiture du joueur atterrit dans la voie des stands (essai 2) ; le mode Revenant du CSP note des coordonnées absurdes sur certains circuits | ❌ | ne pas s'en servir |
-| `physics.teleportCarTo(i, ac.SpawnSet.HotlapStart)` pour une IA | posée là, elle ne roule jamais, et les IA s'y empilent (essai 1) | ❌ | ne pas s'en servir |
-| Le point `HOTLAP_START` d'Anglesey | il est après la ligne : un tour entier avant le tour lancé (essai 1) | ✅ | un départ de hotlap n'est pas un départ de tour lancé |
+| Appel | Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `physics.setAINoInput(i, true)` | l'IA reste garée à son stand | vu | D2, D3 | ✅ | garer une IA qui ne doit plus rouler |
+| `physics.setAINoInput(i, false)` | l'IA garée ne repart jamais, ni de son stand (D2) ni du départ du hotlap (D1). Au bouton : elle tourne le volant et accélère moteur, mais n'avance pas, comme si elle ne passait pas de vitesse, avec une VRC (E) comme avec une Kunos (F) | vu | D1, D2, E, F | ❌ | ne jamais garer par `setAINoInput` une IA qu'on veut relâcher : la retenir et la relâcher par `setAITimeToStart` |
+| `physics.setAITimeToStart(i, 1e6)` | l'IA attend à son stand en début de séance | vu | D4, D5 | ✅ | la façon de faire attendre une IA |
+| `physics.setAITimeToStart(i, 0)` + `physics.setAILapsToComplete(i, 3)` | l'IA sort de son stand et roule | vu | D4, D5 | ✅ | la façon de la relâcher |
+| `physics.setCarNoInput(true)` | la voiture freine jusqu'à l'arrêt et passe au point mort — pas toujours ; vaut aussi sous autopilote | vu | E | ✅ | arrête la voiture du joueur ; `false` lui rend la main (même essai) |
+| `physics.lockUserControlsFor(10)` puis `(0)` | la voiture freine, s'arrête et passe au point mort ; `(0)` rend la main aussitôt, autopilote compris | vu | E | ✅ | bloquer le joueur puis le relâcher marche : l'échec de D3 venait du contact non attribué. `1e6` n'a pas été rejoué |
+| `physics.lockUserControlsFor(0.5)` renouvelé à chaque image | joueur immobile une fois le renouvellement arrêté | vu | D4 | ❓ | sans doute le contact, comme D3 ; pas rejoué |
+| `physics.setAITopSpeed(i, 1000)` pour relâcher une IA | après une voiture de sécurité, des IA semblaient encore rouler très lentement ; seules les voitures de la file étaient relâchées | vu | H | ❓ | relâcher toutes les IA, à `1e9`, la valeur que donne le SDK pour « sans limite » ; à revérifier en jeu |
+| `physics.setCarPenalty(…)` | le jeu affiche sa propre bannière par-dessus les fenêtres de Pit Box | vu | H | ✅ | ne pas l'appeler : Pit Box juge seul la pénalité purgée |
 
-## Jamais vus en jeu : à essayer (E9, E10, E11)
+### Déplacer une voiture
 
-Ce que dit le SDK, et rien d'autre ; la règle s'écrira après l'essai.
+| Appel | Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `physics.teleportCarTo(i, ac.SpawnSet.Pits)` | le joueur comme une IA reviennent à leur stand, à chaque fois | vu | D1 à D5 | ✅ | le moyen sûr de sortir une voiture de la piste |
+| `physics.teleportCarTo(0, ac.SpawnSet.HotlapStart)` | la voiture du joueur atterrit dans la voie des stands | vu | D2 | ❌ | ne pas s'en servir |
+| le même appel | des coordonnées absurdes sur certains circuits | rapporté (mode Revenant de CSP) | — | ❓ | une raison de plus |
+| `physics.teleportCarTo(i, ac.SpawnSet.HotlapStart)` pour une IA | posée là, elle ne roule jamais, et les IA s'y empilent | vu | D1 | ❌ | ne pas s'en servir |
+| le point `HOTLAP_START` d'Anglesey | il est après la ligne : un tour entier avant le tour lancé | vu | D1 | ✅ | un départ de hotlap n'est pas un départ de tour lancé |
+
+### Ce qui invalide un tour
+
+| Appel | Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- | --- |
+| `physics.disableCarCollisions(i, true)` | le journal note une coupe à l'instant même, comme le SDK l'annonce | vu | D1 à D5 | ✅ | ne l'appeler que sur un tour qui ne compte pas |
+| `physics.setCarAutopilot(true)` | invalide le tour où il s'active, comme le SDK l'annonce | vu | C | ✅ | un essai à l'autopilote ne prouve rien d'un temps |
+| le même appel | démarre le moteur seul, mais coupe des virages : tours lancés invalides | vu | D1, D5 | ✅ | la même |
+
+### Jamais vus en jeu : à essayer (E9, E10, E11)
+
+Ce que dit le SDK, et rien d'autre : l'origine de toute cette table est
+**doc CSP**, sans essai. La règle s'écrira après.
 
 | Appel | Ce que dit le SDK | Confiance | Question |
 | --- | --- | --- | --- |
@@ -70,39 +123,114 @@ Ce que dit le SDK, et rien d'autre ; la règle s'écrira après l'essai.
 | `physics.awakeCar(i)` | « Stops car from sleeping » | ❓ | nécessaire après une longue attente ? |
 | `physics.engageGear(i, 1)` | force un rapport, invalide le tour | ❓ | fait-il partir une IA qui accélère sans avancer ? |
 | `physics.setAITopSpeed(i, 80)` sur une seule IA | plafonne la vitesse de l'IA ; `1e9` lève la limite | ❓ | les IA de derrière la suivent-elles ou la doublent-elles ? |
-| `physics.setCarDRS(i, true)` pour une IA | ouvre ou ferme le DRS s'il est présent et disponible | ❓ | commande-t-il l'aileron d'une voiture de 2026 ? |
+| `physics.setCarDRS(i, true)` pour une IA | ouvre ou ferme le DRS s'il est présent et disponible ; remplace `physics.allowCarDRS`, marqué obsolète | ❓ | commande-t-il l'aileron d'une voiture de 2026 ? |
 | `physics.setMGUKDelivery(i, programme)` | change le programme du MGU-K ; pour le joueur, le SDK conseille `ac.setMGUKDelivery` | ❓ | quel programme est le mode dépassement ? l'IA y reste-t-elle ? |
 | `physics.setAIDriverName(i, nom, nation)` | renomme une IA, « hot driver swapping » ; rend `false` si rien n'a changé | ❓ | le nom change-t-il au classement et au-dessus de la voiture ? |
 
 **À ne pas essayer** : `physics.setTyresCompound`, que le SDK réserve au
 dernier recours (« might cause physics to explode »).
 
-## Ce qui invalide un tour
+### Ce que font les autres apps
 
-| Appel ou fait | Vu en jeu | Confiance | Règle |
-| --- | --- | --- | --- |
-| `physics.disableCarCollisions(i, true)` | le SDK dit qu'il invalide le tour en cours : le journal note une coupe à l'instant même (essais 1 à 5) | ✅ | ne l'appeler que sur un tour qui ne compte pas |
-| `physics.setCarAutopilot(true)` | invalide le tour où il s'active (SDK) ; démarre le moteur seul, mais coupe des virages : tours lancés invalides (essais 1 et 5) | ✅ | un essai à l'autopilote ne prouve rien d'un temps |
+Rien de ceci n'a été vu par nous. La version de CSP, la voiture, le circuit
+et la séance sont « non noté », sauf mention.
 
-Les collisions coupées, les IA continuent de se voir : elles s'évitent et se
-décalent pour doubler (essai 5). Le journal de l'essai 5 ne note aucun
-contact entre deux voitures, seulement des touches de murs.
+| Constat | Origine | Confiance |
+| --- | --- | --- |
+| `setAITyres` s'appelle **avant** l'entrée au stand : une fois arrêtée, l'appel ne fait rien | rapporté (Tyre AI Pitstop) | ❓ |
+| `setAITyres` s'appelle **au** stand, ce qui contredit la ligne précédente | rapporté (AdvancedIA, Race Regulations) | ❓ |
+| la voiture de sécurité est retenue par `setAITimeToStart` et `setAIStopCounter` | rapporté (AdvancedIA, Race Regulations) | ❓ |
+| `engageGear(i, 1)` est tenté pour faire repartir une IA | rapporté (Race Regulations) | ❓ |
+| le DRS à la seconde se commande pour le joueur et les IA (CSP 0.1.79, course seule hors ligne) | rapporté (RARE) | ❓ |
+| l'app surveille le DRS sans empêcher le joueur de l'ouvrir | rapporté (ACRL DRS) | ❓ |
+| `ac.getAppWindows` liste les fenêtres par leur titre, `ac.accessAppWindow` les prend par leur `.name` | rapporté (CMRT Complete HUD) | ❓ |
+| l'app multiplie par 4/3 les tailles en pixels qu'elle passe à `ui.dwriteDrawText` | rapporté (CMRT Complete HUD) | ❓ |
 
 ## Ce que fait le jeu sans qu'on lui demande
 
-- **Quitter une séance avant la fin de son chrono, c'est la faire simuler**
-  (essai 5) : le jeu remplit le temps qui reste de tours d'IA, copies du
-  dernier tour à quelques millisecondes près, le même décalage sur les trois
-  secteurs. Ils entrent dans `race_out.json` comme des tours roulés, et dans
-  les meilleurs tours. Toute séance lue au meilleur tour en est touchée : une
-  IA dont aucun tour n'était valide y reçoit un temps, et un deuxième meilleur
-  tour (DISC§14.3) devient la copie du premier.
-- **Le joueur peut être au menu du stand** au début d'une séance : un délai
-  compté depuis le début de la séance le prend encore au garage (essai 5,
-  sous réserve du contact).
+### Essence et gommes
 
-## L'affichage
+| Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| au départ, sans rien régler, 50 L pour le joueur (la valeur par défaut) et environ 38,8 L pour les IA : le jeu choisit l'essence des IA | vu | A | ✅ | ne pas supposer la même essence pour tous. D'après la distance ? on ne sait pas (E11) |
+| au départ, trois IA sur quatre n'ont pas la même gomme que le joueur | vu | A | ✅ | lire la gomme de chaque voiture, jamais celle du joueur pour toutes |
 
-- **Une fenêtre de taille fixe ne coupe pas le texte** : il déborde. Un
-  message long se replie sur deux lignes, et ne se coupe (« ... ») qu'au-delà
-  (essais 3 et 4).
+### Les IA
+
+| Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| collisions coupées, les IA continuent de se voir : elles s'évitent et se décalent pour doubler ; le journal ne note aucun contact entre voitures, seulement des murs | vu | D5 | ✅ | couper les collisions ne rend pas les voitures invisibles |
+
+### Stands et pénalités
+
+| Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| le joueur peut être au menu du stand au début d'une séance : un délai compté depuis ce début le prend encore au garage | vu | D5 | ❓ | sous réserve du contact (piège de méthode) |
+| un faux départ est renvoyé au stand (~17 s) ou puni d'un drive-through ; une coupe ralentit la voiture | rapporté (témoignages, source non notée) | — | ❓ | à voir avant de s'y fier |
+| la vitesse dans la voie des stands n'est sanctionnée qu'en ligne | rapporté (source non notée) | — | ❓ | Pit Box la juge lui-même |
+
+### Séances et compteurs
+
+| Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| **quitter une séance avant la fin de son chrono, c'est la faire simuler** : le jeu remplit le temps qui reste de tours d'IA, copies du dernier à quelques millisecondes près, le même décalage sur les trois secteurs. Ils entrent dans `race_out.json` et dans les meilleurs tours | vu | D5 | ✅ | une séance lue au meilleur tour en est touchée : une IA sans tour valide y reçoit un temps, et un deuxième meilleur tour (DISC§14.3) devient la copie du premier |
+| entre deux séances, l'horloge du jeu (`currentSessionTime`) lit −1,8 × 10³⁰⁸ | vu | B, et le 2026-12-10 au passage de la qualification à la course (voiture, circuit et CSP de C) | ✅ | écarter cette valeur avant tout calcul de durée |
+| au départ, le compteur de tours et la position sur la spline ne partent pas du même endroit : leur somme a donné un faux départ de 6 377 m, plus que la piste | vu | G | ✅ | compter les distances depuis la place de la pole sur la grille |
+| au départ lancé, le jeu compte le tour de formation : le joueur est au tour 1 quand le feu passe au vert | vu | G | ✅ | l'ôter de tout compte de tours de course (DISC§6.3) |
+| le meilleur tour que donne le jeu en cours de séance compte un tour invalide | vu | D1 | ✅ | vérifier la validité du tour, ne pas lire `bestLapTimeMs` seul |
+
+### Résultats et replays
+
+Lus dans les fichiers que le jeu a écrits et dans leurs copies chez Content
+Manager. Sauf mention, l'essai est « non noté » en entier (date, CSP,
+voiture, circuit, séance) : seuls les fichiers restent
+(`src-tauri/src/raceresult/samples/`).
+
+| Constat | Origine | Contexte | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| dans `race_out.json`, la voiture 0 est le joueur, et l'ordre de `players` est celui de tous les tableaux par voiture | vu | non noté | ✅ | SESSION§2.6 |
+| `raceResult` est l'ordre d'arrivée, et n'existe que pour une course ; rien n'y dit « abandon » | vu | non noté | ✅ | l'abandon se déduit (SESSION§2.6) |
+| quand le joueur quitte une course, le jeu la finit pour les autres : les IA atteignent toujours la distance, tours extrapolés | vu | course, le reste non noté | ✅ | un total d'IA n'est pas la preuve qu'elle a roulé |
+| `bestLaps`, dans le fichier, écarte les tours coupés et les tours extrapolés après une course quittée | vu | course, le reste non noté | ✅ | s'en servir tel quel pour une course. Une séance quittée fait l'inverse (« Séances et compteurs ») |
+| `time: -1` sans secteurs : un tour commencé, pas roulé (une IA au stand) | vu | essais, le reste non noté | ✅ | ne pas le montrer |
+| `time: -1` avec une coupe et ses secteurs : un tour roulé et coupé. Le jeu efface son temps en essais et en hotlap, il le garde en course | vu | quatre fichiers, dont un hotlap à Monza ; le reste non noté | ✅ | son temps est la somme des secteurs (RESULTAT§4.2) |
+| `race_out.json` est aussi écrit après une session online | vu | trois sessions online, le reste non noté | ✅ | même lecture (RESULTAT§4.5) |
+| les autosaves de replay vont dans `replay\temp\`, pas dans `replay\`, l'heure du nom étant la fin de la séance | vu | non noté | ✅ | RESULTAT§6.1 |
+
+### Affichage
+
+| Constat | Origine | Essai | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| une fenêtre de taille fixe ne coupe pas le texte : il déborde | vu | D3, D4 | ✅ | replier un message long sur deux lignes, et ne le couper (« ... ») qu'au-delà |
+| une fenêtre `FIXED_SIZE` reste bornée à la taille de son manifeste : au-delà de 100 %, elle ne grandissait pas et son texte était coupé | vu | 2026-12-30, le reste non noté | ✅ | déplacer d'abord ses limites par `ac.setWindowSizeConstraints`, puis la redimensionner |
+| les noms des curseurs étaient coupés dans la fenêtre de réglages | vu | C | ✅ | élargir la fenêtre : le texte d'un curseur ne se replie pas |
+| le jeu peut montrer un pilote sous un autre nom que celui du championnat | vu | C | ✅ | afficher le nom que rend le jeu |
+
+### Lancement par Content Manager
+
+Le contexte complet manque à presque tous : ces constats viennent des
+journaux de Content Manager et du jeu.
+
+| Constat | Origine | Contexte | Confiance | Règle |
+| --- | --- | --- | --- | --- |
+| le départ `HOTLAP_START` d'une séance d'essais pose la voiture à la place dédiée au chrono | vu | essais, le reste non noté | ✅ | mais voir le point d'Anglesey, plus haut. `TRACK` n'a jamais été vérifié |
+| après une journée piste, CM garde sa boîte d'attente et ignore toute demande, même « Skip results » coché ; pas après des essais | vu | 2026-11-11, journée piste à Magione, le reste non noté | ✅ | SESSION§2.7 |
+| même blocage après une course de championnat, CM restant sans aucune fenêtre | vu | 2026-12-07, essai B | ✅ | SESSION§2.7 |
+| le jeu s'ouvre parfois sur son menu d'origine au lieu de la séance | vu | 2026-11-11, le reste non noté | ❓ | cause non trouvée (`CHANTIERS.md`, « Lancements qui échouent ») |
+| « Steam API has failed to initialize » quand le registre désigne un Steam disparu | vu | 2026-11-11, le reste non noté | ✅ | Pit Box refuse de lancer (SESSION§2.3) |
+| un jeu planté reste ouvert derrière la fenêtre de rapport de CSP, et CM attend sa fermeture | vu | 2026-11-11, le reste non noté | ✅ | borner toute attente du jeu |
+
+## Ce qui est écrit ailleurs
+
+Ces sujets ont leur document, qui fait foi ; un nouveau constat s'y écrit.
+
+| Sujet | Où |
+| --- | --- |
+| rendre une voiture dans le jeu : éclairage, pause, LOD, portière ouverte au stand, plusieurs voitures par séance, quitter le jeu depuis Lua | `docs/csp-shot-research.md` |
+| le pilote et ses animations | `docs/csp-driver-research.md` |
+| le lancement par CM, le `race.ini` qu'il écrit, l'instant où le jeu le lit, les aides, la durée d'essais `null` lue comme 15 minutes | `docs/L4-cm-launch-research.md` |
+| rejoindre un serveur, les voitures nécessaires, les refus `ACP_…` | `docs/online-join-research.md` |
+| la météo, Pure, l'heure et le multiplicateur imposés par un plan, la date du soleil | `docs/SPEC-meteo.md` (METEO§4, METEO§4.2) |
+| les copies de résultats de Content Manager | `docs/SPEC-resultats.md` (RESULTAT§3.2) |
+| les sons du jeu | `docs/fmod-research.md` |
+| ce que le format KN5 fait réellement | `docs/kn5-format.md` |

@@ -359,8 +359,10 @@ documents — est dans `.claude/rules/docs.md`.
    de la règle : une règle qui n'est que dans le journal ou un compte rendu ne
    peut plus être relue ni contestée. Si le travail avance un chantier,
    **`docs/CHANTIERS.md` dans la foulée**, et son entrée se retire quand il est
-   fini, du détail comme de l'index. Le SPEC dit ce que l'app fait, le journal
-   ce qu'on a appris en le construisant.
+   fini, du détail comme de l'index. **Avant de retirer une entrée, ses constats
+   sur le jeu sont passés dans `docs/essais-championnats/csp-en-jeu.md`.**
+   Le SPEC dit ce que l'app fait, le journal ce qu'on a appris en le
+   construisant.
    **Un lot qui change une fenêtre, un message, une règle jugée ou une
    commande du banc met à jour `docs/qa/plan-de-test-qa.md` dans le même
    commit. Les sanctions par saison se changent dans les données, et
