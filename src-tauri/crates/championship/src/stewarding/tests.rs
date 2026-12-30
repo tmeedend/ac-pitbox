@@ -1,4 +1,7 @@
 use super::*;
+use crate::format::SessionKind;
+use crate::model::PenaltyKind;
+use crate::ruleset::Judged;
 
 /// DISC§12.3: the 24 h allocation at the share of it played, else the
 /// one for 1000 km by km, with its refuels; a class without one, or a

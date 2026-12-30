@@ -327,7 +327,7 @@ local function watchDrs(i, car, s)
 end
 
 -- The mandatory stops (DISC§6.1). Pit Box judges them on the way back
--- (`judge_stops` of stewarding.rs); the app judges them the same way during
+-- (`stewarding::judge_stops`); the app judges them the same way during
 -- the race only to call the stop-and-go, which is served in the race. The
 -- stops that count are the first `count` begun in the window, then the
 -- earliest others; the first one short by a second or less takes the lighter
