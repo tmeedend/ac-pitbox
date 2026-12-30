@@ -70,7 +70,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Fiche en showroom** | la mise en page des fiches voiture et circuit est adoptée ; reste à garder le focus dans les autres fenêtres de l'app | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Modes de CSP dans la galerie des types** | rien d'implémenté ; le format est lu dans le code de CM et de CSP (2026-12-30) ; à essayer d'abord : lancer un de ces modes par notre `presetFile` | SESSION§1.1, `docs/CHANTIERS.md` |
-| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), deux étapes de l'assistant de création de championnat, et trois blocs de `pitbox_referee.lua` ; un essai en jeu de `pacing.lua` | `docs/CHANTIERS.md` |
+| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), deux étapes de l'assistant de création de championnat ; un essai en jeu des modules sortis de `pitbox_referee.lua` | `docs/CHANTIERS.md` |
 
 ---
 
@@ -4711,15 +4711,7 @@ pastille `livery.png` ni de « dont N ajouté ».
          leurs composants, comme « saison » et « calendrier » (une session,
          risque moyen : `create()` lit leur état, aucun test de composant, à
          voir à l'écran).
-      4. **`pitbox_referee.lua` (revue du 2026-12-30)** : 1 826 lignes et
-         environ 150 des 200 variables locales que LuaJIT admet en tête de
-         fichier (le banc échoue quand il en reste moins de 20). Sortir les
-         relais d'équipage, la dotation de carburant et les arrêts
-         obligatoires vers leurs fichiers, par le patron `M.install` de
-         `pacing.lua`. Une session, risque moyen : ces blocs partagent
-         l'état de la course, le banc les couvre mais ne remplace pas un
-         essai en jeu. À faire juste avant une séance d'essais.
-      5. **`pacing.lua`, après son essai en jeu** : `leaderProgress`
+      4. **`pacing.lua`, après son essai en jeu** : `leaderProgress`
          recalcule l'avance du leader sans la protection de `progress`
          contre le compteur de tours en avance ; les unifier peut changer le
          tour où les drapeaux jaunes tombent, donc pas un simple
@@ -4765,6 +4757,17 @@ pastille `livery.png` ni de « dont N ajouté ».
       voiture de sécurité, le banc ne prouvant pas que CSP charge le nouveau
       module. Démarrage sans régression (cartes à l'écran en 989 ms, 962 ms
       le 2026-12-19, 579 cartes).
+
+      **Revue du 2026-12-30, seconde passe** (championnats), sans changement
+      de comportement, un commit chacun : `championship/mod.rs` coupé en
+      saisons, écran de la saison (`season_view.rs`) et écran de retour
+      (`returning.rs`) ; `launch_issues` découpée ; les tests des disciplines
+      et ceux de l'assistant (`wizard.test.ts`) rangés par sujet ; les relais
+      (`relays.lua`), la dotation de carburant (`fuel.lua`) et les arrêts
+      obligatoires (`stops.lua`) sortis de `pitbox_referee.lua` (1 868 → 1 394
+      lignes). **Reste** : un essai en jeu d'une course à équipage, avec arrêt
+      obligatoire et dotation, le banc ne prouvant pas que CSP charge les
+      nouveaux modules. **Démarrage non mesuré** : Pit Box était ouvert.
 
 ## Sanctions d'époque (DISC§6.6)
 
