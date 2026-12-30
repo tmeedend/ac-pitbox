@@ -5,6 +5,7 @@
   import Library from "$lib/components/library/Library.svelte";
   import DetailPage from "$lib/components/detail/DetailPage.svelte";
   import Launch from "$lib/components/launch/Launch.svelte";
+  import SessionGallery from "$lib/components/launch/SessionGallery.svelte";
   import SessionReturn from "$lib/components/results/SessionReturn.svelte";
   import History from "$lib/components/results/History.svelte";
   import DriverScreen from "$lib/components/driver/DriverScreen.svelte";
@@ -148,11 +149,14 @@
   // The music follows the screen reached (§16.5), whatever the play mode:
   // the engine decides whether anything is heard. The two libraries report
   // their own arrivals (index, list, sheet), which only they can tell apart;
-  // the session settings resolve on the pair about to be launched.
+  // the session gallery and settings resolve on the pair about to be launched.
   $effect(() => {
     const section = nav.section;
     if (section === "cars" || section === "tracks") return;
-    if (section === "race") {
+    // The gallery of types resolves like the settings it leads to: the same
+    // pair is about to be launched, so going from one to the other changes
+    // nothing to the music.
+    if (section === "race" || section === "session") {
       const car = nav.sessionCar?.id ?? null;
       const track = nav.sessionTrack?.id ?? null;
       const version = libraryVersion();
@@ -214,6 +218,8 @@
           <Workshop />
         {:else if nav.section === "driver"}
           <DriverScreen />
+        {:else if nav.section === "session"}
+          <SessionGallery />
         {:else if nav.section === "race"}
           <Launch />
         {:else if nav.section === "result"}

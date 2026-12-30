@@ -344,6 +344,21 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.
 
+## Scénarios dans l’application
+
+### A1 — Voitures et circuits, Session (10 min)
+
+- [ ] Démarrer une course depuis « Voitures et circuits », puis depuis la galerie de « Session », sans ouvrir les réglages : un clic dans les deux cas.
+- [ ] Changer de type dans la galerie, puis revenir à Course : le plateau et les réglages sont intacts, et le résumé de la colonne les dit.
+- [ ] Depuis Online, puis Réglages : « Voitures et circuits » ramène à la dernière bibliothèque, « Session » à la galerie.
+- [ ] Type Hotlap, envoyer des adversaires depuis la bibliothèque : le passage en Course se dit et s’annule.
+- [ ] Fermer l’app sur la galerie, la rouvrir : la galerie. Même chose sur les réglages. Sur l’historique : l’écran d’avant.
+- [ ] Retour souris : bibliothèque, galerie, réglages, puis retour deux fois.
+- [ ] À la manette et en Big Picture : le curseur arrive sur le type retenu ; Start, depuis Online, mène à la galerie sur le bouton de lancement ; B depuis l’historique revient en arrière.
+- [ ] Les six langues : aucun libellé du rail ni du bloc Session ne déborde.
+- [ ] 1080p, zoom 150 %, en fenêtre puis en Big Picture : le rail se resserre et montre toutes ses entrées sans défiler ; à 100 %, il garde ses marges.
+- [ ] Course, adversaires, un mod désactivé, Enregistrer et Charger affichés : la colonne ne défile pas.
+
 ## Signaler un problème
 
 Pour chaque ❌, une fiche :

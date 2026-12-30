@@ -79,7 +79,20 @@
     "perfStock": "De serie",
     "perfBallast": "Lastre {kg} kg",
     "perfRestrictor": "Restr. {pct}%",
-    "opponentsSummary": "{count} IA · {center}% ± {spread}"
+    "opponentsSummary": "{count} IA · {center}% ± {spread}",
+    "changeType": "Cambiar el tipo de sesión",
+    "summary": {
+      "start": {
+        "pit": "Salida desde boxes",
+        "track": "Salida en pista",
+        "hotlap": "Salida hotlap"
+      },
+      "ghostOn": "Con coche fantasma",
+      "ghostOff": "Sin coche fantasma",
+      "oneLap": "1 vuelta",
+      "laps": "{count} vueltas",
+      "qualifying": "clasificación {minutes} min"
+    }
   },
   "controller": {
     "banner": {
@@ -1032,6 +1045,12 @@
       "hotlap": "Hotlap",
       "race": "Carrera",
       "trackday": "Track day"
+    },
+    "typeLine": {
+      "practice": "Solo en pista, sin límite de tiempo",
+      "hotlap": "Supera a tu propio fantasma",
+      "race": "Salida desde la parrilla, con o sin clasificación",
+      "trackday": "Pista abierta, sin tabla de posiciones"
     },
     "saveSessionTitle": "Guardar la sesión",
     "switchedToRace": "Sesión cambiada a Carrera",

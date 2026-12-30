@@ -18,11 +18,13 @@ tourne en fond pour toute l'app (glisser-déposer, manette, suivi des lots,
 mises à jour…) se démarre dans `src/lib/shell/shellServices.ts`, pas par un
 `onMount` de plus dans la coquille.
 
-Le rail n'a qu'**une entrée pour la session**, seule au-dessus du filet :
-`Voitures et circuits` (cible interne `session`) couvre `cars`, `tracks`, `driver` et `race` (`SESSION_ZONE` de
-`nav.svelte.ts`) et ramène à la dernière bibliothèque consultée. **La colonne de
-session n'est affichée que sur ces quatre écrans** ; c'est sa carte (voiture,
-circuit, ligne pilote) qui dit lequel est ouvert (§7.2).
+Le rail a **deux entrées pour la zone session** : `Voitures et circuits` couvre
+`cars` et `tracks` (`LIBRARY_SCREENS` de `nav.svelte.ts`) et ramène à la
+dernière bibliothèque consultée ; `Session` couvre `session`, `race`, `driver`,
+`result` et `history` (`SESSION_SCREENS`) et ouvre toujours la galerie des
+types. **La colonne de session n'est affichée que sur ces écrans**
+(`SESSION_ZONE`, la réunion des deux) ; c'est sa carte (circuit, voiture, ligne
+pilote, bloc de la session) qui dit lequel est ouvert (§7.2).
 
 | Section | Composant | Note |
 | --- | --- | --- |
@@ -30,7 +32,9 @@ circuit, ligne pilote) qui dit lequel est ouvert (§7.2).
 | `driver` | `driver/DriverScreen.svelte` | galerie des mannequins + panneau d'essayage |
 | `apps` | `inventory/Apps.svelte` | écran à part entière depuis la refonte (§3.2) |
 | `others` | `inventory/Inventory.svelte` | **l'inventaire des compléments** — cinq sources en une liste (§7bis) |
-| `race` | `launch/Launch.svelte` | |
+| `session` | `launch/SessionGallery.svelte` | la galerie des types ; un clic ouvre `race` |
+| `race` | `launch/Launch.svelte` | les réglages du type, et la page adversaires (`sessionNav.page`) |
+| `result` / `history` | `results/SessionReturn` / `results/History` | des moments, jamais rouverts au démarrage |
 | `championships` | `championship/Championships.svelte` | la liste, un championnat par-dessus (`nav.openFull`), une manche par-dessus lui (`nav.openPack`) ; caché dans les builds livrés |
 | `online` | `online/Online.svelte` | hors zone session : la colonne est masquée, le panneau du serveur choisit la voiture et rejoint (§7.2) |
 | `rules` / `brands` / `categories` / `classes` / `countries` | `workshop/Workshop.svelte` | entrée **Classement**, cinq onglets (`classes` : le catalogue des classes en lecture seule, `Classes.svelte`) — l'onglet EST la section, pas un état local |

@@ -26,7 +26,7 @@
 // d'adversaire…) ne piègent pas le focus — hors périmètre demandé.
 
 import { tick } from "svelte";
-import { nav, closeCarPage, inSessionZone, openSessionZone } from "./nav.svelte";
+import { nav, closeCarPage, inSessionZone, openSessionGallery } from "./nav.svelte";
 import { deviceRecords, gamepadEnabled } from "./gamepadDevices.svelte";
 import { cycleTab, navigateMod } from "./screenActions";
 import { goBackOr } from "./navHistory";
@@ -425,7 +425,7 @@ function closeOverlay(): boolean {
  * n'importe quel écran, sans avoir vu ce qu'on lance, serait le contraire d'un
  * raccourci utile. The column is only shown inside the session zone
  * (SPEC §7.2): from anywhere else, Start first goes there — the way the rail's
- * `Cars & tracks` entry does — so that the button has somewhere to be.
+ * `Session` entry does — so that the button has somewhere to be.
  *
  * Repéré par un attribut dédié plutôt que par sa classe : un nom de classe est
  * du style, il se renomme sans qu'on pense à ce fichier. */
@@ -433,7 +433,7 @@ export const LAUNCH_BUTTON_ATTR = "data-gp-launch";
 
 async function focusLaunchButton(): Promise<void> {
   if (!inSessionZone(nav.section)) {
-    if (!(await openSessionZone())) return;
+    if (!(await openSessionGallery())) return;
     await tick();
   }
   const el = document.querySelector<HTMLElement>(`[${LAUNCH_BUTTON_ATTR}]`);
@@ -901,8 +901,8 @@ export function startGamepadNav(): () => void {
           } else if (nav.openPack && backPressed && !leftField) nav.openPack = null;
           else if (nav.openFull && backPressed && !leftField) void goBackOr(() => (nav.openFull = null));
           // The screen of the session just driven (RESULTAT§4): B goes back
-          // to where one was, the session zone when nothing is behind.
-          else if ((nav.section === "result" || nav.section === "history") && backPressed && !leftField) void goBackOr(() => void openSessionZone());
+          // to where one was, the session gallery when nothing is behind.
+          else if ((nav.section === "result" || nav.section === "history") && backPressed && !leftField) void goBackOr(() => void openSessionGallery());
         }
 
         if (needsEntry(active)) {
