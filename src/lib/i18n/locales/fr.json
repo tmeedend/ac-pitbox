@@ -5115,6 +5115,8 @@
     },
     "skip": {
       "action": "Passer cette manche…",
+      "blockedGame": "Le jeu tourne : attendez la fin de la séance.",
+      "blockedEntries": "La saison est bloquée par un problème d'engagés, à corriger d'abord.",
       "title": "Passer cette manche",
       "confirm": "À tirer sans toi : {sessions}. Tu n'es pas au départ et tu ne marques aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé ».",
       "confirmLeft": "À tirer sans toi : {sessions}. Tu es classé à l'abandon là où tu as déjà couru : {left}. Tu n'es au départ d'aucune autre et tu n'y marques aucun point. Une qualification non courue est passée : la grille vient du classement. Les séances déjà courues ne changent pas, et les résultats tirés portent la marque « simulé »."

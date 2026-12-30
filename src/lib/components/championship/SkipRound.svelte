@@ -12,11 +12,20 @@
   import { canSkip, skipConfirm } from "$lib/championship/roundRun";
   import { reload } from "$lib/championship/open.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
+  import Frozen from "./Frozen.svelte";
 
   let { view, round, disabled = false }: { view: ChampionshipView; round: Round; disabled?: boolean } = $props();
 
   const races = $derived(view.rounds.find((r) => r.round_id === round.id)?.left_races ?? []);
   let busy = $state(false);
+  /** Why it is off, said on hover like every fixed button (CHAMP§3.2). */
+  const reason = $derived(
+    gameSession.phase !== "idle"
+      ? t("championship.skip.blockedGame")
+      : canSkip(view.issues)
+        ? null
+        : t("championship.skip.blockedEntries"),
+  );
   let error = $state<string | null>(null);
 
   async function skip() {
@@ -42,11 +51,10 @@
 </script>
 
 {#if view.championship.state === "active" && races.length > 0}
-  <button
-    class="btn btn-ghost"
-    type="button"
-    disabled={disabled || busy || gameSession.phase !== "idle" || !canSkip(view.issues)}
-    onclick={() => void skip()}>{t("championship.skip.action")}</button
-  >
+  <Frozen {reason}>
+    <button class="btn btn-ghost" type="button" disabled={disabled || busy || !!reason} onclick={() => void skip()}
+      >{t("championship.skip.action")}</button
+    >
+  </Frozen>
   {#if error}<span class="errbox">{error}</span>{/if}
 {/if}
