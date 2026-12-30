@@ -1010,7 +1010,7 @@ pastille `livery.png` ni de « dont N ajouté ».
 
       **À voir en jeu**, laissé par la revue : l'état « en piste » et l'écran de
       retour avec la frise des séances ; un lest au-delà de 100 sur un
-      adversaire. **Laissé** : `grid.rs` et `championship/mod.rs` à découper.
+      adversaire. **Laissé** : `grid.rs` à découper.
       **Hors périmètre, à ne pas corriger en passant** : les six premières
       manches de 2005, l'Hyperpole, les week-ends mixtes du GT 2016.
 - [ ] **Refonte des écrans de championnat (2026-12-11).** Instruction :
