@@ -78,6 +78,7 @@
     </span>
   </label>
 
+  <p class="deploy-intro">{t("settings.deployBoth")}</p>
   <p class="deploy-intro">{t("settings.twoFoldersDelete")}</p>
 
   {#if devModeError}<div class="status err">{devModeError}</div>{/if}

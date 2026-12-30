@@ -19,6 +19,7 @@
       <DeployModeText mode="symlink" />
     </div>
   </div>
+  <p>{t("settings.deployBoth")}</p>
   <p>{t("settings.twoFoldersDelete")}</p>
 </details>
 
