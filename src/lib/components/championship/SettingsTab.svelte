@@ -43,6 +43,7 @@
     transposedText,
   } from "$lib/championship/labels";
   import { loadWeathers, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
+  import { knockoutStages } from "$lib/championship/wizard";
   import { ownWeekends, roundsWithOwn, type OwnKey } from "$lib/championship/settingsSummary";
   import { pickChampionshipImage } from "$lib/championship/picture";
   import { AGGRESSION_MAX, AGGRESSION_MIN, AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/launch";
@@ -155,10 +156,11 @@
 
   /** The template the season's weekend is, shown in the picker. */
   const currentTemplate = $derived(templateOf(view.championship.settings.format, weekendTemplates()));
+  const stages = $derived(knockoutStages(c.settings.format));
   const sessionsValue = $derived(
     currentTemplate
       ? t(TEMPLATE_KEYS[currentTemplate])
-      : c.settings.format.map((s) => t(SESSION_KEYS[s.kind])).join(", "),
+      : c.settings.format.map((s, i) => (stages.has(i) ? `Q${stages.get(i)}` : t(SESSION_KEYS[s.kind]))).join(", "),
   );
   const own = $derived(ownWeekends(c.rounds, c.settings.format));
 
@@ -190,7 +192,7 @@
       ...(conditions.wear_follows_time ? [t("launch.wearFollowsTime")] : []),
     ].join(" · "),
   );
-  const degrees = (v: number | null) => (v === null ? t("championship.cond.implied") : `${v} °C`);
+  const degrees = (v: number | null) => (v === null ? t("championship.cond.implied") : String(v));
   const trackValue = $derived(
     [
       ...(realWeather

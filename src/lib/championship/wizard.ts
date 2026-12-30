@@ -119,7 +119,7 @@ const STAGE_LAPS = 4;
  * qualifying sessions before a race that starts on a knockout, since the race
  * before it (`knockout::stages` on the Rust side). One alone is an ordinary
  * qualifying. */
-function knockoutStages(format: Session[]): Map<number, number> {
+export function knockoutStages(format: readonly Pick<Session, "kind" | "grid">[]): Map<number, number> {
   const out = new Map<number, number>();
   let since: number[] = [];
   for (const [i, s] of format.entries()) {

@@ -50,7 +50,7 @@
 <style>
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 200px) minmax(170px, 1fr) auto;
     gap: 20px;
     align-items: center;
     min-height: 34px;
@@ -72,8 +72,11 @@
     font-size: 12px;
     color: var(--muted);
   }
+  /* Several buttons wrap: they must not squeeze the value to nothing. */
   .act {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: 8px;
   }
