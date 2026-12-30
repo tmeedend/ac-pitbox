@@ -4968,6 +4968,12 @@
         "manual": "By hand",
         "same_car": "Same car"
       },
+      "eraYears": {
+        "label": "Years",
+        "from": "Earliest year",
+        "to": "Latest year",
+        "undatedOut": "unknown year, left out: {count}"
+      },
       "poolEmpty": "No car found for {places} places: only yours would race.",
       "poolRepeats": "{found} different liveries for {places} places: they repeat.",
       "poolFound": "{found} cars found for {places} places",
@@ -5046,6 +5052,7 @@
         "suggested": "None of the suggested cars is installed.",
         "same_car": "Your car has no other livery.",
         "era": "No installed car of the discipline from the ten years up to the season.",
+        "eraYears": "No installed car of the discipline from {from} to {to}.",
         "family": "No installed car goes with the discipline.",
         "category": "No other installed car in your car's class.",
         "manual": "No car picked yet."

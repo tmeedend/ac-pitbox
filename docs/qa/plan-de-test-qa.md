@@ -433,6 +433,16 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Grand Prix 1997 : 17 manches, du 9 mars au 26 octobre, aucune voiture conseillée. Quatre essais (11:00, 13:00, 9:00, 10:15), une qualification à 13:00. Buenos Aires demande le tracé 6, Hockenheim l’ancien. Tous les résultats comptent.
 - [ ] Même course, vitesse du temps ×10 et « Suivent la vitesse du temps » : le plein de 195 L reste entier.
 
+### A4 — Championnat : années de « Même époque » (4 min)
+
+- [ ] Nouveau championnat, Grand Prix récent, étape du plateau, « Même époque » : un curseur « Années » à deux poignées, de dix ans avant la saison à dix ans après (jamais au-delà de l’année en cours) ; les poignées partent des dix ans d’avant et de la saison. Avec un autre choix d’adversaires, il disparaît.
+- [ ] Resserrer les années : le nombre de « Même époque », la grille et les voitures écartées suivent ; les voitures sans année connue sortent, et leur nombre est dit. Couvrir de nouveau les dix ans d’avant et la saison : elles reviennent.
+- [ ] Grand Prix 1967 : le curseur va de 1957 à 1977, poignées sur 1957 et 1967. Pousser la poignée de droite : des voitures d’après 1967 entrent.
+- [ ] Amener les deux poignées sur la même année : elles restent côte à côte et se reprennent toutes les deux. Pousser l’une au-delà de l’autre l’entraîne.
+- [ ] Resserrer jusqu’à manquer de voitures : l’étape reste sur « Même époque » et dit que les livrées se répètent, ou que seule la voiture du joueur courrait.
+- [ ] Créer le championnat avec des années resserrées : l’onglet Plateau n’a que des voitures de ces années, celle du joueur mise à part.
+- [ ] À la manette : chaque poignée s’atteint, se règle après validation et se quitte.
+
 ## Signaler un problème
 
 Pour chaque ❌, une fiche :

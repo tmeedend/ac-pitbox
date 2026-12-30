@@ -4218,6 +4218,12 @@
         "manual": "A mano",
         "same_car": "Mismo coche"
       },
+      "eraYears": {
+        "label": "Años",
+        "from": "Año más antiguo",
+        "to": "Año más reciente",
+        "undatedOut": "sin año conocido, excluidos: {count}"
+      },
       "poolEmpty": "Ningún coche encontrado para {places} plazas: solo correría el tuyo.",
       "poolRepeats": "{found} decoraciones distintas para {places} plazas: se repiten.",
       "poolFound": "{found} coches encontrados para {places} plazas",

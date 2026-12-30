@@ -4218,6 +4218,12 @@
         "manual": "Von Hand",
         "same_car": "Gleiches Auto"
       },
+      "eraYears": {
+        "label": "Jahre",
+        "from": "Frühestes Jahr",
+        "to": "Spätestes Jahr",
+        "undatedOut": "ohne bekanntes Jahr, ausgelassen: {count}"
+      },
       "poolEmpty": "Kein Auto für {places} Plätze gefunden: nur deines würde fahren.",
       "poolRepeats": "{found} verschiedene Lackierungen für {places} Plätze: sie wiederholen sich.",
       "poolFound": "{found} Autos für {places} Plätze gefunden",

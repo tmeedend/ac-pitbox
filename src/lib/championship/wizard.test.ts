@@ -13,6 +13,8 @@ import {
   averageRoundMinutes,
   carFits,
   eraCars,
+  eraSpan,
+  withinYears,
   fieldShortfall,
   seasonCars,
   chronological,
@@ -1232,6 +1234,55 @@ describe("what goes with a discipline", () => {
       eraCars(cars, GP, 2021, also).map((c) => c.id_interne),
       "a season's other class joins the pool",
     ).toContain("d");
+  });
+
+  describe("the years of « same era » set by hand", () => {
+    const cars = [
+      car("old", "grand_prix", 1955),
+      car("mid", "grand_prix", 1960),
+      car("now", "grand_prix", 1967),
+      car("later", "grand_prix", 1970),
+      car("undated", "grand_prix", null),
+    ];
+    const ERA: [number, number] = [1957, 1967];
+    const kept = (years: [number, number]) =>
+      seasonCars(cars, GP, 1967)
+        .filter((c) => withinYears(c.year, years, ERA))
+        .map((c) => c.id_interne);
+
+    it("reach ten years before and after the season, never past today", () => {
+      expect(eraSpan(cars, 1967, 2026)).toEqual([1957, 1977]);
+      expect(eraSpan([{ year: 2020 }], 2020, 2026), "no car of a year to come").toEqual([2010, 2026]);
+      expect(eraSpan([{ year: 2026 }], 2027, 2026), "a season to come").toEqual([2017, 2027]);
+      expect(eraSpan(cars, null, 2026), "a season of no year: the years of its cars").toEqual([1955, 1970]);
+    });
+
+    it("are not offered when no year tells the cars apart", () => {
+      expect(eraSpan([], 1967, 2026), "no car").toBeNull();
+      expect(eraSpan([{ year: null }, { year: 1990 }], 1967, 2026), "none dated there").toBeNull();
+      expect(eraSpan([{ year: 2020 }, { year: 2020 }], null, 2026), "a single year").toBeNull();
+    });
+
+    it("start as the era itself: no car later than the season, the undated in", () => {
+      expect(kept(ERA)).toEqual(eraCars(cars, GP, 1967).map((c) => c.id_interne));
+      expect(kept(ERA)).toEqual(["now", "mid", "undated"]);
+    });
+
+    it("widened past the season, take the later cars and keep the undated", () => {
+      expect(kept([1957, 1977])).toEqual(["now", "later", "mid", "undated"]);
+    });
+
+    it("narrowed, both years included, leave the undated out", () => {
+      expect(kept([1960, 1967])).toEqual(["now", "mid"]);
+      expect(kept([1961, 1977]), "part of the era only").toEqual(["now", "later"]);
+      expect(kept([1957, 1959]), "no car of those years").toEqual([]);
+    });
+
+    it("too few cars left is said", () => {
+      const places = poolPlaces(kept([1967, 1967]), { now: 4 }, "me");
+      expect(fieldShortfall(places, 21)).toEqual({ kind: "repeats", found: 4, places: 21 });
+      expect(fieldShortfall(poolPlaces(kept([1957, 1959]), {}, "me"), 21)?.kind).toBe("empty");
+    });
   });
 
   it("the car picker lists cars oldest first, the undated last, a year by name", () => {
