@@ -2126,6 +2126,7 @@
     "championshipFrozenSession": "Cette séance a été courue : sa durée reste celle qu'elle a eue.",
     "championshipFrozenFinished": "La saison est terminée : seuls son nom, sa description et sa musique changent encore.",
     "championshipRaceNotLeft": "Il n'y a rien à simuler : cette course est déjà courue ou n'a aucun partant.",
+    "championshipQualifyingNotLeft": "Il n'y a pas de qualification à passer : celle-ci est déjà courue, ou une séance suivante l'est.",
     "championshipGameRunning": "Le jeu tourne : ferme-le d'abord, son résultat n'est pas encore écrit.",
     "shareProtected": "Mod protégé par son auteur : il ne s’exporte pas.",
     "archiveIsPitbox": "Cette archive contient des éléments propres à Pit Box (championnat, grille…). Importe-la comme fichier .pitbox."
@@ -4775,6 +4776,8 @@
       "next": "Séance suivante",
       "run": "Courir : {sessions}",
       "skipPractice": "Passer les essais",
+      "passQualifying": "Passer la qualification…",
+      "passQualifyingConfirm": "{sessions} : vous êtes classé dernier, sans temps, les autres selon leur rythme. Le résultat porte la marque « simulé ».",
       "simulate": "Simuler sans moi…",
       "simulateConfirm": "{session} sera tirée sans vous : vous êtes classé à l'abandon, les autres selon leur rythme. Le résultat porte la marque « simulé ».",
       "simulateAbsentConfirm": "{session} sera tirée sans vous : vous êtes non partant et ne marquez aucun point, les autres sont classés selon leur rythme. Le résultat porte la marque « simulé ».",

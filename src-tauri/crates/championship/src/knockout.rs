@@ -77,6 +77,17 @@ pub fn knockouts(champ: &Championship, round: &Round) -> Vec<Vec<Stage>> {
     out
 }
 
+/// The qualifying sessions passed with the one at `rank` (CHAMP§14.4bis): the
+/// stages of its knockout from there on — out of one, the player has nothing
+/// to run in the next —, else itself alone.
+pub(crate) fn passed_with(champ: &Championship, round: &Round, rank: usize) -> Vec<usize> {
+    knockouts(champ, round)
+        .into_iter()
+        .map(|stages| stages.into_iter().map(|s| s.session).collect::<Vec<_>>())
+        .find(|stages| stages.contains(&rank))
+        .map_or(vec![rank], |stages| stages.into_iter().filter(|s| *s >= rank).collect())
+}
+
 /// The order of each stage run so far, its runners only: the first stage's
 /// whole field, then each next one's cars in the order it timed them — a car
 /// it did not time behind, in the order it came through. `None` before the

@@ -305,7 +305,7 @@ fn score_qualifying(cars: &mut [Classified], ruleset: &Ruleset, event: Option<&E
         .filter(|s| !s.is_empty())
         .unwrap_or(&ruleset.qualifying_scale);
     if !quali_scale.is_empty() {
-        for c in cars.iter_mut().filter(|c| !c.disqualified) {
+        for c in cars.iter_mut().filter(|c| !c.disqualified && !c.absent) {
             let place = c.position.checked_sub(1).and_then(|i| quali_scale.get(i as usize));
             c.points += place.copied().unwrap_or(0.0);
         }

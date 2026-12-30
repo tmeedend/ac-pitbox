@@ -41,10 +41,10 @@ export function stoppedRace(status: RoundView, results: readonly StoredResult[])
   );
 }
 
-/** The race was run and left: simulated, the player retires from it. Never
- * run, they are not at its start (CHAMP§14.4ter). */
-export const begun = (results: readonly StoredResult[], roundId: string, race: number): boolean =>
-  results.some((r) => r.line.round_id === roundId && r.line.session === race);
+/** The session has lines. A race run and left: simulated, the player retires
+ * from it; never run, they are not at its start (CHAMP§14.4ter). */
+export const begun = (results: readonly StoredResult[], roundId: string, session: number): boolean =>
+  results.some((r) => r.line.round_id === roundId && r.line.session === session);
 
 export interface BarInput {
   status: RoundView | undefined;
@@ -68,7 +68,11 @@ export function barOf({ status, results, last, inGame, skipped = [] }: BarInput)
   }
   const stopped = stoppedRace(status, results);
   if (stopped !== null) return { kind: "interrupted", why: "stopped", sessions: [stopped] };
-  if (next) return { kind: "next", launch: next, from: next.sessions[0] };
+  if (next) {
+    // Past its qualifying, when the player passed it: the race is what is left.
+    const done = next.sessions.findLastIndex((k) => begun(results, status.round_id, k));
+    return { kind: "next", launch: next, from: next.sessions[done + 1] };
+  }
   return { kind: "done" };
 }
 
@@ -93,15 +97,29 @@ export function endsOnQualifying(sessions: readonly number[], kinds: readonly Se
   return sessions.some((r) => isQualifying(kinds[r])) && !sessions.some((r) => isRace(kinds[r]));
 }
 
+/** The qualifying sessions the player may pass from the next start, whose
+ * sessions left are `sessions` (CHAMP§14.4bis): its own, and the later stages
+ * of the same knockout. */
+export function passable(
+  sessions: readonly number[],
+  kinds: readonly SessionKind[],
+  knockouts: RoundView["knockouts"],
+): number[] {
+  const first = sessions.find((r) => isQualifying(kinds[r]));
+  if (first === undefined) return [];
+  const stages = knockouts.find((k) => k.some((s) => s.session === first))?.map((s) => s.session) ?? [first];
+  return stages.filter((r) => r >= first);
+}
+
 /** The second gesture of the next start (CHAMP§14.4bis): past its practice —
  * to the next session of the start, or, a lone practice, to the next start —,
  * or, a race first, simulated without the player. */
 export type Skip = { kind: "practice"; from: number | null } | { kind: "simulate"; race: number } | null;
 
-export function skipOf(launch: LaunchView, kinds: readonly SessionKind[], launches: LaunchView[]): Skip {
-  const first = launch.sessions[0];
+export function skipOf(sessions: readonly number[], kinds: readonly SessionKind[], launches: LaunchView[]): Skip {
+  const first = sessions[0];
   if (isPractice(kinds[first])) {
-    const after = launch.sessions.find((r) => !isPractice(kinds[r]));
+    const after = sessions.find((r) => !isPractice(kinds[r]));
     if (after !== undefined) return { kind: "practice", from: after };
     // A lone practice is passed only when a start follows it.
     return launches.some((l) => l.sessions[0] > first) ? { kind: "practice", from: null } : null;

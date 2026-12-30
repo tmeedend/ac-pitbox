@@ -380,7 +380,6 @@ pub fn race_grid(
     at: Key,
 ) -> RaceGrid {
     let (round, rank) = at;
-    let rule = effective_rule(&champ.settings, &champ.rounds[round], rank);
     // shortcut: a category at the back (DISC§16.1) makes Pit Box build every
     // grid, which `game_builds` cannot know: the round's screen still says the
     // game builds a qualifying grid then; teach it the ruleset if one needs both.
@@ -390,6 +389,20 @@ pub fn race_grid(
     {
         return RaceGrid::FromQualifying;
     }
+    built_grid(champ, results, penalties, ruleset, at)
+}
+
+/// The grid Pit Box builds for the race at `at`, even one the game would build
+/// from its qualifying: that of a race sent without it (CHAMP§14.4bis).
+pub fn built_grid(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+    at: Key,
+) -> RaceGrid {
+    let (round, rank) = at;
+    let rule = effective_rule(&champ.settings, &champ.rounds[round], rank);
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
     let (mut order, fallback) = order_for(&rule, &earlier, at);
     let limited = rule.reads_qualifying() || rule.places_after_qualifying();
@@ -479,7 +492,9 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
             let times = earlier.qualifying_times(round, false);
             let mut timed: Vec<(&String, &u32)> = times.iter().collect();
             timed.sort_by_key(|(id, ms)| (**ms, (*id).clone()));
-            or_standings((!timed.is_empty()).then(|| timed.into_iter().map(|(id, _)| id.clone()).collect()))
+            let order = (!timed.is_empty()).then(|| timed.into_iter().map(|(id, _)| id.clone()).collect());
+            // Nobody timed, all of them passed (CHAMP§14.4bis): the latest's order.
+            or_standings(order.or_else(|| earlier.latest_qualifying(round)))
         }
         GridRule::AverageOfQualifying => {
             let times = earlier
@@ -488,7 +503,8 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
                 .filter(|(k, l)| k.0 == round && l.kind.is_qualifying())
                 .map(|(_, l)| (l.entry_id.as_str(), l.session, l.best_lap_ms));
             let averages = crate::crew::qualifying_averages(times);
-            or_standings((!averages.is_empty()).then(|| averages.into_iter().map(|(id, ..)| id).collect()))
+            let order = (!averages.is_empty()).then(|| averages.into_iter().map(|(id, ..)| id).collect());
+            or_standings(order.or_else(|| earlier.latest_qualifying(round)))
         }
         GridRule::Standings => (earlier.standings(), None),
         GridRule::ReverseStandings => {

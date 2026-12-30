@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::format::SessionKind;
 use crate::grid::{mix, race_grid, starters, RaceGrid};
 use crate::model::{Championship, Penalty, ResultLine};
 use crate::ruleset::Ruleset;
@@ -149,6 +150,58 @@ pub fn simulate_one_lap(
     rank: usize,
     player_ms: Option<u32>,
 ) -> Vec<ResultLine> {
+    draw_times(champ, results, lines, (round, rank), player_ms, ONE_LAP_LOST)
+}
+
+/// The qualifying at (`round`, `rank`) the player passes (CHAMP§14.4bis), and
+/// the later stages of its knockout with it: every AI placed by a draw, the
+/// player last, without a time. The AI get times only when an earlier
+/// qualifying of the round has some: a scale made up would be measured against
+/// the real times of the next one.
+pub fn pass_qualifying(
+    champ: &Championship,
+    ruleset: &Ruleset,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    round: usize,
+    rank: usize,
+) -> Vec<ResultLine> {
+    let r = &champ.rounds[round];
+    let mut known = results.to_vec();
+    let mut out = Vec::new();
+    for rank in crate::knockout::passed_with(champ, r, rank) {
+        let kind = r.sessions[rank].kind;
+        let runners = crate::knockout::runners(champ, &known, penalties, ruleset, (round, rank));
+        let lines: Vec<ResultLine> = champ
+            .entries
+            .iter()
+            .filter(|e| e.is_player || runners.as_ref().is_none_or(|cars| cars.contains(&e.id)))
+            .map(|e| ResultLine {
+                absent: e.is_player,
+                ..unrun(&r.id, rank, kind, e.id.clone())
+            })
+            .collect();
+        let scale = !qualifying_times(champ, &known, round, rank).is_empty();
+        let mut drawn = draw_times(champ, &known, &lines, (round, rank), None, 0.0);
+        if !scale {
+            drawn.iter_mut().for_each(|l| l.best_lap_ms = None);
+        }
+        known.extend(drawn.iter().cloned());
+        out.extend(drawn);
+    }
+    out
+}
+
+/// `lines` placed by a time drawn for each AI around its pace, lost with the
+/// chance `lost_rate`; the player's is `player_ms`. No time last.
+fn draw_times(
+    champ: &Championship,
+    results: &[ResultLine],
+    lines: &[ResultLine],
+    (round, rank): (usize, usize),
+    player_ms: Option<u32>,
+    lost_rate: f64,
+) -> Vec<ResultLine> {
     let qualifying = qualifying_times(champ, results, round, rank);
     let best = qualifying
         .values()
@@ -167,7 +220,7 @@ pub fn simulate_one_lap(
             let (spread, lost) = (draw.normal(), draw.unit());
             line.best_lap_ms = if champ.entry(&l.entry_id).is_some_and(|e| e.is_player) {
                 player_ms
-            } else if lost < ONE_LAP_LOST {
+            } else if lost < lost_rate {
                 None
             } else {
                 Some((best * (1.0 + gap_of(champ, &qualifying, best, &l.entry_id) + ONE_LAP_SPREAD * spread)) as u32)
@@ -257,23 +310,28 @@ fn starting_lines(
     let kind = r.weekend(&champ.settings)[rank].kind;
     grid_order(champ, &others, penalties, ruleset, round, rank)
         .into_iter()
-        .map(|entry_id| ResultLine {
-            round_id: r.id.clone(),
-            session: rank,
-            kind,
-            entry_id,
-            position: 0,
-            laps: 0,
-            best_lap_ms: None,
-            total_ms: 0,
-            dnf: false,
-            laps_led: 0,
-            lap_ends_ms: Vec::new(),
-            second_best_lap_ms: None,
-            stage_laps: Vec::new(),
-            absent: false,
-        })
+        .map(|entry_id| unrun(&r.id, rank, kind, entry_id))
         .collect()
+}
+
+/// The line of a car before its session.
+fn unrun(round_id: &str, session: usize, kind: SessionKind, entry_id: String) -> ResultLine {
+    ResultLine {
+        round_id: round_id.to_string(),
+        session,
+        kind,
+        entry_id,
+        position: 0,
+        laps: 0,
+        best_lap_ms: None,
+        total_ms: 0,
+        dnf: false,
+        laps_led: 0,
+        lap_ends_ms: Vec::new(),
+        second_best_lap_ms: None,
+        stage_laps: Vec::new(),
+        absent: false,
+    }
 }
 
 /// One AI car driven from where it stands to the flag, or to a retirement

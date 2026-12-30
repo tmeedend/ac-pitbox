@@ -1212,6 +1212,9 @@ export const deletePenalty = (id: string) => invoke<void>("championship_delete_p
 /** Completes a race the player left by a draw, on their choice (CHAMP§14.4ter). */
 export const simulateRace = (championshipId: string, roundId: string, rank: number) =>
   invoke<void>("championship_simulate_race", { championshipId, roundId, rank });
+/** Passes a qualifying: the player last on it, without a time (CHAMP§14.4bis). */
+export const passQualifying = (championshipId: string, roundId: string, rank: number) =>
+  invoke<void>("championship_pass_qualifying", { championshipId, roundId, rank });
 /** Draws every race a round has left, without the player (CHAMP§14.4bis). */
 export const skipRound = (championshipId: string, roundId: string) =>
   invoke<void>("championship_skip_round", { championshipId, roundId });

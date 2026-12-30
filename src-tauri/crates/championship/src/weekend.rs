@@ -47,11 +47,18 @@ impl Launch {
         self.sessions.iter().position(|s| *s == rank)
     }
 
-    /// Whether this launch of round `round_id` has a result.
+    /// Whether this launch of round `round_id` has a result. A qualifying the
+    /// player passed leaves the race behind it to run (CHAMP§14.4bis).
     pub fn ran(&self, round_id: &str, results: &[ResultLine]) -> bool {
-        results
-            .iter()
-            .any(|x| x.round_id == round_id && self.position_of(x.session).is_some())
+        let of = |rank: usize| {
+            results
+                .iter()
+                .filter(move |l| l.round_id == round_id && l.session == rank)
+        };
+        self.sessions.iter().enumerate().any(|(i, &rank)| {
+            let passed = i + 1 < self.sessions.len() && of(rank).any(|l| l.absent && l.kind.is_qualifying());
+            !passed && of(rank).next().is_some()
+        })
     }
 }
 

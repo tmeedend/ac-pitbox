@@ -4049,6 +4049,8 @@
       "next": "Prossima sessione",
       "run": "Corri: {sessions}",
       "skipPractice": "Salta le prove",
+      "passQualifying": "Salta la qualifica…",
+      "passQualifyingConfirm": "{sessions}: sei classificato ultimo, senza tempo, gli altri secondo il loro passo. Il risultato porta il segno « simulato ».",
       "simulate": "Simula senza di me…",
       "simulateConfirm": "{session} sarà sorteggiata senza di te: sei classificato ritirato, gli altri secondo il loro passo. Il risultato porta il segno « simulato ».",
       "simulateAbsentConfirm": "{session} sarà sorteggiata senza di te: non prendi il via e non fai punti, gli altri sono classificati secondo il loro passo. Il risultato porta il segno « simulato ».",

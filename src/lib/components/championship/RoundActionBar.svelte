@@ -9,13 +9,14 @@
   import { errorText } from "$lib/errors";
   import {
     focusGame,
+    passQualifying,
     simulateRace,
     type ChampionshipView,
     type Round,
     type RoundView,
   } from "$lib/championship/championship";
   import { sessionLabel, sessionName } from "$lib/championship/labels";
-  import { begun, endsOnQualifying, fallbackOf, skipOf, type Bar, type Interruption } from "$lib/championship/roundRun";
+  import { begun, endsOnQualifying, fallbackOf, passable, skipOf, type Bar, type Interruption } from "$lib/championship/roundRun";
   import { clock, sessionClocks } from "$lib/championship/weekend";
   import { reload } from "$lib/championship/open.svelte";
   import LiveDot from "./LiveDot.svelte";
@@ -60,7 +61,8 @@
   const leaves = $derived(
     endsOnQualifying(bar.kind === "next" ? nextSessions : bar.kind === "interrupted" ? bar.sessions : [], kinds),
   );
-  const skip = $derived(bar.kind === "next" && status ? skipOf(bar.launch, kinds, status.launches) : null);
+  const skip = $derived(bar.kind === "next" && status ? skipOf(nextSessions, kinds, status.launches) : null);
+  const passing = $derived(status ? passable(nextSessions, kinds, status.knockouts) : []);
   const fallback = $derived(bar.kind === "interrupted" ? fallbackOf(bar.sessions, kinds) : null);
 
   // In the game: how long it has run, ticking, and the game hour it should end.
@@ -85,15 +87,26 @@
   /** A race left to the draw, on the player's word (CHAMP§14.4ter). */
   async function simulate(race: number) {
     const key = begun(view.results, round.id, race) ? "championship.bar.simulateConfirm" : "championship.bar.simulateAbsentConfirm";
-    const ok = await confirm(t(key, { session: label(race) }), {
-      title: t("championship.bar.simulate"),
-      kind: "warning",
-    });
-    if (!ok) return;
+    await draw(t("championship.bar.simulate"), t(key, { session: label(race) }), () =>
+      simulateRace(view.championship.id, round.id, race),
+    );
+  }
+
+  /** A qualifying left to the draw, the player last (CHAMP§14.4bis). */
+  async function pass(ranks: number[]) {
+    await draw(
+      t("championship.bar.passQualifying"),
+      t("championship.bar.passQualifyingConfirm", { sessions: ranks.map(label).join(" · ") }),
+      () => passQualifying(view.championship.id, round.id, ranks[0]),
+    );
+  }
+
+  async function draw(title: string, message: string, run: () => Promise<void>) {
+    if (!(await confirm(message, { title, kind: "warning" }))) return;
     busy = true;
     error = null;
     try {
-      await simulateRace(view.championship.id, round.id, race);
+      await run();
       await reload();
     } catch (e) {
       error = errorText(e);
@@ -131,6 +144,11 @@
       {:else if skip?.kind === "simulate"}
         <button class="link" type="button" disabled={disabled || busy} onclick={() => void simulate(skip.race)}>
           {t("championship.bar.simulate")}
+        </button>
+      {/if}
+      {#if passing.length}
+        <button class="link" type="button" disabled={disabled || busy} onclick={() => void pass(passing)}>
+          {t("championship.bar.passQualifying")}
         </button>
       {/if}
       <button class="btn btn-primary" type="button" {disabled} onclick={() => onstart(bar.from)}>

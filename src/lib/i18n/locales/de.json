@@ -4049,6 +4049,8 @@
       "next": "Nächste Session",
       "run": "Fahren: {sessions}",
       "skipPractice": "Training überspringen",
+      "passQualifying": "Qualifying überspringen…",
+      "passQualifyingConfirm": "{sessions}: Du wirst ohne Zeit als Letzter gewertet, die anderen nach ihrem Tempo. Das Ergebnis trägt die Markierung « simuliert ».",
       "simulate": "Ohne mich simulieren…",
       "simulateConfirm": "{session} wird ohne dich ausgelost: Du wirst als ausgefallen gewertet, die anderen nach ihrem Tempo. Das Ergebnis trägt die Markierung « simuliert ».",
       "simulateAbsentConfirm": "{session} wird ohne dich ausgelost: Du bist nicht am Start und holst keine Punkte, die anderen werden nach ihrem Tempo gewertet. Das Ergebnis trägt die Markierung « simuliert ».",

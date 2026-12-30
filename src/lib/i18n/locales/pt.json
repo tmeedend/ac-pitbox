@@ -4049,6 +4049,8 @@
       "next": "Próxima sessão",
       "run": "Correr: {sessions}",
       "skipPractice": "Saltar os treinos",
+      "passQualifying": "Pular a classificação…",
+      "passQualifyingConfirm": "{sessions}: você fica em último, sem tempo, os outros pelo ritmo deles. O resultado leva a marca « simulado ».",
       "simulate": "Simular sem mim…",
       "simulateConfirm": "{session} será sorteada sem você: você fica classificado como abandono, os outros pelo ritmo deles. O resultado leva a marca « simulado ».",
       "simulateAbsentConfirm": "{session} será sorteada sem você: você não larga e não marca pontos, os outros são classificados pelo ritmo deles. O resultado leva a marca « simulado ».",

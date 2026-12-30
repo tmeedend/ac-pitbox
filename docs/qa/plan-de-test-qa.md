@@ -335,6 +335,8 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Quitter le jeu : Pit Box ouvre le retour de course, avec le circuit et la voiture de la manche, la place, les places gagnées depuis la grille, les points et le classement mis à jour ; les noms sont ceux vus en jeu.
 - [ ] Lancer la séance suivante depuis cet écran, la courir, revenir : son onglet s’ouvre, et la barre propose la séance d’après, jamais celle qu’on vient de courir.
 - [ ] Quitter une séance avant le premier tour bouclé : l’écran dit « Lecture du résultat… », puis au bout d’une dizaine de secondes que ce lancement n’a donné aucun résultat, et la barre se libère. Une qualification sans tour valable dit « Aucun temps ».
+- [ ] « Passer la qualification… » avant un départ qualification + course : la confirmation nomme la séance, puis la barre propose la course seule ; dans le jeu, vous partez dernier. Avec Q1, Q2 et Q3, les trois se passent d’un coup. Au retour, la qualification porte « simulé ».
+- [ ] Quitter une qualification sans tour bouclé, puis « Grille au classement » : la course part dans l’ordre du championnat.
 - [ ] Incidents : les contacts du joueur d’abord, une ligne par adversaire avec le nombre, ceux entre IA repliés ; la pénalité est dans « ··· » ; le classement se voit au-dessus.
 - [ ] « Passer cette manche… » sur la manche suivante : le joueur y est « Non partant », sans point, et la saison avance d’une manche.
 - [ ] « Passer cette manche… » en karting monotype à 10 karts, puis en Groupe C 1982 à 4 voitures : la manche est « courue », le bouton disparaît, aucun message d’erreur. Le repêchage du karting, sans partant, est « passé ».

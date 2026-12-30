@@ -902,3 +902,103 @@ fn heats_without_the_player_are_drawn_up_to_their_next() {
     qualify(&["me", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]);
     assert!(drawn().is_empty(), "the heat drawn before is now the player's to run");
 }
+
+/// CHAMP§14.4bis: whatever the ruleset, passing its qualifying sessions one
+/// after the other leaves the player last and without a time in each, every
+/// race still to run, and the first of them on a grid of its own.
+#[test]
+fn a_qualifying_is_passed_under_every_shipped_ruleset() {
+    use pitbox_championship::format::Template;
+    let conn = base_in_memory();
+    let mut on_the_grid = 0;
+    for ruleset in pitbox_championship::ruleset::builtins() {
+        let mut champ = advised_season(&conn, &ruleset);
+        champ.entries = (0..12)
+            .map(|i| entry(&format!("e{i}"), i == 1, "", "car", &i.to_string()))
+            .collect();
+        overlay::save_championship(&conn, &champ, "t").unwrap();
+        let kinds: Vec<SessionKind> = champ.rounds[0].sessions.iter().map(|s| s.kind).collect();
+        let first_race = kinds.iter().position(|k| k.is_race()).unwrap_or(kinds.len());
+        for rank in (0..first_race).filter(|&k| kinds[k].is_qualifying()) {
+            // A knockout's later stages went with its first.
+            let done = super::super::result_lines(&conn, &champ.id).unwrap();
+            if !done.iter().any(|l| l.session == rank) {
+                pass_qualifying(&conn, &champ.id, "rd", rank).unwrap_or_else(|e| panic!("{}: {e}", ruleset.id));
+            }
+            let lines = super::super::result_lines(&conn, &champ.id).unwrap();
+            let me = lines.iter().find(|l| l.session == rank && l.entry_id == "e1").unwrap();
+            let last = lines.iter().filter(|l| l.session == rank).map(|l| l.position).max();
+            assert_eq!(Some(me.position), last, "{}, session {rank}: last", ruleset.id);
+            assert!(me.absent && me.best_lap_ms.is_none(), "{}: no time", ruleset.id);
+        }
+        let lines = super::super::result_lines(&conn, &champ.id).unwrap();
+        // A heat of other groups is drawn at once (DISC§18.4), none of theirs.
+        assert!(
+            !lines.iter().any(|l| l.kind.is_race() && l.entry_id == "e1"),
+            "{}: the player's races are still to run",
+            ruleset.id
+        );
+        // The rules that order the whole field by the qualifying put them last.
+        use pitbox_championship::grid::{built_grid, effective_rule, GridRule, RaceGrid};
+        let whole_field = first_race < kinds.len()
+            && matches!(
+                effective_rule(&champ.settings, &champ.rounds[0], first_race),
+                GridRule::Qualifying
+                    | GridRule::BestOfQualifying
+                    | GridRule::AverageOfQualifying
+                    | GridRule::SecondBestQualifyingLap
+                    | GridRule::Knockout { .. }
+            )
+            && champ.rounds[0].sessions.iter().all(|s| s.groups.is_none())
+            && ruleset.back_of_grid.is_none();
+        if whole_field && !lines.is_empty() {
+            let RaceGrid::Ordered { order, .. } = built_grid(&champ, &lines, &[], &ruleset, (0, first_race)) else {
+                panic!("Pit Box builds it");
+            };
+            assert_eq!(
+                order.last().map(String::as_str),
+                Some("e1"),
+                "{}: last on the grid",
+                ruleset.id
+            );
+            on_the_grid += 1;
+        }
+        overlay::delete_championship(&conn, &champ.id).unwrap();
+    }
+    assert!(
+        on_the_grid > 50,
+        "most rulesets order the field that way: {on_the_grid}"
+    );
+    // The ordinary weekend, qualifying and race in one start.
+    let mut champ = super::super::create(&conn, "Season").unwrap();
+    champ.entries = (0..4)
+        .map(|i| entry(&format!("e{i}"), i == 1, "", "car", &i.to_string()))
+        .collect();
+    champ.rounds = vec![round_of(Template::GrandPrix)];
+    champ.rounds[0].sessions = Template::GrandPrix.chained();
+    overlay::save_championship(&conn, &champ, "t").unwrap();
+    assert!(
+        pass_qualifying(&conn, &champ.id, "rd", 2).is_err(),
+        "a race is not passed"
+    );
+    pass_qualifying(&conn, &champ.id, "rd", 1).unwrap();
+    assert!(pass_qualifying(&conn, &champ.id, "rd", 1).is_err(), "once");
+    let after = super::super::load(&conn, &champ.id).unwrap();
+    assert_eq!(
+        after.state,
+        ChampionshipState::Active,
+        "its race left, the season goes on"
+    );
+    let lines = super::super::result_lines(&conn, &champ.id).unwrap();
+    assert!(
+        lines.iter().all(|l| l.best_lap_ms.is_none()),
+        "no real time, none made up"
+    );
+    let (_, launch) = after.rounds[0].launch_of(&after.settings, 2).unwrap();
+    assert!(!launch.ran("rd", &lines), "its race is still to run");
+    let ruleset = super::super::season_ruleset(&conn, &after);
+    let (setup, _) =
+        super::super::launch::build_setup(&after, &lines, &[], &ruleset, 0, 2, serde_json::json!({}), &|_| None)
+            .unwrap();
+    assert_eq!(setup["start_position"], 4, "last on the grid");
+}

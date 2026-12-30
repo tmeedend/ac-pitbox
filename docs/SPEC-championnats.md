@@ -1749,7 +1749,8 @@ le geste (§6.3).
 
 - **la suivante** : les séances du prochain départ et « Courir » nommé d'après
   elles ; « Passer les essais » quand le départ commence par des essais et
-  qu'une séance plus tardive peut partir (§14.4bis), « Simuler sans moi… »
+  qu'une séance plus tardive peut partir (§14.4bis), « Passer la
+  qualification… » quand il en contient une (§14.4bis), « Simuler sans moi… »
   pour une course (§14.4ter) ;
 - **en piste**, tant que le jeu tourne sur un départ de la manche : depuis
   combien de temps, l'arrivée attendue, et « Revenir au jeu », qui le ramène
@@ -1881,6 +1882,18 @@ la course part alors du classement (§8.1). Le jeu démarre à l'heure où cette
 séance aurait commencé ; les séances passées restent sans résultat. Un départ
 resté sans résultat est **passé** dès qu'un départ suivant de la manche a
 couru : la manche est courue sans lui.
+
+**« Passer la qualification… »** vaut une qualification abandonnée sans temps :
+le joueur est classé dernier et n'en marque aucun point, les IA sont classées
+par un tirage selon leur rythme, le résultat porte la marque « simulé », et la
+course reste à courir — y compris dans le même départ, dont les essais sont
+alors passés aussi. La grille suit la règle de la course (§8) : le joueur part
+dernier partout où elle suit la qualification, dernier de sa classe ou de son
+groupe quand elle les sépare. Les étapes restantes d'une qualification
+éliminatoire (`DISC§9.4`) se passent ensemble ; deux séances dont on garde le
+meilleur temps se passent une par une. Les IA n'ont de temps que si une
+qualification de la manche en a déjà donné : sinon seul leur ordre est tiré, un
+temps inventé fausserait la séance suivante. Refusé pendant que le jeu tourne.
 
 **« Passer cette manche… »**, sur la manche et à l'accueil d'une saison en
 cours, tire toutes les courses qu'il lui reste, dans l'ordre, comme une course

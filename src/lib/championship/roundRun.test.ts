@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchState, LaunchView, RoundView, SessionKind, StoredResult } from "./championship";
-import { barOf, begun, canSkip, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipConfirm, skipOf } from "./roundRun";
+import { barOf, begun, canSkip, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, passable, skipConfirm, skipOf } from "./roundRun";
 
 const launch = (sessions: number[], run = false, passed = false): LaunchView => ({
   sessions,
@@ -153,15 +153,27 @@ describe("skipping a round (CHAMP§14.4bis)", () => {
 
 describe("the second gesture of the next start", () => {
   it("passes a practice to the session after it, or to the next start", () => {
-    expect(skipOf(launch([0, 1, 2]), GP, [launch([0, 1, 2])])).toEqual({ kind: "practice", from: 1 });
+    expect(skipOf([0, 1, 2], GP, [launch([0, 1, 2])])).toEqual({ kind: "practice", from: 1 });
     const alone = [launch([0]), launch([1, 2])];
-    expect(skipOf(alone[0], GP, alone)).toEqual({ kind: "practice", from: null });
-    expect(skipOf(launch([0]), ["practice"], [launch([0])]), "nothing to pass to").toBeNull();
+    expect(skipOf([0], GP, alone)).toEqual({ kind: "practice", from: null });
+    expect(skipOf([0], ["practice"], [launch([0])]), "nothing to pass to").toBeNull();
   });
 
   it("simulates a race without the player, and offers nothing before a qualifying", () => {
-    expect(skipOf(launch([1]), SPRINT, [])).toEqual({ kind: "simulate", race: 1 });
-    expect(skipOf(launch([0]), SPRINT, [])).toBeNull();
+    expect(skipOf([1], SPRINT, [])).toEqual({ kind: "simulate", race: 1 });
+    expect(skipOf([0], SPRINT, [])).toBeNull();
+  });
+
+  it("passes a qualifying, a knockout's later stages with it, then leaves the race to run", () => {
+    expect(passable([0, 1, 2], GP, []), "past its practice too").toEqual([1]);
+    expect(passable([2], GP, []), "none before a race").toEqual([]);
+    const stages = [0, 1, 2].map((session) => ({ session, cars: 10 }));
+    const q: SessionKind[] = ["qualifying", "qualifying", "qualifying", "race"];
+    expect(passable([1], q, [stages]), "Q1 run, Q2 and Q3 go together").toEqual([1, 2]);
+
+    const status = round([launch([0, 1, 2])]);
+    const bar = barOf({ status, results: [result(1, 0, true)], last: null, inGame: false });
+    expect(bar.kind === "next" && bar.from, "the race of the same start").toBe(2);
   });
 });
 

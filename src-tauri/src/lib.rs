@@ -315,6 +315,7 @@ pub fn run() {
             commands::championship::championship_add_penalty,
             commands::championship::championship_delete_penalty,
             commands::championship::championship_simulate_race,
+            commands::championship::championship_pass_qualifying,
             commands::championship::championship_skip_round,
             commands::championship::championship_launch_setup,
             commands::championship::championship_real_weather,

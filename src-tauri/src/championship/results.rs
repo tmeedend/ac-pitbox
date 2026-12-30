@@ -479,6 +479,39 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
     keep(conn, &champ, round_id, &[rank], &stored, &now)
 }
 
+/// Passes the qualifying at (`round_id`, `rank`) (CHAMP§14.4bis), as if the
+/// player had left it without a time: the AI are placed by a draw, the player
+/// last, and the race behind it stays to run. Refused once it, or a later
+/// session of the round, has a result.
+pub fn pass_qualifying(conn: &Connection, championship_id: &str, round_id: &str, rank: usize) -> Result<(), String> {
+    let champ = super::load(conn, championship_id)?;
+    let round = champ
+        .rounds
+        .iter()
+        .position(|r| r.id == round_id)
+        .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
+    let results = super::result_lines(conn, championship_id)?;
+    let qualifying = champ.rounds[round]
+        .sessions
+        .get(rank)
+        .is_some_and(|s| s.kind.is_qualifying());
+    if !qualifying || results.iter().any(|l| l.round_id == round_id && l.session >= rank) {
+        return Err(crate::errors::CHAMPIONSHIP_QUALIFYING_NOT_LEFT.into());
+    }
+    let ruleset = super::season_ruleset(conn, &champ);
+    let classed = super::classes::with_deduced(conn, &champ, &ruleset);
+    let penalties = overlay::list_championship_penalties(conn, championship_id).map_err(|e| e.to_string())?;
+    let now = super::now();
+    let stored: Vec<StoredResult> =
+        pitbox_championship::simulate::pass_qualifying(&classed, &ruleset, &results, &penalties, round, rank)
+            .into_iter()
+            .map(|line| stored_line(line, true, &now))
+            .collect();
+    let mut sessions: Vec<usize> = stored.iter().map(|s| s.line.session).collect();
+    sessions.dedup();
+    keep(conn, &champ, round_id, &sessions, &stored, &now)
+}
+
 /// Skips a round (CHAMP§14.4bis): every race it still has is drawn, in order,
 /// each on the grid the ones before it give; a qualifying left unrun leaves
 /// the race to start from the standings, and what was run stays. All of them
@@ -534,7 +567,7 @@ fn simulate_ahead(conn: &Connection, champ: &Championship, round_id: &str, now: 
     let weekend = champ.rounds[round].weekend(&champ.settings);
     for launch in champ.rounds[round].launches(&champ.settings) {
         let mine = |s: &StoredResult| s.line.round_id == round_id && launch.position_of(s.line.session).is_some();
-        let ran = stored.iter().any(mine);
+        let ran = launch.ran(round_id, &lines_in(&stored));
         // A practice left unrun decides nothing; anything else unrun stops
         // the draw, the grids after it depend on it.
         let practice = launch

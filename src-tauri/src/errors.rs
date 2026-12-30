@@ -62,6 +62,8 @@ pub const CHAMPIONSHIP_NO_PLAYER: &str = "errors.championshipNoPlayer";
 pub const CHAMPIONSHIP_ROUND_BLOCKED: &str = "errors.championshipRoundBlocked";
 /// A race already run, drawn or without a starter: nothing to simulate.
 pub const CHAMPIONSHIP_RACE_NOT_LEFT: &str = "errors.championshipRaceNotLeft";
+/// Not a qualifying, or one already run or gone past: nothing to pass.
+pub const CHAMPIONSHIP_QUALIFYING_NOT_LEFT: &str = "errors.championshipQualifyingNotLeft";
 pub const CHAMPIONSHIP_GAME_RUNNING: &str = "errors.championshipGameRunning";
 pub const CHAMPIONSHIP_NOT_A_CHAMP: &str = "errors.championshipNotAChamp";
 pub const CHAMPIONSHIP_RULESET_IN_USE: &str = "errors.championshipRulesetInUse";

@@ -13,7 +13,7 @@ use pitbox_championship::ballast::success_ballast;
 use pitbox_championship::calendar;
 use pitbox_championship::conditions::{Resolved, WeatherChoice};
 use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKind};
-use pitbox_championship::grid::{race_grid, starters, RaceGrid};
+use pitbox_championship::grid::{built_grid, race_grid, starters, RaceGrid};
 use pitbox_championship::knockout;
 use pitbox_championship::model::{Championship, Entry, Penalty, ResultLine, Round, Session};
 use pitbox_championship::ruleset::Ruleset;
@@ -149,9 +149,14 @@ pub fn build_setup(
     let player = champ.player().ok_or(crate::errors::CHAMPIONSHIP_NO_PLAYER)?;
     let cond = r.conditions_of(&champ.settings, &launch);
 
+    // Sent without its qualifying, a race has no grid of the game's.
+    let grid_of = match shape.qualifying {
+        Some(_) => race_grid,
+        None => built_grid,
+    };
     let grid = shape
         .race
-        .map(|s| race_grid(champ, results, penalties, ruleset, (round, launch.sessions[s])));
+        .map(|s| grid_of(champ, results, penalties, ruleset, (round, launch.sessions[s])));
     // A stage of a knockout after its first (DISC§9.4): only the cars still
     // in are sent. A launch with a race has its own starters.
     let runners = match (shape.race, shape.qualifying) {
@@ -978,5 +983,16 @@ mod tests {
             build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap_err(),
             crate::errors::CHAMPIONSHIP_NO_PLAYER
         );
+    }
+
+    /// CHAMP§14.4bis: sent without its qualifying, a race has no grid of the
+    /// game's: Pit Box builds it, or the player starts anywhere.
+    #[test]
+    fn a_race_sent_without_its_qualifying_starts_on_a_grid_pit_box_builds() {
+        let c = champ(Template::GrandPrix);
+        let (whole, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap();
+        assert!(whole["start_position"].is_null(), "the game's own grid");
+        let (alone, _) = build_setup(&c, &[], &[], &f1(), 0, 2, json!({}), &no_plans).unwrap();
+        assert!(alone["start_position"].is_number(), "the standings' grid");
     }
 }

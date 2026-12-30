@@ -2126,6 +2126,7 @@
     "championshipFrozenSession": "This session was run: it keeps the length it had.",
     "championshipFrozenFinished": "The season is finished: only its name, description and music still change.",
     "championshipRaceNotLeft": "Nothing to simulate: this race has already been run or has no starters.",
+    "championshipQualifyingNotLeft": "No qualifying to skip: this one has already been run, or a later session has.",
     "championshipGameRunning": "The game is running: close it first, its result is not written yet.",
     "shareProtected": "This mod is protected by its author: it can’t be exported.",
     "archiveIsPitbox": "This archive holds items only Pit Box reads (championship, grid…). Import it as a .pitbox file."
@@ -4775,6 +4776,8 @@
       "next": "Next session",
       "run": "Run: {sessions}",
       "skipPractice": "Skip practice",
+      "passQualifying": "Skip qualifying…",
+      "passQualifyingConfirm": "{sessions}: you are classified last, without a time, the others by their pace. The result carries the « simulated » mark.",
       "simulate": "Simulate without me…",
       "simulateConfirm": "{session} will be drawn without you: you are classified as retired, the others by their pace. The result carries the « simulated » mark.",
       "simulateAbsentConfirm": "{session} will be drawn without you: you do not start and score no points, the others are placed by their pace. The result carries the « simulated » mark.",

@@ -285,6 +285,22 @@ pub fn championship_simulate_race(
     championship::results::simulate(&conn, &championship_id, &round_id, rank)
 }
 
+/// Passes a qualifying: the player last on it, without a time (CHAMP§14.4bis).
+#[tauri::command]
+pub fn championship_pass_qualifying(
+    db: State<Db>,
+    championship_id: String,
+    round_id: String,
+    rank: usize,
+) -> Result<(), String> {
+    // A session under way still has its result to write.
+    if super::session::is_game_running() {
+        return Err(crate::errors::CHAMPIONSHIP_GAME_RUNNING.into());
+    }
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::results::pass_qualifying(&conn, &championship_id, &round_id, rank)
+}
+
 /// Draws every race a round has left, without the player (CHAMP§14.4bis).
 #[tauri::command]
 pub fn championship_skip_round(
