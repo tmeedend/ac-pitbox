@@ -305,6 +305,15 @@ impl Part {
         }
     }
 
+    /// Keeps what was said, for the next export to propose it again. A skin or
+    /// a sound has its author on its own sheet: said here, it is said there.
+    pub fn remember(&self, conn: &Connection) -> rusqlite::Result<()> {
+        if self.entity == EntityKind::SubMod {
+            overlay::set_sub_author(conn, &self.id, self.about.about.author.as_deref())?;
+        }
+        overlay::set_content_about(conn, self.entity, &self.id, &self.about)
+    }
+
     /// Whether it can travel, and what it weighs.
     pub fn check(&self) -> (Carry, u64) {
         match self.files() {

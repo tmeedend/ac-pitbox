@@ -69,7 +69,7 @@ impl Pc {
     fn part(&self, entity: EntityKind, id: &str, about: About) -> Part {
         let mut part = pack::locate(&self.conn, &self.cfg, entity, id).unwrap();
         part.identify(about);
-        overlay::set_content_about(&self.conn, entity, id, &part.about).unwrap();
+        part.remember(&self.conn).unwrap();
         part
     }
 
@@ -458,7 +458,14 @@ fn a_new_version_of_a_declared_sound_keeps_its_switch() {
             .find(|s| s.sub_type == "SOUND" && s.removable)
             .unwrap()
     };
+    a.part(EntityKind::SubMod, &find(&a).id, by("Sid"));
     let out = a.export("loud", &[(a.part(EntityKind::SubMod, &find(&a).id, by("Cid")), false)]);
+    let again = pack::locate(&a.conn, &a.cfg, EntityKind::SubMod, &find(&a).id).unwrap();
+    assert_eq!(
+        again.about.about.author.as_deref(),
+        Some("Cid"),
+        "the last author said is proposed again"
+    );
 
     let b = Pc::new();
     b.import(&b.car("car", "A"), &[]);

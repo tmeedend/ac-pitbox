@@ -188,7 +188,7 @@ pub async fn content_export(app: AppHandle, parts: Vec<PartRequest>, path: Strin
             for p in parts {
                 let mut part = pack::locate(&conn, &cfg, p.entity, &p.id)?;
                 part.identify(p.about);
-                crate::overlay::set_content_about(&conn, p.entity, &p.id, &part.about).map_err(|e| e.to_string())?;
+                part.remember(&conn).map_err(|e| e.to_string())?;
                 located.push((part, p.optional));
             }
         }
