@@ -543,7 +543,8 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 sources) : les autres séries les empruntent, faute de source.
 Les vitesses NASCAR sont celles d'aujourd'hui, pour toutes les saisons.
 
-**La voiture de sécurité virtuelle** (Grand Prix dès 2015) sort à la place de
+**La voiture de sécurité virtuelle** (Grand Prix dès 2015, F2 depuis 2017, F3
+de l'époque 2016–2018, de 2021 et d'aujourd'hui) sort à la place de
 la vraie pour un incident : chacun ralentit où il est, à la même vitesse, sans
 regroupement ni file. Sa fin est annoncée, le feu vert tombe 12 s après, où que
 soit le premier : le règlement sportif de la FIA dit entre 10 et 15 s (2015,
@@ -554,6 +555,22 @@ vraie, comptée après cinq secondes pour freiner, et plus après son arrivée)
 prend un drive-through ; les dépassements ne sont pas jugés un à un.
 
 \* Non sourcé : le règlement ne fixe aucun délai, la direction de course juge.
+
+**En endurance et en GT, la même neutralisation se fait à 80 km/h**, la vitesse
+que le règlement fixe : l'app l'appelle alors « Full course yellow ». Tout le
+reste est celui de la virtuelle ci-dessus, fin annoncée et sanction comprises,
+et la vraie voiture de sécurité qui la suit reprend sa propre allure. Elle vaut
+pour le championnat du monde (dès 2014 : règlement 2014, art. 82 A ; 2027,
+art. 14.5), la série européenne (2026, art. 14.5) et le GT actuel (2018,
+art. 199 ; 2026, art. 39.4).
+
+| Écart assumé | Dans la réalité |
+| --- | --- |
+| Voie des stands ouverte sous la virtuelle comme à 80 km/h | F2 et F3 n'y laissent entrer que pour changer de pneus ou réparer ; l'endurance d'aujourd'hui et la neutralisation courte du GT la ferment, sauf urgence |
+| F2 2017 à l'allure des saisons suivantes | 80 km/h sur toute la piste, cette seule année (art. 40.5) ; l'époque 2017–2020 n'a qu'une règle |
+| GP2 2012–2016 : voiture de sécurité seule | une virtuelle dans ses dernières saisons au mieux |
+| GT 2016 : voiture de sécurité seule | une neutralisation existait, sa vitesse cette année-là n'est pas sourcée |
+| F3 2016–2018 à l'allure du Grand Prix | elle existait en 2016, son fonctionnement n'est pas sourcé |
 
 **Une IA coincée hors de la piste abandonne** : moins de 15 m en 20 s, et elle
 rentre à son stand comme au drapeau noir, sans disqualification ni voiture de
@@ -1449,7 +1466,7 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 | Fenêtre d'arrêt partagée en deux groupes de catégories | sprint | ignoré : décidée épreuve par épreuve ; une seule fenêtre |
 | Catégorie Pro-Am des 24 h | endurance | ignoré |
 | Départ lancé | les deux | app Pit Box (§6.3) |
-| Voiture de sécurité | les deux | app Pit Box (§6.4) |
+| Voiture de sécurité, neutralisation à 80 km/h | les deux | app Pit Box (§6.4) |
 
 ### 11.2 Ce que le modèle ajoute
 
@@ -1631,6 +1648,7 @@ aucune n'est conseillée.
 | Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…) | Groupe C | ignoré : elles marquaient, mais AC n'en livre pas, et la fiche le dit |
 | Départ lancé | tous | app Pit Box (§6.3) |
 | Voiture de sécurité | tous sauf le Groupe C | app Pit Box (§6.4) |
+| Neutralisation à 80 km/h | championnat du monde et série européenne | app Pit Box (§6.4) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6).
@@ -1961,7 +1979,7 @@ les championnats hors d'Europe.
 | Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
 | Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
 | Voiture de sécurité | tous | app Pit Box (§6.4) |
-| Voiture de sécurité virtuelle | F2 et F3, dès 2012 | ignoré (§19) |
+| Voiture de sécurité virtuelle | F2 2017–, F3 2016–2018, 2021 et actuelle | app Pit Box (§6.4) ; ignorée en 2012–2016 |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes
@@ -2395,7 +2413,7 @@ Le faux départ est arbitré comme ailleurs (§6).
 
 ## 19. Hors v1
 
-Voiture de sécurité virtuelle en F2 et F3 ; qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
+Qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points) ; la radio de l'équipe à la voix (DISC§6.5), par

@@ -382,6 +382,10 @@ pub struct SafetyCar {
     /// A short incident brings the virtual one (Grand Prix from 2015).
     #[serde(rename = "virtual")]
     pub virtual_first: bool,
+    /// The speed the virtual one is held at, where the rules fix it: the
+    /// full course yellow of endurance and GT.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub virtual_kmh: Option<u32>,
     /// The speed published for the round's circuit (stock car), which the
     /// launch sets (`caution_speeds`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -749,6 +753,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             lapped_wait: p.safety_car_lapped_wait.unwrap_or(false),
             slower_percent: p.safety_car_slower_percent.unwrap_or(SAFETY_CAR_SLOWER_PERCENT),
             virtual_first: p.virtual_safety_car.unwrap_or(false),
+            virtual_kmh: p.virtual_safety_car_kmh,
             mph: None,
         }),
         american: judged.american,

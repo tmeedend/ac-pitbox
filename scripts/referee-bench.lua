@@ -727,6 +727,43 @@ case('the player who races on under the virtual safety car gets a drive-through'
   check(#dt == 1 and dt[1].rule == 'safety_car', '2.5 km in 7 s at 90 km/h')
 end)
 
+-- DISC§6.4: endurance and GT fix the speed, whatever the pace measured.
+case('a full course yellow holds everyone at the speed the rules fix', function()
+  local w = underway({ virtual = true, virtual_kmh = 80 }, { { 2, 0.1, 1 }, { 2, 0.05, 2 }, { 2, 0.02, 3 } }, nil,
+    { pit_lane_speed = true, black_flag = true, black_flag_laps = 3, black_flag_laps_excluded = 'safety_car_or_virtual' })
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  w.frame(function() w.cars[2].speedKmh = 0 end)
+  later(w, 11)
+  w.frame()
+  check(#w.events('virtual_safety_car', 0) == 1 and w.said('^Full course yellow: hold 80 km/h$'), 'told by its name')
+  check(w.said('^No drive%-through under the full course yellow$'), 'no penalty served under it')
+  check(not w.said('[Vv]irtual'), 'never called the virtual safety car')
+  local held = w.calledWith('setAITopSpeed', 1)
+  check(held[#held] == 80, 'the AI at 80')
+  w.frame(function() w.cars[2].speedKmh = 100 end)
+  later(w, 6)
+  w.frame()
+  check(w.said('^Full course yellow ending$'), 'its end said')
+  -- 80 km/h allows 221 m in 7 s with the margins; at 200 the player ran 390 m.
+  w.frame(function() w.cars[0].splinePosition = w.cars[0].splinePosition + 390 / w.sim.trackLengthM end)
+  later(w, 7)
+  w.frame()
+  local dt = w.events('drive_through', 0)
+  check(#w.events('green', 0) == 1 and dt[#dt].rule == 'safety_car', 'raced on: a drive-through at the green')
+end)
+
+-- The fixed speed is the full course yellow's alone (DISC§6.4).
+case('the safety car after a full course yellow runs at its own pace', function()
+  local w = underway({ virtual = true, virtual_kmh = 80 }, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
+  w.frame(function() w.cars[2].speedKmh = 0 end)
+  later(w, 11)
+  later(w, 31)
+  w.frame()
+  local out = w.events('safety_car', 0)
+  check(#out == 1 and out[1].pace_kmh == 90, 'the safety car, not at 80')
+end)
+
 -- Seen in the game (Imola, 2026): an AI rocking in the gravel called the
 -- safety car out, again and again.
 case('an AI stuck off the track goes back to the pits and retires, no safety car', function()
@@ -1329,6 +1366,13 @@ case('the race strip says what to hold while the race is neutralised', function(
   texts = stripTexts()
   check(texts:find('VIRTUAL SAFETY CAR', 1, true) and texts:find('90 KM/H', 1, true), 'the virtual one: the speed: ' .. texts)
   check(window(windowPace):find('no overtaking', 1, true) ~= nil, 'and the pace window: ' .. window(windowPace))
+  local y = strip(2026, nil, { safety_car = { virtual = true, virtual_kmh = 80 } })
+  y.frame(function() y.cars[2].speedKmh = 0 end)
+  y.frame(function() y.sim.currentSessionTime = y.sim.currentSessionTime + 11000 end)
+  y.frame()
+  texts = stripTexts()
+  check(texts:find('FULL COURSE YELLOW', 1, true) and texts:find('80 KM/H', 1, true), 'at a fixed speed: ' .. texts)
+  check(window(windowPace):find('FULL COURSE YELLOW', 1, true) ~= nil, 'its name: ' .. window(windowPace))
 end)
 
 -- A penalty called, car 0 through the pit lane too fast and out.

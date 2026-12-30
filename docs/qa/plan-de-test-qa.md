@@ -158,7 +158,9 @@ Réglages : **GT**, **GT — endurance**, session de course, **8** tours, ×5.
 - [ ] Pit stop ouverte ; le compte des tours restants ne dépasse jamais la fin de course.
 - [ ] **Call the safety car** (fenêtre Pit Box Referee) : « Safety car », Pace s’ouvre avec la vitesse à tenir (un tour 35 % plus long que le rythme de course, plus 90 km/h), « Safety car in this lap » au début du dernier tour, puis retour au vert.
 - [ ] Au vert, toutes les IA reprennent leur rythme, dernières comprises.
-- [ ] En Grand Prix 2026, une voiture arrêtée sur la piste : « Virtual safety car », personne ne se regroupe, « Virtual safety car ending » puis le vert 12 s après. Arrêtée plus de 30 s : la vraie voiture de sécurité.
+- [ ] En Grand Prix 2026, une voiture arrêtée sur la piste : « Virtual safety car », personne ne se regroupe, « Virtual safety car ending » puis le vert 12 s après. Arrêtée plus de 30 s : la vraie voiture de sécurité. Pareil en Formule 2 et Formule 3 d’aujourd’hui.
+- [ ] En **GT — endurance** ou en prototypes (championnat du monde), une voiture arrêtée sur la piste : « Full course yellow: hold 80 km/h », le même nom dans le bandeau, Pace (TARGET 80 KM/H) et la tour de TV moderne, jamais « Virtual safety car » ; « Full course yellow ending » puis le vert 12 s après. Rouler plus vite : drive-through au vert.
+- [ ] Même chose avec une pénalité à purger : « No drive-through under the full course yellow ».
 - [ ] L’horloge du relais démarre au vert, pas pendant le tour de formation.
 - [ ] Ctrl+H : le relais passe au coéquipier, les messages de temps de conduite restent lisibles.
 
@@ -417,6 +419,8 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Réglages, « Chaque manche », vitesse du temps ×4, « Dégâts, carburant, usure » : choisir « Suivent la vitesse du temps » : les curseurs disparaissent, la ligne annonce 400 % pour les deux.
 - [ ] Choisir « Valeurs choisies » : deux curseurs à 100 %, la vitesse du temps ne les change pas. Choisir « Écran de session » : la ligne le dit, plus de curseur.
 - [ ] Sur une manche, choisir une autre source, puis « rétablir » : la manche reprend celle de la saison.
+
+- [ ] Fiche du règlement GT — endurance, et règles d’une manche : « neutralisation à 80 km/h (full course yellow) pour un incident court » ; en F2 et F3 : « voiture de sécurité virtuelle » ; en GT 2016, ni l’une ni l’autre.
 
 ### A3 — Championnat : Grands Prix d’époque (6 min)
 

@@ -276,7 +276,8 @@ fn draft_schema() -> Value {
     }, "required": ["type"] });
     let safety_car_lapped = json!({ "enum": ["stay", "unlap", "lucky_dog"], "description": "The lapped cars under the safety car: stay (usual), unlap (all take their lap back, Grand Prix from 2012), lucky_dog (the first of them only, stock car)." });
     let safety_car_slower_percent = json!({ "type": "integer", "description": "How much longer than at the race pace a lap behind the safety car takes, in %. Usual: 35. Stock car runs at the speed published for the circuit instead." });
-    let virtual_safety_car = json!({ "type": "boolean", "description": "A virtual safety car first, for a short incident. Usual: Grand Prix from 2015." });
+    let virtual_safety_car = json!({ "type": "boolean", "description": "A virtual safety car first, for a short incident. Usual: Grand Prix from 2015, F2, F3, endurance, current GT." });
+    let virtual_safety_car_kmh = json!({ "type": "integer", "description": "The fixed speed of the virtual safety car, in km/h: a full course yellow. Usual: 80 in endurance and GT; absent elsewhere, the safety car's pace." });
     let stop_sanctions = json!({ "type": "object", "description": "The real regulations' sanctions of the mandatory stop. Usual (one-make cup): 5 s outside, 1 s a second short or less, 20 s short.", "properties": {
         "outside": sanction, "short_within_second": sanction, "short": sanction
     }, "required": ["outside", "short_within_second", "short"] });
@@ -308,7 +309,8 @@ fn draft_schema() -> Value {
             "safety_car_pits_closed": { "type": "boolean", "description": "Pits closed until the leader's first passage on the line behind the safety car (ovals). Usual: open." },
             "safety_car_lapped": safety_car_lapped,
             "safety_car_slower_percent": safety_car_slower_percent,
-            "virtual_safety_car": virtual_safety_car
+            "virtual_safety_car": virtual_safety_car,
+            "virtual_safety_car_kmh": virtual_safety_car_kmh
         }}
     }});
     // Apart: one json! more and the ruleset's literal passes the macro recursion limit.

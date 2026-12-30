@@ -809,7 +809,7 @@ function windowPace()
   if not p then return end
   local pit = p.kind == 'pit'
   local name = lex.say(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car'
-    or p.kind == 'virtual' and 'Virtual safety car' or 'Formation lap')
+    or p.kind == 'virtual' and app.virtualName() or 'Formation lap')
   local fast = pit and p.over
   local W, y = begin('pace', fast and (name .. ' · too fast') or name, fast and C.mark or nil)
   local x = G.side

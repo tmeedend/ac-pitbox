@@ -885,8 +885,8 @@ local function watchHeld(i, car, s)
   end
   local held = penaltiesHeld() and not (car.isInPitlane and not s.heldAtEntry)
   if held and (entering or not s.held) then
-    tell(car, string.format('No %s under the %ssafety car', kind == 'Drive-through' and 'drive-through' or 'stop-and-go',
-      pacing.neutralised() == 'virtual' and 'virtual ' or ''), 'warn')
+    tell(car, string.format('No %s under the %s', kind == 'Drive-through' and 'drive-through' or 'stop-and-go',
+      pacing.neutralised() == 'virtual' and pacing.virtualName():lower() or 'safety car'), 'warn')
   elseif s.held and not held then
     if i ~= 0 then
       if canAct then physics.setAIPitStopRequest(i, true) end
@@ -1289,6 +1289,7 @@ windows.install({
   out = function() return playerOut end,
   -- How the race is neutralised now, and whether a car is out of it.
   neutralised = pacing.neutralised,
+  virtualName = pacing.virtualName,
   progress = pacing.progress,
   retired = function(i)
     local s = was[i]

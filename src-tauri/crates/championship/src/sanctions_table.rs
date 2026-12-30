@@ -138,12 +138,22 @@ fn neutralised(s: &Sanctions, u: Unsourced) -> String {
         // circuit by circuit, for the stock car: the other series borrow it.
         base.push_str(&match (s.stock_car, car.virtual_first) {
             (true, _) => " ; à la vitesse publiée du circuit".to_string(),
-            (_, true) => format!(
-                " ; tour {} % plus long ; virtuelle pour un incident court",
-                car.slower_percent
-            ),
-            _ => format!(" ; tour {} % plus long*", car.slower_percent),
+            (_, sourced) => {
+                // The series that borrow the Grand Prix's sanctions borrow its pace.
+                let star = if sourced && !u.has(Cell::SafetyCarPass) {
+                    ""
+                } else {
+                    "*"
+                };
+                format!(" ; tour {} % plus long{star}", car.slower_percent)
+            }
         });
+        if car.virtual_first {
+            base.push_str(&match car.virtual_kmh {
+                Some(kmh) => format!(" ; à {kmh} km/h sans regroupement pour un incident court"),
+                None => " ; virtuelle pour un incident court".into(),
+            });
+        }
         let pass = if s.safety_car_stop_and_go {
             "stop-go de 10 s"
         } else {

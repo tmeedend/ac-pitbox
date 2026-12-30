@@ -190,6 +190,9 @@ pub struct JudgedParams {
     pub safety_car_slower_percent: Option<u32>,
     /// Safety car: a virtual one first, for a short incident.
     pub virtual_safety_car: Option<bool>,
+    /// Virtual safety car: the speed the rules fix, km/h (a full course
+    /// yellow); at the safety car's pace when unset.
+    pub virtual_safety_car_kmh: Option<u32>,
     /// Stages: the pit road closes this many laps before the end of each.
     pub stage_pits_closed_laps: Option<u32>,
     /// Stages: a caution within this many laps of the end of one ends it.
@@ -230,6 +233,7 @@ impl JudgedParams {
             safety_car_lapped_wait,
             safety_car_slower_percent,
             virtual_safety_car,
+            virtual_safety_car_kmh,
             stage_pits_closed_laps,
             stage_ends_at_caution_laps
         )

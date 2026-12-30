@@ -103,6 +103,11 @@ describe("ruleLines", () => {
     expect(keys(race)).toEqual(["safetyCarPitsClosed", "lappedLuckyDog"]);
     race.sanctions!.safety_car!.virtual = true;
     expect(keys(race), "and the virtual one, where the season has it").toContain("virtualSafetyCar");
+    race.sanctions!.safety_car!.virtual_kmh = 80;
+    expect(ruleLines(race), "at a fixed speed, a full course yellow").toContainEqual({
+      key: "championship.rules.fullCourseYellow",
+      params: { kmh: 80 },
+    });
   });
 
   it("says several stops and the driver change they require", () => {

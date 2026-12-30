@@ -2025,7 +2025,7 @@ rétro-concevoir le stockage de CM, non documenté et susceptible de changer à
 chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
 
-**Ce que l'arbitrage laisse hors v1** : voiture de sécurité virtuelle,
+**Ce que l'arbitrage laisse hors v1** : la
 qualification éliminatoire des prototypes (`DISC§19`).
 
 **Le lien avec le Story Mode.** Une histoire pourra référencer un championnat —

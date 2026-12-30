@@ -107,6 +107,41 @@ fn the_seasons_carry_their_rules() {
     assert_eq!(s(2027).retained, Retained::All, "a season of unknown length keeps all");
 }
 
+/// DISC§6.4: a short incident brings the virtual safety car in the second and
+/// third tiers whose regulations have one, a full course yellow at 80 km/h in
+/// endurance and in the GT of today; none where no source gives it.
+#[test]
+fn the_virtual_safety_car_and_the_full_course_yellow_where_sourced() {
+    let first = |id: &str| {
+        let r = builtin_by_id(id).unwrap_or_else(|| panic!("{id}"));
+        let car = crate::stewarding::sanctions(&r.judged, r.season).safety_car;
+        car.filter(|c| c.virtual_first).map(|c| c.virtual_kmh)
+    };
+    for id in ["f2", "f3", "f2_2017", "f3_2016", "f3_2021"] {
+        assert_eq!(first(&format!("builtin-formula-{id}")), Some(None), "{id}: at a pace");
+    }
+    for id in ["f2_2006", "f2_2012", "regional", "f4"] {
+        assert_eq!(first(&format!("builtin-formula-{id}")), None, "{id}: none");
+    }
+    for id in [
+        "builtin-proto-world",
+        "builtin-proto-world-2024",
+        "builtin-proto-world_2014_2016",
+        "builtin-proto-european",
+        "builtin-gt-sprint",
+        "builtin-gt-endurance",
+    ] {
+        assert_eq!(first(id), Some(Some(80)), "{id}: at 80 km/h");
+    }
+    for id in [
+        "builtin-proto-north_american",
+        "builtin-gt-europe-sprint-2016",
+        "builtin-gt-europe-endurance-2016",
+    ] {
+        assert_eq!(first(id), None, "{id}: no speed sourced");
+    }
+}
+
 /// DISC§6.4: the safety car where the series had one, with its variant:
 /// Grand Prix from 1993, endurance, American open-wheel, stock car; none
 /// before, nor in karting; never both judged and listed as not judged.
@@ -140,6 +175,11 @@ fn each_series_runs_its_own_safety_car() {
         assert!(
             !(r.judged.safety_car && r.unjudged.iter().any(|u| u == "safety_car")),
             "{}: judged and not judged",
+            r.id
+        );
+        assert!(
+            !(r.judged.params.virtual_safety_car == Some(true) && r.unjudged.iter().any(|u| u == "virtual_safety_car")),
+            "{}: the virtual one judged and not judged",
             r.id
         );
         if r.id.starts_with("builtin-karting") || r.id.starts_with("builtin-sport-prototypes") {

@@ -232,7 +232,8 @@ end
 
 local function startPacing(kind, green, files, order, shift)
   paced = { kind = kind, order = order, files = files, green = green, shift = shift or {},
-    kmh = kind == 'formation' and PACE_KMH or racePace(), since = sim.currentSessionTime }
+    kmh = kind == 'formation' and PACE_KMH or kind == 'virtual' and rules.safety_car.virtual_kmh or racePace(),
+    since = sim.currentSessionTime }
   if kind == 'formation' then
     -- Laps driven, counted from the pole's grid slot: nobody has a lap yet,
     -- and the lap counter and the spline need not start at the same place
@@ -411,6 +412,12 @@ local function formation()
   tell(ac.getCar(0), 'Formation lap: hold your place, green on the line', 'warn', { said = 'formation lap', all = true })
 end
 
+-- The virtual safety car's name: at a speed the rules fix, the full course
+-- yellow of endurance and GT.
+function M.virtualName()
+  return rules.safety_car.virtual_kmh and 'Full course yellow' or 'Virtual safety car'
+end
+
 -- The virtual safety car (DISC§6.4): every car at the pace where it is, the
 -- player told and judged on the ground covered (`ranAway`).
 -- shortcut: a pass under it is not judged; upgrade if one is seen to pay.
@@ -418,7 +425,7 @@ local function virtualSafetyCar()
   startPacing('virtual', nil, 1, runningOrder())
   local me = ac.getCar(0)
   note(me, 'virtual_safety_car', { pace_kmh = paced.kmh })
-  tell(me, 'Virtual safety car: hold ' .. (lex.speedText(paced.kmh)), 'warn', { said = 'virtual safety car', all = true })
+  tell(me, M.virtualName() .. ': hold ' .. (lex.speedText(paced.kmh)), 'warn', { said = M.virtualName():lower(), all = true })
 end
 
 -- The safety car out, in the ruleset's variant — a stage end takes the default
@@ -673,7 +680,7 @@ local function virtualOut()
   local clear = #blocking() == 0
   if clear and not paced.endAt then
     paced.endAt = sim.currentSessionTime + VIRTUAL_END_MS
-    tell(ac.getCar(0), 'Virtual safety car ending', 'info', { said = 'virtual safety car ending', all = true })
+    tell(me, M.virtualName() .. ' ending', 'info', { said = M.virtualName():lower() .. ' ending', all = true })
   elseif not clear then
     paced.endAt = nil
     if sim.currentSessionTime - paced.since >= VIRTUAL_MS then safetyCar('incident') end
