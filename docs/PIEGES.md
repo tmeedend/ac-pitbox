@@ -111,6 +111,13 @@ hardlinks, mais apps, livrées et autres mods sont restés sur un symlink, qui
 Invisible sur une machine de développeur, où ce mode est actif : les tests de
 liens se jouent aussi **mode développeur coupé**.
 
+**Une dérive dont le fautif est la bibliothèque.** Le Dossier du jeu signalait
+`data.acd` « modifié depuis la pose » sur 17 voitures : le fichier du jeu était
+celui de l'auteur, et c'est la bibliothèque qui avait changé. Content Manager
+écrit dans le fichier sur place, donc à travers le hardlink, puis remet une
+sauvegarde neuve dans le jeu. **Un hardlink ne protège pas la bibliothèque d'un
+programme qui écrit sur place**, et redéployer aurait effacé le bon exemplaire.
+
 **Un binaire de test qui ne démarre plus.** Importer `tauri::{AppHandle,
 Emitter}` dans un module métier rend le binaire de test de la lib inexécutable
 (`STATUS_ENTRYPOINT_NOT_FOUND`, 0xc0000139, avant le premier test). Trouvé par

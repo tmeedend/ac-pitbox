@@ -116,12 +116,13 @@ pub fn create_dir_symlink(link: &Path, target: &Path) -> Result<(), String> {
 
 /// Lays the single file `src` at `dst`, for an "other" mod adding one to a
 /// folder the game already has (§7.3): a hardlink, which needs no right at
-/// all. On two drives, a symlink where Windows allows one, else a copy.
+/// all. On two drives, a symlink where Windows allows one, else a copy - and
+/// always a copy for [`deploy::always_copied`].
 ///
 /// A hardlink reads as an ordinary file: taking it back is the caller's to
 /// prove (`others::take_back`), [`remove_junction`] refuses it.
 pub fn create_file_link(dst: &Path, src: &Path) -> Result<(), String> {
-    if std::fs::hard_link(src, dst).is_ok() || mklink("", dst, src).is_ok() {
+    if !deploy::always_copied(dst) && (std::fs::hard_link(src, dst).is_ok() || mklink("", dst, src).is_ok()) {
         return Ok(());
     }
     std::fs::copy(src, dst)
@@ -333,6 +334,18 @@ mod tests {
         std::fs::create_dir_all(&real).unwrap();
         assert!(remove_junction(&real).is_err(), "refus sur un vrai dossier");
         assert!(real.exists(), "vrai dossier non supprimé");
+    }
+
+    /// §2: a `data.acd` an "other" mod supplies on its own is a copy too, or
+    /// Content Manager would rewrite the library's through the link.
+    #[test]
+    fn a_single_data_acd_is_a_copy() {
+        let base = crate::testutil::temp_dir("file-acd");
+        let (src, dst) = (base.join("stored.acd"), base.join("data.acd"));
+        std::fs::write(&src, "author").unwrap();
+        create_file_link(&dst, &src).unwrap();
+        std::fs::write(&dst, "rewritten for a race").unwrap();
+        assert_eq!(std::fs::read(&src).unwrap(), b"author", "library untouched");
     }
 
     /// §2: the default mode promises nothing to change in Windows, so what is
