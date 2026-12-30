@@ -370,3 +370,48 @@ fn a_qualifying_moved_a_day_takes_its_stages_along() {
         hours(&silverstone.sessions)
     );
 }
+
+/// CHAMP§6.3: on an oval, whose template has no days, a race with a sourced
+/// hour takes the sessions before it to its day, with room to run them.
+#[test]
+fn a_sourced_race_takes_an_undated_template_to_its_day() {
+    let rounds = round_weekends(&shipped("builtin-stock-car-2021"));
+    let homestead = rounds.iter().find(|w| w.date == "2021-02-28").unwrap();
+    let s = &homestead.sessions;
+    assert_eq!(kinds(s), [Practice, SessionKind::QualifyingByExit, Race]);
+    assert!(s.iter().all(|s| s.day == Some(0)), "{:?}", hours(s));
+    assert_eq!((s[2].start_hours, s[2].placed), (Some(15.8), Some(Placed::Sourced)));
+    let practice = s[0].start_hours.expect("the first of the day has an hour");
+    assert!(
+        practice <= 15.8 - 0.5,
+        "20 min of practice, 10 of qualifying: {practice}"
+    );
+}
+
+/// CHAMP§7: the seasons whose timetable is known give every race its hour.
+#[test]
+fn every_race_of_a_season_with_a_known_timetable_has_its_hour() {
+    for id in [
+        "builtin-gp-2000",
+        "builtin-gp-2004",
+        "builtin-gp-2005",
+        "builtin-gp-2013",
+        "builtin-gp-2021",
+        "builtin-gp-2026",
+        "builtin-stock-car-2021",
+        "builtin-american-2021",
+        "builtin-proto-world-2024",
+        "builtin-gt-europe-sprint-2016",
+        "builtin-gt-europe-endurance-2016",
+    ] {
+        for round in round_weekends(&shipped(id)) {
+            let races = round.sessions.iter().filter(|s| s.kind.is_race());
+            assert!(
+                races.into_iter().all(|s| s.placed == Some(Placed::Sourced)),
+                "{id} {}: {:?}",
+                round.date,
+                hours(&round.sessions)
+            );
+        }
+    }
+}

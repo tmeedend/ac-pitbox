@@ -7,7 +7,8 @@
     "Driver categories are the FIA's (Platinum, Gold, Silver, Bronze). Their AI levels are Pit Box's choice, the same steps as the GT's.",
     "`historic`: past periods of the world championship, as the current ones. 2014–2016 (`world_2014_2016`): LMP1, LMP2, GTE Pro and GTE Am, each class scored alone, 25-18-15-12-10-8-6-4-2-1 and half a point to every other classified car (the `repeat_last_finishers` reach), one point for each class's pole; the 24 h counts its race points twice (the event's `points_factor`: 50, 36, 30… and 1 past the 10th), never its pole. Every result counts: no source says otherwise. Rolling start, as Le Mans since 1971. Tyre blankets: not found, as the current world ruleset. The draft this comes from also cited fia.com (Le Mans doubled, 2015), europeanlemansseries.com (the shared scale, 2015) and 24h-lemans.com (no more doubled points after 2016), without their pages: only the season pages are listed. 2014 split LMP1 into hybrid and non-hybrid cars; Pit Box keeps one LMP1 class, as 2016. The cars AC ships, read in their files: Audi R18 e-tron quattro and Toyota TS040 (2014), Porsche 919 Hybrid 2015 and 2016 (LMP1), Corvette C7.R (GTE). Not advised: `lotus_evora_gte` is the road car concept (class street), and the 911 RSR 2017 first raced in 2017.",
     "Each Group C season says where its facts come from (`sources`). The official regulations were out of reach: Wikipedia season and Le Mans pages, English and German, read in their text, with what is inferred said as such. `not_found` in a current ruleset lists what no reachable source gave: Pit Box judges without it, and the sheet says so.",
-    "World championship 2024 (`world_seasons`, sources under `world_2024`). Scales: 6 h 25-18-15-12-10-8-6-4-2-1; 8 h and 10 h 38-27-23-18-15-12-9-6-3-2; 24 h 50-36-30-24-20-16-12-8-4-2; one point for each class's pole. The Qatar 1812 km, capped at 10 h, paid the 8-10 h scale: its winners scored 38 (motorsportstats standings). No 10 h race that year, so no `10h` event. Not set: half a point to the cars classified past tenth, which some pages give for the championship in general but none for 2024. Weekend: free practices whose number and length vary by round (two or three of one, one and a half or two hours, four hours at most), so none is given a length; qualifying as one session of 22 minutes, the 12-minute class session and the 10-minute Hyperpole of its ten best (Le Mans: one hour and a 30-minute Hyperpole, not modelled); the race 6 h by default, each round its own length. Calendar: the Wikipedia rounds table; the Qatar round, which the table leaves without a venue, at the Lusail International Circuit; Le Mans dated by its start, 15 June; the Lone Star Le Mans at COTA a 6 h race. Field (`real.field.classes`, CHAMP§7): the Wikipedia full-season entries, by entrant as entered. Hypercar 18 cars: seven entrants of two (Penske, Toyota, Jota, BMW WRT, Alpine, Ferrari AF Corse, Peugeot) and four of one (Cadillac, AF Corse #83, Lamborghini, Proton); Isotta Fraschini, rounds 1 to 5 only, left out. LMGT3 18 cars: six entrants of two (WRT, Vista AF Corse, United, Proton, Akkodis ASP, TF Sport) and six of one (Heart of Racing, D'station, Iron Lynx, Iron Dames, Manthey EMA, Manthey PureRxcing), each as its own entrant even where one outfit ran both. Categories: each class gives its pairs' `category` (LMGT3 bronze: every 2024 crew had a bronze driver). Hypercar: the pairs platinum, the lone entrants gold, an approximation.",
+    "World championship 2024 (`world_seasons`, sources under `world_2024`). Scales: 6 h 25-18-15-12-10-8-6-4-2-1; 8 h and 10 h 38-27-23-18-15-12-9-6-3-2; 24 h 50-36-30-24-20-16-12-8-4-2; one point for each class's pole. The Qatar 1812 km, capped at 10 h, paid the 8-10 h scale: its winners scored 38 (motorsportstats standings). No 10 h race that year, so no `10h` event. Not set: half a point to the cars classified past tenth, which some pages give for the championship in general but none for 2024. Weekend: three free practices, of 90, 90 and 60 minutes, each round giving its own (Le Mans: four, of 3, 2, 3 and 1 hours, around its qualifying); qualifying as one session of 22 minutes, the 12-minute class session and the 10-minute Hyperpole of its ten best (Le Mans: the one-hour session of the Wednesday, its 30-minute Hyperpole of the Thursday not modelled); the race 6 h by default, each round its own length. Calendar: the Wikipedia rounds table; the Qatar round, which the table leaves without a venue, at the Lusail International Circuit; Le Mans dated by its start, 15 June; the Lone Star Le Mans at COTA a 6 h race. Field (`real.field.classes`, CHAMP§7): the Wikipedia full-season entries, by entrant as entered. Hypercar 18 cars: seven entrants of two (Penske, Toyota, Jota, BMW WRT, Alpine, Ferrari AF Corse, Peugeot) and four of one (Cadillac, AF Corse #83, Lamborghini, Proton); Isotta Fraschini, rounds 1 to 5 only, left out. LMGT3 18 cars: six entrants of two (WRT, Vista AF Corse, United, Proton, Akkodis ASP, TF Sport) and six of one (Heart of Racing, D'station, Iron Lynx, Iron Dames, Manthey EMA, Manthey PureRxcing), each as its own entrant even where one outfit ran both. Categories: each class gives its pairs' `category` (LMGT3 bronze: every 2024 crew had a bronze driver). Hypercar: the pairs platinum, the lone entrants gold, an approximation.",
+    "Timetables (CHAMP§6.3): the track's local hours, as scheduled. 2024: the events' official timetables (Le Mans: the organiser's site), the race's own line rather than the 'green flag' that opens its formation laps; qualifying at the start of its block, which holds both classes. Group C 1989: Racing Sports Cars, one source, for Brands Hatch, the Nürburgring and Spa; the others are unknown there and stay typical.",
     "2024 race hours (`race_start`, local): Lusail, Imola, Le Mans, São Paulo and Fuji sourced; Spa, Austin and Bahrain found nowhere, theirs stay typical."
   ],
   "sources": {
@@ -22,7 +23,15 @@
       "https://toyotagazooracing.com/wec/about/2024/",
       "https://fiaresultsandstatistics.motorsportstats.com/results/2024-qatar-1812km/standings/drivers",
       "https://www.fiawec.com/en/news/new-qualifying-format-for-2024-fiawec-season/7806",
-      "https://fia.com/sites/default/files/wec_2024_d51_all_sporting_clarifications_05092024.pdf"
+      "https://fia.com/sites/default/files/wec_2024_d51_all_sporting_clarifications_05092024.pdf",
+      "https://press.fiawec.com/assets/fileuploads/65/cd/65cde5f070a17.pdf",
+      "https://press.fiawec.com/assets/fileuploads/66/04/66043f31a9d92.pdf",
+      "https://press.fiawec.com/assets/fileuploads/66/27/66276d4f89cc5.pdf",
+      "https://www.24h-lemans.com/en/news/2024-24-hours-of-le-mans-whats-happening-on-thursday-13-june-58655",
+      "https://www.endurance-info.com/sites/default/files/2024-07/Programme.pdf",
+      "https://www.endurance-info.com/sites/default/files/2024-08/Programme.pdf",
+      "https://www.endurance-info.com/sites/default/files/2024-09/Programme.pdf",
+      "https://www.endurance-info.com/sites/default/files/2024-10/Programme.pdf"
     ],
     "world": [
       "https://www.fiawec.com/en/news/points-system/8261",
@@ -85,7 +94,10 @@
       "https://de.wikipedia.org/wiki/Sportwagen-Weltmeisterschaft_1989",
       "https://de.wikipedia.org/wiki/Sportwagen-Weltmeisterschaft_1990",
       "https://de.wikipedia.org/wiki/Sportwagen-Weltmeisterschaft_1991",
-      "https://de.wikipedia.org/wiki/Sportwagen-Weltmeisterschaft_1992"
+      "https://de.wikipedia.org/wiki/Sportwagen-Weltmeisterschaft_1992",
+      "https://www.racingsportscars.com/race/Brands_Hatch-1989-07-23.html",
+      "https://www.racingsportscars.com/race/Nurburgring-1989-08-20.html",
+      "https://www.racingsportscars.com/race/Spa-1989-09-17.html"
     ]
   },
   "set_aside": [
@@ -244,14 +256,14 @@
             "gt3": { "teams": 6, "cars_per_team": 2, "category": "bronze", "others": { "bronze": 6 } }
           } },
           "calendar": [
-            { "track": "Lusail International Circuit", "date": "2024-03-02", "race_start": 11, "race_km": 1812 },
-            { "track": "Imola Circuit", "date": "2024-04-21", "race_start": 13, "race_minutes": 360 },
-            { "track": "Circuit de Spa-Francorchamps", "date": "2024-05-11", "race_minutes": 360 },
-            { "track": "Circuit de la Sarthe", "date": "2024-06-15", "race_start": 16, "race_minutes": 1440 },
-            { "track": "Interlagos Circuit", "date": "2024-07-14", "race_start": 11.5, "race_minutes": 360 },
-            { "track": "Circuit of the Americas", "date": "2024-09-01", "race_minutes": 360 },
-            { "track": "Fuji Speedway", "date": "2024-09-15", "race_start": 11, "race_minutes": 360 },
-            { "track": "Bahrain International Circuit", "date": "2024-11-02", "race_minutes": 480 }
+            { "track": "Lusail International Circuit", "date": "2024-03-02", "race_km": 1812, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 12.3333 }, { "kind": "practice", "minutes": 90, "day": -2, "start": 17.5 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 11 }, { "kind": "qualifying", "day": -1, "start": 16 }, { "kind": "race", "day": 0, "start": 11 }] },
+            { "track": "Imola Circuit", "date": "2024-04-21", "race_minutes": 360, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 12 }, { "kind": "practice", "minutes": 90, "day": -2, "start": 17.25 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 11.1667 }, { "kind": "qualifying", "day": -1, "start": 14.75 }, { "kind": "race", "day": 0, "start": 13 }] },
+            { "track": "Circuit de Spa-Francorchamps", "date": "2024-05-11", "race_minutes": 360, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 11.5 }, { "kind": "practice", "minutes": 90, "day": -2, "start": 17.5 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 11 }, { "kind": "qualifying", "day": -1, "start": 14.75 }, { "kind": "race", "day": 0, "start": 13 }] },
+            { "track": "Circuit de la Sarthe", "date": "2024-06-15", "race_minutes": 1440, "weekend": [{ "kind": "practice", "minutes": 180, "day": -3, "start": 14 }, { "kind": "qualifying", "minutes": 60, "day": -3, "start": 19 }, { "kind": "practice", "minutes": 120, "day": -3, "start": 22 }, { "kind": "practice", "minutes": 180, "day": -2, "start": 15 }, { "kind": "practice", "minutes": 60, "day": -2, "start": 22 }, { "kind": "race", "day": 0, "start": 16 }] },
+            { "track": "Interlagos Circuit", "date": "2024-07-14", "race_minutes": 360, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 10.75 }, { "kind": "practice", "minutes": 90, "day": -2, "start": 15.25 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 10.5 }, { "kind": "qualifying", "day": -1, "start": 14.5 }, { "kind": "race", "day": 0, "start": 11.5 }] },
+            { "track": "Circuit of the Americas", "date": "2024-09-01", "race_minutes": 360, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 12.6667 }, { "kind": "practice", "minutes": 90, "day": -2, "start": 17.1667 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 11 }, { "kind": "qualifying", "day": -1, "start": 15 }, { "kind": "race", "day": 0, "start": 13 }] },
+            { "track": "Fuji Speedway", "date": "2024-09-15", "race_minutes": 360, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 11 }, { "kind": "practice", "minutes": 90, "day": -2, "start": 15.5 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 10.3333 }, { "kind": "qualifying", "day": -1, "start": 14.3333 }, { "kind": "race", "day": 0, "start": 11 }] },
+            { "track": "Bahrain International Circuit", "date": "2024-11-02", "race_minutes": 480, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 12.25 }, { "kind": "practice", "minutes": 90, "day": -2, "start": 17.5 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 12 }, { "kind": "qualifying", "day": -1, "start": 16 }, { "kind": "race", "day": 0, "start": 14 }] }
           ]
         }
       }
@@ -384,10 +396,10 @@
             { "track": "Suzuka", "date": "1989-04-09" },
             { "track": "Dijon-Prenois", "date": "1989-05-21" },
             { "track": "Jarama", "date": "1989-06-25" },
-            { "track": "Brands Hatch", "date": "1989-07-23" },
-            { "track": "Nürburgring", "date": "1989-08-20" },
+            { "track": "Brands Hatch", "date": "1989-07-23", "race_start": 14 },
+            { "track": "Nürburgring", "date": "1989-08-20", "race_start": 12 },
             { "track": "Donington Park", "date": "1989-09-03" },
-            { "track": "Circuit de Spa-Francorchamps", "date": "1989-09-17" },
+            { "track": "Circuit de Spa-Francorchamps", "date": "1989-09-17", "race_start": 14 },
             { "track": "Autódromo Hermanos Rodríguez", "date": "1989-10-29" }
           ]
         },

@@ -1198,7 +1198,8 @@ transposition (§4.1).
 - **Les essais ne portent une durée que si elle est sourcée** (2000, 2004,
   2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1967 n'a
   ni week-end ni plateau, aucune source ne les donnant ; chacune de ses manches
-  porte sa propre distance, aucune ne faisant les 300 km du règlement.
+  porte sa propre distance, aucune ne faisant les 300 km du règlement, et
+  l'heure de sa course quand une source la donne.
 - **Les troisièmes pilotes du vendredi** (2004–2005) ne courent pas et ne
   comptent pas au plateau ; les Formule 2 du Grand Prix d'Allemagne 1967 ne
   sont pas modélisées.
@@ -1488,6 +1489,7 @@ vont par deux, une impaire seule.
 | Manches | cinq week-ends de deux courses d'une heure | trois courses de 3 h, une de 1000 km, les 24 Heures de Spa |
 | Barème | course qualificative 8-6-4-3-2-1, course principale 25-18-15-12-10-8-6-4-2-1 | 3 h : 25-18-15-12-10-8-6-4-2-1 ; 1000 km : 33-24-19-15-12-9-6-4-2-1 ; 24 h : 12-9-7-6-5-4-3-2-1 après 6 h et 12 h, puis le barème des 3 h |
 | Pole | un point, au poleman de la course qualificative | un point, à la voiture en pole |
+| Essais | deux séances, 40 puis 80 min (30 puis 60 à Brands Hatch) | deux séances de 90 min : essais libres, puis pré-qualifications (60 min à Spa) |
 | Grille | la course principale part sur l'arrivée de la qualificative | au meilleur tour des trois qualifications de 15 min, une par pilote |
 | Équipages | deux pilotes | trois ou quatre |
 | Catégories | Pro, Silver, Pro/Am, Am | Pro, Pro/Am, Am |

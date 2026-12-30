@@ -7,6 +7,7 @@
     "2003: the success ballast existed (+40/+30/+20 kg GT, +20/+15/+10 kg N-GT to the first three, none at Spa) but the rule that takes it off was not found and the model holds one scale per season: not judged. The three consecutive hours at Spa are one article's passing mention: not judged. Each class scores its own title, both cars of a team score, no pole point.",
     "2016: two seasons with a title each, the general classification adding both cups being left to a season of mixed weekend formats. Sprint: the pit window (25 to 35 min) is deduced, not sourced, from the 25 minutes each of the two drivers had to drive to score, and the sheet says so; no minimum stop time was found; the knockout qualifying is one session of 40 minutes; the main race starts on the qualifying race's finish. Endurance: the grid is the best lap of the three sessions, one per driver; the pole point goes to the car on it.",
     "2016 entry lists (Misano 39 cars, Monza 57): the category counts are exact; the teams are 13 pairs of the Pro cars, fewer than ran, every other car alone. The stint limit and the mandatory stops of the 3 h and 1000 km were not found for 2016: not judged. The minimum time of a full stop, new in 2016 and set before each event, was found for Monza (95 s), Silverstone (90 s) and Paul Ricard (94 s), not for Spa nor the Nurburgring: not judged either, Pit Box timing a mandatory stop only and these three races having none judged. The technical stop of the 24 h is 5 minutes (4 from 2020).",
+    "Timetables (CHAMP§6.3): the track's local hours, as scheduled. 2016: the organiser's timetables, every round; the weekends have two practices (free practice and pre-qualifying), the runs kept to Bronze or Silver drivers and the warm-ups left out; the sprint's qualifying is its first part's start; at Spa the night qualifying and the Super Pole are left out. 1997, 1998 and 2003: the race alone, from Racing Sports Cars, race reports and press notes, which do not say whether the hour is the announced one; an hour that is plainly the one observed is left out (Barcelona 2003, 11:19; Spa 2003, 16:10 after three formation laps), and so is Suzuka 1998, whose page could not be opened. Laguna Seca 1998 has its two qualifyings, from the event's schedule. Every other hour stays typical.",
     "Shipped names are i18n keys (disciplines.gt.variant.<id>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
     "Facts come from the 2026 sporting regulations (articles in each entry); the 2025 season pages confirm the sprint scale and the calendar. Stint times are the provisional 2026 values the regulations give.",
     "Half points are written as decimals; the scales stay exact.",
@@ -197,7 +198,9 @@
         "https://en.wikipedia.org/wiki/1997_FIA_GT_Laguna_Seca_3_Hours",
         "https://www.speedsport-magazine.com/motorsport/grand-touring/gt1-world-championship-fia-gt/1997-points.html",
         "https://www.racingsportscars.com/race/Silverstone-1997-05-11.html",
-        "https://www.racingsportscars.com/race/Donington-1997-09-14.html"
+        "https://www.racingsportscars.com/race/Donington-1997-09-14.html",
+        "https://www.racingsportscars.com/race/Suzuka-1997-08-24.html",
+        "https://au.motorsport.com/psr/news/sebring-day-one-notes/1694035/"
       ],
       "real": {
         "weekend": [
@@ -217,10 +220,10 @@
           { "track": "Nürburgring", "date": "1997-06-29" },
           { "track": "Circuit de Spa-Francorchamps", "date": "1997-07-20" },
           { "track": "A1-Ring", "date": "1997-08-03" },
-          { "track": "Suzuka Circuit", "date": "1997-08-24", "race_km": 1000 },
+          { "track": "Suzuka Circuit", "date": "1997-08-24", "race_km": 1000, "race_start": 12.5 },
           { "track": "Donington Park", "date": "1997-09-14", "race_start": 13 },
           { "track": "Mugello Circuit", "date": "1997-09-28" },
-          { "track": "Sebring International Raceway", "date": "1997-10-18", "race_minutes": 180 },
+          { "track": "Sebring International Raceway", "date": "1997-10-18", "race_minutes": 180, "race_start": 15 },
           { "track": "Laguna Seca Raceway", "date": "1997-10-26", "race_minutes": 180 }
         ]
       }
@@ -256,7 +259,12 @@
       "sources": [
         "https://web.archive.org/web/19980214231850/http://www3.fia.com/regle/reg_spt/GT-a.htm",
         "https://en.wikipedia.org/wiki/1998_FIA_GT_Championship",
-        "https://de.wikipedia.org/wiki/FIA-GT-Meisterschaft_1998"
+        "https://de.wikipedia.org/wiki/FIA-GT-Meisterschaft_1998",
+        "https://www.racingsportscars.com/race/Silverstone-1998-05-17.html",
+        "https://www.racingsportscars.com/race/Donington-1998-09-06.html",
+        "https://au.motorsport.com/gtwce-sprint/news/a1-ring-race-story/1725468/",
+        "https://au.motorsport.com/gtwce-sprint/news/homestead-race-notes/1729556/",
+        "https://au.motorsport.com/psr/news/laguna-seca-schedule-2001-05-08/1727980/"
       ],
       "real": {
         "weekend": [
@@ -275,15 +283,15 @@
         },
         "calendar": [
           { "track": "Motopark Oschersleben", "date": "1998-04-12" },
-          { "track": "Silverstone Circuit", "date": "1998-05-17" },
+          { "track": "Silverstone Circuit", "date": "1998-05-17", "race_start": 12 },
           { "track": "Hockenheimring", "date": "1998-06-28" },
           { "track": "Dijon-Prenois", "date": "1998-07-12" },
           { "track": "Hungaroring", "date": "1998-07-19" },
           { "track": "Suzuka Circuit", "date": "1998-08-23", "race_km": 1000 },
-          { "track": "Donington Park", "date": "1998-09-06" },
-          { "track": "A1-Ring", "date": "1998-09-20" },
-          { "track": "Homestead-Miami Speedway", "date": "1998-10-18" },
-          { "track": "Laguna Seca Raceway", "date": "1998-10-25" }
+          { "track": "Donington Park", "date": "1998-09-06", "race_start": 12 },
+          { "track": "A1-Ring", "date": "1998-09-20", "race_start": 13 },
+          { "track": "Homestead-Miami Speedway", "date": "1998-10-18", "race_start": 13.25 },
+          { "track": "Laguna Seca Raceway", "date": "1998-10-25", "weekend": [{ "kind": "practice" }, { "kind": "practice" }, { "kind": "practice" }, { "kind": "qualifying", "day": -1, "start": 10 }, { "kind": "qualifying", "day": -1, "start": 15.5 }, { "kind": "race", "day": 0, "start": 12.25 }] }
         ]
       }
     },
@@ -332,7 +340,15 @@
         "https://www.racingsportscars.com/race/Estoril-2003-10-05.html",
         "https://www.scuderiaitalia.it/2003/barcellona-report.htm",
         "http://www.italiaspeed.com/news_2003_sportscars/news_127_spa_race_6_hours.html",
-        "http://www.italiaspeed.com/news_2003_sportscars/fia_gt_monza/monza_preview.html"
+        "http://www.italiaspeed.com/news_2003_sportscars/fia_gt_monza/monza_preview.html",
+        "http://www.italiaspeed.com/news_2003_sportscars/news_056_enna_race_report.html",
+        "http://www.italiaspeed.com/news_2003_sportscars/news_068_brno_race_report.html",
+        "http://www.italiaspeed.com/news_2003_sportscars/news_101_donington_race_report.html",
+        "http://www.italiaspeed.com/news_2003_sportscars/news_172_anderstorp_race_report.html",
+        "http://www.italiaspeed.com/news_2003_sportscars/news_184_oschersleben_race_report.html",
+        "http://www.italiaspeed.com/news_2003_sportscars/news_205_estoril_race_facts.html",
+        "https://www.racingsportscars.com/race/Magny-Cours-2003-04-27.html",
+        "https://www.racingsportscars.com/race/Monza-2003-10-19.html"
       ],
       "real": {
         "weekend": [
@@ -350,15 +366,15 @@
         },
         "calendar": [
           { "track": "Circuit de Barcelona-Catalunya", "date": "2003-04-06", "race_km": 500 },
-          { "track": "Circuit de Nevers Magny-Cours", "date": "2003-04-27", "race_km": 500 },
-          { "track": "Pergusa", "date": "2003-05-11", "race_km": 500 },
-          { "track": "Brno", "date": "2003-05-25", "race_km": 500 },
-          { "track": "Donington Park", "layout": "Grand Prix", "date": "2003-06-29", "race_km": 500 },
+          { "track": "Circuit de Nevers Magny-Cours", "date": "2003-04-27", "race_km": 500, "race_start": 11.3333 },
+          { "track": "Pergusa", "date": "2003-05-11", "race_km": 500, "race_start": 11.3333 },
+          { "track": "Brno", "date": "2003-05-25", "race_km": 500, "race_start": 11.3333 },
+          { "track": "Donington Park", "layout": "Grand Prix", "date": "2003-06-29", "race_km": 500, "race_start": 11.1667 },
           { "track": "Circuit de Spa-Francorchamps", "date": "2003-07-26", "race_minutes": 1440 },
-          { "track": "Anderstorp", "date": "2003-09-07", "race_km": 500 },
-          { "track": "Oschersleben", "date": "2003-09-21", "race_km": 500 },
-          { "track": "Autódromo do Estoril", "date": "2003-10-05", "race_km": 500 },
-          { "track": "Autodromo Nazionale di Monza", "date": "2003-10-19", "race_km": 500 }
+          { "track": "Anderstorp", "date": "2003-09-07", "race_km": 500, "race_start": 12.3333 },
+          { "track": "Oschersleben", "date": "2003-09-21", "race_km": 500, "race_start": 11.3333 },
+          { "track": "Autódromo do Estoril", "date": "2003-10-05", "race_km": 500, "race_start": 10.3333 },
+          { "track": "Autodromo Nazionale di Monza", "date": "2003-10-19", "race_km": 500, "race_start": 11.5 }
         ]
       }
     },
@@ -409,10 +425,15 @@
         "https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series_Sprint_Cup",
         "https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series",
         "https://www.gt-world-challenge-europe.com/images/results/60/Blancpain%20GT%20Series%20-%20Misano%20-%20Timetable%20V1.pdf",
-        "https://sportscar365.com/blancpain/new-blancpain-gt-sporting-regulations-confirmed/"
+        "https://sportscar365.com/blancpain/new-blancpain-gt-sporting-regulations-confirmed/",
+        "https://www.gt-world-challenge-europe.com/images/results/62/Blancpain%20GT%20Series%20-%20Brands%20Hatch%20-%20Detailed%20Timetable%20V1.pdf",
+        "https://www.gt-world-challenge-europe.com/images/results/66/Blancpain%20GT%20Series%20-%20N%C3%BCrburgring%20Sprint%20-%20Timetable%20V1.pdf",
+        "https://www.gt-world-challenge-europe.com/news/787/blancpain-gt-series-sprint-cup-title-race-hotting-up-in-hungary",
+        "https://www.gt-world-challenge-europe.com/images/results/71/Blancpain%20GT%20Series%20-%20Barcelona%20-%20Timetable%20V1.pdf"
       ],
       "real": {
         "weekend": [
+          { "kind": "practice", "minutes": 40 },
           { "kind": "practice", "minutes": 80 },
           { "kind": "qualifying", "minutes": 40 },
           { "kind": "race", "minutes": 60 },
@@ -429,11 +450,11 @@
           }
         },
         "calendar": [
-          { "track": "Misano", "date": "2016-04-10" },
-          { "track": "Brands Hatch", "layout": "Grand Prix", "date": "2016-05-08" },
-          { "track": "Nürburgring", "date": "2016-07-03" },
-          { "track": "Hungaroring", "date": "2016-08-28" },
-          { "track": "Circuit de Barcelona-Catalunya", "date": "2016-10-02" }
+          { "track": "Misano", "date": "2016-04-10", "weekend": [{ "kind": "practice", "minutes": 40, "day": -2, "start": 15 }, { "kind": "practice", "minutes": 80, "day": -2, "start": 20.5 }, { "kind": "qualifying", "day": -1, "start": 14.25 }, { "kind": "race", "day": -1, "start": 20.8333 }, { "kind": "race", "day": 0, "start": 14.25 }] },
+          { "track": "Brands Hatch", "layout": "Grand Prix", "date": "2016-05-08", "weekend": [{ "kind": "practice", "minutes": 30, "day": -1, "start": 10.1667 }, { "kind": "practice", "minutes": 60, "day": -1, "start": 14 }, { "kind": "qualifying", "day": -1, "start": 17 }, { "kind": "race", "day": 0, "start": 12.0833 }, { "kind": "race", "day": 0, "start": 16.3333 }] },
+          { "track": "Nürburgring", "date": "2016-07-03", "weekend": [{ "kind": "practice", "minutes": 40, "day": -2, "start": 10.3333 }, { "kind": "practice", "minutes": 80, "day": -2, "start": 13.8333 }, { "kind": "qualifying", "day": -1, "start": 9 }, { "kind": "race", "day": -1, "start": 14.5 }, { "kind": "race", "day": 0, "start": 14.75 }] },
+          { "track": "Hungaroring", "date": "2016-08-28", "weekend": [{ "kind": "practice", "minutes": 40, "day": -2, "start": 10.6667 }, { "kind": "practice", "minutes": 80, "day": -2, "start": 14.6667 }, { "kind": "qualifying", "day": -1, "start": 11.75 }, { "kind": "race", "day": -1, "start": 17.25 }, { "kind": "race", "day": 0, "start": 12.5 }] },
+          { "track": "Circuit de Barcelona-Catalunya", "date": "2016-10-02", "weekend": [{ "kind": "practice", "minutes": 40, "day": -1, "start": 10.9167 }, { "kind": "practice", "minutes": 80, "day": -1, "start": 12.5 }, { "kind": "qualifying", "day": -1, "start": 15.5 }, { "kind": "race", "day": 0, "start": 9.25 }, { "kind": "race", "day": 0, "start": 14.1667 }] }
         ]
       }
     },
@@ -503,10 +524,15 @@
         "https://www.autosport.com/news/report.php/id/147899",
         "https://au.motorsport.com/gtwce-endurance/news/spa-24-rules-lottery-effect/4651390/",
         "https://sportscar365.com/sro/blancpain-gt/monza-saturday-notebook-2/",
-        "https://sportscar365.com/sro/world-challenge-europe/paul-ricard-pre-race-notebook-3/"
+        "https://sportscar365.com/sro/world-challenge-europe/paul-ricard-pre-race-notebook-3/",
+        "https://www.gt-world-challenge-europe.com/news/684/legendary-monza-%E2%80%98temple-of-speed-hosts-first-endurance-race-of-2016-blancpain-gt-series",
+        "https://www.gt-world-challenge-europe.com/images/results/65/Blancpain%20GT%20Series%20-%20Paul%20Ricard%20-%20Detailed%20Timetable%20Draft%206.pdf",
+        "https://gt-world-challenge-europe.com/news/766/bronze-test-kicks-off-track-action-at-2016-total-24-hours-of-spa-",
+        "https://gt-world-challenge-europe.com/news/800/dries-vanthoor-quickest-in-interrupted-free-practice-session"
       ],
       "real": {
         "weekend": [
+          { "kind": "practice", "minutes": 90 },
           { "kind": "practice", "minutes": 90 },
           { "kind": "qualifying", "minutes": 15 },
           { "kind": "qualifying", "minutes": 15 },
@@ -524,11 +550,11 @@
           }
         },
         "calendar": [
-          { "track": "Autodromo Nazionale di Monza", "date": "2016-04-24", "race_minutes": 180 },
-          { "track": "Silverstone Circuit", "date": "2016-05-15", "race_minutes": 180 },
-          { "track": "Circuit Paul Ricard", "date": "2016-06-25", "race_km": 1000 },
-          { "track": "Circuit de Spa-Francorchamps", "date": "2016-07-30", "race_minutes": 1440 },
-          { "track": "Nürburgring", "date": "2016-09-18", "race_minutes": 180 }
+          { "track": "Autodromo Nazionale di Monza", "date": "2016-04-24", "race_minutes": 180, "weekend": [{ "kind": "practice", "minutes": 90, "day": -1, "start": 11 }, { "kind": "practice", "minutes": 90, "day": -1, "start": 16.4167 }, { "kind": "qualifying", "day": 0, "start": 9 }, { "kind": "qualifying" }, { "kind": "qualifying" }, { "kind": "race", "day": 0, "start": 15 }] },
+          { "track": "Silverstone Circuit", "date": "2016-05-15", "race_minutes": 180, "weekend": [{ "kind": "practice", "minutes": 90, "day": -1, "start": 10.9167 }, { "kind": "practice", "minutes": 90, "day": -1, "start": 16.5 }, { "kind": "qualifying", "day": 0, "start": 9 }, { "kind": "qualifying" }, { "kind": "qualifying" }, { "kind": "race", "day": 0, "start": 15 }] },
+          { "track": "Circuit Paul Ricard", "date": "2016-06-25", "race_km": 1000, "weekend": [{ "kind": "practice", "minutes": 90, "day": -1, "start": 14.1667 }, { "kind": "practice", "minutes": 90, "day": -1, "start": 17.0833 }, { "kind": "qualifying", "day": 0, "start": 9.75 }, { "kind": "qualifying" }, { "kind": "qualifying" }, { "kind": "race", "day": 0, "start": 18 }] },
+          { "track": "Circuit de Spa-Francorchamps", "date": "2016-07-30", "race_minutes": 1440, "weekend": [{ "kind": "practice", "minutes": 90, "day": -2, "start": 13.3333 }, { "kind": "practice", "minutes": 60, "day": -2, "start": 17.75 }, { "kind": "qualifying", "day": -2, "start": 20 }, { "kind": "qualifying" }, { "kind": "qualifying" }, { "kind": "race", "day": 0, "start": 16.5 }] },
+          { "track": "Nürburgring", "date": "2016-09-18", "race_minutes": 180, "weekend": [{ "kind": "practice", "minutes": 90, "day": -1, "start": 11.0833 }, { "kind": "practice", "minutes": 90, "day": -1, "start": 16.25 }, { "kind": "qualifying", "day": 0, "start": 8.5 }, { "kind": "qualifying" }, { "kind": "qualifying" }, { "kind": "race", "day": 0, "start": 14.75 }] }
         ]
       }
     }

@@ -608,9 +608,11 @@ la frise le dit au survol de l'heure :
 
 - **horaire de la saison réelle** : sourcé, à l'heure du circuit, tel que
   programmé (un départ retardé le jour même garde l'heure prévue ; un départ
-  déplacé avant le week-end prend la nouvelle) ;
+  déplacé avant le week-end prend la nouvelle) ; dans les séries américaines,
+  l'heure est celle du drapeau vert, pas du début de l'émission ;
 - **horaire typique** : celui du modèle, poussé au besoin pour tenir entre les
-  horaires sourcés du même jour ;
+  horaires sourcés du même jour (une séance sans durée y compte pour sa durée
+  par défaut) ;
 - **sans mention** : réglé à la main.
 
 Les deux premiers obéissent à l'étalement de la saison, même dans une manche
