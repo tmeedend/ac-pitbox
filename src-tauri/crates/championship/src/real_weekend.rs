@@ -6,6 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::conditions::SeasonConditions;
 use crate::format::SessionKind;
 use crate::grid::GridRule;
 use crate::model::{Placed, SeasonSettings, Session};
@@ -179,6 +180,11 @@ fn merge(real: &[RealSession], template: &[Session], complete: bool, race_start:
     if let (Some(start), Some(race)) = (race_start, out.iter_mut().rfind(|s| s.kind == SessionKind::Race)) {
         (race.day, race.start_hours, race.placed) = (Some(0), Some(start), Some(Placed::Sourced));
     }
+    // A template without days (the oval) runs it all on the day of the
+    // session the source dates.
+    for i in (1..out.len()).rev() {
+        out[i - 1].day = out[i - 1].day.or(out[i].day);
+    }
     let steps: Vec<Option<f32>> = (0..slots.len())
         .map(|i| {
             let (before, t) = (slots[i.checked_sub(1)?].1?, slots[i].1?);
@@ -188,12 +194,17 @@ fn merge(real: &[RealSession], template: &[Session], complete: bool, race_start:
         .collect();
     // A race the source gives a distance runs at some 150 km/h; without any,
     // an hour: only to place the hours around it.
+    let usual = SeasonConditions::default();
     let minutes = |i: usize| {
         let source = slots[i].0.map(|r| &real[r]);
         let known = source.and_then(|s| s.minutes.or(s.km.map(|(_, most)| most * 60 / 150)));
         match kinds[i].is_race() {
             true => known.unwrap_or(60),
-            false => known.or(out[i].duration).unwrap_or(0),
+            // Without any length, the season's own default.
+            false => known.or(out[i].duration).unwrap_or(match kinds[i] {
+                SessionKind::Practice => usual.practice_min,
+                _ => usual.qualifying_min,
+            }),
         }
     };
     let lengths: Vec<f32> = (0..slots.len()).map(|i| minutes(i) as f32 / 60.0).collect();

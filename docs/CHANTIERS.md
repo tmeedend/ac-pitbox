@@ -747,24 +747,25 @@ pastille `livery.png` ni de « dont N ajouté ».
       Restent aussi des saisons GT livrées : l'assistant à regarder à l'écran
       avec 1997, 1998, 2003 et 2016.
 
-- [ ] **Horaires réels sans source (2026-12-29).** Ces manches gardent des
-      horaires typiques (CHAMP§6.3), à compléter si une source se trouve :
-      - Grand Prix 1991 : Phoenix, Interlagos, Mexico, Adélaïde. 1967 : toutes,
-        dont six que formulaonehistory.com donne désormais (Zandvoort, Le Mans,
-        Silverstone, Nürburgring, Watkins Glen, Mexico ; à relire) ;
+- [ ] **Horaires réels sans source (2026-12-30).** Recherche faite pour
+      toutes les saisons livrées ; ces manches gardent des horaires typiques
+      (CHAMP§6.3), à compléter si une source se trouve :
+      - Grand Prix 1967 : Kyalami, Monaco, Mosport, Monza. 1991 : Phoenix,
+        Interlagos, Mexico, Adélaïde (un seul site en donne l'heure, avec des
+        décalages horaires faux : écarté). 1990 : les essais ;
       - Grand Prix 1962 : Zandvoort, Monaco, Spa, Aintree, Watkins Glen. 1970 :
         Jarama. 1975 : Buenos Aires, Interlagos, Monaco, Zolder, Watkins Glen.
         Zandvoort, Hockenheim et Watkins Glen 1970 et Kyalami 1975 n'ont qu'une
         source, qui ne dit pas si l'heure est celle prévue ;
-      - Grand Prix 2013 : la troisième séance d'essais de Montréal. 1990 et
-        1991 : les essais (seules la qualification et la course sont
-        sourcées, la course par un seul site) ;
-      - endurance mondiale 2024 : Spa, Austin, Bahreïn ; ailleurs, l'heure de
-        la course seule. Groupe C 1989 : toutes ;
-      - GT mondial 1997 : tout sauf Silverstone et Donington ; 1998, 2003 et
-        GT européen 2016 : toutes ;
-      - tourisme (1991, 1992, 1997, 1998, 1999), stock-car 2021 et monoplaces
-        américaines 2021 : toutes.
+      - Groupe C 1989 : Suzuka, Dijon, Jarama, Donington, Mexico ;
+      - GT mondial 1997 : Hockenheim, Helsinki, Nürburgring, Spa, A1-Ring,
+        Mugello, Laguna Seca. 1998 : Oschersleben, Hockenheim, Dijon,
+        Budapest, Suzuka. 2003 : Barcelone et Spa. Leurs essais et
+        qualifications : aucun, sauf Laguna Seca 1998 ;
+      - tourisme 1991, 1992, 1997, 1998 et 1999 : tout, sauf le Nürburgring du
+        21 avril 1991.
+      Pistes non lues : web.archive.org (sites officiels de l'époque, il refuse
+      les lectures automatiques) et les journaux d'époque, à ouvrir à la main.
 
 - [ ] **Disciplines et règlements — reste à faire (2026-12-09).** Ce que
       la v1 laisse de côté, une case par point ; la spec (DISC§19) n'en
