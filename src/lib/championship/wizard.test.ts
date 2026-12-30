@@ -1959,7 +1959,7 @@ describe("the 1962 to 2013 Grand Prix real seasons in any library", () => {
   ];
 
   it("on the base game alone, every round has its line, the absent circuits are said and never replaced by a wrong one", () => {
-    for (const year of [1986, 2000, 2004, 2005, 2010, 2013]) {
+    for (const year of [1979, 1986, 1994, 1997, 2000, 2004, 2005, 2010, 2013]) {
       const rounds = plan(year, baseGame);
       expect(rounds.length, `${year}: a round per real round`).toBe(season(year).races);
       expect(rounds.every((r) => r.real !== null), `${year}: every round keeps its real circuit`).toBe(true);
@@ -2038,6 +2038,18 @@ describe("the 1962 to 2013 Grand Prix real seasons in any library", () => {
       ),
       "an edition that has the old layout takes the round",
     ).toMatchObject({ layout: "old", status: "installed" });
+  });
+
+  it("Aida takes today's Okayama, and Buenos Aires the layout its season ran on", () => {
+    const aida = plan(1994, [circuit("oka", "Okayama International Circuit", ["#circuit"], ["gp"])]);
+    expect(aida.find((r) => r.real?.track === "TI Circuit Aida")).toMatchObject({
+      status: "installed",
+      track: { id_interne: "oka" },
+    });
+    const galvez = [circuit("galvez", "Autódromo Oscar y Juan Gálvez", ["#circuit"], ["circuito_15", "circuito_6"])];
+    const layout = (year: number) =>
+      plan(year, galvez).find((r) => r.real?.track === "Autódromo de Buenos Aires")?.layout;
+    expect([layout(1979), layout(1997)]).toEqual(["circuito_15", "circuito_6"]);
   });
 
   it("the A1-Ring and the Red Bull Ring are one circuit, under either name", () => {

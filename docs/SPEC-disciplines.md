@@ -1199,8 +1199,8 @@ le barème change. Le nombre de courses de 1950 à 1960 compte les 500 miles
 d'Indianapolis, qui comptaient pour le championnat ; c'est lui qui sert à la
 transposition (§4.1).
 
-**Saisons réelles livrées** (`CHAMP§7`) : 1962, 1967, 1970, 1975, 1986, 1990,
-1991, 2000, 2004, 2005, 2010, 2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
+**Saisons réelles livrées** (`CHAMP§7`) : 1962, 1967, 1970, 1975, 1979, 1986,
+1990, 1991, 1994, 1997, 2000, 2004, 2005, 2010, 2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
 `grand-prix.json`, les règles qu'ils fixent sont ici :
 
 - **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
@@ -1215,20 +1215,23 @@ transposition (§4.1).
   restent ; ses premières manches n'ont pas encore le leur.
 - **Un week-end de sprint** (2021 : trois ; 2026 : six) est celui de sa manche,
   avec ses séances, ses horaires et ses grilles (`CHAMP§6.3`).
-- **Les essais ne portent une durée que si elle est sourcée** (2000, 2004,
-  2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1962,
-  1967, 1970, 1975 et 1986 n'ont ni week-end ni plateau, faute de source ;
+- **Les essais ne portent une durée que si elle est sourcée** (1997, 2000,
+  2004, 2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi).
+  1994 a ses deux qualifications d'une heure, et des essais sans durée. 1962,
+  1967, 1970, 1975, 1979 et 1986 n'ont ni week-end ni plateau, faute de source ;
   chacune de leurs manches porte sa propre distance et l'heure de sa course
-  quand une source la donne. 2010 a son week-end complet, sans plateau.
+  quand une source la donne. 1994, 1997 et 2010 ont leur
+  week-end, sans plateau.
 - **Une course arrêtée avant son terme garde la distance prévue** (1975 :
-  Montjuïc, Monaco, Silverstone, Österreichring).
+  Montjuïc, Monaco, Silverstone, Österreichring) ; une course raccourcie
+  avant son départ a la distance du départ (Monza 1979 : 50 tours).
 - **Un circuit refait sur un autre tracé porte `Old`** (Spa, Charade,
   Hockenheim, Interlagos) : l'édition d'aujourd'hui court « à la place de »
   lui. L'Österreichring est un circuit à part, comme la Nordschleife : le Red
   Bull Ring ne passe pas pour lui.
 - **Les voitures conseillées** sont celles du contenu officiel qui ont couru la
-  saison : 1962, 1967, 1970, 1975 et 1986 en ont. 2010 conseille un
-  mod, la RSS Formula 2010. Les autres saisons n'en ont pas encore.
+  saison : 1962, 1967, 1970, 1975 et 1986 en ont. 1979 et 2010 conseillent
+  un mod, la RSS Formula 1979 et la RSS Formula 2010. Les autres saisons n'en ont pas encore.
 - **Les troisièmes pilotes du vendredi** (2004–2005) ne courent pas et ne
   comptent pas au plateau ; les Formule 2 du Grand Prix d'Allemagne 1967 ne
   sont pas modélisées.

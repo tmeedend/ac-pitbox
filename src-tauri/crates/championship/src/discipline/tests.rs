@@ -1162,6 +1162,7 @@ fn the_period_grands_prix_ship_their_sourced_calendar_and_scale() {
         (1962, 9, 4, Retained::Best { n: 5, of: 9 }),
         (1970, 13, 12, halves((7, 6), (6, 5))),
         (1975, 14, 9, halves((7, 6), (7, 6))),
+        (1979, 15, 11, halves((7, 4), (8, 4))),
         (1986, 16, 2, Retained::Best { n: 11, of: 16 }),
     ] {
         let r = builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
@@ -1205,6 +1206,16 @@ fn the_period_grands_prix_ship_their_sourced_calendar_and_scale() {
         Some(298),
         "43 laps of 6.940 km"
     );
+    assert_eq!(
+        km(1979, "Autodromo Nazionale di Monza"),
+        Some(290),
+        "cut to 50 laps before the start"
+    );
+    assert_eq!(
+        km(1979, "Autódromo de Buenos Aires"),
+        Some(316),
+        "53 laps of the No. 15 circuit"
+    );
     let detroit = gp_real(1986)
         .calendar
         .into_iter()
@@ -1213,6 +1224,69 @@ fn the_period_grands_prix_ship_their_sourced_calendar_and_scale() {
         detroit.is_some_and(|c| c.race_start == Some(15.0) && c.race_start_unconfirmed),
         "Racing Sports Cars alone gives this hour"
     );
+}
+
+/// CHAMP§7: 1994 has its two qualifyings and 1997 its four practices; a
+/// length of its own only where the fewest laps past 305 km are not the laps
+/// that were scheduled; the hours, only the sourced ones.
+#[test]
+fn the_grands_prix_of_1994_and_1997_ship_their_sourced_weekend_and_calendar() {
+    use crate::format::SessionKind::*;
+    for (year, rounds, hours, lengths) in [
+        (
+            1994,
+            16,
+            11,
+            vec![
+                ("Circuit de Monaco", 260),
+                ("Silverstone Circuit", 303),
+                ("Autódromo do Estoril", 310),
+            ],
+        ),
+        (1997, 17, 17, vec![("Circuit de Monaco", 262)]),
+    ] {
+        let r = builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        assert_eq!(r.points, [10.0, 6.0, 4.0, 3.0, 2.0, 1.0], "{year}: the scale");
+        assert_eq!(r.retained, Retained::All, "{year}: every result counts");
+        let real = gp_real(year);
+        assert!(real.field.is_none(), "{year}: the field is left to the player");
+        assert_eq!(real.calendar.len(), rounds, "{year}: rounds");
+        let race_hour = |c: &crate::ruleset::RealRound| {
+            c.race_start
+                .or(c.weekend.iter().find(|s| s.kind == Race).and_then(|s| s.start))
+        };
+        assert_eq!(
+            real.calendar.iter().filter(|c| race_hour(c).is_some()).count(),
+            hours,
+            "{year}: only the sourced starts"
+        );
+        let own: Vec<_> = real
+            .calendar
+            .iter()
+            .filter_map(|c| Some((c.track.as_str(), c.race_km?)))
+            .collect();
+        assert_eq!(own, lengths, "{year}: the rounds off the 305 km");
+        let kinds: Vec<_> = real.weekend.iter().map(|s| (s.kind, s.minutes)).collect();
+        let expected = if year == 1994 {
+            vec![
+                (Practice, None),
+                (Qualifying, Some(60)),
+                (Practice, None),
+                (Qualifying, Some(60)),
+                (Race, None),
+            ]
+        } else {
+            vec![
+                (Practice, Some(60)),
+                (Practice, Some(60)),
+                (Practice, Some(45)),
+                (Practice, Some(45)),
+                (Qualifying, Some(60)),
+                (Race, None),
+            ]
+        };
+        assert_eq!(kinds, expected, "{year}: the weekend");
+    }
 }
 
 /// DISC§9: a season of the period cars of the official content advises them,
@@ -1227,6 +1301,7 @@ fn the_period_grands_prix_advise_the_official_cars_of_their_year() {
     assert_eq!(ids(1970), ["ks_lotus_72d"]);
     assert_eq!(ids(1962), ["ks_lotus_25"]);
     assert_eq!(ids(1975), ["ferrari_312t"]);
+    assert_eq!(ids(1979), ["rss_formula_79"]);
     assert_eq!(ids(1986), ["lotus_98t"]);
     assert_eq!(ids(2010), ["rss_formula_2010"]);
     assert!(ids(1968).is_empty(), "none for a season not filled in yet");

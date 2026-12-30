@@ -13,8 +13,11 @@
     "Real season 2013 (`real`, sources under `2013`). Calendar: the Wikipedia rounds table, 19 rounds from 17 March to 24 November, circuits as it names them. Buddh, Korea International Circuit (the race's pages also spell it Korean) and the Nürburgring (round 9, on the 'GP-Strecke' the page's caption names: `Grand Prix`) are the rounds a modern library is likeliest to miss. Weekend: FP1 and FP2 of 90 minutes and FP3 of one hour (the race weekend page: before 2021 the Friday sessions lasted 90 minutes and Saturday's one hour), qualifying Q1 20 + Q2 15 + Q3 10 = 45 minutes, a session each: the FIA briefing on 2014 says Q1 was then shortened by two minutes to 18 and Q3 lengthened by two to 12, Q2 being what is left of the 45, the race the fewest laps past 305 km (Monaco 260 km, kept out of the range, which is the season's; the 305 is the ruleset's own `recommended`). Field: eleven teams of two cars with Marussia and Caterham; 23 drivers shared the 22 cars over the season.",
     "Real season 1967 (`real`, sources under `1967`). Calendar: the season page and the eleven race pages, 11 rounds from 2 January (Kyalami) to 22 October (Mexico City), circuits as the pages name them. Layouts, only where a source distinguishes them: the French Grand Prix is on the Bugatti circuit of Le Mans, not the 24-hour course (the page: 'Bugatti Circuit', 4.430 km): `Bugatti`; Spa is the original 14.120 km circuit, used until 1978 (the circuit's page): `Old`, as for Hockenheim 2000; the German Grand Prix is run over 22.835 km, the Nordschleife of 1967 to 1970 (the Nürburgring page), written `Nordschleife` as a circuit of its own because Pit Box does not take it for the Nürburgring. Monaco (3.145 km), Zandvoort (4.252 km), Mosport (3.957 km) and Watkins Glen (3.78 km, the old circuit) ran on layouts of their day that the pages give by length only: none is carried, so an installed edition passes for them. The Mexican round is the Ciudad Deportiva Magdalena Mixhuca, today's Autódromo Hermanos Rodríguez (track_aliases.json). Race lengths: none of the eleven is the regulations' 300 km, so each round carries its own, from its page's infobox rounded to the kilometre (Monaco 100 laps, 314.5 km; the Nordschleife 15 laps, 342.525 km; Watkins Glen 108 laps, 408.2 km). Weekend: no page says how many practice sessions there were nor how long they lasted, so it is empty, not guessed; the ruleset reads the grid on the best time of the sessions (`best_of_two_qualifying`). Field: not sourced as a shape. The entrants table, read as cars per entry, gives Brabham, BRM, Lotus and Cooper with two cars in at least six rounds and some thirteen cars in all that ran six rounds or more, among many one-car and private entries; the Grand Prix has no category for cars outside a team, so a field of those four teams and the rest would be a reading of ours. Formula Two cars (ten of them, 1.6 litres) started the German Grand Prix with the Formula One ones: written, not modelled.",
     "Real seasons 1962, 1970 and 1975 (`real`, sources under each year), read as 1967's. Calendar: the season pages and the race pages, 9, 13 and 14 rounds, dates checked against Jolpica. Race lengths: laps times the lap of each race page, rounded to the kilometre, checked against the winner's laps. Zandvoort 1970 is 80 laps, 335 km: the page's infobox says 90, but its own results, Motor Sport and Jolpica say 80. A race stopped early keeps its scheduled length: in 1975 Montjuïc 75 laps, Monaco 78, Silverstone 67, the Österreichring 54 (319 km: the page's 319.914 is a slip, 54 times 5.911 is 319.194). Layouts: `Old` where the circuit of today is another road than the page's original one: Spa (14.1 km), Charade (8.055 km), Hockenheim (6.790 km), Interlagos (7.960 km); `Grand Prix` at Brands Hatch, which also has the Indy; `15` at Buenos Aires, the No. 15 circuit (5.968 km). The Österreichring is a circuit of its own, like the Nordschleife: the Red Bull Ring on its site is not an alias. Kyalami, Monaco, Zandvoort, Watkins Glen, Silverstone, Zolder and Paul Ricard have another form today that carries no word of its own: none is carried, as in 1967. Weekend and field: none, as in 1967. Start times, as scheduled: the race guides (formulaonehistory.com); Motor Sport's reports for Rouen and the Nordschleife 1962 (due at 15:15 and 14:00) and the Österreichring 1975 (15:00, run an hour late); Racing Sports Cars alone for Zandvoort, Hockenheim and Watkins Glen 1970 and Kyalami 1975, which does not say whether its hour is the scheduled one. The others have none: Watkins Glen 1975, where Racing Sports Cars gives 15:05, the hour it really left. Points and dropped results checked against the season pages and the list of scoring systems. Suggested cars: the season's own car among the official content.",
-    "Real season 2010 (`real`, sources under `2010`), read as 2013's. Calendar: the season page, 19 rounds from 14 March to 14 November, dates and race hours checked against Jolpica. Bahrain ran its longer loop that year only (6.299 km, the race guide's Endurance layout): `Endurance`. Race lengths: 305 km, Monaco 260 (article 5.3). Weekend: practices of 90, 90 and 60 minutes and Q1 20, Q2 15, Q3 10 minutes (the race guides). Hours: the race guides, all nineteen; the qualifying of Suzuka, put off to Sunday 10:00 for the rain (the race page), is there. Rules checked against the FIA sporting regulations of 11 December 2009: both dry compounds in the race unless rain tyres were used (25.4 d), no fuel added during the race (29.1 c), the safety car with the pit entry open and no unlapping (40.7 to 40.10), a penalty served before the third crossing of the line (16.4 b) and, called in the last five laps or after them, 20 s for a drive-through and 30 s for a 10 s stop-and-go (16.3); no 107% rule. Two points differ: the laps behind the safety car were not counted in that delay (16.4 b), the app counts them; the fine for speeding in practice was 200 euros per km/h (30.12), unsourced here before 2014. No field: left to the player.",
+    "Real season 2010 (`real`, sources under `2010`), read as 2013's. Calendar: the season page, 19 rounds from 14 March to 14 November, dates and race hours checked against Jolpica. Bahrain ran its longer loop that year only (6.299 km, the race guide's Endurance layout): `Endurance`. Race lengths: 305 km, Monaco 260 (article 5.3). Weekend: practices of 90, 90 and 60 minutes and Q1 20, Q2 15, Q3 10 minutes (the race guides). Hours: the race guides, all nineteen; the qualifying of Suzuka, put off to Sunday 10:00 for the rain (the race page), is there. Rules checked against the FIA sporting regulations of 11 December 2009: both dry compounds in the race unless rain tyres were used (25.4 d), no fuel added during the race (29.1 c), the safety car with the pit entry open and no unlapping (40.7 to 40.10), a penalty served before the third crossing of the line (16.4 b) and, called in the last five laps or after them, 20 s for a drive-through and 30 s for a 10 s stop-and-go (16.3); no 107% rule. No field: left to the player.",
     "Real season 1986 (`real`, sources under `1986`), read as 1975's. Calendar: the season page, 16 rounds from 23 March to 26 October, dates checked against Jolpica. Race lengths: laps times the lap of each race page, the laps checked against the winner's. Spa is 298 km: the page's 301.172 is a slip, 43 times 6.940 is 298.42. Layouts: `Old` at Hockenheim, the forest circuit, `Grand Prix` at Brands Hatch; Paul Ricard ran its short form (3.812 km), Monaco, Montreal, Imola, Jerez, Estoril, Mexico City, the Hungaroring and Monza forms of their day that carry no word: none is carried. The Österreichring is a circuit of its own, as in 1975. Start times: Monaco 15:30 (Motor Sport, June 1986, and the race guide); Detroit 15:00 from Racing Sports Cars alone; the others found nowhere. Weekend and field: none. Fuel: 195 litres a car for the race, whatever its length (Motor Sport's reports of June, July, August and September 1986; Wikipedia), down from 220 L. Every engine was a turbo in 1986, so the limit holds for the whole field; 1987 and 1988, when only the turbos had one, are not filled in.",
+    "Real season 1979 (`real`, sources under `1979`), read as 1975's. Calendar: the season page, 15 rounds from 21 January to 7 October, dates checked against Jolpica. Race lengths: laps times the lap of each race page, the laps checked against the winner's. Buenos Aires is 53 laps of the No. 15 circuit, 5.968 km on the circuit's page: the race page's 5.81 is a slip. Monza is the 50 laps it started for: Motor Sport says the 52 were cut before the start. Layouts: `15` at Buenos Aires, `Old` at Interlagos (7.960 km) and Hockenheim; Long Beach, Kyalami, Jarama, Zolder, Monaco, Dijon, Silverstone, Zandvoort, Montreal and Watkins Glen carry no word: none is carried. Start times: Motor Sport's reports, as last scheduled; Montreal at 'the odd time of 2.20 p.m.', Watkins Glen at 2.02 p.m., brought forward from 2.35 p.m.; Buenos Aires, Interlagos, Kyalami and Jarama found nowhere (ChicaneF1 gives 14:00 to every race, Monaco included, so it is no source). Weekend and field: none. The best four results of rounds 1 to 7 and the best four of rounds 8 to 15 count (the season page).",
+    "Real season 1994 (`real`, sources under `1994`), read as 1991's. Calendar: the season page, 16 rounds from 27 March to 13 November, dates checked against Jolpica. Race lengths: the fewest laps past 305 km gives the laps scheduled on every race page but three, which carry their own: Monaco (78 laps, 260 km), Silverstone (60 laps, 303 km) and Estoril (71 laps, 310 km). Imola and Suzuka keep the 61 and 53 laps scheduled, not the 58 and 50 run. Weekend: a practice and a one-hour qualifying on Friday and on Saturday, as from 1990 to 1995; Monaco on Thursday and Saturday; the practices have no hour. Start times: the race guides alone; Interlagos, Aida, Estoril, Suzuka and Adelaide have none. Layouts: `Old` at Hockenheim. Refuelling is back, the pit lane has a speed limit. Field: none. No suggested car: neither the official content nor a mod known here is of that year.",
+    "Real season 1997 (`real`, sources under `1997`), read as 2000's. Calendar: the season page, 17 rounds from 9 March to 26 October, dates checked against Jolpica. Race lengths: the fewest laps past 305 km, which gives the laps scheduled on every race page but Monaco's (78 laps, 262 km). Weekend: two practices of an hour on Friday, two of 45 minutes on Saturday morning (a race page says it of the whole season), an hour of qualifying on Saturday (the German race page); Monaco on Thursday and Saturday. Start times: the race guides, all seventeen. Layouts: `Old` at Hockenheim, `6` at Buenos Aires, the No. 6 circuit with the Senna S (4.259 km). Every result counts; the 107% rule. Field: none. No suggested car, as in 1994.",
     "Timetables (CHAMP§6.3): the track's local hours, as last scheduled, never the minute a race really left after a delay (Suzuka 2026, Singapore 2026, Spa 2021, Melbourne 2013's qualifying); a start moved beforehand is the moved one (Miami 2026: 13:00, brought forward from 16:00). Only the first stage of a qualifying has an hour: Q2 and Q3 keep the template's distance. 2026: the 23 race pages, each checked against the Jolpica calendar. 2021: the race guides (formulaonehistory.com), checked against the race pages where these give hours, Abu Dhabi's practices from its page. 2013: the same guides, races checked against Jolpica, but the third practice of Montreal, from its event timetable. 2004: the FIA timetable (Autosport, 13 February 2004): races at 14:00 but Malaysia 15:00, Bahrain 14:30, Canada 12:30, United States 12:00, Britain 13:00, Japan 14:30, Brazil 15:00; Saturday one hour earlier in Canada and the United States; Monaco practises on Thursday, at hours the article does not give, read as Friday's. 2005 and 2000: the race guides, 2000's races checked against the race pages (Monaco: scheduled at 14:00, its page says 14:30 after two aborted starts). 1990 and 1991: race hours from the race guides alone, one source; four races of 1991 have none (United States, Brazil, Mexico, Australia): theirs stay typical. Monaco's first qualifying on Thursday: the 1991 race page. 1991's practices at 10:00: the race guides of ten rounds agree and none differs, so it is the season's hour; 1990's are not given. 1967: the race's hour in Motor Sport's reports, the same as the race guides' but for Spa, which they do not confirm; Kyalami, Monaco, Mosport and Monza have none (Kyalami's 15:10 is when the flag fell, not an announced hour)."
   ],
   "sources": {
@@ -220,6 +223,112 @@
       "https://www.formulaonehistory.com/2010-abu-dhabi-grand-prix/",
       "https://argent.fia.com/web/fia-public.nsf/B113B92B22ACE29CC125768D002AF688/$FILE/1-2010%20SPORTING%20REGULATIONS%2011-12-2009.pdf",
       "https://api.jolpi.ca/ergast/f1/2010.json"
+    ],
+    "1997": [
+      "https://en.wikipedia.org/wiki/1997_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1997_Australian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Argentine_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_San_Marino_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Hungarian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Austrian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Luxembourg_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Japanese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_European_Grand_Prix",
+      "https://www.formulaonehistory.com/1997-australian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-brazilian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-argentine-grand-prix/",
+      "https://www.formulaonehistory.com/1997-san-marino-grand-prix/",
+      "https://www.formulaonehistory.com/1997-monaco-grand-prix/",
+      "https://www.formulaonehistory.com/1997-spanish-grand-prix/",
+      "https://www.formulaonehistory.com/1997-canadian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-french-grand-prix/",
+      "https://www.formulaonehistory.com/1997-british-grand-prix/",
+      "https://www.formulaonehistory.com/1997-german-grand-prix/",
+      "https://www.formulaonehistory.com/1997-hungarian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-belgian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-italian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-austrian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-luxembourg-grand-prix/",
+      "https://www.formulaonehistory.com/1997-japanese-grand-prix/",
+      "https://www.formulaonehistory.com/1997-european-grand-prix/",
+      "https://en.wikipedia.org/wiki/Aut%C3%B3dromo_Oscar_y_Juan_G%C3%A1lvez",
+      "https://api.jolpi.ca/ergast/f1/1997.json"
+    ],
+    "1994": [
+      "https://en.wikipedia.org/wiki/1994_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1994_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Pacific_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_San_Marino_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Hungarian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Portuguese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_European_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Japanese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Australian_Grand_Prix",
+      "https://www.formulaonehistory.com/1994-brazilian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-pacific-grand-prix/",
+      "https://www.formulaonehistory.com/1994-san-marino-grand-prix/",
+      "https://www.formulaonehistory.com/1994-monaco-grand-prix/",
+      "https://www.formulaonehistory.com/1994-spanish-grand-prix/",
+      "https://www.formulaonehistory.com/1994-canadian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-french-grand-prix/",
+      "https://www.formulaonehistory.com/1994-british-grand-prix/",
+      "https://www.formulaonehistory.com/1994-german-grand-prix/",
+      "https://www.formulaonehistory.com/1994-hungarian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-belgian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-italian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-portuguese-grand-prix/",
+      "https://www.formulaonehistory.com/1994-european-grand-prix/",
+      "https://www.formulaonehistory.com/1994-japanese-grand-prix/",
+      "https://www.formulaonehistory.com/1994-australian-grand-prix/",
+      "https://api.jolpi.ca/ergast/f1/1994.json"
+    ],
+    "1979": [
+      "https://en.wikipedia.org/wiki/1979_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1979_Argentine_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_South_African_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_United_States_Grand_Prix_West",
+      "https://en.wikipedia.org/wiki/1979_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Austrian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Dutch_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_United_States_Grand_Prix",
+      "https://www.motorsportmagazine.com/archive/article/may-1979/90/the-united-states-grand-prix-west-3/",
+      "https://www.motorsportmagazine.com/archive/article/june-1979/33/grote-prijs-van-belgie-4/",
+      "https://www.motorsportmagazine.com/archive/article/july-1979/63/monaco-grand-prix-8/",
+      "https://www.motorsportmagazine.com/archive/article/august-1979/68/the-grand-prix-of-france/",
+      "https://www.motorsportmagazine.com/archive/article/august-1979/33/the-british-grand-prix-9/",
+      "https://www.motorsportmagazine.com/archive/article/september-1979/69/german-grand-prix-11/",
+      "https://www.motorsportmagazine.com/archive/article/september-1979/29/austrian-grand-prix-5/",
+      "https://www.motorsportmagazine.com/archive/article/october-1979/75/dutch-grand-prix-10/",
+      "https://www.motorsportmagazine.com/archive/article/october-1979/39/italian-grand-prix-5/",
+      "https://www.motorsportmagazine.com/archive/article/november-1979/73/canadian-grand-prix-10/",
+      "https://www.motorsportmagazine.com/archive/article/november-1979/39/united-states-east-grand-prix-2/",
+      "https://en.wikipedia.org/wiki/Aut%C3%B3dromo_Oscar_y_Juan_G%C3%A1lvez",
+      "https://api.jolpi.ca/ergast/f1/1979.json"
     ],
     "1986": [
       "https://en.wikipedia.org/wiki/1986_Formula_One_season",
@@ -2070,7 +2179,119 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "has_note": true
+      "has_note": true,
+      "suggested_cars": [
+        { "name": "RSS Formula 1979", "ids": ["rss_formula_79"], "url": "" }
+      ],
+      "real": {
+        "weekend": [],
+        "calendar": [
+          {
+            "track": "Autódromo de Buenos Aires",
+            "name": "Argentine Grand Prix",
+            "layout": "15",
+            "date": "1979-01-21",
+            "race_km": 316
+          },
+          {
+            "track": "Interlagos Circuit",
+            "name": "Brazilian Grand Prix",
+            "layout": "Old",
+            "date": "1979-02-04",
+            "race_km": 318
+          },
+          {
+            "track": "Kyalami Grand Prix Circuit",
+            "name": "South African Grand Prix",
+            "date": "1979-03-03",
+            "race_km": 320
+          },
+          {
+            "track": "Long Beach Street Circuit",
+            "name": "United States Grand Prix West",
+            "date": "1979-04-08",
+            "race_km": 260,
+            "race_start": 13
+          },
+          {
+            "track": "Circuito del Jarama",
+            "name": "Spanish Grand Prix",
+            "date": "1979-04-29",
+            "race_km": 255
+          },
+          {
+            "track": "Circuit Zolder",
+            "name": "Belgian Grand Prix",
+            "date": "1979-05-13",
+            "race_km": 298,
+            "race_start": 15
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1979-05-27",
+            "race_km": 252,
+            "race_start": 15.5
+          },
+          {
+            "track": "Dijon-Prenois",
+            "name": "French Grand Prix",
+            "date": "1979-07-01",
+            "race_km": 304,
+            "race_start": 14
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "1979-07-14",
+            "race_km": 321,
+            "race_start": 15
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1979-07-29",
+            "race_km": 306,
+            "race_start": 14
+          },
+          {
+            "track": "Österreichring",
+            "name": "Austrian Grand Prix",
+            "date": "1979-08-12",
+            "race_km": 321,
+            "race_start": 13.5
+          },
+          {
+            "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
+            "date": "1979-08-26",
+            "race_km": 317,
+            "race_start": 15
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1979-09-09",
+            "race_km": 290,
+            "race_start": 15.5
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "1979-09-30",
+            "race_km": 324,
+            "race_start": 14.3333
+          },
+          {
+            "track": "Watkins Glen International",
+            "name": "United States Grand Prix",
+            "date": "1979-10-07",
+            "race_km": 321,
+            "race_start": 14.0333
+          }
+        ]
+      }
     },
     {
       "year": 1980,
@@ -3020,7 +3241,119 @@
         "safety_car": true
       },
       "unjudged": [],
-      "has_note": true
+      "has_note": true,
+      "real": {
+        "weekend": [
+          { "kind": "practice", "day": -2 },
+          { "kind": "qualifying", "minutes": 60, "day": -2, "start": 13 },
+          { "kind": "practice", "day": -1 },
+          { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
+        ],
+        "calendar": [
+          {
+            "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
+            "date": "1994-03-27"
+          },
+          {
+            "track": "TI Circuit Aida",
+            "name": "Pacific Grand Prix",
+            "date": "1994-04-17"
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
+            "date": "1994-05-01",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1994-05-15",
+            "race_km": 260,
+            "weekend": [
+                { "kind": "practice", "day": -3 },
+                { "kind": "qualifying", "day": -3, "start": 13 },
+                { "kind": "practice", "day": -1 },
+                { "kind": "qualifying", "day": -1, "start": 13 },
+                { "kind": "race", "day": 0, "start": 15.5 }
+            ]
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
+            "date": "1994-05-29",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "1994-06-12",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
+            "date": "1994-07-03",
+            "race_start": 14
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "1994-07-10",
+            "race_km": 303,
+            "race_start": 14
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1994-07-31",
+            "race_start": 14
+          },
+          {
+            "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
+            "date": "1994-08-14",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "date": "1994-08-28",
+            "race_start": 14
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1994-09-11",
+            "race_start": 15
+          },
+          {
+            "track": "Autódromo do Estoril",
+            "name": "Portuguese Grand Prix",
+            "date": "1994-09-25",
+            "race_km": 310
+          },
+          {
+            "track": "Circuito de Jerez",
+            "name": "European Grand Prix",
+            "date": "1994-10-16",
+            "race_start": 14
+          },
+          {
+            "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
+            "date": "1994-11-06"
+          },
+          {
+            "track": "Adelaide Street Circuit",
+            "name": "Australian Grand Prix",
+            "date": "1994-11-13"
+          }
+        ]
+      }
     },
     {
       "year": 1995,
@@ -3137,7 +3470,131 @@
         "safety_car": true
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "real": {
+        "weekend": [
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 11 },
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 13 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 9 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 10.25 },
+          { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
+        ],
+        "calendar": [
+          {
+            "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
+            "date": "1997-03-09",
+            "race_start": 14
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
+            "date": "1997-03-30",
+            "race_start": 13
+          },
+          {
+            "track": "Autódromo de Buenos Aires",
+            "name": "Argentine Grand Prix",
+            "layout": "6",
+            "date": "1997-04-13",
+            "race_start": 13
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
+            "date": "1997-04-27",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1997-05-11",
+            "race_km": 262,
+            "weekend": [
+                { "kind": "practice", "day": -3, "start": 11 },
+                { "kind": "practice", "day": -3, "start": 13 },
+                { "kind": "practice", "day": -1, "start": 9 },
+                { "kind": "practice", "day": -1, "start": 10.25 },
+                { "kind": "qualifying", "day": -1, "start": 13 },
+                { "kind": "race", "day": 0, "start": 14.5 }
+            ]
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
+            "date": "1997-05-25",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "1997-06-15",
+            "race_start": 13
+          },
+          {
+            "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
+            "date": "1997-06-29",
+            "race_start": 14
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "1997-07-13",
+            "race_start": 14
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1997-07-27",
+            "race_start": 14
+          },
+          {
+            "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
+            "date": "1997-08-10",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "date": "1997-08-24",
+            "race_start": 14
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1997-09-07",
+            "race_start": 14
+          },
+          {
+            "track": "A1-Ring",
+            "name": "Austrian Grand Prix",
+            "date": "1997-09-21",
+            "race_start": 14
+          },
+          {
+            "track": "Nürburgring",
+            "name": "Luxembourg Grand Prix",
+            "date": "1997-09-28",
+            "race_start": 14
+          },
+          {
+            "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
+            "date": "1997-10-12",
+            "race_start": 13
+          },
+          {
+            "track": "Circuito de Jerez",
+            "name": "European Grand Prix",
+            "date": "1997-10-26",
+            "race_start": 14
+          }
+        ]
+      }
     },
     {
       "year": 1998,

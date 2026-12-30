@@ -428,6 +428,9 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] En jeu, 1986, Lotus 98T, course à 10 % de la distance, consommation à 100 % : au départ, l’essence est ramenée à 20 L environ et le message dit « Fuel allocation: start fuel cut to the allocation », puis ce qu’il reste. Les IA finissent sans panne.
 - [ ] Même saison, une IA en RSS Formula 2010 (1,1 km par litre) : l’écran de la manche et la Préparation disent « Les IA en … tomberont en panne sèche vers le tour N. » ; la course se lance quand même. La donner au joueur : « Votre … tombera en panne sèche vers le tour N, sauf à économiser l’essence. » Consommation à 0 % : plus d’avertissement. Avec des Lotus 98T seules : aucun.
 - [ ] Grand Prix 1990 et 1991 : Hockenheim demande l’ancien tracé (« Old »), comme en 1986 et en 2000.
+- [ ] Grand Prix 1979 : 15 manches, du 21 janvier au 7 octobre, voiture conseillée RSS Formula 1979 (dite absente ou à activer si elle l’est). Long Beach part à 13:00, Montréal à 14:20 ; Buenos Aires garde un horaire typique avec astérisque. Monza, distance réelle : 290 km. Résultats retenus : 4 sur les 7 premières manches, 4 sur les 8 dernières.
+- [ ] Grand Prix 1994 : 16 manches, du 27 mars au 13 novembre, aucune voiture conseillée. Deux qualifications d’une heure à 13:00, vendredi et samedi ; à Monaco, jeudi et samedi, course à 15:30. Aida accepte Okayama. Interlagos : horaire avec astérisque.
+- [ ] Grand Prix 1997 : 17 manches, du 9 mars au 26 octobre, aucune voiture conseillée. Quatre essais (11:00, 13:00, 9:00, 10:15), une qualification à 13:00. Buenos Aires demande le tracé 6, Hockenheim l’ancien. Tous les résultats comptent.
 - [ ] Même course, vitesse du temps ×10 et « Suivent la vitesse du temps » : le plein de 195 L reste entier.
 
 ## Signaler un problème
