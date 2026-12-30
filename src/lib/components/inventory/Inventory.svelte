@@ -557,7 +557,7 @@
                  Cliquable : une ligne d'inventaire mène toujours quelque part —
                  à sa propre fiche quand elle en a une, à celle de son hôte
                  sinon, où une livrée et une couche vivent réellement. -->
-            <button class="nm" type="button" onclick={() => void openFiche(r)} title={t(fichePromise(r))}>
+            <button class="nm" type="button" onclick={() => void openFiche(r)} title={`${nameOf(r)}\n${t(fichePromise(r))}`}>
               <span class="n1">{nameOf(r)}{#if r.has_note}<span class="noteflag" title={t("notes.title")}>✎</span>{/if}</span>
               <!-- Le TYPE en toutes lettres, et l'identifiant technique
                    seulement s'il apprend quelque chose : une livrée nommée
@@ -760,6 +760,12 @@
   }
   .nm:hover .n1 {
     color: var(--txt);
+  }
+  /* A column aligned on its start lets its lines grow past it: without this,
+     a long name ran under the host's link instead of being cut. */
+  .n1,
+  .n2 {
+    max-width: 100%;
   }
   .n1 {
     font-size: 12px;
