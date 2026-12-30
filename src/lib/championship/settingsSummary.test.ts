@@ -24,6 +24,7 @@ describe("what the rounds keep of their own (CHAMP§5.3)", () => {
     const byDay = round({ sessions: [{ ...s("qualifying"), day: -1 }], days: { [-1]: { qualifying_min: 12 } } });
     const oneLap = round({ sessions: [s("one_lap_qualifying")] });
     expect(reachedByLengths([own, bare, overridden, byDay, oneLap]), "the bare one").toBe(1);
+    expect(reachedByLengths([{ ...bare, id: "run" }], ["run"]), "a round run is out of reach").toBe(0);
   });
 
   it("names the calendar by the years of its real dates", () => {

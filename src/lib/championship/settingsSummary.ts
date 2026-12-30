@@ -23,10 +23,14 @@ const LENGTH_OF = {
   sprint_race: "race_laps",
 } as const;
 
-/** The rounds the season's session lengths still reach: one session at least
- * with no length of its own, on the session, its day or its round. */
-export function reachedByLengths(rounds: readonly Pick<Round, "sessions" | "overrides" | "days">[]): number {
-  return rounds.filter((r) =>
+/** The rounds the season's session lengths still reach: not run (`done`), one
+ * session at least with no length of its own, on the session, its day or its
+ * round. */
+export function reachedByLengths(
+  rounds: readonly Pick<Round, "id" | "sessions" | "overrides" | "days">[],
+  done: readonly string[] = [],
+): number {
+  return rounds.filter((r) => !done.includes(r.id)).filter((r) =>
     r.sessions.some((s) => {
       const key = LENGTH_OF[s.kind];
       return (

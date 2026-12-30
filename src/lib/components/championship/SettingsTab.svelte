@@ -231,9 +231,12 @@
       conditions.tyre_blankets == null ? t("championship.cond.fromSession") : onOff(conditions.tyre_blankets),
   });
   const ownRounds = (keys: OwnKey[]) => roundsWithOwn(c.rounds, keys);
-  /** Every round carrying its own lengths, the season's are read by none. */
-  const reached = $derived(reachedByLengths(c.rounds));
-  const lengthsFrozen = $derived(c.rounds.length && !reached ? t("championship.settings.ownLengths") : null);
+  /** Every round left to run carrying its own lengths, the season's are read
+   * by none. */
+  const done = $derived(view.rounds.filter((r) => r.state === "run").map((r) => r.round_id));
+  const left = $derived(c.rounds.filter((r) => !done.includes(r.id)).length);
+  const reached = $derived(reachedByLengths(c.rounds, done));
+  const lengthsFrozen = $derived(left && !reached ? t("championship.settings.ownLengths") : null);
 </script>
 
 {#snippet ownNote(count: number)}
@@ -529,7 +532,7 @@
               {@render ownNote(ownRounds(g.keys))}
             {:else if lengthsFrozen}
               <span>{lengthsFrozen}</span>
-            {:else if reached < c.rounds.length}
+            {:else if left && reached < c.rounds.length}
               <span>{counted("reachedRounds", reached)}</span>
             {/if}
           {/snippet}

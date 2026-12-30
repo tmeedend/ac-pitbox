@@ -1630,7 +1630,7 @@ course, 107 %, météo, conditions) et **Musique** quand elle est allumée
 (§14.6). **Un réglage par ligne** : son nom, sa valeur en clair, d'où elle
 vient, puis de quoi le changer — un interrupteur reste dans la ligne, les
 autres contrôles s'ouvrent dessous. Sous « Chaque manche », la ligne dit
-combien de manches ont leur propre valeur. Les durées de la saison ne valent que pour une séance sans durée propre : la ligne dit combien de manches elles touchent et, quand elles n’en touchent aucune, le réglage est figé et renvoie au week-end de la manche. Un réglage figé garde sa raison.
+combien de manches ont leur propre valeur. Les durées de la saison ne valent que pour une séance sans durée propre : la ligne dit combien de manches restant à courir elles touchent et, quand elles n’en touchent aucune, le réglage est figé et renvoie au week-end de la manche. Un réglage figé garde sa raison.
 Les *Adversaires* (niveau et agressivité, chacun « centre ± écart ») sont ceux
 de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en
 donne pas d'autres.
