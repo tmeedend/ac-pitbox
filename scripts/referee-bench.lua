@@ -1784,6 +1784,21 @@ case('a window grown by its scale keeps its edge and stays on the screen', funct
   check(s.x >= 0 and s.x + s.w <= 1920 and s.y + s.h <= 1080, 'four times the size, still whole: ' .. s.x .. '+' .. s.w)
 end)
 
+-- Seen in the game: a size asked once held one frame, the window flickering
+-- while its slider moved, then cut once it was let go.
+case('a window keeps the size of its scale once its slider is let go', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  window(windowSettings, 'Championship##standings=200')
+  w.frame()
+  local s = w.windows.standings
+  local wide, high = s.w, s.h
+  w.wait(1)
+  check(wide == 500 and s.w == wide and s.h == high,
+    'the size at 200 %, a second later: ' .. s.w .. 'x' .. s.h .. ', asked ' .. wide .. 'x' .. high)
+end)
+
 case('the alert shows under race control, centred', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = {} }, { sessions = race, cars = { {} }, windows = true })
   w.start()

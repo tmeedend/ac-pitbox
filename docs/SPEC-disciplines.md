@@ -613,8 +613,8 @@ Pit Box d'un geste, et chaque fenêtre a en plus la sienne (de 50 à 200 %),
 **100 % par défaut** : le joueur règle la sienne, comme pour toute app (et
 Content Manager a sa propre échelle de l'interface).
 **Une disposition par défaut**, posée d'elle-même la première fois et
-rechargée d'un geste depuis la fenêtre de réglages — qui remet aussi toutes
-les échelles à 100 % —, ouvre et place toutes les fenêtres dont la course a
+rechargée d'un geste depuis la fenêtre de réglages — qui garde les échelles
+choisies par le joueur —, ouvre et place toutes les fenêtres dont la course a
 besoin, pour un écran 16:9 ramené à celui du joueur : il n'en ouvre aucune
 lui-même. À 100 %, aucune fenêtre n'y en recouvre une autre qui s'affiche en
 même temps, Result compris. Il peut ensuite les déplacer et garder

@@ -28,7 +28,7 @@ Pit Box est un gestionnaire de mods pour Assetto Corsa. Pendant une manche de ch
 
 ## Préparation
 
-Avant chaque scénario : ouvrir « Pit Box - Settings » par la barre rouge et cliquer **Load the default layout**. Les fenêtres reviennent à leur place d’origine, à l’échelle par défaut (100 %).
+Avant chaque scénario : ouvrir « Pit Box - Settings » par la barre rouge et mettre toutes les échelles à 100 %, puis cliquer **Load the default layout**. Les fenêtres reviennent à leur place d’origine ; ce bouton ne touche pas aux échelles.
 
 ### Les commandes du banc
 
@@ -95,7 +95,7 @@ Réglages : **Touring**, **Super Touring 1998**, **Silverstone**, session **Race
 
 - [ ] Survoler la barre rouge : la liste des fenêtres Pit Box apparaît. Fermer puis rouvrir « Championship » : elle revient au même endroit.
 - [ ] Faire glisser une fenêtre : elle reste où on la lâche.
-- [ ] Dans Settings, monter l’échelle commune à 150 %, puis **Load the default layout** : l’échelle revient à 100 % et aucune fenêtre n’en recouvre une autre.
+- [ ] Dans Settings, monter l’échelle commune à 150 %, puis **Load the default layout** : les fenêtres reviennent à leur place et l’échelle reste à 150 %. À 100 %, aucune fenêtre n’en recouvre une autre.
 - [ ] Cliquer sur l’image, accélérer, tourner : la voiture répond au clavier ou à la manette.
 - [ ] Pause puis lecture, puis ×5 : la course s’arrête, repart sans saut, puis accélère.
 
@@ -375,7 +375,8 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 
 ### J7 — Disposition et lisibilité (5 min)
 
-- [ ] Après Load the default layout, à 100 %, puis avec l’échelle de l’interface réglée dans Content Manager : aucune fenêtre ne couvre la barre d’apps, le tableau de bord du cockpit ou les rétroviseurs virtuels.
+- [ ] Monter puis relâcher un curseur d’échelle, commun puis d’une seule fenêtre : la fenêtre ne scintille pas et reste montrée en entier, à 150 % comme à 200 %. **Load the default layout** ne change pas l’échelle.
+- [ ] À l’échelle 100 %, après Load the default layout, puis avec l’échelle de l’interface réglée dans Content Manager : aucune fenêtre ne couvre la barre d’apps, le tableau de bord du cockpit ou les rétroviseurs virtuels.
 - [ ] Aucun texte coupé, surtout dans Result, Race control et le bandeau.
 - [ ] Si possible, refaire dans une autre résolution (1440p, ultra-large) et noter l’échelle qui semble juste.
 

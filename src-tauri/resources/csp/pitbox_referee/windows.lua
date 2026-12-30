@@ -922,9 +922,6 @@ function windowSettings()
   end
   ui.text('Look: ' .. T.name)
   if ui.button('Load the default layout') then
-    -- At the default scale too, 100 %: the layout is laid for it (DISC§6.5).
-    store.scale = 1
-    for _, def in ipairs(WINDOWS) do store['scale_' .. def.id] = 1 end
     if app and app.job then M.layout() else store.layout = 0 end
   end
 end

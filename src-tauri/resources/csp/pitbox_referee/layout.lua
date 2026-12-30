@@ -70,6 +70,8 @@ end
 
 -- The game caps a FIXED_SIZE window at its manifest's size: past 100 % it
 -- stayed small and its text was cut (seen in the game). Its limits first.
+-- It also brings it back to that size each frame: a size asked once shows
+-- for one frame, so `L.update` asks it at every one (seen in the game).
 local function resize(def, a, size)
   if ac.setWindowSizeConstraints then ac.setWindowSizeConstraints(def.id, size, size) end
   a:resize(size)
@@ -289,8 +291,8 @@ function L.update()
         end
         def.open = on
       end
+      resize(def, a, size)
       if not def.size or size.x ~= def.size.x or size.y ~= def.size.y then
-        resize(def, a, size)
         keep(a, def.size or size, size)
         def.size = size
       end

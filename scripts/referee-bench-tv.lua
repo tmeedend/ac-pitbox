@@ -424,13 +424,16 @@ local function overlaps(w)
   end
   return table.concat(found, '; '), table.concat(ids, ' ')
 end
-case('the default layout loaded from the settings brings every scale back to 100 %', function()
+case('the default layout loaded from the settings keeps the scales the player chose', function()
   local w = broadcast(2021, { camera = 0, stored = { scale = 1.67, scale_race = 1.5 } })
-  local race0 = w.windows.race.w
+  local race = w.windows.race
+  local wide = race.w
+  race.x, race.y = 5, 700
   window(windowSettings, 'Load the default layout')
   w.frame()
-  check(w.storage.scale == 1 and w.storage.scale_race == 1, 'scales at 100 %: ' .. w.storage.scale .. ', ' .. w.storage.scale_race)
-  check(w.windows.race.w < race0, 'race control back to its size: ' .. race0 .. ' then ' .. w.windows.race.w)
+  check(w.storage.scale == 1.67 and w.storage.scale_race == 1.5, 'scales kept: ' .. w.storage.scale .. ', ' .. w.storage.scale_race)
+  check(race.w == wide and race.y == 18 and math.abs(race.x + race.w / 2 - 960) < 1,
+    'race control back at its place, its size kept: ' .. race.x .. ',' .. race.y .. ' ' .. race.w .. ' wide')
 end)
 
 -- Every window drawn, then a frame to size them.

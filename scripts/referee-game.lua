@@ -196,6 +196,7 @@ local function manifestWindows(path)
       if key == 'ID' then section.id = value end
       if key == 'NAME' then section.title = value end
       if key == 'FUNCTION_MAIN' then section.fn = value end
+      if key == 'FLAGS' then section.flags = value end
       if key == 'SIZE' then
         local w, h = value:match('(%d+)%s*,%s*(%d+)')
         section.w, section.h = tonumber(w), tonumber(h)
@@ -382,7 +383,8 @@ local function game(path, job, opts)
             end,
             resize = function(self, size)
               -- The game caps a FIXED_SIZE window at its manifest's size
-              -- until its limits are moved (seen in the game).
+              -- until its limits are moved, and brings it back to it each
+              -- frame (`w.frame`, both seen in the game).
               local most = s.most or vec2(def.w, def.h)
               s.w, s.h = math.min(size.x, most.x), math.min(size.y, most.y)
               return self
@@ -427,9 +429,17 @@ local function game(path, job, opts)
   end
   dofile(path)
 
+  local fixed = {}
+  for _, def in ipairs(manifestWindows(path)) do
+    if (def.flags or ''):find('FIXED_SIZE', 1, true) then fixed[#fixed + 1] = def end
+  end
   -- One frame of the game, after `change` set what moved in it.
   function w.frame(change)
     if change then change(w) end
+    for _, def in ipairs(fixed) do
+      local s = w.windows[def.id]
+      if s then s.w, s.h, s.most = def.w, def.h, nil end
+    end
     script.update(0.016)
     w.sim.currentSessionTime = w.sim.currentSessionTime + 16
   end
