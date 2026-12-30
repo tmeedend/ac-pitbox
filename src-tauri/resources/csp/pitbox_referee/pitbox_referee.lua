@@ -81,6 +81,7 @@ local sim = ac.getSim()
 local windows = require('windows')
 local onelap = require('onelap')
 local pacing = require('pacing')
+local fuel = require('fuel')
 local relays = require('relays')
 local rules = job and job.sanctions or {}
 local lex = require('lexicon')
@@ -577,75 +578,6 @@ local function watchStop(i, car, s)
   end
 end
 
--- The fuel allocation (DISC§12.3): the fuel a car may take for the whole
--- race, its start fuel included, and refuels at most. Fuel beyond it is not
--- added — put back on the way out, as the team had none left —, the player
--- sees what is left, an AI asks for no more than that.
-local function allocationOf(i)
-  local all = rules.fuel
-  local c = all and all[i + 1]
-  if type(c) ~= 'table' then return nil end
-  local session = ac.getSession(sim.currentSessionIndex)
-  local km = session and session.laps and session.laps > 0 and session.laps * sim.trackLengthM / 1000 or nil
-  local litres = c.litres or (c.per_km and km and c.per_km * km)
-  if not litres then return nil end
-  local refuels = c.refuels_per_km and km and math.max(1, math.floor(c.refuels_per_km * km + 0.5)) or nil
-  return { left = litres, refuels = refuels }
-end
-
--- An AI asks, at its next stop, for no more than its allocation leaves it:
--- the fuel it has plus what is left, nothing once the refuels are spent.
-local function holdAI(i, a, fuel)
-  if i == 0 or not canAct or not physics.overrideAIRequestedFuel then return end
-  -- 0 once spent: nothing to ask, whether the value is an amount or a level.
-  local spent = a.left <= REFUEL_L or (a.refuels and a.refuels <= 0)
-  physics.overrideAIRequestedFuel(i, spent and 0 or fuel + a.left)
-end
-
-local function tellFuel(car, a)
-  local text = string.format('Fuel allocation: %.0f L left', math.max(0, a.left))
-  if a.refuels then text = text .. string.format(', %d refuel(s)', a.refuels) end
-  tell(car, text)
-end
-
--- At the start: the start fuel counts, anything above the allocation off.
-local function startFuel(i, car, s)
-  local a = allocationOf(i)
-  s.allocation = a
-  if not a then return end
-  if car.fuel > a.left and canAct then
-    physics.setCarFuel(i, a.left)
-    tell(car, 'Fuel allocation: start fuel cut to the allocation', 'warn')
-  end
-  local fuel = math.min(car.fuel, a.left)
-  a.left = a.left - fuel
-  note(car, 'fuel_allocation', { left = a.left, refuels = a.refuels })
-  holdAI(i, a, fuel)
-  tellFuel(car, a)
-end
-
--- On the way out of the box: the fuel taken counted, what goes beyond the
--- allocation or the refuels put back. Returns the fuel the car leaves with.
-local function holdFuel(i, car, s)
-  local a = s.allocation
-  local added = car.fuel - s.fuel
-  if not a or added <= REFUEL_L then return car.fuel end
-  local allowed = added
-  if a.refuels then
-    if a.refuels <= 0 then allowed = 0 else a.refuels = a.refuels - 1 end
-  end
-  allowed = math.min(allowed, math.max(0, a.left))
-  a.left = a.left - allowed
-  if allowed < added and canAct then
-    physics.setCarFuel(i, s.fuel + allowed)
-    tell(car, allowed > 0 and 'Fuel allocation: refuel stopped at the allocation' or 'Fuel allocation: no refuel left',
-      'warn')
-  end
-  holdAI(i, a, s.fuel + allowed)
-  tellFuel(car, a)
-  return s.fuel + allowed
-end
-
 -- A jump start (DISC§6): its sanction called, or the player told the time
 -- it will cost at the finish — graduated by the lead taken, as
 -- `stewarding::jump_start_seconds` counts it, the longest jump only.
@@ -714,7 +646,7 @@ local function watchStart(i, car, s)
   elseif not started then
     note(car, 'race_start', { compound = car.compoundIndex })
     s.compounds, s.compoundCount = { [car.compoundIndex] = true }, 1
-    if rules.fuel then startFuel(i, car, s) end
+    if rules.fuel then fuel.start(i, car, s) end
     if rules.jump_start and not rules.rolling_start and s.jump > JUMP_M then jumped(car, s.jump) end
   end
 end
@@ -928,7 +860,7 @@ local function watchPitStop(i, car, s, race)
       tell(car, 'Refuelling is banned: fuel put back', 'warn')
     elseif race and s.allocation then
       -- What the car keeps: a refuel cut short still refuelled.
-      after = holdFuel(i, car, s)
+      after = fuel.hold(i, car, s)
       reverted = after - s.fuel <= REFUEL_L and taken - s.fuel > REFUEL_L
     end
     note(car, 'pit_stop', {
@@ -1235,7 +1167,7 @@ local function watch(i)
   if race and rules.black_flag then watchBlackFlag(car, s) end
 
   -- The allocation left, said as the player enters the pit lane.
-  if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then tellFuel(car, s.allocation) end
+  if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then fuel.say(car, s.allocation) end
   if race and i == 0 and car.isInPitlane and not s.inPitlane then tyresAtEntry(car, s) end
 
   watchPitStop(i, car, s, race)
@@ -1543,6 +1475,7 @@ if job then
   job.context.cars = job.context.cars or {}
   job.context.pay = job.context.pay or {}
 end
+fuel.install({ rules = rules, canAct = canAct, note = note, tell = tell, REFUEL_L = REFUEL_L })
 relays.install({
   rules = rules,
   canAct = canAct,

@@ -2307,7 +2307,7 @@ check(counted > 50, 'the bench said enough to be a check: ' .. counted)
 current = 'every script keeps room for more top-level locals'
 local ROOM = 20
 local folder = SCRIPT:match('^(.*[/\\])')
-for _, name in ipairs({ 'pitbox_referee', 'windows', 'alerts', 'layout', 'onelap', 'pacing', 'relays', 'theme', 'paint', 'tv',
+for _, name in ipairs({ 'pitbox_referee', 'windows', 'alerts', 'layout', 'onelap', 'pacing', 'fuel', 'relays', 'theme', 'paint', 'tv',
   'tvmodern', 'timing', 'strip', 'lexicon' }) do
   local file = assert(io.open(folder .. name .. '.lua', 'rb'))
   local source = file:read('*a')
