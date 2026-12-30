@@ -428,8 +428,9 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 
 ### A4 — Championnat : années de « Même époque » (4 min)
 
-- [ ] Nouveau championnat, Grand Prix récent, étape du plateau, « Même époque » : un curseur « Années » à deux poignées couvre les dix ans d’avant jusqu’à la saison. Avec un autre choix d’adversaires, il disparaît.
-- [ ] Resserrer les années : le nombre de « Même époque », la grille et les voitures écartées suivent ; les voitures sans année connue sortent, et leur nombre est dit. Remettre les deux poignées aux extrémités : elles reviennent.
+- [ ] Nouveau championnat, Grand Prix récent, étape du plateau, « Même époque » : un curseur « Années » à deux poignées, de dix ans avant la saison à dix ans après (jamais au-delà de l’année en cours) ; les poignées partent des dix ans d’avant et de la saison. Avec un autre choix d’adversaires, il disparaît.
+- [ ] Resserrer les années : le nombre de « Même époque », la grille et les voitures écartées suivent ; les voitures sans année connue sortent, et leur nombre est dit. Couvrir de nouveau les dix ans d’avant et la saison : elles reviennent.
+- [ ] Grand Prix 1967 : le curseur va de 1957 à 1977, poignées sur 1957 et 1967. Pousser la poignée de droite : des voitures d’après 1967 entrent.
 - [ ] Amener les deux poignées sur la même année : elles restent côte à côte et se reprennent toutes les deux. Pousser l’une au-delà de l’autre l’entraîne.
 - [ ] Resserrer jusqu’à manquer de voitures : l’étape reste sur « Même époque » et dit que les livrées se répètent, ou que seule la voiture du joueur courrait.
 - [ ] Créer le championnat avec des années resserrées : l’onglet Plateau n’a que des voitures de ces années, celle du joueur mise à part.

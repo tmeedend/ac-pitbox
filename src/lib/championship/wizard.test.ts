@@ -14,7 +14,6 @@ import {
   carFits,
   eraCars,
   eraSpan,
-  narrowedYears,
   withinYears,
   fieldShortfall,
   seasonCars,
@@ -1237,45 +1236,52 @@ describe("what goes with a discipline", () => {
     ).toContain("d");
   });
 
-  describe("« same era » narrowed to some years", () => {
+  describe("the years of « same era » set by hand", () => {
     const cars = [
-      car("old", "grand_prix", 2012),
-      car("mid", "grand_prix", 2020),
-      car("now", "grand_prix", 2026),
+      car("old", "grand_prix", 1955),
+      car("mid", "grand_prix", 1960),
+      car("now", "grand_prix", 1967),
+      car("later", "grand_prix", 1970),
       car("undated", "grand_prix", null),
     ];
-    const era = eraCars(cars, GP, 2026);
-    const kept = (years: [number, number] | null) =>
-      era.filter((c) => withinYears(c.year, years)).map((c) => c.id_interne);
+    const ERA: [number, number] = [1957, 1967];
+    const kept = (years: [number, number]) =>
+      seasonCars(cars, GP, 1967)
+        .filter((c) => withinYears(c.year, years, ERA))
+        .map((c) => c.id_interne);
 
-    it("starts from the whole era, whatever years its cars have", () => {
-      expect(eraSpan(era, 2026)).toEqual([2016, 2026]);
-      expect(eraSpan(eraCars(cars, GP, null), null), "a season of no year: the years of its cars").toEqual([2012, 2026]);
+    it("reach ten years before and after the season, never past today", () => {
+      expect(eraSpan(cars, 1967, 2026)).toEqual([1957, 1977]);
+      expect(eraSpan([{ year: 2020 }], 2020, 2026), "no car of a year to come").toEqual([2010, 2026]);
+      expect(eraSpan([{ year: 2026 }], 2027, 2026), "a season to come").toEqual([2017, 2027]);
+      expect(eraSpan(cars, null, 2026), "a season of no year: the years of its cars").toEqual([1955, 1970]);
     });
 
-    it("is not offered when no year tells the cars apart", () => {
-      expect(eraSpan([], 2026), "no car").toBeNull();
-      expect(eraSpan([{ year: null }], 2026), "undated cars only").toBeNull();
-      expect(eraSpan([{ year: 2020 }, { year: 2020 }], null), "a single year").toBeNull();
+    it("are not offered when no year tells the cars apart", () => {
+      expect(eraSpan([], 1967, 2026), "no car").toBeNull();
+      expect(eraSpan([{ year: null }, { year: 1990 }], 1967, 2026), "none dated there").toBeNull();
+      expect(eraSpan([{ year: 2020 }, { year: 2020 }], null, 2026), "a single year").toBeNull();
     });
 
-    it("keeps the cars between the two years, both included, and leaves the undated out", () => {
-      expect(kept([2020, 2026])).toEqual(["now", "mid"]);
-      expect(kept([2021, 2026])).toEqual(["now"]);
-      expect(kept([2017, 2019]), "no car of those years").toEqual([]);
+    it("start as the era itself: no car later than the season, the undated in", () => {
+      expect(kept(ERA)).toEqual(eraCars(cars, GP, 1967).map((c) => c.id_interne));
+      expect(kept(ERA)).toEqual(["now", "mid", "undated"]);
     });
 
-    it("back to both ends is the whole era again, undated cars included", () => {
-      expect(narrowedYears(2020, 2026, [2016, 2026])).toEqual([2020, 2026]);
-      expect(narrowedYears(2016, 2025, [2016, 2026])).toEqual([2016, 2025]);
-      expect(narrowedYears(2016, 2026, [2016, 2026])).toBeNull();
-      expect(kept(null)).toEqual(["now", "mid", "undated"]);
+    it("widened past the season, take the later cars and keep the undated", () => {
+      expect(kept([1957, 1977])).toEqual(["now", "later", "mid", "undated"]);
     });
 
-    it("too few cars left is said, and the other choices still offered", () => {
-      const places = poolPlaces(kept([2026, 2026]), { now: 4 }, "me");
+    it("narrowed, both years included, leave the undated out", () => {
+      expect(kept([1960, 1967])).toEqual(["now", "mid"]);
+      expect(kept([1961, 1977]), "part of the era only").toEqual(["now", "later"]);
+      expect(kept([1957, 1959]), "no car of those years").toEqual([]);
+    });
+
+    it("too few cars left is said", () => {
+      const places = poolPlaces(kept([1967, 1967]), { now: 4 }, "me");
       expect(fieldShortfall(places, 21)).toEqual({ kind: "repeats", found: 4, places: 21 });
-      expect(fieldShortfall(poolPlaces(kept([2017, 2019]), {}, "me"), 21)?.kind).toBe("empty");
+      expect(fieldShortfall(poolPlaces(kept([1957, 1959]), {}, "me"), 21)?.kind).toBe("empty");
     });
   });
 

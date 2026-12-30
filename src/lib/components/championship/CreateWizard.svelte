@@ -49,10 +49,9 @@
   import {
     DISCIPLINES,
     SHARES,
-    eraCars,
     eraSpan,
-    narrowedYears,
     withinYears,
+    ERA_YEARS,
     fieldPlanOf,
     defaultPlayerCategory,
     fieldShortfall,
@@ -180,7 +179,7 @@
   // discipline, and the season's weather (CHAMP§14.1bis).
   // `null`: the default, the first choice that fills the field.
   let chosenPool = $state<PoolChoice | null>(null);
-  // The years « same era » is narrowed to; `null`: the whole era.
+  // The years of « same era » set by hand; `null`: the season's era.
   let eraYears = $state<[number, number] | null>(null);
   let manualPool = $state<string[]>([]);
   let picking = $state<"player" | "pool" | "team" | null>(null);
@@ -322,7 +321,7 @@
 
   /** The years of « same era ». It becomes the choice made: left the default,
    * too few years would pass the field to another choice under the hand. */
-  function pickEraYears(years: [number, number] | null) {
+  function pickEraYears(years: [number, number]) {
     pickPool("era");
     eraYears = years;
   }
@@ -475,15 +474,18 @@
   // In a per-class season, a car of no class is never drawn: not counted either.
   const tagged = (m: ModCard) => m.id_interne in classTagged;
   const inClass = (id: string) => !classRows.length || id in classOf;
-  const wholeEra = $derived(fit ? eraCars(cars, fit, ruleset?.season ?? null, tagged) : []);
-  const span = $derived(eraSpan(wholeEra.filter((m) => inClass(m.id_interne)), ruleset?.season ?? null));
-  const undatedOut = $derived(eraYears ? wholeEra.filter((m) => m.year === null && inClass(m.id_interne)).length : 0);
+  const everyYear = $derived(fit ? seasonCars(cars, fit, ruleset?.season ?? null, tagged) : []);
+  const eraCandidates = $derived(everyYear.filter((m) => inClass(m.id_interne)));
+  const span = $derived(eraSpan(eraCandidates, ruleset?.season ?? null, new Date().getFullYear()));
+  /** The season's own era, where the handles start. */
+  const ownEra = $derived<[number, number] | null>(ruleset?.season != null ? [ruleset.season - ERA_YEARS, ruleset.season] : span);
+  const inEraYears = (year: number | null) => withinYears(year, eraYears ?? ownEra, ownEra);
+  const undatedOut = $derived(inEraYears(null) ? 0 : eraCandidates.filter((m) => m.year === null).length);
   const lists = $derived.by(() => {
-    const season = ruleset?.season ?? null;
     return {
       suggested: ruleset ? installedSuggested(ruleset) : [],
-      era: ids(wholeEra.filter((m) => withinYears(m.year, eraYears))),
-      family: fit ? ids(seasonCars(cars, fit, season, tagged)) : [],
+      era: ids(everyYear.filter((m) => inEraYears(m.year))),
+      family: ids(everyYear),
       manual: manualPool,
     };
   });
@@ -550,8 +552,9 @@
     POOL_CHOICES.map((k) => ({
       value: k,
       label: `${poolName(k)} · ${k === "same_car" ? t("championship.wizard.liveryCount", { count: poolCounts[k] }) : poolCounts[k]}`,
-      // A choice that finds nothing is greyed; « By hand » opens the picker.
-      disabled: k !== "manual" && poolCounts[k] === 0 && k !== poolChoice,
+      // A choice that finds nothing is greyed; « By hand » opens the picker,
+      // and the years of « same era » may be widened to cars it has.
+      disabled: k !== "manual" && poolCounts[k] === 0 && k !== poolChoice && !(k === "era" && span),
     })),
   );
   // What the chosen pool gives, or why it is empty (CHAMP§14.1bis).
@@ -618,8 +621,13 @@
       fit,
       ruleset?.season ?? null,
       (c) => familiesOfTags(familyTagsOf(c), lookup, families, c.class_family),
-      poolChoice === "family",
-    ).filter((id) => !seated.has(id) && !draw.unused.includes(id) && withinYears(cardOf.get(id)?.year ?? null, eraYears));
+      poolChoice === "family" || poolChoice === "era",
+    ).filter(
+      (id) =>
+        !seated.has(id) &&
+        !draw.unused.includes(id) &&
+        (poolChoice !== "era" || inEraYears(cardOf.get(id)?.year ?? null)),
+    );
   });
   function bringIn(id: string) {
     const key = placeFor(draw, classRows.length ? classOf[id] : "", byHand);
@@ -981,17 +989,17 @@
           </div>
           <div class="lbl">{t("championship.wizard.poolTitle")}</div>
           <Seg items={poolItems} value={poolChoice} onselect={(v) => pickPool(v as PoolChoice)} />
-          {#if poolChoice === "era" && span}
+          {#if poolChoice === "era" && span && ownEra}
             <div class="years">
               <RangeSlider
                 label={t("championship.wizard.eraYears.label")}
                 lowLabel={t("championship.wizard.eraYears.from")}
                 highLabel={t("championship.wizard.eraYears.to")}
-                low={eraYears?.[0] ?? span[0]}
-                high={eraYears?.[1] ?? span[1]}
+                low={eraYears?.[0] ?? ownEra[0]}
+                high={eraYears?.[1] ?? ownEra[1]}
                 min={span[0]}
                 max={span[1]}
-                onchange={(low, high) => pickEraYears(narrowedYears(low, high, span))}
+                onchange={(low, high) => pickEraYears([low, high])}
               />
             </div>
           {/if}
