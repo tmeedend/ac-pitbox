@@ -16,7 +16,6 @@
     "about": "Sobre",
     "exitBigPicture": "Sair do Big Picture",
     "railLabel": "Navegação principal",
-    "alertLabel": "elementos a verificar",
     "openCmShort": "Content Manager",
     "brands": "Marcas",
     "gamefolder": "Pasta do jogo",
@@ -4044,7 +4043,6 @@
       "start": "Começar · Etapa 1, {round}"
     },
     "live": {
-      "rail": "Uma etapa está na pista",
       "card": "Na pista"
     },
     "bar": {

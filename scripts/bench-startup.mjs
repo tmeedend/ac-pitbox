@@ -150,7 +150,6 @@ function measuresOf(lines) {
       "logos des marques": at(first("front.logos")),
       "list_library": first("cmd.list_library")?.ms ?? null,
       "get_brand_logos": first("cmd.get_brand_logos")?.ms ?? null,
-      "list_other_mods": first("cmd.list_other_mods")?.ms ?? null,
     },
     cards: first("cmd.list_library.cards")?.n ?? null,
     setup,

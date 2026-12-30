@@ -34,12 +34,11 @@
   import { screenKeyOf } from "$lib/music/resolve";
   import { bumpLibraryVersion, libraryVersion } from "$lib/library/libraryVersion.svelte";
   import { loadBrandLogos } from "$lib/library/brandLogos.svelte";
-  import { listOtherMods } from "$lib/inventory/others";
   import { getConfig, validateConfig } from "$lib/config";
   import { storyUnlocked } from "$lib/story/access";
   import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
-  import { championshipAlert, refreshChampionships } from "$lib/championship/state.svelte";
-  import { liveLaunch, refreshLive } from "$lib/championship/live.svelte";
+  import { refreshChampionships } from "$lib/championship/state.svelte";
+  import { refreshLive } from "$lib/championship/live.svelte";
   import { gameSession } from "$lib/launch/gameSession.svelte";
 
   // Three watertight territories (SPEC §7.2): the RAIL carries what does not
@@ -88,14 +87,6 @@
     return () => void refreshPaths();
   });
 
-  // --- Pastilles d'alerte du rail (SPEC §7.2) -------------------------------
-  //
-  // Un signal de rubrique, pas un agrégat : il faut voir LAQUELLE aller
-  // regarder. Une seule source réelle aujourd'hui — les conflits de fichiers
-  // entre « autres mods », que le backend calcule déjà. Les autres inventaires
-  // n'ont pas de notion de « problème » à remonter ; leur en inventer une
-  // serait une décision produit, pas une conséquence de cette spec.
-  let alerts = $state<Record<string, boolean>>({});
   // The brand logos and the badges on the light plate (TAXO§4, §5), for every
   // screen: re-read when the library changes - a new car may bring a better
   // logo, or a badge with a baked background.
@@ -103,29 +94,18 @@
     libraryVersion();
     void loadBrandLogos();
   });
-  let othersAlert = $state(false);
-  $effect(() => {
-    libraryVersion();
-    listOtherMods()
-      .then((rows) => (othersAlert = rows.some((o) => o.conflicts.length > 0)))
-      .catch(() => (othersAlert = false));
-  });
-  // A season under way with a round that cannot run (CHAMP§5.2): a track
-  // removed from the library, a car gone. Read again when the library changes.
+  // What blocks a season follows the library (CHAMP§5.2): a track removed, a
+  // car gone. The list is read again when it changes.
   $effect(() => {
     libraryVersion();
     untrack(() => void refreshChampionships());
   });
-  $effect(() => {
-    alerts = { others: othersAlert, championships: FEATURE_CHAMPIONSHIPS && championshipAlert() };
-  });
   // A championship start in the game (CHAMP§14.4): read from the journal at
-  // each change of the game's phase, marked on the rail's entry.
+  // each change of the game's phase.
   $effect(() => {
     void gameSession.phase;
     if (FEATURE_CHAMPIONSHIPS) untrack(refreshLive);
   });
-  const inGame = $derived(FEATURE_CHAMPIONSHIPS && liveLaunch() ? "championships" : null);
 
   // Historique de navigation (§7.2bis) : l'écran affiché est noté à chaque
   // fois qu'il change, quel que soit le chemin emprunté pour y arriver — la
@@ -201,7 +181,7 @@
          la colonne de session d'un côté, l'écran actif de l'autre. La
          bibliothèque redécoupe sa moitié en deux (liste et fiche) — les zones
          imbriquées les plus internes gagnent, voir `regions()`. -->
-    <NavRail {alerts} {inGame} {cmAvailable} />
+    <NavRail {cmAvailable} />
     <SessionColumn {pathsBroken} shown={sessionZone} />
 
     <div class="main-col">

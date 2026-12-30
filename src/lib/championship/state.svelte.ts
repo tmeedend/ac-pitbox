@@ -1,6 +1,5 @@
-// The championships list, shared by its screen and the rail (CHAMP§5.2,
-// CHAMP§14.1): the rail's entry carries a mark as soon as one season under way
-// has a round that cannot run — one does not discover it at the start line.
+// The championships list, shared by its screen and what changes a season
+// (CHAMP§14.1).
 import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
 import { listChampionships, type ListItem } from "./championship";
 
@@ -15,9 +14,4 @@ export async function refreshChampionships(): Promise<void> {
   } catch (e) {
     console.warn("championships not listed", e);
   }
-}
-
-/** A season under way (not finished) with a blocked round. */
-export function championshipAlert(): boolean {
-  return championships.list.some((c) => c.blocking.length > 0);
 }

@@ -1,6 +1,5 @@
 // The championship start in the game (CHAMP§14.4), for the whole app: the
-// rail's entry, the season's card in the list and its round's action bar all
-// show it, whatever screen it left from and after an Alt+Tab. It comes from
+// season's card in the list and its round's action bar both show it, whatever screen it left from and after an Alt+Tab. It comes from
 // the launch journal, read again each time the game starts or stops — not
 // from the screen that sent it, which a navigation forgets.
 import { gameSession } from "$lib/launch/gameSession.svelte";

@@ -16,7 +16,6 @@
     "about": "Informazioni",
     "exitBigPicture": "Esci da Big Picture",
     "railLabel": "Navigazione principale",
-    "alertLabel": "elementi da verificare",
     "openCmShort": "Content Manager",
     "brands": "Marche",
     "gamefolder": "Cartella del gioco",
@@ -4044,7 +4043,6 @@
       "start": "Avvia · Round 1, {round}"
     },
     "live": {
-      "rail": "Una tappa è in pista",
       "card": "In pista"
     },
     "bar": {

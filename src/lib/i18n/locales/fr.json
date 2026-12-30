@@ -16,7 +16,6 @@
     "about": "À propos",
     "exitBigPicture": "Quitter Big Picture",
     "railLabel": "Navigation principale",
-    "alertLabel": "éléments à vérifier",
     "openCmShort": "Content Manager",
     "brands": "Marques",
     "gamefolder": "Dossier du jeu",
@@ -4770,7 +4769,6 @@
       "start": "Démarrer · Manche 1, {round}"
     },
     "live": {
-      "rail": "Une manche est en piste",
       "card": "En piste"
     },
     "bar": {

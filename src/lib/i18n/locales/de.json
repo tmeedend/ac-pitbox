@@ -16,7 +16,6 @@
     "about": "Über",
     "exitBigPicture": "Big Picture verlassen",
     "railLabel": "Hauptnavigation",
-    "alertLabel": "zu prüfende Einträge",
     "openCmShort": "Content Manager",
     "brands": "Marken",
     "gamefolder": "Spielordner",
@@ -4044,7 +4043,6 @@
       "start": "Starten · Lauf 1, {round}"
     },
     "live": {
-      "rail": "Ein Lauf ist auf der Strecke",
       "card": "Auf der Strecke"
     },
     "bar": {
