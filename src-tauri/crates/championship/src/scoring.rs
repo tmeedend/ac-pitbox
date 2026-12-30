@@ -407,7 +407,10 @@ fn award_stages(cars: &mut [Classified], lines: &[&ResultLine], ruleset: &Rulese
             .stage_laps
             .get(k)
             .copied()
-            .unwrap_or_else(|| stage_lap(stage.at_share, laps));
+            .unwrap_or_else(|| stage_lap(stage.at_share, laps))
+            // Ended by a caution on the first racing lap: none completed yet,
+            // the stage goes by the order at the end of that one.
+            .max(1);
         if lap >= laps {
             continue;
         }

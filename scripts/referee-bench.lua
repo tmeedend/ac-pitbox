@@ -1391,6 +1391,12 @@ case('the race strip says the penalty in the series\' words, and under the safet
   speeding(sg)
   local said, _, fits = stripTile(sg, 'STOP-AND-GO 10 S · 3 LAPS')
   check(said and fits, 'the stop-go of the period: ' .. stripTexts())
+  -- The longest it says: not past its tile.
+  local out = strip(2026, nil, { pit_lane_speed = true, black_flag = true, black_flag_stops_scoring = true, american = true })
+  speeding(out)
+  out.frame(function() for i = 0, 2 do out.cars[i].lapCount = 3 end end)
+  local unscored, red, within = stripTile(out, 'DRIVE-THROUGH · NOT SCORED')
+  check(unscored and red == 'red' and within, 'not scored, within its tile: ' .. red .. ', ' .. stripTexts())
   local sc = strip(2026, nil, { pit_lane_speed = true, black_flag = true, safety_car = {} })
   speeding(sc)
   ui.button = function() return true end

@@ -274,7 +274,8 @@ réelle les fixe tour par tour, circuit par circuit, et une part suit une
 course raccourcie.
 
 **Une étape que la neutralisation termine plus tôt** (§6.6, stock-car 2026)
-compte à ce tour-là, pas au tour prévu.
+compte à ce tour-là, pas au tour prévu ; dans le premier tour de course, encore
+inachevé, elle compte à la fin de celui-ci.
 
 ### 4.9 La phase finale
 

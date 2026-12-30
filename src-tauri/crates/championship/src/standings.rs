@@ -1538,6 +1538,58 @@ pub(crate) mod tests {
         assert_eq!(s.sessions[0].stage_winners, ["b"], "the stage's first named");
     }
 
+    /// DISC§4.8: a stage ended by a caution on the first racing lap, before any
+    /// was completed, goes by the order at the end of that lap; it once stopped
+    /// the whole championship from being scored.
+    #[test]
+    fn a_stage_ended_on_the_first_lap_scores_the_order_at_its_end() {
+        let mut lines = race("r1", &["a", "b"]);
+        lines[0].lap_ends_ms = vec![100_000, 200_000, 300_000];
+        lines[1].lap_ends_ms = vec![90_000, 210_000, 310_000];
+        lines[0].stage_laps = vec![0];
+        let r = Ruleset {
+            stages: vec![crate::ruleset::Intermediate {
+                at_share: 0.5,
+                points: vec![10.0, 9.0],
+            }],
+            ..Ruleset::default()
+        };
+        assert_eq!(scored(&lines, &r).sessions[0].stage_winners, ["b"]);
+    }
+
+    /// DISC§6.6: laps lost unscored cost the car its place, its laps led and
+    /// the stage it was first of.
+    #[test]
+    fn laps_lost_unscored_cost_the_place_the_laps_led_and_the_stage() {
+        let mut lines = race("r1", &["a", "b"]);
+        for (l, ends) in lines.iter_mut().zip([
+            [100_000, 200_000, 300_000, 400_000],
+            [110_000, 210_000, 310_000, 410_000],
+        ]) {
+            (l.laps, l.total_ms, l.lap_ends_ms) = (4, ends[3], ends.to_vec());
+        }
+        lines[0].laps_led = 4;
+        let r = Ruleset {
+            points: vec![5.0, 1.0],
+            lap_led_points: 1,
+            stages: vec![crate::ruleset::Intermediate {
+                at_share: 0.5,
+                points: vec![10.0, 9.0],
+            }],
+            ..Ruleset::default()
+        };
+        let lost = penalty("a", "r1", PenaltyKind::LapsLost { laps: 1, after: 1 });
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![round("r1")]);
+        let s = standings(&c, &lines, &[lost], &r, false);
+        assert_eq!(
+            s.sessions[0].stage_winners,
+            ["b"],
+            "the stage's second lap: a had one scored"
+        );
+        assert_eq!(points_of(&s, "b"), 16.0, "the race, the stage and a lap led");
+        assert_eq!(points_of(&s, "a"), 11.0, "second of both, its first lap led");
+    }
+
     /// DISC§4.8: a stage a caution ended early scores the order at that lap, not
     /// at the scheduled one.
     #[test]

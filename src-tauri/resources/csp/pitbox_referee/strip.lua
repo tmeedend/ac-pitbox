@@ -71,10 +71,11 @@ local function call(app, car)
     ink = last and C.onBad or C.onWarn }
 end
 
--- Draws it from `x`, `w` wide, its text in the middle.
+-- Draws it from `x`, `w` wide, its text in the middle, smaller when too long.
 local function callTile(tile, x, w)
+  local size = CALL_SIZE * math.min(1, (w - 2 * PAD) / (tile.w - 2 * PAD))
   P.rect(x, 0, x + w, H, tile.fill)
-  P.text(tile.s, CALL_SIZE, x + (w - tile.w) / 2 + PAD, (H - CALL_SIZE * 1.2) / 2, tile.ink, FIG)
+  P.text(tile.s, size, x + (w - P.width(tile.s, size, FIG)) / 2, (H - size * 1.2) / 2, tile.ink, FIG)
 end
 
 local WIDTHS = { place = 112, lap = 156, gap = 204, last = 206 }
