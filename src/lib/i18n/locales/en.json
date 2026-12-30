@@ -5180,6 +5180,7 @@
       "readSheet": "Read the sheet",
       "dates": "Dates",
       "everyDays": "A round every {n} days",
+      "bandsUnchanged": "Unchanged",
       "levelAlike": "{n} %, all alike",
       "levelSpread": "{n} % ± {spread}",
       "sessions": "Sessions",

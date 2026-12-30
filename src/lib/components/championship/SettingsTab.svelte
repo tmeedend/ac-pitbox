@@ -402,7 +402,7 @@
         {/snippet}
       </SettingRow>
       {#if ownBands.length}
-        <SettingRow label={t("championship.season.categoryShift")} value={signed(shift)}>
+        <SettingRow label={t("championship.season.categoryShift")} value={shift ? signed(shift) : t("championship.settings.bandsUnchanged")}>
           {#snippet note()}<span class="mono"
               >{shiftedBands(ownBands, shown)
                 .map((k) => `${categoryName(k)} ${k.ai_level[0]}–${k.ai_level[1]}`)

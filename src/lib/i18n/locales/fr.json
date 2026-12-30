@@ -5180,6 +5180,7 @@
       "readSheet": "Lire la fiche",
       "dates": "Dates",
       "everyDays": "Une manche tous les {n} jours",
+      "bandsUnchanged": "Inchangées",
       "levelAlike": "{n} %, tous pareils",
       "levelSpread": "{n} % ± {spread}",
       "sessions": "Séances",
