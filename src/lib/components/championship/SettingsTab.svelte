@@ -28,6 +28,8 @@
     setCategoryShift,
     setSeasonCondition,
     templateOf,
+    wearAt,
+    WEAR_KEYS,
   } from "$lib/championship/edit";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
@@ -196,7 +198,6 @@
       (conditions.time_multiplier ?? 1) > 1
         ? t("championship.settings.clockFaster", { n: conditions.time_multiplier ?? 1 })
         : t("championship.settings.clockReal"),
-      ...(conditions.wear_follows_time ? [t("launch.wearFollowsTime")] : []),
     ].join(" · "),
   );
   const degrees = (v: number | null) => (v === null ? t("championship.cond.implied") : String(v));
@@ -211,21 +212,24 @@
       (conditions.track_state as { name?: string } | null)?.name ?? t("championship.cond.trackStateDefault"),
     ].join(" · "),
   );
-  const ratesValue = $derived(
-    SIMULATION_RATES.every((r) => conditions[r.key] == null)
-      ? t("championship.cond.fromSession")
-      : SIMULATION_RATES.map((r) => {
-          const v = conditions[r.key];
-          return pair(t(r.label), v == null ? t("championship.cond.fromSession") : `${v}%`);
-        }).join(" · "),
-  );
+  const wear = $derived(wearAt(conditions, null, null));
+  /** What the game gets, time multiplier included (CHAMP§14.2). */
+  const ratesValue = $derived.by(() => {
+    const rates = { damage: conditions.damage ?? null, fuel_rate: wear.fuel_rate, tyre_wear: wear.tyre_wear };
+    const fromSession = t("championship.cond.fromSession");
+    if (Object.values(rates).every((n) => n === null)) return fromSession;
+    return [
+      ...SIMULATION_RATES.map((r) => pair(t(r.label), rates[r.key] === null ? fromSession : `${rates[r.key]}%`)),
+      ...(wear.source === "time" ? [t("launch.wearFollowsTime")] : []),
+    ].join(" · ");
+  });
 
   /** The groups of conditions, a line each. */
   const groups: { id: string; keys: OwnKey[] }[] = [
     { id: "lengths", keys: ["practice_min", "qualifying_min", "race_laps"] },
-    { id: "time", keys: ["time_hours", "time_multiplier", "wear_follows_time"] },
+    { id: "time", keys: ["time_hours", "time_multiplier"] },
     { id: "track", keys: ["ambient_c", "road_c", "track_state"] },
-    { id: "rates", keys: SIMULATION_RATES.map((r) => r.key) },
+    { id: "rates", keys: ["damage", ...WEAR_KEYS] },
     { id: "blankets", keys: ["tyre_blankets"] },
   ];
   const groupValue = $derived<Record<string, string>>({

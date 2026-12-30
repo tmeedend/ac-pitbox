@@ -472,16 +472,39 @@ export function readCondition<K extends ConditionKey>(
   return { value: season[key] ?? null, from: "season" };
 }
 
-/** What the time multiplier does to wear and fuel at a level: 1 when they do
- * not follow it (SESSION§3.3). */
-export function timeFactor(season: SeasonConditions, round: Round | null, day: ConditionOverrides | null): number {
-  return appliedRates({
-    fuel_rate: RATE_NORMAL,
-    tyre_wear: RATE_NORMAL,
-    time_multiplier: (readCondition(season, round, day, "time_multiplier").value as number | null) ?? 1,
-    wear_follows_time: (readCondition(season, round, day, "wear_follows_time").value as boolean | null) ?? false,
-    weather_live: null,
-  }).factor;
+/** Where tyre wear and fuel use come from (CHAMP§5.3), one choice at a time:
+ * the player's session screen, rates set here, or the time multiplier. */
+export type WearSource = "session" | "own" | "time";
+
+export const WEAR_KEYS = ["wear_follows_time", "fuel_rate", "tyre_wear"] as const;
+
+/** The source at a level, and what the game gets: `null` is the player's own
+ * rate, which a championship does not know. */
+export function wearAt(
+  season: SeasonConditions,
+  round: Round | null,
+  day: ConditionOverrides | null,
+): { source: WearSource; fuel_rate: number | null; tyre_wear: number | null } {
+  const read = <K extends ConditionKey>(key: K) => readCondition(season, round, day, key).value;
+  if (read("wear_follows_time")) {
+    const { fuel, tyre } = appliedRates({
+      fuel_rate: RATE_NORMAL,
+      tyre_wear: RATE_NORMAL,
+      time_multiplier: (read("time_multiplier") as number | null) ?? 1,
+      wear_follows_time: true,
+      weather_live: null,
+    });
+    return { source: "time", fuel_rate: fuel, tyre_wear: tyre };
+  }
+  const fuel_rate = read("fuel_rate") as number | null;
+  const tyre_wear = read("tyre_wear") as number | null;
+  return { source: fuel_rate === null && tyre_wear === null ? "session" : "own", fuel_rate, tyre_wear };
+}
+
+/** What choosing a source writes: its own keys, the others cleared. */
+export function wearChoice(source: WearSource): Pick<ConditionOverrides, (typeof WEAR_KEYS)[number]> {
+  const rate = source === "own" ? RATE_NORMAL : undefined;
+  return { wear_follows_time: source === "time", fuel_rate: rate, tyre_wear: rate };
 }
 
 /** The line under a field edited at `level` (CHAMP§5.3): "override" for a

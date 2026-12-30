@@ -4188,6 +4188,9 @@
       "noPlans": "No weather plan in the library yet.",
       "realEachRound": "Each round reads the weather of its own date.",
       "trackState": "Track state",
+      "wearSession": "Session screen",
+      "wearOwn": "Own values",
+      "wearTime": "Follow time speed",
       "trackStateDefault": "Auto (set by the weather)"
     },
     "calendar": {

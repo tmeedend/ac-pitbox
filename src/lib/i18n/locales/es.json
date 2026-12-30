@@ -3821,6 +3821,9 @@
       "timeMultiplier": "Multiplicador de tiempo",
       "weather": "Meteorología",
       "trackState": "Estado de la pista",
+      "wearSession": "Pantalla de sesión",
+      "wearOwn": "Valores propios",
+      "wearTime": "Siguen la velocidad del tiempo",
       "trackStateDefault": "Auto (según el tiempo)"
     },
     "calendar": {

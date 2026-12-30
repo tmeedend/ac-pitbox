@@ -33,6 +33,11 @@ import {
   setOverride,
   setPlayer,
   setRoundCondition,
+  setSeasonCondition,
+  wearAt,
+  wearChoice,
+  WEAR_KEYS,
+  type WearSource,
   setRoundDate,
   setRoundFormat,
   setRoundTrack,
@@ -454,6 +459,40 @@ describe("where a value comes from", () => {
     setOverride(l, "time_hours", undefined);
     expect(originOf(r, l, "time_hours")).toBe("round");
     expect("time_hours" in l).toBe(false);
+  });
+});
+
+describe("where wear and fuel come from", () => {
+  const choose = (c: Championship, source: WearSource) => {
+    const values = wearChoice(source);
+    for (const key of WEAR_KEYS) setSeasonCondition(c.settings.conditions, key, values[key]);
+  };
+
+  // CHAMP§5.3: one source at a time, never two multiplied.
+  it("reads back the source chosen, whatever was chosen before", () => {
+    const c = season();
+    const cond = c.settings.conditions;
+    cond.time_multiplier = 4;
+    for (const source of ["own", "time", "session", "time", "own"] as const) {
+      choose(c, source);
+      expect(wearAt(cond, null, null).source).toBe(source);
+    }
+  });
+
+  it("starts from the real rate when it follows the time, not from a rate set beside it", () => {
+    const cond = season().settings.conditions;
+    Object.assign(cond, { time_multiplier: 8, wear_follows_time: true, fuel_rate: 50 });
+    expect(wearAt(cond, null, null)).toEqual({ source: "time", fuel_rate: 800, tyre_wear: 500 });
+  });
+
+  it("lets a round set its own rates in a season that follows the time", () => {
+    const c = season();
+    c.settings.conditions.time_multiplier = 4;
+    choose(c, "time");
+    const r = addRound(c, "spa", null);
+    const values = wearChoice("own");
+    for (const key of WEAR_KEYS) setRoundCondition(c.settings.conditions, r, null, [], key, values[key]);
+    expect(wearAt(c.settings.conditions, r, null)).toEqual({ source: "own", fuel_rate: 100, tyre_wear: 100 });
   });
 });
 

@@ -323,8 +323,15 @@ pilote qui court sans chauffe-pneus ou avec l'usure doublée ne court pas la
 même course qu'un autre. **Non fixé, c'est le réglage de l'écran de session
 du joueur** qui part, comme avant qu'ils existent ici — d'où un trait à la
 place de la valeur et la ligne « selon l'écran de session » ; « rétablir » y
-ramène. Quand l'usure et le carburant suivent le temps, le curseur garde la
-base et dit à côté ce que le jeu reçoit.
+ramène.
+
+**L'usure et le carburant ont une seule source à la fois**, au choix :
+**l'écran de session** du joueur, **des valeurs choisies** ici, ou **la
+vitesse du temps** — le taux réel (100 %) multiplié par elle, dans les bornes
+de Content Manager (`SESSION§3.3`). Deux sources ne se combinent jamais : en
+suivant le temps, ni un taux fixé ni celui du joueur ne comptent. Une manche ou
+un jour choisit la sienne, mais ne rend pas au joueur un taux que la saison
+fixe.
 
 **Une saison neuve a l'usure et le carburant qui suivent le temps** — créée à
 l'écran comme par le connecteur IA : une course raccourcie garde sa stratégie
@@ -1636,6 +1643,8 @@ course, 107 %, météo, conditions) et **Musique** quand elle est allumée
 vient, puis de quoi le changer — un interrupteur reste dans la ligne, les
 autres contrôles s'ouvrent dessous. Sous « Chaque manche », la ligne dit
 combien de manches ont leur propre valeur. Les durées de la saison ne valent que pour une séance sans durée propre : la ligne dit combien de manches restant à courir elles touchent et, quand elles n’en touchent aucune, le réglage est figé et renvoie au week-end de la manche. Un réglage figé garde sa raison.
+La source de l'usure et du carburant (§5.3) est dans la ligne de leurs taux, qui
+donne la valeur que le jeu reçoit.
 Les *Adversaires* (niveau et agressivité, chacun « centre ± écart ») sont ceux
 de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en
 donne pas d'autres.

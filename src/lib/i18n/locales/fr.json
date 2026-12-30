@@ -4188,6 +4188,9 @@
       "noPlans": "Aucun plan météo dans la bibliothèque pour l’instant.",
       "realEachRound": "Chaque manche lit la météo de sa propre date.",
       "trackState": "État de piste",
+      "wearSession": "Écran de session",
+      "wearOwn": "Valeurs choisies",
+      "wearTime": "Suivent la vitesse du temps",
       "trackStateDefault": "Auto (selon la météo)"
     },
     "calendar": {

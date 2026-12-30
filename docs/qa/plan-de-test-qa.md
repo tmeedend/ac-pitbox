@@ -407,6 +407,12 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Course, adversaires, un mod désactivé, Enregistrer et Charger affichés : la colonne ne défile pas.
 - [ ] Réduire peu à peu la hauteur de la fenêtre : les photos du circuit et de la voiture rétrécissent sans être rognées, puis passent en fond de leur bloc ; rien ne clignote. Déplier Performance : même chose.
 
+### A2 — Championnat : usure et carburant (3 min)
+
+- [ ] Réglages, « Chaque manche », vitesse du temps ×4, « Dégâts, carburant, usure » : choisir « Suivent la vitesse du temps » : les curseurs disparaissent, la ligne annonce 400 % pour les deux.
+- [ ] Choisir « Valeurs choisies » : deux curseurs à 100 %, la vitesse du temps ne les change pas. Choisir « Écran de session » : la ligne le dit, plus de curseur.
+- [ ] Sur une manche, choisir une autre source, puis « rétablir » : la manche reprend celle de la saison.
+
 ## Signaler un problème
 
 Pour chaque ❌, une fiche :

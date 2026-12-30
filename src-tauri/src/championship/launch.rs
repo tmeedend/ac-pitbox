@@ -282,11 +282,16 @@ struct Sent<'a> {
 /// What the championship sends only when it sets it, leaving `base` its own
 /// otherwise: the simulation's rates and tyre blankets (CHAMP§5.3, the
 /// player's own from the session screen).
+///
+/// Following the time, wear and fuel start from the real rate (100 %), never
+/// from a rate set beside it nor from the player's: one choice at a time.
 fn set_only_fields(cond: &Resolved) -> Vec<(&'static str, Value)> {
+    let follows = cond.wear_follows_time.value == Some(true);
+    let rate = |own: Option<u32>| if follows { Some(100) } else { own }.map(Value::from);
     [
         ("damage", cond.damage.value.map(Value::from)),
-        ("fuel_rate", cond.fuel_rate.value.map(Value::from)),
-        ("tyre_wear", cond.tyre_wear.value.map(Value::from)),
+        ("fuel_rate", rate(cond.fuel_rate.value)),
+        ("tyre_wear", rate(cond.tyre_wear.value)),
         ("tyre_blankets", cond.tyre_blankets.value.map(Value::from)),
     ]
     .into_iter()
@@ -596,6 +601,21 @@ mod tests {
         assert_eq!(setup["fuel_rate"], 100, "the championship's fuel");
         assert_eq!(setup["tyre_blankets"], true, "the championship's blankets");
         assert_eq!(setup["damage"], 30, "the player's damage, unset here");
+    }
+
+    /// CHAMP§5.3: following the time starts from the real rate, whatever rate
+    /// the season or the player holds.
+    #[test]
+    fn wear_and_fuel_following_the_time_ignore_every_other_rate() {
+        let mut c = champ(Template::GrandPrix);
+        c.settings.conditions.wear_follows_time = Some(true);
+        c.settings.conditions.fuel_rate = Some(50);
+        let base = json!({"damage": 30, "fuel_rate": 175, "tyre_wear": 150});
+        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base, &no_plans).unwrap();
+        assert_eq!(setup["fuel_rate"], 100, "not the season's 50");
+        assert_eq!(setup["tyre_wear"], 100, "not the player's 150");
+        assert_eq!(setup["wear_follows_time"], true, "multiplied by the time from there");
+        assert_eq!(setup["damage"], 30, "damage follows nothing");
     }
 
     /// CHAMP§5.3: an unset track state is Auto, set by the weather, whatever
