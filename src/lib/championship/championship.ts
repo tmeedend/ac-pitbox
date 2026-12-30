@@ -483,11 +483,13 @@ export const CUP_STOP_SANCTIONS: StopSanctions = {
   short: { type: "seconds", seconds: 20 },
 };
 
-/** The fuel of one car class for a whole race, in litres (DISC§12.3). */
+/** The fuel of one car class (empty: every car) for a whole race, in litres (DISC§12.3). */
 export interface FuelAllocation {
   class: string;
   per_1000_km: number | null;
   per_24h: number | null;
+  /** For a race whatever its length (Grand Prix 1986). */
+  per_race?: number | null;
   max_refuels_per_1000_km: number | null;
 }
 

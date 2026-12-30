@@ -414,6 +414,7 @@ fn every_race_of_a_season_with_a_known_timetable_has_its_hour() {
         "builtin-gp-2000",
         "builtin-gp-2004",
         "builtin-gp-2005",
+        "builtin-gp-2010",
         "builtin-gp-2013",
         "builtin-gp-2021",
         "builtin-gp-2026",

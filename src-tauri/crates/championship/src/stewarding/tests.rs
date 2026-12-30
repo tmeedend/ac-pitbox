@@ -10,23 +10,79 @@ use crate::ruleset::Judged;
 fn a_car_is_held_to_its_class_allocation() {
     let y = |year| crate::ruleset::builtin_by_id(&format!("builtin-group-c-{year}")).unwrap();
     let s1983 = y(1983);
-    let km = CarFuel::of(&s1983, Some("c1"), None, None).expect("the 1000 km allocation");
+    let km = CarFuel::of(&s1983, Some("c1"), None, None, None).expect("the 1000 km allocation");
     assert_eq!(
         (km.litres, km.per_km, km.refuels_per_km),
         (None, Some(0.6), Some(0.005))
     );
     let le_mans = s1983.event(Some("24h"));
-    let quarter = CarFuel::of(&s1983, Some("c2"), le_mans, Some(0.25));
+    let quarter = CarFuel::of(&s1983, Some("c2"), le_mans, Some(0.25), None);
     assert_eq!(quarter, None, "no C2 allocation for the 24 h in 1983");
-    let c1 = CarFuel::of(&s1983, Some("c1"), le_mans, Some(0.25)).unwrap();
+    let c1 = CarFuel::of(&s1983, Some("c1"), le_mans, Some(0.25), None).unwrap();
     assert_eq!(c1.litres, Some(650.0), "2600 L, a quarter of it");
-    assert_eq!(CarFuel::of(&s1983, Some("c1"), le_mans, None), None, "length unknown");
     assert_eq!(
-        CarFuel::of(&y(1986), Some("c1"), None, None),
+        CarFuel::of(&s1983, Some("c1"), le_mans, None, None),
+        None,
+        "length unknown"
+    );
+    assert_eq!(
+        CarFuel::of(&y(1986), Some("c1"), None, None, None),
         None,
         "1986: the 24 h only"
     );
-    assert_eq!(CarFuel::of(&s1983, None, None, None), None, "no class");
+    assert_eq!(CarFuel::of(&s1983, None, None, None, None), None, "no class");
+}
+
+/// DISC§12.3: Grand Prix 1986 gives every car, whatever its class, 195 L for
+/// the race, spread over the length written for the round.
+#[test]
+fn a_1986_grand_prix_car_has_195_litres_for_the_race() {
+    let gp = crate::ruleset::builtin_by_id("builtin-gp-1986").unwrap();
+    assert!(gp.judged.fuel_allocation && gp.judged.refuelling_banned);
+    let litres = |class, date: Option<&str>, km: f64| {
+        let fuel = CarFuel::of(&gp, class, None, None, gp.reference_km(date)).expect("held");
+        assert_eq!((fuel.litres, fuel.refuels_per_km), (None, None));
+        (fuel.per_km.unwrap() * km).round()
+    };
+    assert_eq!(litres(None, Some("1986-05-11"), 260.0), 195.0, "Monaco, 260 km");
+    assert_eq!(
+        litres(Some("x"), Some("1986-07-13"), 315.0),
+        195.0,
+        "Brands Hatch, 315 km"
+    );
+    assert_eq!(litres(None, None, 150.0), 98.0, "half of the season's 300 km");
+    assert_eq!(CarFuel::of(&gp, None, None, None, None), None, "length unknown");
+    for year in [1984, 1985, 1987] {
+        let r = crate::ruleset::builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        assert!(r.fuel.is_empty() && !r.judged.fuel_allocation, "{year}: not filled in");
+    }
+}
+
+/// DISC§12.3: the allocation follows the consumption the game runs, and goes
+/// with it.
+#[test]
+fn the_fuel_allocation_follows_the_consumption_rate() {
+    let fuel = |rate| {
+        let mut s = Sanctions {
+            fuel: Some(vec![
+                Some(CarFuel {
+                    litres: Some(650.0),
+                    per_km: Some(0.5),
+                    refuels_per_km: Some(0.005),
+                }),
+                None,
+            ]),
+            ..all()
+        };
+        s.at_fuel_rate(rate);
+        s.fuel
+    };
+    let ten = fuel(10.0).unwrap();
+    let car = ten[0].as_ref().unwrap();
+    assert_eq!((car.litres, car.per_km), (Some(6500.0), Some(5.0)));
+    assert_eq!(car.refuels_per_km, Some(0.005), "the stops stay");
+    assert_eq!(ten[1], None);
+    assert_eq!(fuel(0.0), None, "no consumption, nothing to hold");
 }
 
 fn all() -> Sanctions {

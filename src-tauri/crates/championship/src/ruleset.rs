@@ -744,17 +744,19 @@ pub struct EventScale {
 }
 
 /// The fuel of one car class for a whole race (DISC§12.3), in litres: for
-/// 1000 km, brought to the race's length, and for a 24 h. `None` is not
-/// known, and judges nothing.
+/// 1000 km, brought to the race's length, for a 24 h, or for a race whatever
+/// its length (Grand Prix 1986). `None` is not known, and judges nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FuelAllocation {
-    // Empty in the shipped data, keyed by class there.
+    /// Empty: every car. Empty in the shipped data keyed by class too.
     #[serde(default)]
     pub class: String,
     #[serde(default)]
     pub per_1000_km: Option<u32>,
     #[serde(default)]
     pub per_24h: Option<u32>,
+    #[serde(default)]
+    pub per_race: Option<u32>,
     /// Refuels at most for 1000 km (Group C 1982–1983).
     #[serde(default)]
     pub max_refuels_per_1000_km: Option<u32>,
@@ -796,6 +798,14 @@ impl Ruleset {
         self.event(event)
             .and_then(|e| e.race_minutes)
             .or_else(|| self.recommended.as_ref()?.race_minutes)
+    }
+
+    /// The length written for the round standing for the real one of
+    /// `real_date`, its own or else the season's, in km.
+    pub fn reference_km(&self, real_date: Option<&str>) -> Option<u32> {
+        real_date
+            .and_then(|d| self.real.as_ref()?.calendar.iter().find(|c| c.date == d)?.race_km)
+            .or_else(|| self.recommended.as_ref()?.race_km)
     }
 
     /// The share of the written race a race of `race_minutes` plays, to which

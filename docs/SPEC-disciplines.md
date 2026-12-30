@@ -1179,8 +1179,8 @@ le barème change. Le nombre de courses de 1950 à 1960 compte les 500 miles
 d'Indianapolis, qui comptaient pour le championnat ; c'est lui qui sert à la
 transposition (§4.1).
 
-**Saisons réelles livrées** (`CHAMP§7`) : 1962, 1967, 1970, 1975, 1990, 1991,
-2000, 2004, 2005, 2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
+**Saisons réelles livrées** (`CHAMP§7`) : 1962, 1967, 1970, 1975, 1986, 1990,
+1991, 2000, 2004, 2005, 2010, 2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
 `grand-prix.json`, les règles qu'ils fixent sont ici :
 
 - **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
@@ -1188,7 +1188,7 @@ transposition (§4.1).
   règlement n'a qu'une qualification, la grille est `qualifying` et la
   qualification sur un tour reste hors jugement.
 - **Une qualification éliminatoire** (§9.4) donne **trois** qualifications,
-  chacune à sa durée : 20, 15 et 10 minutes en 2013, 18, 15 et 12 en 2021, 18,
+  chacune à sa durée : 20, 15 et 10 minutes en 2010 et 2013, 18, 15 et 12 en 2021, 18,
   15 et 13 en 2026.
 - **Un week-end qui change en cours de saison** (2005 : deux tours additionnés
   jusqu'à la sixième manche, un seul ensuite) porte le format des manches qui
@@ -1197,9 +1197,9 @@ transposition (§4.1).
   avec ses séances, ses horaires et ses grilles (`CHAMP§6.3`).
 - **Les essais ne portent une durée que si elle est sourcée** (2000, 2004,
   2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1962,
-  1967, 1970 et 1975 n'ont ni week-end ni plateau, faute de source ; chacune
-  de leurs manches porte sa propre distance, aucune ne faisant les 300 km du
-  règlement, et l'heure de sa course quand une source la donne.
+  1967, 1970, 1975 et 1986 n'ont ni week-end ni plateau, faute de source ;
+  chacune de leurs manches porte sa propre distance et l'heure de sa course
+  quand une source la donne. 2010 a son week-end complet, sans plateau.
 - **Une course arrêtée avant son terme garde la distance prévue** (1975 :
   Montjuïc, Monaco, Silverstone, Österreichring).
 - **Un circuit refait sur un autre tracé porte `Old`** (Spa, Charade,
@@ -1207,7 +1207,8 @@ transposition (§4.1).
   lui. L'Österreichring est un circuit à part, comme la Nordschleife : le Red
   Bull Ring ne passe pas pour lui.
 - **Les voitures conseillées** sont celles du contenu officiel qui ont couru la
-  saison : 1962, 1967, 1970 et 1975 en ont, les autres pas encore.
+  saison : 1962, 1967, 1970, 1975 et 1986 en ont. 2010 conseille un
+  mod, la RSS Formula 2010. Les autres saisons n'en ont pas encore.
 - **Les troisièmes pilotes du vendredi** (2004–2005) ne courent pas et ne
   comptent pas au plateau ; les Formule 2 du Grand Prix d'Allemagne 1967 ne
   sont pas modélisées.
@@ -1223,6 +1224,7 @@ transposition (§4.1).
 | Règle des 107 % | 1996–2002, 2011– | réglage de la saison, appliqué à la grille que Pit Box construit (§9.3) |
 | Longueur de course | 300 km et 2 h dès 1958, 305 km dès 1989, 290 km dès 2027 | longueur de référence (§3) |
 | Ravitaillement interdit | 1984–1993, 2010– | app Pit Box |
+| 195 L d'essence par voiture pour la course | 1986 | app Pit Box (§12.3) |
 | Pas de changement de pneus en course | 2005 | app Pit Box |
 | Deux composés secs en course, sauf pneus pluie ou intermédiaires | 2007– | app Pit Box, jugé au retour |
 | DRS à moins d'une seconde | 2011–2025 | app Pit Box |
@@ -1649,6 +1651,17 @@ départ compte dans l'allocation.
   saison qui a une allocation pour les 24 h — prend celle-ci, ramenée à sa
   part jouée comme les fenêtres d'arrêt (§6.1) ; sans estimation de la
   durée de la course, elle n'est pas tenue.
+- **Grand Prix 1986 : 195 L par voiture pour la course**, quelle que soit sa
+  longueur et pour tout le plateau, toutes les voitures ayant alors un moteur
+  turbo. La quantité se répartit sur la distance écrite de la manche (celle
+  de la vraie course, 300 km pour une manche inventée) : une course à moitié
+  distance en reçoit la moitié. Le ravitaillement étant interdit, il ne reste
+  qu'à finir avec. Les autres saisons à limite de carburant (1984, 1985, 1987,
+  1988) ne l'ont pas encore.
+- **L'allocation suit la consommation réglée** : à consommation ×4 (une course
+  raccourcie dont l'usure suit la vitesse du temps), elle est quatre fois plus
+  grande, et le compte reste celui de la vraie course. À consommation nulle,
+  elle n'est pas tenue.
 - **Le joueur voit l'allocation restante** à l'écran, comme le compteur que
   les équipes avaient dès 1984.
 - **Les IA y sont tenues aussi** : l'app leur fixe l'essence demandée à

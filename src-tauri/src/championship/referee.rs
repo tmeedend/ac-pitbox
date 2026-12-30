@@ -228,7 +228,8 @@ pub fn prepare(ac: &Path, ac_documents: &Path, data_dir: &Path, job: &Job) -> Re
 /// Best-effort, logged: the race runs without it. Whether the app will run —
 /// linked, on a game with CSP: without it nobody paces a rolling start.
 /// `race_minutes`: the race's estimated length, to which the regulation's
-/// minutes are brought (DISC§6.1); `None` keeps them as written.
+/// minutes are brought (DISC§6.1); `None` keeps them as written. `fuel_rate`:
+/// the consumption sent to the game, 1.0 the real one (DISC§12.3).
 pub fn before_launch(
     conn: &Connection,
     cfg: &crate::config::AppConfig,
@@ -236,6 +237,7 @@ pub fn before_launch(
     data_dir: &Path,
     detail: &super::launch::LaunchDetail,
     race_minutes: Option<f32>,
+    fuel_rate: f64,
 ) -> bool {
     let Ok(champ) = super::load(conn, &detail.championship_id) else {
         return false;
@@ -251,7 +253,8 @@ pub fn before_launch(
         return false;
     };
     let earlier = earlier_results(conn, &champ, detail);
-    let sanctions = sanctions_of(&ruleset, &champ, detail, race_minutes);
+    let mut sanctions = sanctions_of(&ruleset, &champ, detail, race_minutes);
+    sanctions.at_fuel_rate(fuel_rate);
     let circuit = champ
         .rounds
         .iter()
@@ -343,7 +346,7 @@ fn sanctions_of(
         stop.only_for(only, &categories);
     }
     if judged.fuel_allocation {
-        sanctions.fuel = fuel_of(ruleset, event, played, &by_car);
+        sanctions.fuel = fuel_of(ruleset, round, played, &by_car);
     }
     // DISC§4.8: the app neutralises the race at the end of each stage.
     if detail.sessions.iter().any(|(k, _)| *k == SessionKind::Race) {
@@ -360,14 +363,15 @@ fn sanctions_of(
 /// Each entry's fuel allowance (DISC§12.3), none when no class has one.
 fn fuel_of(
     ruleset: &Ruleset,
-    event: Option<&str>,
+    round: Option<&Round>,
     played: Option<f64>,
     by_car: &[Option<&Entry>],
 ) -> Option<Vec<Option<CarFuel>>> {
-    let scale = ruleset.event(event);
+    let scale = ruleset.event(round.and_then(|r| r.event.as_deref()));
+    let race_km = ruleset.reference_km(round.and_then(|r| r.real_date.as_deref()));
     let fuel: Vec<_> = by_car
         .iter()
-        .map(|e| CarFuel::of(ruleset, (*e)?.car_class.as_deref(), scale, played))
+        .map(|e| CarFuel::of(ruleset, (*e)?.car_class.as_deref(), scale, played, race_km))
         .collect();
     fuel.iter().any(Option::is_some).then_some(fuel)
 }
@@ -1241,6 +1245,15 @@ mod tests {
             sanctions_of(&y(1990), &champ, &detail, None).fuel,
             None,
             "no allocation from 1989"
+        );
+        let gp = pitbox_championship::ruleset::builtin_by_id("builtin-gp-1986").unwrap();
+        champ.rounds[0].real_date = Some("1986-05-11".into());
+        let monaco = sanctions_of(&gp, &champ, &detail, None).fuel.expect("1986 is held");
+        assert!(
+            monaco
+                .iter()
+                .all(|f| f.as_ref().and_then(|f| f.per_km) == Some(195.0 / 260.0)),
+            "every car, 195 L over the round's own length"
         );
     }
 

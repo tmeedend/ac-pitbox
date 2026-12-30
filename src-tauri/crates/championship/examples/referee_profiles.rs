@@ -204,7 +204,7 @@ fn sanctions_of(ruleset: &Ruleset, event: Option<&str>) -> Sanctions {
         .is_some_and(|r| r.grid() == GridRule::BestOfQualifying);
     if ruleset.judged_for(event).fuel_allocation {
         let class = ruleset.fuel.first().map(|f| f.class.as_str());
-        let fuel = CarFuel::of(ruleset, class, ruleset.event(event), played);
+        let fuel = CarFuel::of(ruleset, class, ruleset.event(event), played, ruleset.reference_km(None));
         s.fuel = fuel.map(|f| vec![Some(f); CARS]);
     }
     if let Some(crew) = ruleset.crew.filter(|c| c.max > 1) {

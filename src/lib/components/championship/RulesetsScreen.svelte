@@ -608,6 +608,7 @@
                               car ? carClassName(car) : f.class,
                               f.per_1000_km != null ? t("disciplines.sheet.fuelPer1000", { n: f.per_1000_km }) : null,
                               f.per_24h != null ? t("disciplines.sheet.fuelPer24h", { n: f.per_24h }) : null,
+                              f.per_race != null ? t("disciplines.sheet.fuelPerRace", { n: f.per_race }) : null,
                               f.max_refuels_per_1000_km != null
                                 ? t("disciplines.sheet.refuels", { n: f.max_refuels_per_1000_km })
                                 : null,

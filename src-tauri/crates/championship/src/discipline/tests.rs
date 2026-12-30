@@ -1050,6 +1050,31 @@ fn the_2013_grand_prix_has_a_three_part_knockout_and_nineteen_rounds() {
     assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two");
 }
 
+/// CHAMP§7, DISC§9: 2010 ran the weekend of 2013 over nineteen rounds, on
+/// the longer loop at Bahrain, and qualified on race morning at Suzuka.
+#[test]
+fn the_2010_grand_prix_ships_its_calendar_and_its_timetable() {
+    use crate::format::SessionKind::Qualifying;
+    let real = gp_real(2010);
+    assert_eq!(weekend_of(&real), weekend_of(&gp_real(2013)), "the same sessions");
+    assert!(real.field.is_none(), "the field is left to the player");
+    assert_eq!(real.calendar.len(), 19);
+    let first = &real.calendar[0];
+    assert_eq!(
+        (first.date.as_str(), first.layout.as_deref()),
+        ("2010-03-14", Some("Endurance"))
+    );
+    let day = |track: &str| {
+        let round = real.calendar.iter().find(|c| c.track == track).unwrap();
+        let q = round.weekend.iter().find(|s| s.kind == Qualifying).unwrap();
+        (q.day, q.start)
+    };
+    assert_eq!(day("Suzuka Circuit"), (Some(0), Some(10.0)), "put off to Sunday");
+    assert_eq!(day("Circuit de Monaco"), (Some(-1), Some(14.0)));
+    let r = builtin_by_id("builtin-gp-2010").unwrap();
+    assert!(r.judged.two_dry_compounds && r.judged.refuelling_banned && r.judged.safety_car);
+}
+
 /// DISC§9.4: a knockout qualifying is three sessions, each of its own length:
 /// a single one gave Q1 the whole knockout.
 #[test]
@@ -1112,11 +1137,11 @@ fn the_1967_grand_prix_has_eleven_rounds_of_their_own_length_and_no_weekend_or_f
     );
 }
 
-/// CHAMP§7, DISC§9: 1962, 1970 and 1975 ship their rounds with the length
+/// CHAMP§7, DISC§9: 1962, 1970, 1975 and 1986 ship their rounds with the length
 /// and, where sourced, the start of each race, the scale and dropped results
 /// the sources give, and no weekend or field.
 #[test]
-fn the_1962_1970_and_1975_grands_prix_ship_their_sourced_calendar_and_scale() {
+fn the_period_grands_prix_ship_their_sourced_calendar_and_scale() {
     let halves = |a: (u32, u32), b: (u32, u32)| Retained::Halves {
         first: Half { rounds: a.0, kept: a.1 },
         second: Half { rounds: b.0, kept: b.1 },
@@ -1125,6 +1150,7 @@ fn the_1962_1970_and_1975_grands_prix_ship_their_sourced_calendar_and_scale() {
         (1962, 9, 4, Retained::Best { n: 5, of: 9 }),
         (1970, 13, 12, halves((7, 6), (6, 5))),
         (1975, 14, 9, halves((7, 6), (7, 6))),
+        (1986, 16, 2, Retained::Best { n: 11, of: 16 }),
     ] {
         let r = builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
         assert_eq!(r.points, [9.0, 6.0, 4.0, 3.0, 2.0, 1.0], "{year}: the scale");
@@ -1162,6 +1188,19 @@ fn the_1962_1970_and_1975_grands_prix_ship_their_sourced_calendar_and_scale() {
         "the 75 laps scheduled, not the 29 run"
     );
     assert_eq!(km(1975, "Silverstone Circuit"), Some(316), "67 laps, not 56");
+    assert_eq!(
+        km(1986, "Circuit de Spa-Francorchamps"),
+        Some(298),
+        "43 laps of 6.940 km"
+    );
+    let detroit = gp_real(1986)
+        .calendar
+        .into_iter()
+        .find(|c| c.track == "Detroit Street Circuit");
+    assert!(
+        detroit.is_some_and(|c| c.race_start == Some(15.0) && c.race_start_unconfirmed),
+        "Racing Sports Cars alone gives this hour"
+    );
 }
 
 /// DISC§9: a season of the period cars of the official content advises them,
@@ -1176,6 +1215,8 @@ fn the_period_grands_prix_advise_the_official_cars_of_their_year() {
     assert_eq!(ids(1970), ["ks_lotus_72d"]);
     assert_eq!(ids(1962), ["ks_lotus_25"]);
     assert_eq!(ids(1975), ["ferrari_312t"]);
+    assert_eq!(ids(1986), ["lotus_98t"]);
+    assert_eq!(ids(2010), ["rss_formula_2010"]);
     assert!(ids(1968).is_empty(), "none for a season not filled in yet");
 }
 
