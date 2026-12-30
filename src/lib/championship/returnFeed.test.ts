@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReturnView } from "./championship";
-import { followReturn } from "./returnFeed";
+import { followReturn, without } from "./returnFeed";
 
 /** The return of a launch of session `ran`, with the results of `done`. */
 const back = (ran: number, done: number[]) =>
@@ -41,6 +41,11 @@ describe("the return from the game (CHAMP§14.4)", () => {
     follow([back(2, [1]), back(2, [1]), back(2, [1, 2])], log);
     await vi.runAllTimersAsync();
     expect(log).toEqual(["season", "2 waiting", "2 waiting", "season", "2"]);
+  });
+
+  it("says which sessions gave no result, whatever the round ran before", () => {
+    expect(without(back(2, [1])), "the qualifying was run, the sprint gave nothing").toEqual([2]);
+    expect(without(back(2, [1, 2]))).toBeNull();
   });
 
   it("gives up on a result that never comes, and shows nothing of a launch left", async () => {

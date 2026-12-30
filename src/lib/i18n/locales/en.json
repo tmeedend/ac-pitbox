@@ -4407,6 +4407,7 @@
       "grid": "Grid · {session}",
       "notQualified": "Not qualified",
       "sitsOut": "Sits the race out",
+      "noResult": "{sessions}: this launch gave no result.",
       "season": "Back to the season",
       "gainedFrom": "Places gained: {n}, from P{from}",
       "lostFrom": "Places lost: {n}, from P{from}",

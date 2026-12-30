@@ -15,6 +15,12 @@ export const resulted = (
   sessions: readonly { round_id: string; session: number }[],
 ): boolean => sessions.some((s) => s.round_id === v.round_id && v.sessions.includes(s.session));
 
+/** What a launch without a result shows in the place of its table: the
+ * sessions it ran, by rank; `null` once it has one. Another session of the
+ * round may well have been run. */
+export const without = (v: Pick<ReturnView, "round_id" | "sessions" | "after">): number[] | null =>
+  resulted(v, v.after.sessions) ? null : v.sessions;
+
 export interface ReturnFeed {
   read: () => Promise<ReturnView | null>;
   /** Opens the launch's season, or reads it again. */

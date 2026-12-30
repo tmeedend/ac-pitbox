@@ -1785,7 +1785,8 @@ clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
   ne part tant que le résultat attendu peut encore arriver ;
 - **les séances du week-end en onglets**, chacune avec la place du joueur,
   dans la table des résultats (§14.3), celle qu'on vient de courir ouverte ;
-  une séance à venir se voit sans s'ouvrir ;
+  une séance à venir se voit sans s'ouvrir. Un lancement revenu sans résultat
+  le dit, séance nommée, même si la manche en a d'autres de courues ;
 - **un onglet Grille**, celle que la qualification donne à la course suivante
   de la manche, quand Pit Box la construit (§8.3), avec les voitures que le
   règlement en écarte (107 %, `DISC§9.3` ; placées d'avance, `DISC§13.3`).

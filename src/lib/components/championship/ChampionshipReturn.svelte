@@ -23,7 +23,7 @@
   import { driverName, moves, playerTable, tableOf } from "$lib/championship/standingsView";
   import { classTitle } from "$lib/championship/labels";
   import { afterShell, sourcesOf } from "$lib/championship/music";
-  import { followReturn } from "$lib/championship/returnFeed";
+  import { followReturn, without } from "$lib/championship/returnFeed";
   import { reachView } from "$lib/music/context.svelte";
   import { untrack } from "svelte";
   import { openChampionship, opened, reload as reloadSeason } from "$lib/championship/open.svelte";
@@ -239,7 +239,7 @@
           </tbody>
         </table>
       {:else}
-        <p class="none">{t("championship.results.none")}</p>
+        <p class="none">{t("championship.return.noResult", { sessions: (without(v) ?? []).map(label).join(" · ") })}</p>
       {/if}
     </section>
 
