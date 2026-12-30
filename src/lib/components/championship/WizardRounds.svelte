@@ -195,19 +195,21 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 10px;
   }
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 4px 10px;
   }
   .n {
     width: 28px;
     color: var(--muted);
   }
+  /* A narrow column wraps the badges and buttons under the name, never over it. */
   .rt {
-    flex: 1;
+    flex: 1 1 180px;
     min-width: 0;
   }
   .pill.warn {

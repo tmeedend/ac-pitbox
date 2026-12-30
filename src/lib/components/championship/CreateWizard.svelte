@@ -887,7 +887,10 @@
             {/each}
           </div>
           {#if ruleset?.real?.weekend.length && ruleset?.sources.length}
-            <p class="source">{t("championship.wizard.source", { source: ruleset.sources.map((s) => s.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]).filter((v, i, a) => a.indexOf(v) === i).join(", ") })}</p>
+            <details>
+              <summary class="source">{t("disciplines.sheet.sources")}</summary>
+              <p class="source">{t("championship.wizard.source", { source: ruleset.sources.map((s) => s.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]).filter((v, i, a) => a.indexOf(v) === i).join(", ") })}</p>
+            </details>
           {/if}
           <div class="lbl">{t("championship.wizard.shareTitle")}</div>
           <Seg items={shareItems} value={share} onselect={(v) => pickShare(v as Share)} />
@@ -1306,6 +1309,9 @@
   }
   .what,
   .quiet,
+  summary.source {
+    cursor: pointer;
+  }
   .source {
     color: var(--muted);
     margin: 0;
