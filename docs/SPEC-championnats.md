@@ -1775,8 +1775,8 @@ clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
   manche, la voiture, le circuit, la date et les conditions, puis ce que donne
   la dernière séance du lancement — la place, les places gagnées depuis le
   départ, les points ; pour une qualification, l'écart à la pole et l'étape
-  atteinte ; pour des essais, l'écart au meilleur tour ; l'abandon et son
-  tour —, et sa place au championnat avec ce qu'elle a gagné ou perdu ;
+  atteinte ; pour des essais, l'écart au meilleur tour ; « Aucun temps » sans
+  tour valable, ici comme dans la table ; l'abandon et son tour —, et sa place au championnat avec ce qu'elle a gagné ou perdu ;
 - **à droite du bandeau, la suite** : la barre d'action de la manche (§14.3),
   qui porte le seul bouton plein de l'écran — le départ suivant, la séance à
   relancer ou à simuler (§14.4ter), ou la manche suivante. La saison finie,

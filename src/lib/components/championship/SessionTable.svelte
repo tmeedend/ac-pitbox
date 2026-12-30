@@ -65,6 +65,8 @@
         return t("championship.results.dnfLap", { n: b.lap });
       case "dsq":
         return t("championship.results.dsq");
+      case "no_time":
+        return t("championship.results.noTime");
       default:
         return "";
     }

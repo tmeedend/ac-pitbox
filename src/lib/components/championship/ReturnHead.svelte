@@ -80,6 +80,7 @@
           : t("championship.return.offPole", { gap }),
       );
     }
+    if (line.behind?.kind === "no_time") out.push(t("championship.results.noTime"));
     if (line.car.best_lap_ms !== null) out.push(fmtLap(line.car.best_lap_ms));
     return out;
   });

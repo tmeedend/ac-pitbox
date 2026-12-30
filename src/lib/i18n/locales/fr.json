@@ -4248,6 +4248,7 @@
       "gap": "Écart",
       "lapsBehind": "+{n} t.",
       "dnfLap": "Abandon, tour {n}",
+      "noTime": "Aucun temps",
       "sessionBest": "Meilleur tour de la séance",
       "absent": "Non partant"
     },

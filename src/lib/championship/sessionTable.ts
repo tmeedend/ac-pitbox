@@ -14,6 +14,8 @@ export type Behind =
   /** The player, in a race drawn without them (CHAMP§14.4bis). */
   | { kind: "absent" }
   | { kind: "dsq" }
+  /** A practice or a qualifying without a valid lap. */
+  | { kind: "no_time" }
   | null;
 
 export interface TableLine {
@@ -44,7 +46,8 @@ function raceBehind(car: Classified, first: Classified): Behind {
 
 function lapBehind(car: Classified, first: Classified): Behind {
   if (car.disqualified) return { kind: "dsq" };
-  if (car === first || car.best_lap_ms === null || first.best_lap_ms === null) return null;
+  if (car.best_lap_ms === null) return { kind: "no_time" };
+  if (car === first || first.best_lap_ms === null) return null;
   return { kind: "time", ms: car.best_lap_ms - first.best_lap_ms };
 }
 

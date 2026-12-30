@@ -4248,6 +4248,7 @@
       "gap": "Gap",
       "lapsBehind": "+{n} L",
       "dnfLap": "DNF, lap {n}",
+      "noTime": "No time set",
       "sessionBest": "Session's best lap",
       "absent": "Did not start"
     },

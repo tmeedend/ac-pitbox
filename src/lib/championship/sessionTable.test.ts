@@ -87,6 +87,15 @@ describe("a qualifying's table", () => {
     expect(tableLines(v, q3)[1].behind).toEqual({ kind: "time", ms: 1 });
   });
 
+  // A place alone would pass for one earned on a lap.
+  it("says which cars set no time", () => {
+    const none = { best_lap_ms: null, total_ms: 0 };
+    const q = session(1, "qualifying", [car("a", 1), car("b", 2), car("me", 3, none)]);
+    expect(tableLines(view([q]), q).map((l) => l.behind?.kind)).toEqual([undefined, "time", "no_time"]);
+    const empty = session(1, "qualifying", [car("a", 1, none)]);
+    expect(tableLines(view([empty]), empty)[0].behind, "nobody did").toEqual({ kind: "no_time" });
+  });
+
   it("an ordinary one has no stage", () => {
     const q = session(1, "qualifying", [car("a", 1), car("b", 2)]);
     expect(tableLines(view([q]), q).map((l) => l.stage)).toEqual([null, null]);
