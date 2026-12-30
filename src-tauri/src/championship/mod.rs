@@ -433,11 +433,7 @@ fn launch_issues(
             // A race already run is past warning.
             let run = |rank: usize| lines.iter().any(|r| r.round_id == round.id && r.session == rank);
             if !detail.sessions.iter().any(|&(k, rank)| k.is_race() && run(rank)) {
-                let minutes = preview
-                    .timeline
-                    .iter()
-                    .rfind(|s| s.kind == pitbox_weather::plan::SessionKind::Race)
-                    .map(|s| s.duration_min);
+                let minutes = estimated_race(&preview.timeline, preview.open_length);
                 issues.extend(thirsts.short(champ, ruleset, round, &detail, &setup, minutes));
             }
             // CHAMP§6: a start typed before the previous launch of the day is
@@ -591,12 +587,15 @@ fn round_session_rules(
 /// the regulation's minutes at the length the launch will bring them to.
 fn race_minutes_of(launches: &[LaunchView], rank: usize) -> Option<f32> {
     let launch = launches.iter().find(|l| l.sessions.contains(&rank))?;
+    estimated_race(&launch.timeline, launch.open_length)
+}
+
+fn estimated_race(timeline: &[SessionSpan], open_length: bool) -> Option<f32> {
     // A length the driver typed is the weather's, not an estimate the launch reads.
-    if launch.open_length {
+    if open_length {
         return None;
     }
-    launch
-        .timeline
+    timeline
         .iter()
         .rfind(|s| s.kind == pitbox_weather::plan::SessionKind::Race)
         .map(|s| s.duration_min)
@@ -954,6 +953,21 @@ mod tests {
     use super::*;
     use pitbox_championship::format::SessionKind;
     use pitbox_championship::model::{Entry, PenaltyKind, PenaltySource, Round};
+
+    /// DISC§12.3: a length the driver typed for the weather is no estimate of
+    /// the race: neither the launch nor the fuel warning scales by it.
+    #[test]
+    fn a_length_typed_for_the_weather_is_no_estimate_of_the_race() {
+        let race = |duration_min| SessionSpan {
+            kind: pitbox_weather::plan::SessionKind::Race,
+            start_min: 0.0,
+            duration_min,
+            estimated: true,
+        };
+        assert_eq!(estimated_race(&[race(30.0)], false), Some(30.0), "estimated");
+        assert_eq!(estimated_race(&[race(30.0)], true), None, "typed");
+        assert_eq!(estimated_race(&[race(0.0)], false), None, "no lap history");
+    }
 
     fn entry(id: &str) -> Entry {
         Entry {
