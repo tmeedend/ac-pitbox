@@ -124,7 +124,7 @@ local function measure(s, size)
   return vec2(#s * size * share, size * 1.2)
 end
 local UI = {
-  KeyIndex = { H = 72 },
+  KeyIndex = { C = 67, H = 72, R = 82 },
   DWriteFont = DWriteFont,
   text = function(s) item('text', tostring(s)) end,
   button = function(s)
@@ -300,6 +300,9 @@ local function game(path, job, opts)
     getDriverNumber = function(i) return w.cars[i] and (w.cars[i].number or i + 1) or 0 end,
     getDriverNationCode = function(i) return w.cars[i] and (w.cars[i].nation or 'ITA') end,
     getTrackName = function() return opts.trackName or '' end,
+    getTyresName = function(i) return w.cars[i] and (w.cars[i].tyre or 'M') end,
+    getDriverTeam = function(i) return w.cars[i] and (w.cars[i].team or '') end,
+    getCarID = function(i) return w.cars[i] and 'a_car' end,
     getPatchVersionCode = function() return 3000 end,
     setMessage = function(_, text) w.messages[#w.messages + 1] = text end,
     -- Kept by the game between sessions; here, for this game only.
@@ -384,7 +387,8 @@ local function game(path, job, opts)
   -- What the game before said is kept for the checks over every message
   -- (`M.everSaid`) before its modules go.
   for _, m in ipairs(package.loaded.windows and package.loaded.windows.said or {}) do M.everSaid[m.text] = m.level end
-  for _, name in ipairs({ 'windows', 'alerts', 'layout', 'onelap', 'pacing', 'theme', 'paint', 'tv', 'lexicon' }) do
+  for _, name in ipairs({ 'windows', 'alerts', 'layout', 'onelap', 'pacing', 'theme', 'paint', 'tv', 'tvmodern',
+    'timing', 'strip', 'lexicon' }) do
     package.loaded[name] = nil
   end
   dofile(path)

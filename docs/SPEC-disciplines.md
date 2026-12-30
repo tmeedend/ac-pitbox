@@ -638,8 +638,9 @@ jusqu'à 1993 (aucun écart affiché dans le cockpit), puis de 1994 à 2003 ; le
 autres saisons et disciplines prennent le thème par défaut. Un règlement sans
 année prend le thème par défaut. Les réglages en jeu disent le thème en
 place et offrent l'**immersion** : *Pilote* (ce que voyait le pilote, par
-défaut) ou *TV d'époque* (les moments de télévision de l'époque en plus,
-seulement pour une saison qui a une époque).
+défaut) ou *TV d'époque* (les moments de télévision de l'époque en plus :
+celles du Grand Prix jusqu'en 2003, et la TV moderne de toute discipline
+à partir de 2004 ou d'un règlement sans année ; aucune pour les autres).
 
 **Les moments TV d'époque** (immersion *TV d'époque*, en course) se posent
 sur toute l'image, et **seulement quand le joueur regarde** — un replay, une
@@ -658,6 +659,17 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   leader, le tour et l'ordre des six premiers, les noms seuls ; le **meilleur
   tour** quand il tombe ; le **pilote filmé** (sa place, son nom, son numéro)
   quand la caméra vient à lui.
+- *TV moderne* : une **tour de classement** permanente — les onze premiers, la
+  ligne du joueur prenant la dernière place s'il est plus loin, puis le nombre
+  des autres —, chacun avec sa place, la couleur de son écurie, trois lettres
+  de son nom, son écart à la voiture de devant (ou « IN PIT », « OUT », ses
+  tours de retard) et l'initiale de son pneu ; l'en-tête, le tour du leader,
+  passe au **jaune sous voiture de sécurité**, réelle ou virtuelle. Le **duel**
+  de la voiture suivie quand une autre est à moins de 1 s, tant que l'écart
+  ne dépasse pas 1,2 s, avec ce qu'il perd par tour ; jamais au premier tour ni
+  sous neutralisation. Le **meilleur tour** quand il tombe. Les mots de la
+  direction de course en bandeau, en haut. La couleur est celle de l'écurie
+  du championnat ; sans elle, une des nôtres par écurie du jeu.
 - *Résultat final*, une fois le joueur passé sous le drapeau : les six
   premiers, et s'il est plus loin la ligne du joueur et celle de la voiture
   juste devant lui, le temps de course du
@@ -674,11 +686,11 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   moins de ce temps après elle, une voiture disqualifiée en dernier, hors
   des places payées.
 
-**Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
+**Pendant un moment spectateur** (une saison qui a une TV, immersion *TV
 d'époque*, dans toute séance) :
 
 - **Les fenêtres de Pit Box s'effacent** — direction de course, championnat,
-  qualification, arrêt obligatoire, panneau, allure ; l'alerte et le résultat
+  qualification, arrêt obligatoire, panneau, allure, bandeau de course ; l'alerte et le résultat
   laissent la place au bandeau et à la feuille de l'époque —, avant comme
   après le drapeau, et reviennent quand la caméra revient dans la
   voiture, à la place qu'elles avaient, dans un fondu de 0,3 s ; une fenêtre
@@ -695,13 +707,14 @@ d'époque*, dans toute séance) :
   peut attendre, à l'écran quand le moment commence, reprend sa place en tête
   de file.
 
-Une saison sans époque, ou l'immersion *Pilote*, ne connaît pas de moment
+Une saison sans TV, ou l'immersion *Pilote*, ne connaît pas de moment
 spectateur : rien de tout cela ne s'y applique.
 
 Ce que montre chaque fenêtre :
 
-- **Direction de course** (en course, et pendant une qualification sur un
-  tour, qui y annonce ses temps) : les derniers mots des commissaires, le
+- **Direction de course** (**fermée par défaut**, ouverte à la demande depuis la
+  barre d'apps ou par une touche, Ctrl+Maj+R, que le joueur change dans les
+  contrôles du jeu ; elle reste alors ouverte) : les derniers mots des commissaires, le
   plus récent en avant six secondes et en entier, sur deux lignes s'il le
   faut, les précédents sur une ; les limites de piste
   comptées contre les avertissements ; ce qui reste dû, tout ce qui l'est et
@@ -715,14 +728,13 @@ Ce que montre chaque fenêtre :
   direction de course la montre alors ainsi), ou sa disqualification ; en
   qualification, une fois le temps écoulé et son dernier tour fini, sa place
   et son temps ; sur un tour, son seul tour fini, et sans temps en fond de
-  grille. **Elle remplace la bannière de
-  CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
-  les messages qui ne sont pas une alerte, chacun six secondes, le suivant
-  attendant la fin du précédent.
+  grille. **Aucun message ne passe par la bannière de CSP** : fermée,
+  l'alerte dit aussi ceux qui n'ont pas de niveau, en information ; ouverte,
+  elle les montre seule.
 - **Alerte** (centrée sous la direction de course, le temps de son niveau) :
   toute pénalité, tout avertissement, toute levée et le feu vert, en grand —
   le niveau et le sujet au-dessus, le reste en grand —, la direction de
-  course ouverte ou non ; ils ne passent donc plus par la bannière. **Aucune alerte n'en
+  course ouverte ou non. **Aucune alerte n'en
   remplace une autre avant d'avoir été montrée** : elles attendent leur tour,
   une pénalité d'abord, puis une obligation (un geste attendu du joueur,
   comme le passage de relais), puis une information (le feu vert), la plus
@@ -730,7 +742,7 @@ Ce que montre chaque fenêtre :
   celle qui est montrée à deux secondes.
 - **Allure** (tour de formation, voiture de sécurité, voie des stands en
   course ; au-dessus de l'horizon) : la vitesse en barre et celle à tenir en
-  trait blanc — 90 km/h, ou la limite de la voie des stands, l'en-tête
+  trait blanc — celle de la neutralisation (§6.4), ou la limite de la voie des stands, l'en-tête
   entier passant au rouge au-delà —, l'écart à la voiture suivie ou, en tête
   de file, à celle de derrière avec ce qui est permis, la ligne qui approche,
   et ce qu'il faut faire. **Un excès dans la voie des stands est dit au moment où il se
@@ -748,12 +760,30 @@ Ce que montre chaque fenêtre :
   grille est le meilleur des qualifications (§9.2), le temps, la place et
   la pole sont ceux de toutes les séances de qualification du lancement, et un
   temps d'une séance précédente le dit (« Q1 »).
-- **Championnat** (hors essais libres, et hors d'une qualification qui ne
-  paie aucun point) : le classement des pilotes si la
+- **Bandeau de course** (en course, du départ au drapeau du joueur, au pied de
+  l'écran ; ni pendant un tour de formation ni pendant un moment
+  spectateur) : la place, le tour et ceux qui restent (ou le temps), l'écart à
+  la voiture de devant et à celle de derrière, le dernier tour et le meilleur.
+  **Un écart est le temps entre deux passages au même point**, et sa tendance
+  ce qu'il a changé au dernier tour face à la même voiture : flèche vers le bas
+  quand il fond, verte quand c'est bon pour le joueur, ambre sinon ; rien sous
+  0,05 s. **Sous voiture de sécurité**, réelle ou virtuelle : la place, le tour
+  ou « IN THIS LAP » au dernier, et ce qu'il faut tenir (15 m derrière qui, ou
+  la vitesse). **Il suit l'époque** : rien en permanence avant que le pilote
+  ait des écarts en direct, par la radio ou au volant — Grand Prix 1994,
+  stock-car et monoplaces américaines 1975, Tourisme 2000, GT et prototypes
+  2003, les autres 1994, jamais en karting. Un réglage, *Race strip: Always /
+  Period / Never* (*Period* par défaut), l'impose ou le retire.
+- **Championnat** (en qualification si elle paie des points ; en course,
+  seulement quand le joueur a le temps de le lire : sur la grille, dans la
+  voie des stands, sous tour de formation ou voiture de sécurité, réelle ou
+  virtuelle, après son arrivée ; un **rappel** de dix secondes tous les N
+  tours, 5 par défaut, réglable, 0 pour jamais ; et à la demande, Ctrl+Maj+C
+  ou la barre d'apps ; jamais en essais libres) : le classement des pilotes si la
   séance s'arrêtait là — les points d'avant le lancement, plus ce que paie la
   place de chacun, tour mené compris —, chaque pilote sous le nom que le jeu
-  lui donne, les places gagnées ou perdues une fois des points marqués, la
-  ligne du joueur toujours montrée,
+  lui donne, les places gagnées ou perdues une fois des points marqués,
+  **le joueur et ses deux voisins seulement**, avec les points qui les séparent,
   et sa place dans la table de sa catégorie quand le championnat en a
   plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon ;
   une voiture que Pit Box disqualifiera (arrêt manqué, deux gommes non
@@ -902,8 +932,9 @@ couvre plusieurs années prend celle de la première.
   en dernier, disqualifiée. Toutes les disciplines l'appliquent,
   sous la période comme aujourd'hui ; seule une pénalité tombée trop tard
   devient du temps à l'arrivée (ci-dessus).
-- **L'amende** se dit dans la direction de course, à la sortie de la voie
-  des stands, en essais et en qualification. Là où la limite vaut hors
+- **Une IA qui abandonne** (coincée ou enlevée de la piste, §6.4) rentre au
+  stand et n'est plus jugée, elle non plus, mais n'est pas disqualifiée.
+- **L'amende** se dit en information, à la sortie de la voie des stands, en essais et en qualification. Là où la limite vaut hors
   course, la fenêtre Pit lane montre la limite dans ces séances aussi ;
   sans limite à l'époque, ni fenêtre, ni message, ni sanction.
 - **Les drapeaux jaunes faute de voiture de sécurité** : là où la saison

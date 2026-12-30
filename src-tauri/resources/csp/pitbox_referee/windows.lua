@@ -32,10 +32,12 @@ local store = ac.storage({
   scale_pace = 1,
   scale_alert = 1,
   scale_result = 1,
+  scale_strip = 1,
   -- A window added after the default layout was laid takes its place once.
   placed_pace = false,
   placed_alert = false,
   placed_result = false,
+  placed_strip = false,
   -- What the windows show of the period (DISC§6.5): 'driver', what the
   -- driver saw; 'tv', the period's TV moments on top.
   immersion = 'driver',
@@ -43,7 +45,19 @@ local store = ac.storage({
   penalties = 'period',
   -- The driver's windows step aside during a TV moment (DISC§6.5).
   tv_hide = true,
+  -- The race strip: 'always', 'period' — once the season's drivers had live
+  -- gaps in the car —, 'never'.
+  strip = 'period',
+  -- The championship's reminder in the race, every so many laps; 0, never.
+  standings_every = 5,
 })
+
+-- The windows shown on demand (DISC§6.5), the keys the player's to change in
+-- the game's controls.
+local KEYS = {
+  race = ac.ControlButton('Pit Box/Race control', { keyboard = { key = ui.KeyIndex.R, ctrl = true, shift = true } }),
+  standings = ac.ControlButton('Pit Box/Championship', { keyboard = { key = ui.KeyIndex.C, ctrl = true, shift = true } }),
+}
 
 local app = nil
 
@@ -61,6 +75,8 @@ local run, figure, figureRight, wrap = P.run, P.figure, P.figureRight, P.wrap
 -- frame from the session and the player's choice (`use`).
 local theme = require('theme')
 local tv = require('tv')
+local timing = require('timing')
+local strip = require('strip')
 local T, C, Z, G, F, SANS, STRONG, COND, FIG
 local function use(t)
   T, C, Z, G, F = t, t.colors, t.size, t.gutter, t.frame
@@ -160,6 +176,12 @@ end
 -- then the windows opened, closed and placed (`layout.lua`).
 function M.update()
   use(theme.pick(app and app.job and app.job.context, store.immersion))
+  if app and app.job then
+    timing.update()
+    for id, key in pairs(KEYS) do
+      if key:pressed() then layout.toggle(id) end
+    end
+  end
   tv.update(T)
   tv.boxNow = app ~= nil and app.job ~= nil and tv.moment() and boxThisLap()
   alerts.advance()
@@ -416,7 +438,7 @@ end
 
 -- The championship as it would stand if the session ended now (DISC§6.5):
 -- each car's points before it, plus what its place pays — the lap led
--- included —, the player's line always shown. A driver category with a
+-- included —, the player's line between their two neighbours'. A driver category with a
 -- table of its own (the independents) says the player's place in it. A car
 -- to be disqualified scores nothing and takes nobody's place: the cars
 -- behind it on the road are paid one place up.
@@ -429,7 +451,7 @@ local function classified(car)
   end
   return place
 end
-local ROWS = 9
+local ROWS = 3
 function windowStandings()
   if not (app and app.job) then return end
   local W, y = begin('standings', 'Championship')
@@ -466,9 +488,9 @@ function windowStandings()
     r.place = k
     if r.i == 0 then mine = r end
   end
+  local first = math.max(1, math.min((mine and mine.place or 1) - 1, #rows - ROWS + 1))
   local shown = {}
-  for k = 1, math.min(ROWS, #rows) do shown[#shown + 1] = rows[k] end
-  if mine and mine.place > ROWS then shown[ROWS] = mine end
+  for k = first, math.min(first + ROWS - 1, #rows) do shown[#shown + 1] = rows[k] end
   local x = G.side
   for _, r in ipairs(shown) do
     local me = r.i == 0
@@ -487,7 +509,13 @@ function windowStandings()
     if r.c.category == 'independent' then
       text('IND', Z.label, x + 42 + width(name, Z.body, font) + 6, y + 2, C.infoText, FIG)
     end
-    if r.gain > 0 then textRight('+' .. string.format('%g', r.gain), Z.note, W - G.side - 30, y + 1, C.goodText, COND) end
+    -- What the race brings the player; what each neighbour's total is to theirs.
+    local apart = mine and not me and mine.total - r.total
+    if apart then
+      textRight(apart == 0 and '=' or string.format('%+g', apart), Z.note, W - G.side - 38, y + 1, C.muted, COND)
+    elseif r.gain > 0 then
+      textRight('+' .. string.format('%g', r.gain), Z.note, W - G.side - 38, y + 1, C.goodText, COND)
+    end
     figureRight(string.format('%g', r.total), Z.body, W - G.side, y, me and C.txt or C.txt2, me and STRONG or SANS)
     y = y + 20
   end
@@ -508,6 +536,13 @@ function windowStandings()
     end
   end
   fit('standings', y + G.gap)
+end
+
+-- The race strip (DISC§6.5, `strip.lua`).
+function windowStrip()
+  if not (app and app.job) then return end
+  P.K, P.alpha = scaleOf('strip'), 1
+  fit('strip', strip.draw(app, T))
 end
 
 -- The pit board (DISC§6.5): what the pit wall tells the driver, shown as
@@ -715,6 +750,7 @@ end
 local function hintOf(p)
   local target, series = lex.speedText(p.target)
   local gap = lex.distanceText(15)
+  if p.kind == 'virtual' then return string.format('Hold %s%s, no overtaking', target, series), C.muted end
   if p.kind == 'pit' then
     -- The sanction the alert says, the period's (DISC§6.6).
     local what = app.pitPenalty() or 'penalty'
@@ -756,7 +792,8 @@ function windowPace()
   local p = app.pace()
   if not p then return end
   local pit = p.kind == 'pit'
-  local name = lex.say(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap')
+  local name = lex.say(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car'
+    or p.kind == 'virtual' and 'Virtual safety car' or 'Formation lap')
   local fast = pit and p.over
   local W, y = begin('pace', fast and (name .. ' · too fast') or name, fast and C.mark or nil)
   local x = G.side
@@ -849,6 +886,13 @@ function windowSettings()
     if moved then store[key] = own / 100 end
   end
   if ui.checkbox('Open each window while it is needed', store.auto) then store.auto = not store.auto end
+  ui.text('Championship in the race, every N laps (0: never)')
+  local every, set = ui.slider('##every', store.standings_every, 0, 20, '%.0f')
+  if set then store.standings_every = math.floor(every + 0.5) end
+  ui.text('Race strip')
+  for _, v in ipairs({ 'always', 'period', 'never' }) do
+    if ui.radioButton(v:gsub('^%l', string.upper) .. '##strip', store.strip == v) then store.strip = v end
+  end
   ui.text('Immersion')
   if ui.radioButton('Driver', store.immersion ~= 'tv') then store.immersion = 'driver' end
   if ui.radioButton('Period TV', store.immersion == 'tv') then store.immersion = 'tv' end
@@ -896,6 +940,7 @@ function M.install(a)
       return w ~= nil and w:visible()
     end,
   })
+  timing.install(a)
   tv.install(a)
 end
 

@@ -552,9 +552,17 @@ pastille `livery.png` ni de « dont N ajouté ».
       `manifest.ini` : chez nous, le dossier de l'app est une jonction vers
       les données de Pit Box, à ne pas réécrire depuis le jeu. Pour ouvrir une
       fenêtre, le SDK de CSP donne `setVisible` sur l'accès à la fenêtre.
+      **Bandeau de course, TV moderne, Race control et Championship à la
+      demande** (2026-12-30, retours de l'essai F1 2026 à Imola ; vus sur le
+      banc en direct, **pas en jeu**). À vérifier en jeu : les deux touches
+      (`ac.ControlButton` avec Ctrl+Maj, jamais essayé), ce que rendent
+      `ac.getTyresName` et `ac.getDriverTeam` sur de vrais mods, la fermeture
+      de Race control laissée ouverte par une version d'avant. Les seuils
+      d'époque du bandeau viennent du référentiel des HUD d'époque ; ceux du
+      Tourisme, du GT et des prototypes sont à confirmer.
       L'inventaire des fenêtres, par mécanisme :
       - **allure** (départ lancé, voiture de sécurité, fin d'étape, voie des
-        stands) : vitesse et écart en barres autour de 90 km/h et 15 m, la
+        stands) : vitesse et écart en barres autour de l'allure et de 15 m, la
         ligne ; construite, restent les stands fermés ;
       - **qualification** : la règle de la séance en tête, et ce qui fait la
         grille selon le format — un tour (maquettée), meilleur tour, deuxième

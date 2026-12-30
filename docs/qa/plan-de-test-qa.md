@@ -23,6 +23,8 @@ Pit Box est un gestionnaire de mods pour Assetto Corsa. Pendant une manche de ch
 - Boutons du banc pour provoquer une faute, un arrêt ou un duel sans piloter.
 - Points au barème réel de la saison, et aucun point pour un pilote disqualifié.
 - Scénarios dans le vrai jeu.
+- Race control fermée par défaut : chaque message passe dans l’alerte. Championship à la demande, limitée à trois pilotes.
+- Bandeau de course permanent, et TV moderne pour les saisons depuis 2004.
 
 ## Préparation
 
@@ -67,18 +69,21 @@ Les fenêtres s’ouvrent et se ferment d’elles-mêmes : le testeur n’a norm
 
 | Fenêtre | Quand elle est ouverte | Ce qu’elle montre |
 | --- | --- | --- |
-| Race control | En course | Messages de la direction de course ; pénalités en attente en bas |
+| Race control | Jamais d’elle-même : barre rouge (ou Ctrl+Maj+R dans le jeu) | Messages de la direction de course ; pénalités en attente en bas |
 | Qualifying | En qualification | Type de qualification, meilleur tour, place, écart à la pole |
-| Championship | Hors essais libres | Classement du championnat « if it ended now » |
+| Championship | En qualification qui paie des points ; en course, sur la grille, dans la voie des stands, sous tour de formation ou voiture de sécurité, après l’arrivée, et dix secondes tous les 5 tours ; sinon barre rouge (ou Ctrl+Maj+C dans le jeu) | Le joueur et ses deux voisins, « if it ended now » |
+| Race strip | En course, selon l’époque (Grand Prix depuis 1994) | Place, tours restants, écarts devant et derrière avec leur tendance, dernier et meilleur tour ; ce qu’il faut tenir sous voiture de sécurité |
 | Pit board | En course | Le panneau du stand, au passage de la ligne |
 | Pit stop | Quand un arrêt est demandé ou obligatoire | La fenêtre d’arrêt, « BOX » quand il faut rentrer |
 | Pace | Voie des stands, tour de formation, voiture de sécurité | La vitesse à tenir |
 | Alert | Quelques secondes, au centre | Ce qu’il ne faut pas manquer |
 | Result | Après le drapeau, en cockpit | Le résultat final, la ligne « Your race », les points |
-| Settings | Si on l’ouvre | Tailles, immersion (Driver ou Period TV), « Hide my windows during TV », disposition par défaut |
+| Settings | Si on l’ouvre | Tailles, rappel de Championship, Race strip (Always, Period, Never), immersion (Driver ou Period TV), « Hide my windows during TV », disposition par défaut |
 | Pit Box Referee | Par défaut | L’état de l’app, « Call the safety car » |
 
-En immersion **Period TV**, des éléments sans fenêtre s’affichent par-dessus l’image pendant un moment TV : duel, ordre de course, meilleur tour, pilote filmé, feuille de résultat, et bandeau de régie « YOU · … ».
+En immersion **Period TV**, des éléments sans fenêtre s’affichent par-dessus l’image pendant un moment TV : duel, ordre de course, meilleur tour, pilote filmé, feuille de résultat, et bandeau de régie « YOU · … ». Une saison depuis 2004 a la TV moderne : tour de classement, duel, meilleur tour, bandeau « RACE CONTROL ».
+
+**Quand un scénario cite Race control, l’ouvrir d’abord par la barre rouge** : elle reste ouverte jusqu’à ce qu’on la ferme.
 
 ## Scénarios sur le banc
 
@@ -100,7 +105,8 @@ Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d
 
 1. **Départ**
    - [ ] Cinq feux rouges s’allument un par seconde puis s’éteignent.
-   - [ ] Race control, Championship, Pit board et Pit stop sont ouvertes ; Qualifying ne l’est pas.
+   - [ ] Sur la grille, Championship, Pit board et Pit stop sont ouvertes ; au départ, Championship se ferme. Race control et Qualifying restent fermées, et Race strip aussi (Tourisme d’avant 2000).
+   - [ ] Championship revient dix secondes au cinquième tour (course plus longue), dans la voie des stands et sous « Call the safety car » : trois lignes, le joueur au milieu, les points qui le séparent des deux autres.
 2. **Départ anticipé** (bouton « Jump start »)
    - [ ] « Stop-go 10 s: box within 3 laps », et « STOP-AND-GO 10 S » en attente dans Race control.
    - [ ] « Box next lap » avec « stop at the box », rester 10 s à l’arrêt : « Stop-and-go served », l’attente disparaît.
@@ -118,7 +124,7 @@ Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d
    - [ ] À la sortie : « Stop-go 10 s: box within 3 laps ».
 7. **Fin**
    - [ ] « Race over: Pn on the road » dans Race control.
-   - [ ] Pit board, Pit stop et Pit lane se ferment ; Result s’ouvre en bas à droite, sans recouvrir d’autre fenêtre.
+   - [ ] Pit board, Pit stop et Pit lane se ferment, Championship revient ; Result s’ouvre en bas à droite, sans recouvrir d’autre fenêtre.
    - [ ] Le joueur classé au-delà des six premiers (après une pénalité) : la voiture juste devant lui figure aussi dans Result, aucune place ne manque à huit voitures.
    - [ ] Result : écarts qui croissent de place en place, ligne « Your race » avec les pénalités, points au barème de la saison.
 
@@ -163,8 +169,8 @@ Réglages : **Grand Prix**, **Grand Prix 1998**, **Monza**, session **Race**, **
 1. **En cockpit** (TV camera décochée)
    - [ ] Aucun élément TV ne s’affiche.
 2. **Masquage** (« Box next lap », attendre que Pit board et Pit stop s’ouvrent, puis cocher TV camera)
-   - [ ] Toutes les fenêtres Pit Box s’effacent, Race control et Championship comprises.
-   - [ ] Décocher TV camera : elles reviennent à la même place.
+   - [ ] Toutes les fenêtres Pit Box s’effacent, Race strip et Race control (ouverte à la main) comprises.
+   - [ ] Décocher TV camera : elles reviennent à la même place, Race control aussi.
    - [ ] Fermer une fenêtre à la main, passer en TV puis revenir : elle reste fermée.
 3. **Duel et ordre de course** (TV camera cochée, « Force a duel »)
    - [ ] Le duel s’affiche : deux carrés jaunes numérotés, noms sur bandeau bleu nuit, écart en jaune au centre.
@@ -187,7 +193,24 @@ Mêmes réglages que B6, saison **Grand Prix 1991**.
 - [ ] Pas d’écart en direct : l’ordre de course montre le tour et les noms seuls.
 - [ ] Le meilleur tour s’affiche quand il tombe ; le pilote filmé montre sa place dans un carré blanc, son nom, son numéro.
 - [ ] Feuille de résultat finale au style 1991, points 10-6-4-3-2-1.
-- [ ] Une saison moderne (Grand Prix 2021) n’affiche aucun élément TV.
+- [ ] Race strip fermée en cockpit (avant 1994) ; Settings, « Race strip : Always » : elle s’ouvre.
+
+### B7bis — Saison récente : bandeau de course et TV moderne (10 min)
+
+Réglages : **Grand Prix 2026**, session **Race**, **12** tours, **The scripted player drives**, immersion **Period TV**.
+
+1. **En cockpit** (TV camera décochée)
+   - [ ] Race strip au pied de l’écran : place, tour et tours restants, écarts AHEAD et BEHIND avec le nom, dernier et meilleur tour ; aucun chiffre coupé.
+   - [ ] Un écart qui change d’un tour à l’autre porte une flèche et « S/LAP » ; vers le bas quand il fond, verte quand c’est bon pour le joueur.
+   - [ ] « Call the safety car » : la variante jaune, « HOLD 15 M BEHIND … », puis « IN THIS LAP » au dernier tour ; Championship s’ouvre.
+   - [ ] Settings, « Race strip : Never » : elle se ferme.
+2. **TV moderne** (TV camera cochée)
+   - [ ] Tour de classement à gauche, la ligne du joueur en blanc ; Race strip et les autres fenêtres effacées.
+   - [ ] « Force a duel » : la carte du duel en bas à gauche, l’écart sous 1 s au centre.
+   - [ ] Meilleur tour en violet en bas à droite quand il tombe.
+   - [ ] « Wheels off until +5 s » : le bandeau jaune « RACE CONTROL » en haut, sans l’alerte.
+   - [ ] « Call the safety car » : l’en-tête de la tour passe au jaune, plus de duel.
+   - [ ] Après le drapeau : la feuille de résultat dans le même style.
 
 ### B8 — Pénalités qui changent le classement (6 min)
 
@@ -216,7 +239,7 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] Continuer de rouler malgré le drapeau noir (You drive car 0) : ni fenêtre Safety car ni fenêtre Pit lane ; passer la ligne en tête : Result ne s’ouvre pas. Il s’ouvre quand le premier classé passe la ligne, avec ses tours (5 sur 5) et « DQ You » en dernier.
    - [ ] « Call the safety car », puis doubler deux voitures sous elle : un seul « Stop-go 10 s: box within 3 laps ». En Grand Prix 2005, un seul « Drive-through: box within 3 laps ».
 3. **Hors course** (session **Qualifying**)
-   - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans Race control, sans alerte ni pénalité.
+   - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans l’alerte, en bleu, sans pénalité.
    - [ ] Grand Prix 1998, même chose : « Pit lane speeding: fine », sans montant.
 4. **Penalties: modern**
    - [ ] Settings montre « Penalties », sur **Period** ; une saison Trans-Am TA2 ne le montre pas.
@@ -263,7 +286,8 @@ Avant de commencer, noter la version de CSP, la résolution de l’écran et si 
 
 ### J2 — Masquage des fenêtres (10 min)
 
-- [ ] Demander un arrêt pour ouvrir Pit board ou Pit stop, puis passer en F3 : toutes les fenêtres Pit Box disparaissent, Race control et Championship comprises.
+- [ ] Demander un arrêt pour ouvrir Pit board ou Pit stop, puis passer en F3 : toutes les fenêtres Pit Box disparaissent, Race control (ouverte à la main) et Race strip comprises.
+- [ ] Ctrl+Maj+R ouvre et ferme Race control, Ctrl+Maj+C Championship ; les deux touches se changent dans les contrôles du jeu.
 - [ ] Revenir dans le cockpit : elles reviennent au même endroit, avec un fondu court visible.
 - [ ] Fermer une fenêtre à la main, passer en TV puis revenir : elle reste fermée.
 - [ ] Les apps d’Assetto Corsa et des autres mods ne bougent pas.
@@ -331,6 +355,7 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 - [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA.
 - [ ] Amende en qualification : le signe « € » s’affiche correctement dans Race control.
 - [ ] Une pénalité en caméra F3 : le bandeau « YOU · … » apparaît au bon moment.
+- [ ] Saison récente en caméra F3 : la tour de classement montre la vraie initiale du pneu, les couleurs des écuries du championnat et des noms en trois lettres justes.
 
 ### J7 — Disposition et lisibilité (5 min)
 

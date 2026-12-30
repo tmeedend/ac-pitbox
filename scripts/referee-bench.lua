@@ -1011,8 +1011,10 @@ local CONTEXT = {
 case('the default layout opens the windows of the session', function()
   local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = { mandatory_stop = STOP_1998 } },
     { sessions = race, cars = { {}, {} }, windows = true })
+  w.frame()
+  check(opened(w) == 'pitboard standings stop', 'on the grid of a race with a stop: ' .. opened(w))
   w.start()
-  check(opened(w) == 'pitboard race standings stop', 'a race with a stop: ' .. opened(w))
+  check(opened(w) == 'pitboard stop strip', 'racing: the strip in place of the championship: ' .. opened(w))
   local q = game({ sessions = { { 'qualifying', 2 } }, context = CONTEXT, sanctions = {} },
     { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })
   q.frame()
@@ -1028,9 +1030,202 @@ case('a window the player closed stays closed while its phase lasts', function()
   local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
     { sessions = race, cars = { {}, {} }, windows = true })
   w.start()
-  w.windows.standings.open = false
+  w.windows.pitboard.open = false
   w.frame()
-  check(not w.windows.standings.open, 'not opened again')
+  check(not w.windows.pitboard.open, 'not opened again')
+end)
+
+-- DISC§6.5: race control on demand, by its key or the game's app bar.
+case('race control stays closed in a race until the player asks for it', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+    { sessions = race, cars = { {}, {} }, windows = true, stored = { layout = 2 },
+      places = { race = { open = true, x = 750, y = 18, w = 420, h = 120 } } })
+  w.start()
+  check(not w.windows.race.open, 'one left open by an earlier version closed too')
+  package.loaded.windows.tell('Safety car: hold your place', 'warn')
+  w.frame()
+  check(not w.windows.race.open and w.windows.alert.open, 'a message: the alert alone')
+  local function press(name)
+    w.pressed[name] = true
+    w.frame()
+    w.pressed[name] = nil
+    w.frame()
+  end
+  press('Pit Box/Race control')
+  check(w.windows.race.open and window(windowRace):find('hold your place', 1, true) ~= nil, 'its key: the log, whole')
+  press('Pit Box/Race control')
+  check(not w.windows.race.open, 'its key again: closed')
+end)
+
+-- DISC§6.5: the championship when there is time to read it.
+case('the championship shows on the grid, in the pits, neutralised, at the end and every five laps', function()
+  local context = { cars = {}, pay = { { places = { 10, 6, 4 } } } }
+  local cars = {}
+  for k = 1, 6 do
+    context.cars[k] = { name = 'Driver ' .. k, points = 60 - 10 * k, position = k }
+    cars[k] = k == 1 and {} or { name = 'Driver ' .. k }
+  end
+  local function start(stored)
+    local w = game({ sessions = { { 'race', 4 } }, context = context, sanctions = { safety_car = {} } },
+      { sessions = race, cars = cars, windows = true, stored = stored })
+    w.frame()
+    for i = 0, 5 do w.cars[i].speedKmh = 150 end
+    return w, function() return w.windows.standings.open end
+  end
+  local w, open = start()
+  check(open(), 'on the grid')
+  w.start()
+  check(not open(), 'racing: gone')
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  check(open(), 'in the pit lane')
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(not open(), 'out of it')
+  ui.button = function() return true end
+  windowMain()
+  ui.button = nil
+  w.frame()
+  w.frame()
+  check(open(), 'under the safety car')
+  w.frame(function() for i = 0, 5 do w.cars[i].lapCount = 2 end end)
+  w.frame()
+  check(#w.events('green', 0) == 1 and not open(), 'the green')
+  for lap = 3, 5 do
+    w.frame(function() w.cars[0].lapCount = lap end)
+    check(open() == (lap == 5), 'lap ' .. lap .. ': the reminder after five only')
+  end
+  w.wait(11)
+  check(not open(), 'ten seconds of it')
+  w.pressed['Pit Box/Championship'] = true
+  w.frame()
+  w.pressed['Pit Box/Championship'] = nil
+  check(open(), 'at its key')
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(open(), 'the one the player opened stays after the pits')
+  local never, shown = start({ standings_every = 0 })
+  never.start()
+  never.frame(function() never.cars[0].lapCount = 5 end)
+  check(not shown(), 'no reminder at 0')
+  never.frame(function() never.cars[0].isRaceFinished = true end)
+  check(shown(), 'over the line')
+end)
+
+case('the championship shows the player between their two neighbours, with what separates them', function()
+  local context = { cars = {}, pay = { { places = {} } } }
+  local cars = {}
+  for k = 1, 6 do
+    context.cars[k] = { name = 'Driver ' .. k, points = k == 1 and 25 or 70 - 10 * k, position = k }
+    cars[k] = k == 1 and {} or { name = 'Driver ' .. k }
+  end
+  local w = game({ sessions = { { 'race', 4 } }, context = context, sanctions = {} },
+    { sessions = race, cars = cars, windows = true })
+  w.start()
+  -- 50, 40, 30, the player on 25, 20, 10.
+  local texts = window(windowStandings):gsub('\n', ' ')
+  check(texts:find('Driver 4', 1, true) and texts:find('You', 1, true) and texts:find('Driver 5', 1, true), 'the three: ' .. texts)
+  check(not texts:find('Driver 3', 1, true) and not texts:find('Driver 6', 1, true), 'and no other: ' .. texts)
+  check(texts:find('-5', 1, true) and texts:find('+5', 1, true), 'the points between them: ' .. texts)
+end)
+
+-- DISC§6.5: the race strip.
+local function strip(season, stored, sanctions)
+  local context = { cars = CONTEXT.cars, pay = CONTEXT.pay, discipline = 'grand_prix', season = season }
+  local w = game({ sessions = { { 'race', 4 } }, context = context, sanctions = sanctions or {} },
+    { sessions = race, cars = { {}, { name = 'Joe Okafor' }, { name = 'Ana Riva' } }, windows = true, stored = stored })
+  w.start()
+  w.frame(function()
+    for i, place in ipairs({ 2, 1, 3 }) do
+      local car = w.cars[i - 1]
+      car.racePosition, car.speedKmh, car.splinePosition = place, 180, 0.5 - 0.01 * place
+    end
+  end)
+  return w
+end
+local function stripTexts() return (window(windowStrip):gsub('\n', '')) end
+
+case('the race strip says the place, the laps, the gaps and the laps timed', function()
+  local w = strip(2026)
+  check(w.windows.strip.open, 'open in the race')
+  w.frame(function() w.cars[0].lapCount, w.cars[0].previousLapTimeMs, w.cars[0].bestLapTimeMs = 3, 76481, 76102 end)
+  local texts = stripTexts()
+  for _, s in ipairs({ 'P2/ 3', '4 / 10', '6 TO GO', 'AHEAD · OKAFOR', '+1.000', 'BEHIND · RIVA', '-1.000', '1:16.481', 'BEST 1:16.102' }) do
+    check(texts:find(s, 1, true) ~= nil, s .. ': ' .. texts)
+  end
+  w.frame()
+  local def = w.windows.strip
+  check(math.abs(def.x + def.w / 2 - 960) < 1 and def.y + def.h <= 1080, 'centred at the foot: ' .. def.x .. ',' .. def.y)
+  local right = 0
+  for _, item in ipairs(stand_in.draw(windowStrip)) do
+    if item[1] == 'dtext' then right = math.max(right, item[4] + stand_in.textWidth(item[2], item[3], item[7], item[8])) end
+  end
+  check(right <= def.w, 'every figure inside: ' .. right .. ' of ' .. def.w)
+end)
+
+-- A gap in time: a distance over the speed swells in every slow corner.
+case('a gap is the time between two passages at the same point, and its trend a lap\'s change', function()
+  local w = strip(2026)
+  -- One lap in 100 s, a point each second; the car ahead `lead` seconds before.
+  local function drive(lap, lead)
+    for k = 0, 99 do
+      local t = lap * 100 + k
+      w.frame(function()
+        w.sim.currentSessionTime = 10000 + t * 1000
+        for i, d in ipairs({ 0, lead, -5 }) do
+          local at = (t + d) / 100
+          local car = w.cars[i - 1]
+          car.splinePosition, car.lapCount = at % 1, math.max(0, math.floor(at + 1e-9))
+          -- A hairpin at the last point: 30 km/h.
+          car.speedKmh = k == 99 and 30 or 180
+        end
+      end)
+    end
+  end
+  drive(1, 4)
+  local texts = stripTexts()
+  check(texts:find('+4.0', 1, true) ~= nil and texts:find('-5.0', 1, true) ~= nil, 'four seconds, in the hairpin too: ' .. texts)
+  drive(2, 2)
+  drive(3, 2)
+  texts = stripTexts()
+  check(texts:find('+2.0', 1, true) and texts:find('2.0 S/LAP', 1, true), 'closing by two seconds a lap: ' .. texts)
+  drive(4, 2)
+  check(not stripTexts():find('S/LAP', 1, true), 'steady: no trend: ' .. stripTexts())
+end)
+
+case('the race strip says what to hold while the race is neutralised', function()
+  local w = strip(2026, nil, { safety_car = {} })
+  w.frame(function() for i = 0, 2 do w.cars[i].lapCount = 2 end end)
+  ui.button = function() return true end
+  windowMain()
+  ui.button = nil
+  w.frame()
+  local texts = stripTexts()
+  check(texts:find('SAFETY CAR', 1, true) and texts:find('HOLD15 M BEHIND OKAFOR', 1, true) or texts:find('HOLD  15 M BEHIND OKAFOR', 1, true),
+    'the car to follow: ' .. texts)
+  w.frame(function() w.cars[1].lapCount = 3 end)
+  w.frame()
+  check(stripTexts():find('IN THIS LAP', 1, true) ~= nil, 'the last lap: ' .. stripTexts())
+  local v = strip(2026, nil, { safety_car = { virtual = true } })
+  v.frame(function() v.cars[2].speedKmh = 0 end)
+  v.frame(function() v.sim.currentSessionTime = v.sim.currentSessionTime + 11000 end)
+  v.frame()
+  texts = stripTexts()
+  check(texts:find('VIRTUAL SAFETY CAR', 1, true) and texts:find('90 KM/H', 1, true), 'the virtual one: the speed: ' .. texts)
+  check(window(windowPace):find('no overtaking', 1, true) ~= nil, 'and the pace window: ' .. window(windowPace))
+end)
+
+case('the race strip follows the period, or the player\'s choice, and steps aside for the TV', function()
+  check(not strip(1992).windows.strip.open, 'before live gaps in the car: the pit board alone')
+  check(strip(1994).windows.strip.open, 'from 1994')
+  check(strip(1992, { strip = 'always' }).windows.strip.open, 'always')
+  check(not strip(2026, { strip = 'never' }).windows.strip.open, 'never')
+  local w = strip(2026, { immersion = 'tv', tv_hide = false })
+  w.frame(function() w.sim.cameraMode = 3 end)
+  check(not w.windows.strip.open, 'gone while the TV shows')
+  w.frame(function() w.sim.cameraMode = 0 end)
+  check(w.windows.strip.open, 'back in the car')
+  window(windowSettings, 'Never##strip')
+  window(windowSettings, '##every=3')
+  check(w.storage.strip == 'never' and w.storage.standings_every == 3, 'both set in the settings')
 end)
 
 case('race control says what is owed, and the game\'s banner never shows', function()
@@ -1191,6 +1386,7 @@ end)
 case('the alert shows under race control, centred', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = {} }, { sessions = race, cars = { {} }, windows = true })
   w.start()
+  w.windows.race.open = true
   package.loaded.windows.tell('Track limits: +5 s', 'bad')
   window(windowAlert)
   w.frame()
@@ -1885,7 +2081,7 @@ current = 'every script keeps room for more top-level locals'
 local ROOM = 20
 local folder = SCRIPT:match('^(.*[/\\])')
 for _, name in ipairs({ 'pitbox_referee', 'windows', 'alerts', 'layout', 'onelap', 'pacing', 'theme', 'paint', 'tv',
-  'lexicon' }) do
+  'tvmodern', 'timing', 'strip', 'lexicon' }) do
   local file = assert(io.open(folder .. name .. '.lua', 'rb'))
   local source = file:read('*a')
   file:close()
