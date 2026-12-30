@@ -293,6 +293,7 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Incidents : les contacts du joueur d’abord, une ligne par adversaire avec le nombre, ceux entre IA repliés ; la pénalité est dans « ··· » ; le classement se voit au-dessus.
 - [ ] « Passer cette manche… » sur la manche suivante : le joueur y est « Non partant », sans point, et la saison avance d’une manche.
 - [ ] « Passer cette manche… » en karting monotype à 10 karts, puis en Groupe C 1982 à 4 voitures : la manche est « courue », le bouton disparaît, aucun message d’erreur. Le repêchage du karting, sans partant, est « passé ».
+- [ ] Accueil d’une saison multiclasse sans classement général (Le Mans, WEC) : le classement et le podium sont ceux de la classe du joueur, nommée dans leur titre ; la dernière manche donne sa place et ses points de classe.
 
 ### J5 — Vraies données des voitures (5 min)
 

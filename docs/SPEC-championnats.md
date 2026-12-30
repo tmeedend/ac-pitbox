@@ -1591,7 +1591,9 @@ l'onglet Classement ; à côté, la dernière manche courue — ce que le joueur
 fait à chaque course, sa place au championnat avant et après —, avec le lien
 vers ses résultats. Une saison terminée garde le bandeau, à son dernier
 circuit : le titre ou la place finale, les points, les victoires, les podiums ;
-puis le podium du titre.
+puis le podium du titre. En multiclasse, la place et les points de la dernière
+manche sont ceux de la classe du joueur ; sans classement général (§9.3), le
+classement et le podium aussi, et leur titre nomme la classe.
 
 **L'onglet Réglages** porte les réglages de saison du §5.3, en cartes à titre
 rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le

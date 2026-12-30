@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Standings } from "./championship";
-import { carBeside, driverName, evolution, gapToLeader, honour, moves, penaltyValue, playerTable, podiums } from "./standingsView";
+import { carBeside, driverName, evolution, gapToLeader, homeTable, honour, moves, penaltyValue, playerTable, podiums } from "./standingsView";
 
 const table = (rows: [string, number, number][]): Standings => ({
   drivers: rows.map(([entry_id, position, points]) => ({ entry_id, position, points, wins: 0, rounds: [], penalties: [] })),
@@ -92,6 +92,8 @@ describe("the table the result screen follows", () => {
       },
     ];
     expect(playerTable(s, "me")).toBe(1);
+    expect(homeTable(s, false, "me"), "no overall table: the home shows the player's class").toBe(1);
+    expect(homeTable(s, true, "me"), "the ruleset keeps an overall one").toBe(-1);
   });
 });
 

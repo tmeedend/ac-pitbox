@@ -6,10 +6,9 @@
   import { t } from "$lib/i18n/index.svelte";
   import { fmtGap, fmtLap } from "$lib/results/returnView";
   import type { ChampionshipView, ReturnView, Round, ScoredSession } from "$lib/championship/championship";
-  import { isMulticlass } from "$lib/championship/classes";
   import { isRace } from "$lib/championship/edit";
-  import { classTitle, sessionLabel } from "$lib/championship/labels";
-  import { tableLines } from "$lib/championship/sessionTable";
+  import { classTitle, outcomeText, sessionLabel } from "$lib/championship/labels";
+  import { followed, tableLines } from "$lib/championship/sessionTable";
   import type { Move } from "$lib/championship/standingsView";
   import { dayScenes } from "$lib/championship/weatherNames.svelte";
   import MovedPlaces from "./MovedPlaces.svelte";
@@ -38,18 +37,11 @@
   const player = $derived(view.championship.entries.find((e) => e.is_player));
   const line = $derived(s ? tableLines(view, s).find((l) => l.car.entry_id === player?.id) : undefined);
   const race = $derived(s !== null && isRace(s.kind));
-  const multiclass = $derived(isMulticlass(view.ruleset));
-  const points = $derived(line ? (multiclass ? line.car.class_points : line.car.points) : 0);
+  const points = $derived(line ? followed(line.car).points : 0);
   const brief = $derived(view.rounds.find((r) => r.round_id === round.id)?.brief);
 
   /** The place, or what took it away. */
-  const place = $derived.by(() => {
-    if (!line) return "";
-    if (line.car.disqualified) return t("championship.results.dsq");
-    if (line.behind?.kind === "absent") return t("championship.results.absent");
-    if (line.behind?.kind === "dnf") return t("championship.results.dnfLap", { n: line.behind.lap });
-    return `P${line.position}`;
-  });
+  const place = $derived(line ? outcomeText(line, line.position) : "");
 
   const facts = $derived.by(() => {
     if (!line || !s) return [];

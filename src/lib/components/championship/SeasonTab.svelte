@@ -6,11 +6,11 @@
   // what the player did of it, then the title's podium.
   import { untrack } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
-  import { counted } from "$lib/championship/labels";
+  import { classTitle, counted } from "$lib/championship/labels";
   import { nav } from "$lib/shell/nav.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { dayScenes } from "$lib/championship/weatherNames.svelte";
-  import { evolution, playerTable, podiums, roundsRun, tableOf } from "$lib/championship/standingsView";
+  import { evolution, homeTable, playerTable, podiums, roundsRun, tableOf } from "$lib/championship/standingsView";
   import DriverCell from "./DriverCell.svelte";
   import LastRound from "./LastRound.svelte";
   import MovedPlaces from "./MovedPlaces.svelte";
@@ -36,10 +36,13 @@
   const player = $derived(c.entries.find((e) => e.is_player));
 
   const isPlayer = (entryId: string) => entryId === player?.id;
-  const drivers = $derived(view.standings.drivers);
+  const table = $derived(homeTable(view.standings, view.ruleset.overall_classification, player?.id ?? null));
+  const drivers = $derived(tableOf(view.standings, table).drivers);
+  /** The class the table is of; nothing for the overall one. */
+  const ofClass = $derived(table < 0 ? null : classTitle(view.ruleset, view.standings.classes[table].key));
   const top = $derived(drivers.slice(0, 5));
   const me = $derived(drivers.find((d) => isPlayer(d.entry_id) && d.position > 5));
-  const moved = $derived(evolution(view, -1));
+  const moved = $derived(evolution(view, table));
 
   // The table the player follows: their class's in a multiclass season.
   const own = $derived(playerTable(view.standings, player?.id ?? null));
@@ -93,7 +96,7 @@
 
 {#if c.state === "finished"}
   <section class="podium">
-    <div class="lbl">{t("championship.home.podium")}</div>
+    <div class="lbl">{t("championship.home.podium")}{#if ofClass}{" · "}{ofClass}{/if}</div>
     <ol class="steps">
       {#each drivers.slice(0, 3) as d, i (d.entry_id)}
         <li class="step s{i + 1}" class:me={isPlayer(d.entry_id)}>
@@ -117,7 +120,7 @@
 <div class="cols">
   <section class="blk">
     <div class="blk-h">
-      <span class="blk-t">{t("championship.tab.standings")}</span>
+      <span class="blk-t">{t("championship.tab.standings")}{#if ofClass}{" · "}{ofClass}{/if}</span>
       <button class="link" type="button" onclick={() => ontab("standings")}>{t("championship.home.allStandings")}</button>
     </div>
     <ol class="top">

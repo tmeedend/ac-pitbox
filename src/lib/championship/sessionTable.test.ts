@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChampionshipView, Classified, RoundView, ScoredSession, SessionKind } from "./championship";
-import { tableLines } from "./sessionTable";
+import { followed, tableLines } from "./sessionTable";
 
 const car = (entry_id: string, position: number, more: Partial<Classified> = {}): Classified => ({
   entry_id,
@@ -46,6 +46,13 @@ describe("a race's table", () => {
     ]);
     expect(lines.map((l) => l.position)).toEqual([1, 2, 3, null, null]);
     expect(lines.every((l) => l.moved === null), "no grid known: nothing gained nor lost").toBe(true);
+  });
+
+  // CHAMP§14.2: seventh overall and second of their class is « P2 · 18 pts »,
+  // never the place of one table with the points of the other.
+  it("gives the player's place and points in one table, their class's when they have one", () => {
+    expect(followed(car("me", 7, { points: 6, class_position: 2, class_points: 18 }))).toEqual({ place: 2, points: 18 });
+    expect(followed(car("me", 7, { points: 6 }))).toEqual({ place: 7, points: 6 });
   });
 
   it("counts the places from the grid that started, and marks the best lap", () => {

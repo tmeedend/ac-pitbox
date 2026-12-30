@@ -4,6 +4,7 @@
 import { ISSUE_KEYS as WEATHER_ISSUE_KEYS } from "$lib/weather/plans";
 import { i18n, t } from "$lib/i18n/index.svelte";
 import { weekendDay } from "./edit";
+import type { TableLine } from "./sessionTable";
 import { sessionNumber, sprintQualifying } from "./weekend";
 import { fieldPlanOf } from "./wizard";
 import type {
@@ -346,6 +347,14 @@ export function issueKey(i: ChampionshipIssue): string {
 /** A discipline's own name (CHAMP§14.1bis). */
 export const disciplineName = (id: string): string =>
   id === "grand_prix" ? t("disciplines.grandPrix.name") : t(`${FORMAT_DISCIPLINES[id]}name`);
+
+/** What the player did of a race, in a word: `place`, or what took it away. */
+export function outcomeText(l: TableLine, place: number | null): string {
+  if (l.car.disqualified) return t("championship.results.dsq");
+  if (l.behind?.kind === "absent") return t("championship.results.absent");
+  if (l.behind?.kind === "dnf") return t("championship.results.dnfLap", { n: l.behind.lap });
+  return `P${place}`;
+}
 
 export type Counted =
   | "rounds" | "entries" | "teams" | "laps" | "days" | "cars" | "drivers" | "roundsRun"

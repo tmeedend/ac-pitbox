@@ -6,9 +6,8 @@
   import { nav } from "$lib/shell/nav.svelte";
   import type { ChampionshipView, Round } from "$lib/championship/championship";
   import { isRace } from "$lib/championship/edit";
-  import { sessionLabel } from "$lib/championship/labels";
-  import { tableLines, type TableLine } from "$lib/championship/sessionTable";
-  import { isMulticlass } from "$lib/championship/classes";
+  import { outcomeText, sessionLabel } from "$lib/championship/labels";
+  import { followed, tableLines, type TableLine } from "$lib/championship/sessionTable";
 
   let {
     view,
@@ -33,12 +32,10 @@
 
   function result(l: TableLine | undefined): string {
     if (!l) return "–";
-    if (l.car.disqualified) return t("championship.results.dsq");
-    if (l.behind?.kind === "absent") return t("championship.results.absent");
-    if (l.behind?.kind === "dnf") return t("championship.results.dnfLap", { n: l.behind.lap });
-    return `P${l.position}`;
+    const { place, points } = followed(l.car);
+    const text = outcomeText(l, place);
+    return points ? `${text}\u00a0· ${t("championship.home.points", { n: points })}` : text;
   }
-  const points = (l: TableLine | undefined) => (l ? (isMulticlass(view.ruleset) ? l.car.class_points : l.car.points) : 0);
 </script>
 
 <section class="blk">
@@ -49,7 +46,7 @@
   <dl>
     {#each races as r (r.s.session)}
       <dt>{sessionLabel(view, round, r.s.session, r.s.kind)}</dt>
-      <dd>{result(r.line)}{#if points(r.line)}&nbsp;· {t("championship.home.points", { n: points(r.line) })}{/if}</dd>
+      <dd>{result(r.line)}</dd>
     {/each}
     {#if place !== undefined}
       <dt>{t("championship.home.inSeason")}</dt>

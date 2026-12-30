@@ -51,6 +51,13 @@ function lapBehind(car: Classified, first: Classified): Behind {
   return { kind: "time", ms: car.best_lap_ms - first.best_lap_ms };
 }
 
+/** A car's place and points in the table its driver follows: their class's
+ * when they have one, as the list says them (`listing.rs`). */
+export const followed = (car: Classified): { place: number; points: number } =>
+  car.class_position === null
+    ? { place: car.position, points: car.points }
+    : { place: car.class_position, points: car.class_points };
+
 /** Session `s` as its table shows it. A knockout's stage goes on with the
  * cars the earlier ones left behind, each with the stage it reached. */
 export function tableLines(view: Pick<ChampionshipView, "standings" | "starts" | "rounds">, s: ScoredSession): TableLine[] {
