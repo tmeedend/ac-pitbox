@@ -436,6 +436,47 @@ case('the default layout loaded from the settings keeps the scales the player ch
     'race control back at its place, its size kept: ' .. race.x .. ',' .. race.y .. ' ' .. race.w .. ' wide')
 end)
 
+-- Seen in the game: grown by its slider, a window left the default layout,
+-- and only loading it again put it back.
+local function places(w)
+  local list = {}
+  for id, s in pairs(w.windows) do
+    list[#list + 1] = string.format('%s %.0f,%.0f %.0fx%.0f', id, s.x, s.y, s.w, s.h)
+  end
+  table.sort(list)
+  return table.concat(list, ' | ')
+end
+case('a window never moved keeps its place in the default layout at any scale', function()
+  local w = broadcast(2021, { camera = 0 })
+  w.wait(1)
+  for _, scale in ipairs({ 120, 150, 200, 80 }) do
+    window(windowSettings, '##all=' .. scale)
+    w.wait(0.5)
+    local grown = places(w)
+    window(windowSettings, 'Load the default layout')
+    w.frame()
+    check(grown == places(w), 'at ' .. scale .. ' %: ' .. grown .. ' / the layout: ' .. places(w))
+  end
+end)
+
+case('a window the player moved is not put back in the default layout by its scale, until they load it', function()
+  local w = broadcast(2021, { camera = 0 })
+  local s = w.windows.standings
+  s.open = true
+  w.wait(1)
+  s.x, s.y = 40, 60
+  w.wait(1)
+  window(windowSettings, '##all=150')
+  w.wait(1)
+  check(s.x == 40 and s.y == 60, 'where the player put it: ' .. s.x .. ',' .. s.y)
+  check(w.storage.home_standings == false, 'known as moved the next session too')
+  window(windowSettings, 'Load the default layout')
+  w.frame()
+  window(windowSettings, '##all=200')
+  w.wait(1)
+  check(s.x + s.w == 1902 and s.y == 18, 'back in the layout, and kept there: ' .. s.x .. '+' .. s.w .. ',' .. s.y)
+end)
+
 -- Every window drawn, then a frame to size them.
 local function drawAll(w)
   for _, fn in ipairs({ windowRace, windowQualifying, windowStandings, windowPitboard, windowStop, windowPace,

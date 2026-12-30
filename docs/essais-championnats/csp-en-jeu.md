@@ -204,7 +204,7 @@ voiture, circuit, séance) : seuls les fichiers restent
 | --- | --- | --- | --- | --- |
 | une fenêtre de taille fixe ne coupe pas le texte : il déborde | vu | D3, D4 | ✅ | replier un message long sur deux lignes, et ne le couper (« ... ») qu'au-delà |
 | une fenêtre `FIXED_SIZE` reste bornée à la taille de son manifeste : au-delà de 100 %, elle ne grandissait pas et son texte était coupé | vu | 2026-12-30, le reste non noté | ✅ | déplacer d'abord ses limites par `ac.setWindowSizeConstraints`, puis la redimensionner |
-| une taille demandée une seule fois à une fenêtre `FIXED_SIZE` ne tient qu'une image, puis le jeu la ramène à celle du manifeste : elle scintille pendant qu'on règle l'échelle, et reste coupée une fois le curseur relâché | vu | 2026-12-30, le reste non noté | ✅ | redemander limites et taille **à chaque image** ; que cela suffise reste à voir en jeu |
+| une taille demandée une seule fois à une fenêtre `FIXED_SIZE` ne tient qu'une image, puis le jeu la ramène à celle du manifeste : elle scintille pendant qu'on règle l'échelle, et reste coupée une fois le curseur relâché | vu | 2026-12-30, le reste non noté | ✅ | redemander limites et taille **à chaque image** : vu en jeu le même jour, la fenêtre reste entière |
 | les noms des curseurs étaient coupés dans la fenêtre de réglages | vu | C | ✅ | élargir la fenêtre : le texte d'un curseur ne se replie pas |
 | le jeu peut montrer un pilote sous un autre nom que celui du championnat | vu | C | ✅ | afficher le nom que rend le jeu |
 

@@ -178,6 +178,12 @@ local function screen()
   return sim.windowWidth or 1920, sim.windowHeight or 1080
 end
 
+-- `x`, `y` brought back so that a window of `size` is whole on the screen.
+local function whole(x, y, size)
+  local W, H = screen()
+  return vec2(math.min(math.max(x, 0), math.max(W - size.x, 0)), math.min(math.max(y, 0), math.max(H - size.y, 0)))
+end
+
 -- A window's place in the default layout, at `size`, on the player's screen.
 local function placeOf(def, size)
   local W, H = screen()
@@ -185,12 +191,33 @@ local function placeOf(def, size)
   local side = edge:sub(2)
   local x = side == 'l' and dx or side == 'r' and W - dx - size.x or (W - size.x) / 2 + dx
   local y = edge:sub(1, 1) == 't' and dy or H - dy - size.y
-  return vec2(x, y)
+  return whole(x, y, size)
 end
 
--- A window resized from `old` to `new` keeps the screen edge it is nearest
--- to — a window on the right grows to the left, one in the middle from its
--- centre, one in the lower half upwards —, and stays whole on the screen.
+-- A window put at its place in the default layout, and known to be there.
+local function place(def, a, size)
+  def.put, def.still = placeOf(def, size), 0
+  a:move(def.put)
+  store['home_' .. def.id] = true
+end
+
+-- A window seen elsewhere than where the layout put it was moved by the
+-- player: from then on its place is theirs. Not judged before it has shown a
+-- few frames, for the game to have moved it.
+local SETTLED = 10
+local function watchMoved(def, a)
+  if not (def.put and store['home_' .. def.id] and a:visible()) then return end
+  def.still = def.still + 1
+  local p = a:position()
+  if def.still > SETTLED and math.abs(p.x - def.put.x) + math.abs(p.y - def.put.y) > 4 then
+    store['home_' .. def.id] = false
+  end
+end
+
+-- A window the player moved, resized from `old` to `new`, keeps the screen
+-- edge it is nearest to — a window on the right grows to the left, one in the
+-- middle from its centre, one in the lower half upwards —, and stays whole on
+-- the screen.
 local function keep(a, old, new)
   local W, H = screen()
   local p = a:position()
@@ -202,9 +229,8 @@ local function keep(a, old, new)
     x = p.x + (old.x - new.x) / 2
   end
   if p.y + old.y / 2 > H / 2 then y = p.y + old.y - new.y end
-  x = math.min(math.max(x, 0), math.max(W - new.x, 0))
-  y = math.min(math.max(y, 0), math.max(H - new.y, 0))
-  if x ~= p.x or y ~= p.y then a:move(vec2(x, y)) end
+  local at = whole(x, y, new)
+  if at.x ~= p.x or at.y ~= p.y then a:move(at) end
 end
 
 -- The alert centred under race control while race control shows, else at
@@ -230,7 +256,7 @@ function L.layout()
     if a then
       found = found + 1
       local size = sizeOf(def)
-      a:move(placeOf(def, size))
+      place(def, a, size)
       if def.added then store['placed_' .. def.id] = true end
       resize(def, a, size)
       a:setVisible(wanted(def))
@@ -278,7 +304,7 @@ function L.update()
     if a then
       local size = sizeOf(def)
       if def.added and not store['placed_' .. def.id] then
-        a:move(placeOf(def, size))
+        place(def, a, size)
         store['placed_' .. def.id] = true
       end
       if def.id == 'pitboard' and store.auto and def.open and not def.away and not a:visible() then def.shut = true end
@@ -293,10 +319,15 @@ function L.update()
       end
       resize(def, a, size)
       if not def.size or size.x ~= def.size.x or size.y ~= def.size.y then
-        keep(a, def.size or size, size)
+        if store['home_' .. def.id] then place(def, a, size) else keep(a, def.size or size, size) end
         def.size = size
       end
-      if def.id == 'alert' and on then follow(a, size) end
+      -- The alert follows race control, never the player's to place.
+      if def.id == 'alert' then
+        if on then follow(a, size) end
+      else
+        watchMoved(def, a)
+      end
     end
   end
 end

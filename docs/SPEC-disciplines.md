@@ -630,10 +630,11 @@ et *levée* (vert, 3 s : une pénalité purgée, une obligation remplie). Un
 message dit sans niveau est une information.
 
 **Une fenêtre a la hauteur de ce qu'elle montre** (l'alerte, aussi la
-largeur de ses mots) ; **elle garde le bord d'écran le plus proche** quand
-elle grandit — à droite elle grandit vers la gauche, au milieu depuis son
-centre, en bas vers le haut — et reste entière à l'écran à toute échelle. Un
-nouveau style repose une fois la disposition par défaut.
+largeur de ses mots). **Une fenêtre que le joueur n'a pas déplacée garde sa
+place de la disposition par défaut** à toute taille ; déplacée, **elle garde le
+bord d'écran le plus proche** quand elle grandit — à droite vers la gauche, au
+milieu depuis son centre, en bas vers le haut. Elle reste entière à l'écran à
+toute échelle. Un nouveau style repose une fois la disposition par défaut.
 
 **Le style des fenêtres suit l'époque de la saison** : couleurs, polices,
 tailles, marges et cadre viennent d'un thème unique, choisi d'après la

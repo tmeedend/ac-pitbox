@@ -375,7 +375,7 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 
 ### J7 — Disposition et lisibilité (5 min)
 
-- [ ] Monter puis relâcher un curseur d’échelle, commun puis d’une seule fenêtre : la fenêtre ne scintille pas et reste montrée en entier, à 150 % comme à 200 %. **Load the default layout** ne change pas l’échelle.
+- [ ] Monter puis relâcher un curseur d’échelle, commun puis d’une seule fenêtre : la fenêtre ne scintille pas et reste montrée en entier, à 150 % comme à 200 %, à la place où **Load the default layout** la mettrait. Une fenêtre déplacée à la main garde sa place. **Load the default layout** ne change pas l’échelle.
 - [ ] À l’échelle 100 %, après Load the default layout, puis avec l’échelle de l’interface réglée dans Content Manager : aucune fenêtre ne couvre la barre d’apps, le tableau de bord du cockpit ou les rétroviseurs virtuels.
 - [ ] Aucun texte coupé, surtout dans Result, Race control et le bandeau.
 - [ ] Si possible, refaire dans une autre résolution (1440p, ultra-large) et noter l’échelle qui semble juste.

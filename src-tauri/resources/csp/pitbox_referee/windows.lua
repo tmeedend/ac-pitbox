@@ -38,6 +38,17 @@ local store = ac.storage({
   placed_alert = false,
   placed_result = false,
   placed_strip = false,
+  -- Whether each window stands where the default layout put it, never moved
+  -- by the player since: it then keeps that place at any size.
+  home_race = false,
+  home_qualifying = false,
+  home_standings = false,
+  home_pitboard = false,
+  home_stop = false,
+  home_pace = false,
+  home_alert = false,
+  home_result = false,
+  home_strip = false,
   -- What the windows show of the period (DISC§6.5): 'driver', what the
   -- driver saw; 'tv', the period's TV moments on top.
   immersion = 'driver',
