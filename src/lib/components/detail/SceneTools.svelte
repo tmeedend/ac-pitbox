@@ -2,6 +2,7 @@
   // The controls of the scene, at its lower left (REFONTE§7.2): 3D or Image,
   // what only a 3D model has, and the engine sound. Without a 3D model there is
   // no switch: the sentence that says why takes its place.
+  import { onDestroy } from "svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import {
     preview3dPrefs,
@@ -32,12 +33,15 @@
   const in3d = $derived(preview3dPrefs().enabled);
   const inside = $derived(interiorView());
 
-  let soundOpen = $state(false);
   let soundButton = $state<HTMLElement | null>(null);
   function closeSound() {
-    soundOpen = false;
+    if (sounds) sounds.panelOpen = false;
     soundButton?.focus({ preventScroll: true });
   }
+  // Neither another tab nor another car finds it open again.
+  onDestroy(() => {
+    if (sounds) sounds.panelOpen = false;
+  });
 
   function setMode(mode: string) {
     setPreview3dEnabled(mode === "3d");
@@ -115,20 +119,23 @@
   {#if sounds}
     <!-- Lit while an engine runs: closing the panel does not stop it. -->
     <button
+      class="sound"
       class:on={engineRunning()}
       type="button"
       bind:this={soundButton}
-      onclick={() => (soundOpen ? closeSound() : (soundOpen = true))}
+      onclick={() => (sounds.panelOpen ? closeSound() : (sounds.panelOpen = true))}
       title={t("detail.engineSound")}
-      aria-label={t("detail.engineSound")}
-      aria-expanded={soundOpen}
+      aria-label={sounds.list.length ? `${t("detail.engineSound")} (${sounds.choices})` : t("detail.engineSound")}
+      aria-expanded={sounds.panelOpen}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path d="M2 6.2 H4.6 L8 3.2 V12.8 L4.6 9.8 H2 Z" />
         <path d="M10.4 6 A3 3 0 0 1 10.4 10 M12.2 4.2 A5.6 5.6 0 0 1 12.2 11.8" />
       </svg>
+      <!-- Only when there is a choice: the car's own sound alone is not one. -->
+      {#if sounds.list.length}<span class="mono">{sounds.choices}</span>{/if}
     </button>
-    {#if soundOpen}<EngineSoundPanel {modId} {sounds} onclose={closeSound} />{/if}
+    {#if sounds.panelOpen}<EngineSoundPanel {modId} {sounds} onclose={closeSound} />{/if}
   {/if}
   {#if showroomBusy}
     <!-- acShowroom opens over the app: a sign for the time it takes to start. -->
@@ -153,6 +160,13 @@
     background: rgb(6 6 9 / 82%);
     border: 1px solid var(--line);
     color: var(--txt);
+  }
+  .tools > button.sound {
+    width: auto;
+    min-width: 34px;
+    gap: 6px;
+    padding: 0 9px;
+    font-size: 11px;
   }
   .tools > button:hover:not(:disabled) {
     background: var(--raised);

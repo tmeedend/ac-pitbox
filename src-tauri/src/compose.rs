@@ -252,6 +252,7 @@ fn recompose_managed(
     if link.exists() && !is_junction(link) && !deploy::is_deployed(link) {
         return Err(crate::errors::REAL_FOLDER_IN_CONTENT.into());
     }
+    crate::authoracd::bring_back(conn, cfg, mod_id, link)?;
     clear_link(link)?;
 
     if layers.is_empty() {

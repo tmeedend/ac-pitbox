@@ -135,7 +135,7 @@ Nommés **par leur résultat**, chiffrés sur la bibliothèque scannée, avec la
 
 - **Les embarqués sont en lecture seule, et se dupliquent** : une copie de Vitrine est à un réglage d'être la sienne. Les embarqués évoluent avec l'app ; une copie ne bouge jamais.
 - **Un preset par densité de grille** : dense → Catalogue, confortable → Vitrine par défaut. Les deux jeux d'images **coexistent** sur disque, donc rebasculer est instantané une fois les deux produits.
-- **Et un pour la voiture de session**, celle de la colonne de session (SESSION§1) : Officiel par défaut, n'importe quel preset embarqué ou de l'utilisateur au choix. Elle suit les mêmes règles qu'une carte : sa vignette sous ce preset quand elle existe ou se génère, sa photo quand il n'y en aura pas (voiture protégée, contenu de base laissé tel quel), rien tant que le disque n'a pas répondu. Vignettes éteintes, c'est la photo de sa livrée.
+- **Et un pour la voiture de session**, celle de la colonne de session (SESSION§1) : Officiel par défaut, n'importe quel preset embarqué ou de l'utilisateur au choix. Elle suit les mêmes règles qu'une carte : sa vignette sous ce preset quand elle existe ou se génère, sa photo quand il n'y en aura pas (voiture protégée, contenu de base laissé tel quel), rien tant que le disque n'a pas répondu. Vignettes éteintes, c'est la photo. Cette photo est celle de sa livrée dans la version installée du mod, à défaut l'image du mod.
 - **Le fond de carte (le mat) fait partie du preset.** Il n'entre dans l'empreinte d'une vignette **que lorsqu'il est cuit** dans l'image : sinon un changement de thème régénérerait toute la grille, ou un fond peint ne correspondrait plus à sa carte.
 - **Le sol appartient au preset, et il décide de la transparence** : Catalogue n'a pas de sol ; Vitrine allume flaque et reflet, ceux de l'aperçu de la fiche (`studioFloor.ts`, `floorMirror.ts`), et cuit donc une part de son fond ; Officiel cuit le sien entier. La flaque est soit une **lueur diffuse** (celle de l'aperçu de la fiche), soit un **cercle de lumière** à bord réglable — le plateau du studio du jeu, Officiel le prend ; avec un fond cuit, le sol autour du cercle est plus sombre que le mur, ce qui le dessine comme chez le jeu.
 - **Officiel** a pour critère « est-ce indiscernable », que mesure la bascule *comparer à l'image d'origine* de l'atelier — la `preview.png` réelle à côté du rendu, sur le même mat. Son cadrage est **mesuré sur les 178 voitures officielles** (§11.4), et ses valeurs arrêtées en rendant des voitures de base à côté de leur propre `preview.png`. Il porte **« laisser le contenu de base tel quel »** : les voitures Kunos ont déjà ce rendu.
@@ -225,6 +225,8 @@ Un modèle protégé ne se lit que dans le jeu : c'est donc le jeu qui le photog
 ## 8.1 Ce n'est pas un toast
 
 Trois cents voitures à environ une seconde font cinq minutes : **une tâche de fond persistante** (`GridThumbToast`), dans la pile en bas à droite, qui ne se ferme pas seule, survit à la navigation, se réduit au lieu de disparaître et porte une annulation.
+
+**Un lot de cinq voitures au plus ne dit rien**, ni pendant ni après : l'image qui apparaît suffit. Choisir une voiture dont le preset de session n'est pas encore rendu n'en demande qu'une, et laissait à chaque fois un rapport à fermer. Un lot qui dépasse cinq en cours de route s'affiche à ce moment-là. Les voitures protégées d'un petit lot ne sont donc pas annoncées ; le clic droit et `Réglages › Vignettes` les proposent toujours (GRILLE§7.1).
 
 ## 8.2 États
 

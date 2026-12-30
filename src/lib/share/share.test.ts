@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { pitboxFileName, requiredMods, type Manifest } from "./share";
+import { exportFileName, isWebAddress, requiredMods, type Manifest } from "./share";
 
-describe("pitboxFileName", () => {
+describe("exportFileName", () => {
   it("keeps the name and drops what Windows refuses in a file name", () => {
-    expect(pitboxFileName("F1 1991: Senna/Prost?")).toBe("F1 1991 SennaProst.pitbox");
+    expect(exportFileName("F1 1991: Senna/Prost?", "pitbox")).toBe("F1 1991 SennaProst.pitbox");
   });
   it("never proposes an empty name", () => {
-    expect(pitboxFileName(" ?* ")).toBe("Pit Box.pitbox");
+    expect(exportFileName(" ?* ", "zip")).toBe("Pit Box.zip");
   });
 });
 
@@ -46,5 +46,14 @@ describe("requiredMods", () => {
       ],
     };
     expect(requiredMods(manifest)).toEqual({ cars: 1, tracks: 0, carried: 1 });
+  });
+});
+
+describe("isWebAddress", () => {
+  it("takes a web page and nothing that could run something", () => {
+    expect(isWebAddress(" https://example.org/a ")).toBe(true);
+    for (const bad of ["example.org", "javascript:alert(1)", "file:///c:/x", "https://"]) {
+      expect(isWebAddress(bad), bad).toBe(false);
+    }
   });
 });

@@ -35,12 +35,6 @@ export interface MaintenanceReport {
   waiting_layers: WaitingLayer[];
 }
 
-export interface ExportReport {
-  archive: string;
-  included: string[];
-  warnings: string[];
-}
-
 export interface RepairProjectionsReport {
   repaired: number;
   already_ok: number;
@@ -155,9 +149,4 @@ export async function deletePack(pack: string): Promise<number> {
   const n = await invoke<number>("delete_pack", { pack });
   bumpLibraryVersion();
   return n;
-}
-
-/** Exporte la version active d'un mod en archive autonome dans `destDir` (§10). */
-export function exportMod(id: string, destDir: string): Promise<ExportReport> {
-  return invoke<ExportReport>("export_mod", { id, destDir });
 }

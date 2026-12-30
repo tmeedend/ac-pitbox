@@ -470,10 +470,6 @@ fn starting_position(s: &RaceSetup) -> usize {
 /// `pitbox-practice.cmpreset` : `StartType`/`Penalties`/`PlayerBallast`/
 /// `PlayerRestrictor`. Pas de grille (session solo). Valeurs de `StartType` :
 /// voir `PracticeStart`.
-///
-/// `Penalties` and `JumpStartPenalty` are always off, in every mode: the game's
-/// penalties only cover cuts and jump starts, and the rules judge both
-/// (DISC§5).
 fn mode_data_practice(s: &RaceSetup) -> String {
     let start_type = match s.practice_start {
         PracticeStart::Pit => "PIT",
@@ -482,7 +478,7 @@ fn mode_data_practice(s: &RaceSetup) -> String {
     };
     json!({
         "StartType": start_type,
-        "Penalties": false,
+        "Penalties": s.penalties,
         "PlayerBallast": player_ballast(s),
         "PlayerRestrictor": player_restrictor(s),
     })
@@ -496,7 +492,7 @@ fn mode_data_hotlap(s: &RaceSetup) -> String {
         "GhostCar": s.ghost_car,
         "DoNotRecordGhostCar": false,
         "GhostCarAdvantage": s.ghost_advantage.clamp(0.0, 5.0),
-        "Penalties": false,
+        "Penalties": s.penalties,
         "PlayerBallast": player_ballast(s),
         "PlayerRestrictor": player_restrictor(s),
     })
@@ -515,8 +511,8 @@ fn mode_data_weekend(s: &RaceSetup) -> String {
         // — bug réel, constaté en jeu avant d'être retrouvé dans la source.
         "PracticeLength": if s.practice_enabled { s.practice_minutes } else { 0 },
         "QualificationLength": s.qualify_minutes,
-        "Penalties": false,
-        "JumpStartPenalty": 0,
+        "Penalties": s.penalties,
+        "JumpStartPenalty": s.jump_start_penalty,
         "LapsNumber": s.laps,
         "RaceGridSerialized": build_grid(s).to_string(),
         "Version": 2,
@@ -531,8 +527,8 @@ fn mode_data_weekend(s: &RaceSetup) -> String {
 /// (voir `RaceSetup::qualify_enabled`).
 fn mode_data_race(s: &RaceSetup) -> String {
     json!({
-        "Penalties": false,
-        "JumpStartPenalty": 0,
+        "Penalties": s.penalties,
+        "JumpStartPenalty": s.jump_start_penalty,
         "LapsNumber": s.laps,
         "RaceGridSerialized": build_grid(s).to_string(),
         "Version": 2,
@@ -549,8 +545,8 @@ fn mode_data_race(s: &RaceSetup) -> String {
 fn mode_data_trackday(s: &RaceSetup) -> String {
     json!({
         "SpeedLimit": 0.0,
-        "Penalties": false,
-        "JumpStartPenalty": 0,
+        "Penalties": s.penalties,
+        "JumpStartPenalty": s.jump_start_penalty,
         "LapsNumber": s.laps,
         "RaceGridSerialized": build_grid(s).to_string(),
         "Version": 2,
@@ -696,6 +692,8 @@ mod tests {
             wind_direction_deg: Some(250),
             season: None,
             season_date: None,
+            penalties: false,
+            jump_start_penalty: 0,
             grip: 96,
             practice_enabled: false,
             practice_minutes: 20,
@@ -712,6 +710,18 @@ mod tests {
             traction_control: AssistLevel::Factory,
             ideal_line: false,
         }
+    }
+
+    /// SESSION§3: a race sends the penalties and the jump start chosen on screen.
+    #[test]
+    fn a_race_sends_the_games_penalties_as_chosen() {
+        let mut s = base_setup(SessionType::Race);
+        let sent = |s: &RaceSetup| serde_json::from_str::<Value>(&mode_data_race(s)).unwrap();
+        assert_eq!(sent(&s)["Penalties"], false, "off unless asked");
+        s.penalties = true;
+        s.jump_start_penalty = 2;
+        assert_eq!(sent(&s)["Penalties"], true, "cuts are punished");
+        assert_eq!(sent(&s)["JumpStartPenalty"], 2, "drive-through");
     }
 
     #[test]

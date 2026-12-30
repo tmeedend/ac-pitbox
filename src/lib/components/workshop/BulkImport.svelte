@@ -68,6 +68,8 @@
       case "sound": return t("bulkImport.addonSound");
       case "skin": return t("bulkImport.addonSkin");
       case "app": return t("bulkImport.addonApp");
+      case "layer": return t("share.kind.layer");
+      case "other": return t("share.kind.other");
     }
   }
 </script>

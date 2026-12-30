@@ -25,6 +25,12 @@ L'app prend en charge tout le cycle de vie : importer (analyse, détection de ty
 **Décisions structurantes** :
 - **Activation par hardlinks, un par fichier**, dans une vraie arborescence de dossiers (`deploy.rs`) : zéro duplication, instantané, sans droits admin. Les junctions de dossier ont été écartées parce qu'AC/CSP les traverse mal sur un circuit, et les symlinks exigent le mode développeur. Un hardlink n'est pas un point d'analyse : le jeu ne le distingue pas d'un fichier ordinaire.
   - **Même volume obligatoire** : si bibliothèque et jeu sont sur deux disques, un fichier dont le hardlink échoue est copié. C'est un prérequis vérifié par l'écran de réglages (`config::validate`), traité comme bloquant : la copie double l'espace et se refait à chaque activation.
+  - **`data.acd` est toujours une copie**, jamais un hardlink, y compris livré seul par un autre mod (§7.3) : Content Manager le réécrit sur place pour une course (`VERSION=extended-…`, la physique étendue de CSP), puis remet l'original dans le jeu ; par un hardlink, la bibliothèque gardait la version réécrite.
+    - **Une bibliothèque déjà modifiée se répare quand la voiture est reposée ou désactivée** : l'original, resté dans le jeu, revient d'abord en bibliothèque. Seulement s'il est prouvé : voiture posée avant ces copies, empreinte d'import (§4.1) qui désigne le fichier du jeu et pas celui de la bibliothèque, et marque `extended-` de Content Manager. Sinon la bibliothèque n'est pas touchée. Si l'original ne peut pas être sauvé, le dossier du jeu reste en place.
+  - **L'app explique pourquoi un mod est dans deux dossiers**, sans quoi il passe pour une copie : ce que fait chaque mode, ses avantages et ses inconvénients, sous les deux choix de Réglages › Chemins et replié en tête de Fichiers › Dossier du jeu, où la méthode choisie reste affichée. Elle ne promet jamais « une seule fois la place » sans dire dans quel cas, et demande de supprimer le mod dans Pit Box plutôt qu'un dossier à la main. Elle dit aussi ce que le mode choisi ne change pas : un son moteur actif est une **vraie copie** dans le `sfx/` de sa voiture (§8.3).
+  - **L'assistant de première configuration ne pose pas la question** : même disque, hardlinks ; deux disques, symlinks. Il dit lequel et pourquoi, et renvoie aux Réglages pour en changer. Relancé sur une installation où des symlinks avaient été choisis, il les garde et montre les deux choix.
+  - **Les apps, les dossiers des autres mods et les skins ajoutés passent par une junction** (`mklink /J`), quel que soit le mode : ni mode développeur, ni élévation. Repli en symlink si la bibliothèque est sur un partage réseau. **Jamais pour une voiture ou un circuit entier** : AC a planté sur un circuit derrière une junction. Un lien posé par une version antérieure reste valable jusqu'à la prochaine activation.
+  - **Un fichier isolé d'un autre mod (§7.3) est un hardlink**, sinon un symlink, sinon une copie. Rien ne le distinguant d'un fichier du jeu, il n'est retiré que s'il est encore celui de la bibliothèque (taille et date, §4.5.4) : réécrit par un autre outil, il reste. **Tenu ouvert par un autre programme** (le jeu lancé), il ne peut pas partir : le mod reste actif, sa suppression est refusée, et l'app demande de fermer le jeu.
   - **Un marqueur caché (`.pitbox-deployed.json`)** à la racine de chaque dossier déployé est la seule preuve qu'il a été créé par l'app : une arborescence de hardlinks est indiscernable d'un dossier Kunos par ses attributs.
   - **Composition par couches (§4.3)**, en hardlinks elle aussi : à chaque chemin, un lien vers le fichier gagnant (base ou couche de plus haute priorité). `content/<type>s/<id>` **est** le résultat composé, sans dossier intermédiaire.
   - **Mode de déploiement au choix** (`deploy_mode`, §11) : hardlinks (défaut) ou symlink (`mklink /D`, qui exige le mode développeur de Windows — un lien ouvre `ms-settings:developers`). **Un mod à couche(s) active(s) reste toujours en hardlinks** : un lien ne pointe que vers une cible, il ne sait pas fusionner (`activation::deploy_base`). Un mod déployé par l'ancien mécanisme `mklink /D` reste valable, et passe aux hardlinks à sa prochaine activation — jamais de migration forcée.
@@ -112,7 +118,18 @@ Pensé pour un lot de plusieurs dizaines de mods.
 
 **Reprise après arbitrage** : trancher un cas ambigu rejoue l'import de **ce mod-là seulement**, depuis sa seule source, re-décompressée — aucun dossier temporaire ne survit à l'import en attendant une réponse. Ce qui suit les mods (skins/sons, apps, restes) n'est pas rejoué.
 
-**Une couche a une identité** : son parent et l'archive dont elle vient. **Réimporter la même archive remplace la couche qu'elle avait posée** (priorité reprise), au lieu d'en empiler une seconde ; l'issue rapportée est une mise à jour **de la couche**, que le rapport distingue de celle du mod (« couche mise à jour », base intacte) et qui, comme une extension, ne réactive pas l'hôte. Une archive différente sur le même parent fait une seconde couche.
+**Reconnaître une couche déjà là** se fait en comparant ses fichiers à ceux des couches du même parent :
+
+| La nouvelle | Ce que fait l'app |
+| --- | --- |
+| a exactement les mêmes fichiers | rien : « extension identique — déjà là », quel que soit le nom de l'archive |
+| porte le même nom d'archive, ou au moins la moitié des fichiers d'une couche | **demande** : la remplacer, ou garder les deux |
+| ne ressemble à aucune | l'ajoute |
+
+- **Jamais de remplacement sans réponse** : beaucoup de moddeurs nomment leur archive d'après le circuit, donc deux extensions sans rapport s'appellent toutes deux `spa.zip`.
+- **En import de masse, où personne ne répond, les deux sont gardées** et le rapport le dit.
+- **Une couche remplacée reste la même** : nom, notes, rang et état actif sont repris ; seuls ses fichiers changent. Le rapport dit « couche mise à jour », et l'hôte n'est pas réactivé.
+- **Une couche d'app** (§8.4) ne pose pas de question : elle est remplacée quand le même mod en livre une qui recouvre tous ses fichiers, ajoutée à côté sinon.
 
 **Règle absolue** : le **contenu de base** (Kunos, `is_stock`) ne reçoit **jamais** de mise à jour, **toujours** une couche — même une « version améliorée complète » d'un circuit Kunos.
 
@@ -393,7 +410,7 @@ Code couleur : rouge = catégorie, vert = règle, gris = manuel, bleu = brut du 
 
 **Les règles sont des données, pas du code** (le catalogue livré, REGLES§2, et les décisions de l'utilisateur). Familles : **Fusion** (synonymes → tag canonique), **Déduction** (`lmp1` → `#lmp1` + `prototype` + `endurance`), **Extraction** (tag → champ technique), **brand_fix** (marque corrigée depuis le nom). **Il n'y a pas de famille « suppression »** : un tag de bruit est simplement un tag qu'aucune règle ne produit. Chaque règle affiche le **nombre de mods sur lesquels elle agit** (REGLES§8.3). L'écran est `Classement › Règles` (§7.1bis).
 
-**Le résultat de l'harmonisation est stocké**, pas recalculé à l'affichage. `rules::ENGINE_VERSION` s'incrémente à chaque évolution qui produirait un autre résultat à règles égales, et une passe au démarrage recalcule toute la bibliothèque **une fois par version** — marqueur posé seulement en cas de succès, rien tenté si la bibliothèque est inaccessible.
+**Le résultat de l'harmonisation est stocké**, pas recalculé à l'affichage. `rules::ENGINE_VERSION` s'incrémente à chaque évolution qui produirait un autre résultat à règles égales, et une passe au démarrage recalcule toute la bibliothèque **une fois par version** — marqueur posé seulement en cas de succès, rien tenté si la bibliothèque est inaccessible. **Relire les fichiers d'un mod ne change jamais sa marque** : une pose, une réparation ou une réindexation relit son nom et son année, et la marque affichée reste celle que les règles ont donnée.
 
 **Comportement** : harmonisation automatique à l'import, édition manuelle à tout moment, détection CSP (lecture des `ext_config.ini` → `rainfx`, `grassfx`, `weatherfx`, `lightingfx`, `has-skins`).
 
@@ -509,7 +526,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 | **Mes temps et notes** | meilleurs temps (RESULTAT§10) et note de l'utilisateur (REFONTE§7.4) |
 | **Page Wikipédia** | l'article, ou de quoi en associer un (WIKI§7.1) |
 | **Médias et documents** | Screenshots, Replays, Ressources, Backgrounds (§6.1) |
-| **Installation** | ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
+| **Installation** | son moteur (§8.3), ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
 
 **Les étiquettes vivent dans Installation** : on les ouvre quand la dérivation de la catégorie s'est trompée ; le premier onglet montre le résultat, la **catégorie**, en puce près du titre. Les **extensions CSP** sont dans Installation : elles décrivent l'installation, pas le contenu.
 
@@ -539,7 +556,7 @@ Le **nom affiché est dérivé** (`layerName.ts`) : extension d'archive retirée
 
 Une police, un fragment de config, un mannequin :
 
-- **Où il atterrit** : les chemins réellement posés, groupés par dossier de destination, **relatifs à la racine d'AC**. Un mod qui n'a rien posé (désactivé, ou porteur d'une copie plus ancienne que ce qui tourne) le dit au lieu d'afficher une liste vide.
+- **Où il atterrit** : les chemins réellement posés, groupés par dossier de destination, **relatifs à la racine d'AC**. Un dossier posé d'un seul lien dit combien de fichiers il apporte, et le total compte les fichiers, pas les liens. Un mod qui n'a rien posé (désactivé, ou porteur d'une copie plus ancienne que ce qui tourne) le dit au lieu d'afficher une liste vide.
 - **Conflits** : quels autres mods visent les mêmes fichiers, combien, et qui gagne — la priorité marquée à la main, ou à défaut la date.
 
 Page pleine posée sur la liste, comme les autres fiches.
@@ -685,21 +702,21 @@ L'application compte une douzaine de destinations, en trois zones dont la fronti
 
 | Territoire | Ce qu'il porte | Contenu |
 | --- | --- | --- |
-| **Rail** (`NavRail.svelte`) | *ce qui n'appartient pas à la session* | `Session`, `Online` (et `Story`, derrière son drapeau) ; sous le filet Apps, Compléments, Classement, Fichiers ; en pied Réglages, **Content Manager**, À propos |
+| **Rail** (`NavRail.svelte`) | *ce qui n'appartient pas à la session* | `Voitures et circuits`, `Online` (et `Story`, derrière son drapeau) ; sous le filet Apps, Compléments, Classement, Fichiers ; en pied Réglages, **Content Manager**, À propos |
 | **Barre de titre** (`TitleBar.svelte`) | *la forme de la fenêtre* | réduire, agrandir, fermer, Big Picture — et l'identité de l'app : logo, nom, sous-titre |
 | **Colonne de session** (`SessionColumn.svelte`) | *la session elle-même* | circuit, voiture, livrée, pilote, performance, type de session, lancement — **seulement dans la zone session** |
 
-**Le rail porte ce qui n'appartient pas à la session ; la colonne est la session, et ses parties sont des destinations** (SESSION§1) : une partie de la session ne se double pas d'une entrée de rail. Le rail n'a **qu'une entrée pour ce territoire, `Session`**, qui ramène à la **dernière bibliothèque consultée** (Voitures au tout premier lancement ; l'écran Pilote n'est pas retenu), sans tableau de bord derrière. Le bouton Start de la manette passe par le même chemin hors de la zone.
+**Le rail porte ce qui n'appartient pas à la session ; la colonne est la session, et ses parties sont des destinations** (SESSION§1) : une partie de la session ne se double pas d'une entrée de rail. Le rail n'a **qu'une entrée pour ce territoire, `Voitures et circuits`**, nommée d'après ce qu'elle ouvre (la bibliothèque, où l'on gère aussi ses mods), qui ramène à la **dernière bibliothèque consultée** (Voitures au tout premier lancement ; l'écran Pilote n'est pas retenu), sans tableau de bord derrière. Le bouton Start de la manette passe par le même chemin hors de la zone.
 
 - **La marque est dans la barre de titre** ; en Big Picture, où celle-ci est masquée, elle n'apparaît nulle part.
 - **« À propos »** est au pied du rail : c'est du contenu.
 - **Content Manager** est au pied du rail, entre Réglages et À propos : ce n'est pas une destination — jamais actif, sans `aria-current` — et l'entrée **disparaît entièrement** quand CM n'est pas détecté. Son libellé est `Content Manager`, son icône la flèche qui sort du cadre ; il ne dit pas « dans » : CM s'ouvre sur son propre état.
 - **Le rail porte les lieux hors session, les onglets vivent à l'intérieur d'un lieu, et aucun lieu n'a deux niveaux d'onglets.** Apps et Compléments, qui ont leurs propres onglets ou facettes, sont donc des entrées à part ; Classement et Fichiers regroupent des outils sans sous-rubrique (§7.2quater).
-- **Session et Online au-dessus du filet** ; puis Apps · Compléments · Classement · Fichiers ; en pied Réglages · Content Manager · À propos. Aucun intitulé de rang.
+- **Voitures et circuits, et Online, au-dessus du filet** ; puis Apps · Compléments · Classement · Fichiers ; en pied Réglages · Content Manager · À propos. Aucun intitulé de rang.
 - **Online n'est pas dans la zone session** : la colonne y est masquée, c'est le panneau du serveur qui choisit la voiture et rejoint (`SPEC-play-online.md`).
 - **Story**, sous Online, n'existe pas encore pour les utilisateurs : visible sous `tauri dev`, et dans un build livré seulement après un lancement avec `--enable-story-studio` (`--disable-story-studio` la retire). Elle masque la colonne comme Online, et l'app ne se rouvre jamais dessus.
 - **La colonne de session est une zone, pas du mobilier permanent** : affichée seulement sur Voitures, Circuits, Pilote et les réglages de la session, **sans glissement**, masquée et non démontée.
-- **« Vous êtes ici », sur deux niveaux** : l'entrée `Session` reste active sur les quatre écrans ; dans la colonne, la carte de l'écran affiché porte le même filet gauche rouge de 2 px qu'une entrée de rail active (la carte voiture sur Voitures, la ligne `PILOTE` sur Pilote, le type sur l'écran de réglages).
+- **« Vous êtes ici », sur deux niveaux** : l'entrée `Voitures et circuits` reste active sur les quatre écrans ; dans la colonne, la carte de l'écran affiché porte le même filet gauche rouge de 2 px qu'une entrée de rail active (la carte voiture sur Voitures, la ligne `PILOTE` sur Pilote, le type sur l'écran de réglages).
 - **L'app se rouvre sur l'écran où on l'a quittée**, onglet de Classement ou de Fichiers compris (`ui_prefs.json`) — jamais sur une fiche, jamais en Big Picture ; un écran inconnu de la version courante ramène à Voitures.
 - **Quitter Big Picture est au pied du rail** quand le mode est actif.
 - Chaque entrée porte **une icône et un libellé**. L'entrée active : **filet gauche rouge de 2 px** (`box-shadow: inset`, jamais une bordure qui décalerait le contenu), icône pleine, libellé en pleine lumière — la seule apparition du rouge dans le rail (§7.2ter). Flèches haut/bas pour circuler (bouclé), `Entrée` pour activer, `aria-current="page"`.
@@ -770,7 +787,7 @@ WebView2 donne ces boutons à **son** historique, qui quitterait la page : ils s
 - **Classés par zone du jeu**, d'après les chemins de leurs fichiers : Extensions, Météo, Interface, Pilotes, Textures, Objets 3D, Polices, Filtres PP, Showrooms, l'`extension/` d'une voiture ou d'un circuit, Autres (dont une entrée sans fichier stocké). La classification n'est **pas stockée** (recalculée à chaque lecture, donc une entrée mal rangée se répare seule) ; **la règle la plus précise gagne**, fichier par fichier ; **un mod est listé sous chacune des zones qu'il touche**. Elle nourrit la nature de l'inventaire.
 - **Le signalement « zone Content Manager »** (§4.5.3) vaut ici aussi, sur la ligne.
 - **Pas de notion de mise à jour** : réimporter une archive dont l'id existe ne fait rien. Les corrections de rangement s'appliquent donc **à la lecture** (activation, décompte), pas seulement à l'import.
-- **Un fichier isolé dans un dossier qui existe déjà dans AC** est posé par lien fichier ; un fichier déjà présent est **remplacé avec sauvegarde** (§4.5.4), et seul un exemplaire plus récent prend la place.
+- **Un fichier isolé dans un dossier qui existe déjà dans AC** est posé en hardlink (§2) ; un fichier déjà présent est **remplacé avec sauvegarde** (§4.5.4), et seul un exemplaire plus récent prend la place.
 - **Rien n'est perdu à côté d'un mod reconnu** : le contenu non reconnu d'une archive devient son propre « autre mod » ; une archive trouvée dans ce reste est extraite et reclassée récursivement (profondeur 2).
 - **Un reste = un id, dérivé de son chemin relatif à la racine balayée** : le chemin est conservé jusqu'au déploiement (`others/<id>/<chemin>`, rejoué depuis la racine d'AC), et seules les extensions d'archive en sont retirées. Un reste écarté pour id déjà connu est journalisé.
 
@@ -875,11 +892,15 @@ Ce qu'une bibliothèque écarte d'office, réglé une fois dans **Réglages › 
 - **le rattachement** — une voiture, un circuit, une app, le jeu, autonome —, déduit par force décroissante, **le signal voyageant avec la réponse** : chemin posé, hôte écrit dans la ligne, nom de config formé sur une entité, même archive. Corrigeable à la main ; seule la correction est stockée ;
 - **la nature** — apparence, comportement, dépendance, non reconnu —, déduite des zones du jeu touchées (§7.3), la plus conséquente l'emportant.
 
-**Facettes tri-état** (un clic inclut, un deuxième exclut), chaque valeur avec un compteur calculé sur la recherche, pas sur le résultat filtré. **Le contexte de recherche survit à l'écran** : champ, facettes, regroupement et tri sont dans `ui_prefs.json`, et une facette que le code ne connaît plus est écartée à la relecture.
+**Facettes tri-état** (un clic inclut, un deuxième exclut), chaque valeur avec un compteur calculé sur la recherche, pas sur le résultat filtré. **Le contexte de recherche survit à l'écran** : champ, facettes, regroupement et tri sont dans `ui_prefs.json`, et une facette que le code ne connaît plus est écartée à la relecture. **« Tout effacer »** retire d'un coup la recherche et les facettes ; il n'apparaît que s'il y en a. La **date d'import** est sur chaque ligne : celle des derniers fichiers reçus, mise à jour ou retour de vitrine compris. **Le tri range aussi les groupes** : par date, celui qui a reçu le dernier import en haut ; par **taille**, le plus lourd en haut. La taille est la place prise sur le disque, donc 0 pour ce qui est en vitrine, et ce tri n'existe pas sans regroupement.
 
 **Une ligne à deux niveaux** (nom lisible, identifiant en dessous), **sans bouton exposé** : les actions sont dans le ⋮. Restent visibles le rattachement (un lien vers l'hôte), la nature, l'étoile de priorité, le marqueur de note, l'état. **Le type d'une ligne se dit par ce qu'elle touche** : Livrée, Son, Habillage, Couche, Mannequin, Document, et pour un mod « autre » ses zones du jeu (« Polices · Interface ») — « Mod » seulement quand aucune n'est reconnue.
 
 **Une livrée a sa fiche** (`SkinDetail.svelte`) : ses fichiers, son poids, sa provenance, son nom déclaré, sa note, et **si le jeu la voit** — une livrée stockée mais non projetée (§8.3) se répare par la réparation générale. Le titre de la ligne y mène, le lien de rattachement mène à l'hôte. Une **couche** n'a pas de fiche à elle dans l'inventaire : le lien mène à son hôte.
+
+**Tout complément se supprime d'ici**, en vitrine ou non, depuis le ⋮ de sa ligne ou celui de sa fiche, après confirmation : skins, sons, couches et mods « autres ». Seule exception, un skin livré avec son mod, que seul le mod entier retire. Supprimer un skin de circuit inactif ne touche pas au `skins/default/` du circuit. La fiche d'un mod « autre » ouverte depuis son hôte offre les mêmes gestes.
+
+**« Posé sur ce mod », sur la fiche de l'hôte, ne liste pas les compléments en vitrine** : rien d'eux n'est posé. Ils se retrouvent ici.
 
 **Groupement par archive ou par hôte.** L'écran Pilote annonce de son côté le nombre de `.kn5` qu'il a écartés.
 
@@ -922,6 +943,8 @@ Sur une install déjà moddée, les vrais dossiers de `content/` sont en majorit
 
 **Au démarrage**, les voitures qu'une version antérieure de l'app a laissées en décalage sont remises d'aplomb, mais seulement là où il n'y a pas de doute : un mod annoncé actif que la version active ne contient pas est marqué coupé (la base suit le disque, c'est ce que joue le jeu) ; une **seule** version qui contient encore les fichiers d'un mod retrouve l'original mis de côté, si celui-ci n'est ni un mod ni le son d'une autre version. Le reste est écrit au journal et laissé tel quel ; une version qui aurait reçu le son d'une autre ne se distingue pas d'une mise à jour qui n'a pas changé ses sons, et « Réinstaller depuis l'archive » la répare. Même limite pour un mod actif sur la nouvelle version alors que l'original mis de côté est encore celui de l'ancienne (mod essayé puis retiré avant la mise à jour, remis après, sous une version de l'app d'avant la règle) : « son d'origine » y remettra l'ancien, et la réinstallation depuis l'archive le répare.
 
+**Le son se choisit à deux endroits de la fiche**, dans la même liste : le panneau du son de l'aperçu, et l'onglet **Installation**, où le bloc « Son moteur » n'existe que si la voiture a au moins un mod de son ; son bouton « Écouter dans l'aperçu » mène au panneau, ouvert. L'icône du son de l'aperçu porte le nombre de sons au choix, celui d'origine compris, dès qu'il y a un choix.
+
 **Écouter sans lancer le jeu** : chaque ligne du cadre « Son du moteur » porte une **clé de contact**. Exclusif, et **l'écoute ne déploie rien** : le bouton radio de la ligne active, la clé n'est qu'un lecteur. « Origine » lit l'original mis de côté tant qu'un mod est actif, et le `sfx/` de la version active sinon.
 
 **Ce qui joue est le moteur audio du jeu** (`SPEC-engine-sound-fmod.md`) : les DLL FMOD de l'installation, l'événement `engine_ext` mélangé comme en course — ou `engine_int` quand la fiche est en **vue intérieure**, une bascule Extérieur/Intérieur du panneau du son qui ne fait qu'un avec la vue intérieure de l'aperçu 3D (FMOD§6octies, PREVIEW§15.1). La clé démarre le moteur quand le bank a un démarreur ; un **curseur de régime** va du ralenti au rupteur **de cette voiture**, lus dans sa physique (FMOD§4.4) ; un bouton **« Coups d'accélérateur »** fait jouer le moteur tout seul (FMOD§6bis) — toucher le curseur l'arrête, et pendant qu'il tourne le curseur s'efface. **Le son suit l'aperçu 3D** : l'angle d'écoute est celui de la caméra **dans le repère de la voiture**, plateau compris ; c'est le timbre qui change, pas la direction. Sans ce chemin (pas d'installation, DLL absentes, bank refusé), l'écoute retombe **silencieusement** sur le décodeur maison, une boucle de ralenti lue dans le `.bank`, sans curseur.
@@ -945,7 +968,7 @@ Sur une install déjà moddée, les vrais dossiers de `content/` sont en majorit
 
 ### 8.5 Accès transversal : l'inventaire des compléments
 
-Skins, sons et couches sont trois valeurs de facette de l'inventaire (§7bis), regroupables **par hôte** ; l'accès par la fiche du mod n'a pas bougé. **Les skins de circuit fournis avec le mod** (reconnus dans `cm_skins/`, jamais importés à part) ne sont pas listés : rien de l'inventaire ne s'applique à eux, ils s'activent depuis la colonne de session ou la fiche du circuit. Les skins de voiture fournis avec le mod, eux, restent listés.
+Skins, sons et couches sont trois valeurs de facette de l'inventaire (§7bis), regroupables **par hôte** ; l'accès par la fiche du mod n'a pas bougé. **Les skins de circuit fournis avec le mod** (reconnus dans `cm_skins/`, jamais importés à part) ne sont pas listés : rien de l'inventaire ne s'applique à eux, ils s'activent depuis la colonne de session ou la fiche du circuit, qui montrent toujours la même sélection. Les skins de voiture fournis avec le mod, eux, restent listés.
 
 ---
 
@@ -959,7 +982,7 @@ Skins, sons et couches sont trois valeurs de facette de l'inventaire (§7bis), r
 
 **Transférer la bibliothèque** (`transfer/`, écran Maintenance et dernière étape de l'assistant) : un fichier `.pitbox` de quelques Mo, sans aucun fichier jouable ni chemin de la machine ; l'import le refait, chaque mod en vitrine, et fusionne dans une bibliothèque qui en a déjà. Le détail est dans `SPEC-export-bibliotheque.md` (`EXPORT§`).
 
-**Export d'archive autonome** : repackager un mod avec ses dépendances éparpillées (pilotes 3D, polices). Seule fonction qui lit le `data.acd` par QuickBMS, isolée dans le module d'export, jamais sur le chemin d'import ou d'activation.
+**Export d'un mod** (`PITBOX§7.1`) : un `.zip` rangé comme le jeu, avec les dépendances éparpillées du mod (pilotes 3D, polices) et une fiche `pitbox.json` qui dit ce qu'il contient, de qui, et pour quoi. Seule fonction qui lit le `data.acd` par QuickBMS, isolée dans le module d'export, jamais sur le chemin d'import ou d'activation.
 
 **Nettoyage** : détection assistée des mods cassés (voitures sans `ui/`, circuits sans contenu valide, liens orphelins). Supprimer un mod cassé passe par la même confirmation qu'ailleurs, vitrine comprise. Un mod en vitrine n'est jamais listé comme cassé.
 

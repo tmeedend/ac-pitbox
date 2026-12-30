@@ -35,6 +35,7 @@ use super::prompts;
 use super::tools::{self, ToolSpec};
 use super::winsec::{current_user_sid, os_err, process_image};
 use super::ToolError;
+use crate::championship::OFFERED;
 
 /// What the server needs of the application: one tool run against its state.
 pub trait Provider: Send + Sync + 'static {
@@ -89,7 +90,33 @@ impl PitBoxServer {
     }
 }
 
-const INSTRUCTIONS: &str = "Pit Box is the user's Assetto Corsa mod manager. \
+/// What the assistant is told of Pit Box, in a build with or without the
+/// championships (MCP§3).
+fn instructions(championships: bool) -> String {
+    let head = if championships {
+        WITH_CHAMPIONSHIPS
+    } else {
+        WITHOUT_CHAMPIONSHIPS
+    };
+    format!("{head}\n\n{TRANSLATING}")
+}
+
+const WITHOUT_CHAMPIONSHIPS: &str = "Pit Box is the user's Assetto Corsa mod manager. \
+Read what is installed with the search and list tools, then propose a session, a grid of \
+opponents or a weather plan with the create tools: each is saved beside the user's own, \
+and the user starts it in Pit Box. Only reference ids the tools returned; an id Pit Box \
+does not know comes back with the nearest ones it has in `closest`.\n\n\
+Propose straight away, choosing the session type, length, AI strength, field, weather and \
+start time yourself, and ask only when the request is truly ambiguous (no track and no car \
+to go on, say). Pit Box reads nothing from the web: a real entry list comes from you. Every \
+answer of the writing tools lists in `defaulted` what the proposal left to Pit Box's \
+defaults: tell the user which of these you did not choose. Pit Box also checks what you \
+cannot know, such as a track without an AI line: repeat to the user every warning a tool \
+returns, in plain words, never leave one out.\n\n\
+To tidy how the library is classified, read get_taxonomy and list_unresolved, then file the \
+corrections with propose_classification: the user accepts or ignores them line by line.";
+
+const WITH_CHAMPIONSHIPS: &str = "Pit Box is the user's Assetto Corsa mod manager. \
 Read what is installed with the search and list tools, then propose a championship \
 with create_championship_draft. It is saved as a draft that the user reviews and \
 starts in Pit Box; validate_championship checks a proposal without saving it. \
@@ -114,8 +141,9 @@ Pit Box also checks what you cannot know, such as a track without an AI line: re
 the user every warning a tool returns, in plain words, never leave one out. The \
 championship tools return a `summary` of the season: say it to the user in one sentence \
 (rounds, playing time — a floor when `play_minutes_complete` is false —, rounds at night, \
-in the wet, or whose weather is only known later); add nothing it does not say.\n\n\
-To translate the mods' descriptions, call get_display_language, tell the user which \
+in the wet, or whose weather is only known later); add nothing it does not say.";
+
+const TRANSLATING: &str = "To translate the mods' descriptions, call get_display_language, tell the user which \
 language Pit Box is in (and that it follows Windows, when it does) and wait for them to \
 confirm the target. If they choose another one, say that those translations only show once \
 Pit Box is in that language (English also stands in for a missing one). Then go batch \
@@ -170,7 +198,7 @@ impl ServerHandler for PitBoxServer {
             .enable_tool_list_changed()
             .enable_prompts()
             .build();
-        let mut info = InitializeResult::new(capabilities).with_instructions(INSTRUCTIONS);
+        let mut info = InitializeResult::new(capabilities).with_instructions(instructions(OFFERED));
         info.server_info = Implementation::new("pitbox", env!("CARGO_PKG_VERSION")).with_title("Pit Box");
         info
     }
@@ -181,7 +209,7 @@ impl ServerHandler for PitBoxServer {
         _context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, McpError> {
         Ok(ListToolsResult::with_all_items(
-            tools::tools().into_iter().map(to_tool).collect(),
+            tools::offered(OFFERED).into_iter().map(to_tool).collect(),
         ))
     }
 
@@ -190,7 +218,7 @@ impl ServerHandler for PitBoxServer {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListPromptsResult, McpError> {
-        Ok(ListPromptsResult::with_all_items(prompts::list()))
+        Ok(ListPromptsResult::with_all_items(prompts::list(OFFERED)))
     }
 
     async fn get_prompt(
@@ -198,7 +226,7 @@ impl ServerHandler for PitBoxServer {
         request: GetPromptRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<GetPromptResponse, McpError> {
-        prompts::get(&request.name, request.arguments.as_ref())
+        prompts::get(&request.name, request.arguments.as_ref(), OFFERED)
             .map(Into::into)
             .ok_or_else(|| McpError::invalid_params("unknown prompt", None))
     }
@@ -210,6 +238,11 @@ impl ServerHandler for PitBoxServer {
     ) -> Result<CallToolResponse, McpError> {
         let name = request.name.to_string();
         let args = Value::Object(request.arguments.unwrap_or_default());
+        // Not listed, so not callable by a client that remembers its name.
+        if !tools::is_offered(&name, OFFERED) {
+            let err = ToolError::about("UnknownTool", name);
+            return Ok(CallToolResult::structured_error(json!(err)).into());
+        }
         let client = client_name(&context);
         let allowed = || {
             // A panic elsewhere must not refuse every write until a restart.

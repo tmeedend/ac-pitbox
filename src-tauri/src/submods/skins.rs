@@ -68,6 +68,7 @@ pub(super) fn import_skin_pack(
         // couche sans sa base.
         if gated(conn, gate, parent, &name) {
             out.push(SubImported {
+                change: super::SubChange::Added,
                 sub_type: sub_type.into(),
                 parent_id: parent.clone(),
                 name,
@@ -88,6 +89,7 @@ pub(super) fn import_skin_pack(
                 Ok(n) => n,
                 Err(err) => {
                     out.push(SubImported {
+                        change: super::SubChange::Added,
                         sub_type: sub_type.into(),
                         parent_id: parent.clone(),
                         name,
@@ -109,6 +111,7 @@ pub(super) fn import_skin_pack(
         let (projected, warning) = project_skin(conn, cfg, parent, &name, &dest, track);
         projected_any |= projected;
         out.push(SubImported {
+            change: super::SubChange::Added,
             sub_type: sub_type.into(),
             parent_id: parent.clone(),
             name,
@@ -140,7 +143,7 @@ pub(super) fn import_skin_pack(
 /// junction, pour qu'AC (ou CSP, pour un circuit) le charge (§8.3). Pour un
 /// circuit, sous `skins/cm_skins/<skin>/` (convention CM, §8) — pas
 /// `skins/<skin>/` directement. Best-effort.
-fn project_skin(
+pub(super) fn project_skin(
     conn: &Connection,
     cfg: &AppConfig,
     parent_id: &str,

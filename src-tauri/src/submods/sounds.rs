@@ -205,6 +205,7 @@ pub(super) fn import_sound(
     // demande — même règle que pour une livrée et pour une couche sans sa base.
     if gated(conn, gate, &parent, &name) {
         out.push(SubImported {
+            change: super::SubChange::Added,
             sub_type: "SOUND".into(),
             parent_id: parent,
             name,
@@ -225,6 +226,7 @@ pub(super) fn import_sound(
             Ok(n) => n,
             Err(err) => {
                 out.push(SubImported {
+                    change: super::SubChange::Added,
                     sub_type: "SOUND".into(),
                     parent_known: host_exists(conn, &parent),
                     awaiting_decision: false,
@@ -248,6 +250,7 @@ pub(super) fn import_sound(
     let stored = crate::libpath::to_relative(Some(library), &dest);
     record_sub(conn, freed.as_deref(), "SOUND", &parent, &name, &stored, source_name);
     out.push(SubImported {
+        change: super::SubChange::Added,
         sub_type: "SOUND".into(),
         parent_known: host_exists(conn, &parent),
         awaiting_decision: false,

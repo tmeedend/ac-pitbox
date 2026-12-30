@@ -21,6 +21,7 @@
   import {
     cancelGridThumbs,
     dismissGridThumbReport,
+    gridThumbBatchShown,
     gridThumbEta,
     gridThumbProgress,
     gridThumbsPaused,
@@ -83,7 +84,9 @@
   });
 </script>
 
-{#if p.running}
+{#if !gridThumbBatchShown()}
+  <!-- A handful of cars: nothing to follow, nothing to close (GRILLE§8.1). -->
+{:else if p.running}
   <Toast
     title={collapsed
       ? t("gridThumbs.taskCollapsed", { percent: String(percent) })

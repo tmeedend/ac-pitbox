@@ -238,6 +238,8 @@ Sur un mod en vitrine, elle supprime le squelette et la ligne.
 | Ses livrées et sons rattachés (`sub_mods`) | vitrine, sans squelette ; un son actif est d'abord remis à l'original ; les livrées fournies avec le mod partent avec sa version | inutilisables sans la voiture ; leurs noms restent |
 | Ses ressources | supprimées, sauf les fichiers texte de moins de 64 Ko (`.txt`, `.md`, `.nfo`, `.url`) | une notice dit souvent **où télécharger** le mod, et pèse quelques Ko |
 
+**Un skin de circuit en vitrine** reste dans la liste de la fiche et de la colonne de session, marqué « En vitrine » : il ne s'active pas, et une session sauvegardée qui le demande le signale comme manquant.
+
 **Le squelette d'une couche.** Une couche de circuit apporte souvent un layout entier (`spa2022` sur le Spa de Kunos) : sans rien garder, ce layout disparaissait de la fiche du circuit en vitrine, nom, contour et aperçu compris. Une couche garde donc ce que garde son hôte (§3.1), aperçus réduits, et **la fiche d'un hôte en vitrine lit ses couches en vitrine** comme elle lit son propre squelette. Sur un hôte qui a ses fichiers, en revanche, une couche en vitrine reste hors de la lecture : un layout qu'on ne peut pas lancer n'a rien à faire dans la liste des layouts. Elle reste dans le bloc Couches de la fiche, « En vitrine », avec le nom de son archive et une recherche sur le web — c'est le seul endroit d'où récupérer une couche posée sur du contenu d'origine, qui n'a jamais de bandeau de vitrine. Une couche d'app n'a pas de squelette.
 
 **Pas de geste « Garder en vitrine » pour les autres types** : une app, un « autre mod », un mannequin de pilote, une livrée d'une voiture d'origine se suppriment comme aujourd'hui. Les supprimer ne fait presque rien perdre. Les apps et les autres mods ont en revanche l'**état** sans fichiers, pour que l'export les emporte (§5.6).
@@ -265,7 +267,7 @@ Pour l'export (`EXPORT§`) : une app et un « autre mod » (mannequins et tenues
 |---|---|
 | Base | `content_state` et `freed_at` sur `apps` et `other_mods`, défaut `full` (§4.1) |
 | Disque | le dossier de bibliothèque ne garde que le manifeste (§4.2), sans squelette ; sa liste `removed` porte chaque chemin et sa taille |
-| Ce qui se lit dans le manifeste | les zones du jeu d'un autre mod — c'est ce qui fait d'un mannequin un mannequin dans les Compléments —, son rattachement déduit, son nombre de fichiers et sa taille d'origine ; le langage d'une app |
+| Ce qui se lit dans le manifeste | les zones du jeu d'un autre mod — c'est ce qui fait d'un mannequin un mannequin dans les Compléments —, son rattachement déduit et son nombre de fichiers ; le langage d'une app |
 | Activation, profils | refusées par le garde-fou (`CONTENT_FREED`) ; un profil compte l'élément parmi les ignorés |
 | Conflits entre autres mods | aucun, ni dans un sens ni dans l'autre : un autre mod en vitrine ne pose rien |
 | Récupérer | réimporter l'archive. L'id d'un autre mod et celui d'une app se déduisent de l'archive et du dossier : même archive, même ligne, nom, note et priorité gardés. L'élément revient **actif**, comme toute app et tout autre mod importés (§4.2 du SPEC) — c'est l'écart avec une voiture (§7.3), dont la réhydratation laisse le choix |

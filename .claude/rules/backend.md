@@ -25,6 +25,7 @@ src-tauri/src/          Un module par domaine
   importer.rs modscan.rs archive.rs    Import : détection, extraction, classement
   fragment.rs           Mod ou couche déguisée en mod : géométrie, recherche de l'hôte
   activation.rs deploy.rs compose.rs layers.rs   Déploiement dans content/
+  authoracd.rs          Le `data.acd` de l'auteur, remis en bibliothèque avant retrait
   extras.rs gamebackup.rs              Ce qu'un mod pose hors de content/<type>/<id>
   library.rs submods/ apps.rs others.rs          Bibliothèque et add-ons
   attach.rs inventory.rs usermeta.rs   Inventaire des compléments : sur quoi un
@@ -133,6 +134,11 @@ commandes sont `pub` et partagent `commands::prelude`.
   un point de reparse Windows (`symlink_metadata` rend `false` pour les deux,
   vérifié empiriquement). `activation::remove_junction` tente donc
   `remove_dir` puis se replie sur `remove_file`, jamais l'inverse.
+- **Trois liens, trois fonctions** (`activation.rs`) : `create_junction`
+  (`/J`, sans droit : app, livrée, dossier d'autre mod), `create_dir_symlink`
+  (`/D`, mode développeur : voiture ou circuit entier, jamais une junction),
+  `create_file_link` (hardlink d'un fichier isolé : `remove_junction` le
+  refuse, `others::take_back` prouve qu'il est à nous).
 
 ## Tests Rust
 

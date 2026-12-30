@@ -30,6 +30,7 @@ use crate::activation;
 use crate::config::AppConfig;
 use crate::overlay::{self, OtherModRow};
 use crate::resources::{self, ExtractionMode};
+use crate::usermeta::EntityKind;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct OtherImported {
@@ -53,6 +54,10 @@ pub struct OtherImported {
     pub game_files_replaced: usize,
     /// It was in the showcase and got its files back (ESPACE§5.6).
     pub rehydrated: bool,
+    /// Its `pitbox.json` named one already here: its files are new, or the
+    /// same (PITBOX§6.2).
+    pub updated: bool,
+    pub already_here: bool,
 }
 
 /// Id à partir du nom d'archive/dossier importé (pas du dossier temp
@@ -84,10 +89,20 @@ fn other_id(source_name: &str) -> String {
                 .iter()
                 .any(|a| a.eq_ignore_ascii_case(ext))
         {
-            return stem.trim().to_string();
+            return folder_or_default(stem.trim());
         }
     }
-    sanitized.to_string()
+    folder_or_default(sanitized)
+}
+
+/// `..`, dots or nothing would be the folder of all the "other" mods, or the
+/// library itself: the name may come from a manifest anyone can edit.
+fn folder_or_default(name: &str) -> String {
+    if name.trim_end_matches(['.', ' ']).is_empty() {
+        "Pit Box".into()
+    } else {
+        name.into()
+    }
 }
 
 /// Importe un dossier non reconnu comme « autre mod » (§7.3) : stocké tel
@@ -143,7 +158,130 @@ pub fn import_other(
         optional: false,
         game_files_replaced: 0,
         rehydrated: false,
+        updated: false,
+        already_here: false,
     })
+}
+
+/// Files an "other" mod its `pitbox.json` declares (PITBOX§6.2), from `root`.
+/// The same identifier gets the new files in its own row, on or off as it was;
+/// anything else is added, beside one of the same name. Laid in the game at
+/// once unless it is an option or replaces files of the game: those wait for
+/// the user's answer, in the report.
+pub fn import_declared(
+    conn: &Connection,
+    cfg: &AppConfig,
+    library: &Path,
+    item: &crate::share::Item,
+    root: &Path,
+    copy: bool,
+    mode: ExtractionMode,
+) -> Result<OtherImported, String> {
+    let text = |e: rusqlite::Error| e.to_string();
+    let stored = |row: &OtherModRow| crate::libpath::resolve(Some(library), &row.library_path);
+    let same_files = |row: &OtherModRow| {
+        stored(row).is_some_and(|d| matches!(crate::identity::content_differs(root, &d), Ok(false)))
+    };
+    let here = |row: OtherModRow, updated: bool| {
+        overlay::learn_about(conn, EntityKind::Other, &row.id, item);
+        OtherImported {
+            categories: stored(&row)
+                .map(|d| categories_of(&relative_files(&d)))
+                .unwrap_or_default(),
+            id: row.id,
+            resources_extracted: 0,
+            optional: false,
+            game_files_replaced: 0,
+            rehydrated: false,
+            updated,
+            already_here: !updated,
+        }
+    };
+
+    let known = match overlay::known_as(conn, EntityKind::Other, item).map_err(text)? {
+        Some(id) => overlay::get_other_mod(conn, &id).map_err(text)?,
+        None => None,
+    };
+    let base = other_id(&item.name);
+    let mut name = base.clone();
+    if let Some(row) = known {
+        if row.is_skeleton() {
+            name = row.id;
+        } else if same_files(&row) {
+            return Ok(here(row, false));
+        } else {
+            let dest = stored(&row).ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
+            // Out of the game before its files go: they are what proves the
+            // laid ones ours.
+            if row.is_active {
+                deactivate_other(conn, cfg, &row.id)?;
+            }
+            // Counted once it is out: its own files are not the game's.
+            let accepted = replaced_in_game(conn, cfg, &dest);
+            let replaced = replaced_in_game(conn, cfg, root);
+            let res_dir = resources::resources_dir_for(library, "others", &[&row.id]);
+            let swapped = crate::layers::swap_folder(library, &dest, !copy, || {
+                resources::file_mod(root, &dest, &res_dir, mode, !copy, resources::Source::BesideMod).map(|_| ())
+            });
+            drop_manifest(&dest);
+            if swapped.is_ok() {
+                if let Err(e) = overlay::mark_other_refilled(conn, &row.id, &Local::now().to_rfc3339()) {
+                    log::warn!("date of the new files of {}: {e}", row.id);
+                }
+            }
+            // More of the game replaced than before: asked in the report first.
+            let ask = row.is_active && !replaced.is_subset(&accepted) && swapped.is_ok();
+            if row.is_active && !ask {
+                activate_other(conn, cfg, &row.id)?;
+            }
+            swapped?;
+            return Ok(OtherImported {
+                optional: ask,
+                game_files_replaced: if ask { replaced.len() } else { 0 },
+                ..here(row, true)
+            });
+        }
+    } else {
+        // The name may be taken by another work, which stays.
+        let mut n = 2;
+        loop {
+            let id = other_id(&name);
+            match overlay::get_other_mod(conn, &id).map_err(text)? {
+                Some(row) if row.is_skeleton() => break,
+                Some(row) if same_files(&row) => return Ok(here(row, false)),
+                // Windows ignores the case the base does not: the folder too.
+                None if !library.join("others").join(&id).exists() => break,
+                _ => {}
+            }
+            name = format!("{base} ({n})");
+            n += 1;
+        }
+    }
+
+    let replaced = game_files_replaced(conn, cfg, root);
+    let mut other =
+        import_other(conn, library, &name, root, copy, mode).ok_or(crate::errors::NOTHING_TO_IMPORT_IN_ARCHIVE)?;
+    drop_manifest(&library.join("others").join(&other.id));
+    overlay::learn_about(conn, EntityKind::Other, &other.id, item);
+    other.game_files_replaced = replaced;
+    other.optional = item.optional || replaced > 0;
+    if !other.optional {
+        if let Err(e) = activate_other(conn, cfg, &other.id) {
+            log::warn!("auto_activate_other {}: {e}", other.id);
+        }
+    }
+    Ok(other)
+}
+
+/// An "other" mod alone in its archive sits at the root, beside the manifest:
+/// the library copy must not carry it into the game.
+fn drop_manifest(dir: &Path) {
+    let path = dir.join(crate::share::MANIFEST);
+    if path.is_file() {
+        if let Err(e) = std::fs::remove_file(&path) {
+            log::warn!("others: {} not removed: {e}", path.display());
+        }
+    }
 }
 
 /// The files of an "other" mod in the showcase come back into its folder,
@@ -188,7 +326,7 @@ fn refill(
     if let Some(manifest) = &manifest {
         crate::skeleton::warn_missing(&row.id, &dest, manifest);
     }
-    if let Err(e) = overlay::mark_other_refilled(conn, &row.id) {
+    if let Err(e) = overlay::mark_other_refilled(conn, &row.id, &Local::now().to_rfc3339()) {
         log::warn!("import_other {}: not marked complete: {e}", row.id);
         return None;
     }
@@ -199,6 +337,8 @@ fn refill(
         optional: false,
         game_files_replaced: 0,
         rehydrated: true,
+        updated: false,
+        already_here: false,
     })
 }
 
@@ -286,33 +426,33 @@ fn relocate_bare_wardrobe(dest: &Path) {
 /// **aucun** chemin de jeu et serait donc compté à zéro — soit exactement
 /// l'inverse de ce que ce décompte doit détecter.
 pub fn game_files_replaced(conn: &Connection, cfg: &AppConfig, dir: &Path) -> usize {
+    replaced_in_game(conn, cfg, dir).len()
+}
+
+/// Those files, by their path in the game.
+fn replaced_in_game(conn: &Connection, cfg: &AppConfig, dir: &Path) -> std::collections::HashSet<PathBuf> {
     let Some(ac) = cfg.ac_install_path.as_ref() else {
-        return 0;
+        return Default::default();
     };
     let dir = &crate::acpath::effective_root(dir);
     WalkDir::new(dir)
         .into_iter()
         .flatten()
         .filter(|e| e.file_type().is_file())
-        .filter(|e| {
-            let Ok(rel) = e.path().strip_prefix(dir) else {
-                return false;
-            };
-            if !crate::acpath::is_ac_relative(rel) {
-                return false;
-            }
+        .filter_map(|e| {
+            let rel = e.path().strip_prefix(dir).ok()?;
             let target = ac.join(rel);
-            if !target.exists() {
-                return false;
-            }
+            (crate::acpath::is_ac_relative(rel) && target.exists()).then_some(target)
+        })
+        .filter(|target| {
             // Réclamé par un mod, ou déjà remplacé par nous : l'original est
             // déjà sous notre garde, ce n'est plus « du jeu de base ».
             let claimed = overlay::extra_claimants(conn, &target.to_string_lossy())
                 .map(|c| !c.is_empty())
                 .unwrap_or(false);
-            !claimed && !crate::gamebackup::is_replaced(conn, &target)
+            !claimed && !crate::gamebackup::is_replaced(conn, target)
         })
-        .count()
+        .collect()
 }
 
 /// Chemins relatifs de tous les fichiers stockés d'un mod « autre », comptés
@@ -492,7 +632,7 @@ pub struct OtherModCard {
     /// Vide quand rien n'est posé : mod désactivé, ou copie plus ancienne que
     /// ce qui tourne déjà (règle d'or n°5), ce qui est un cas réel et pas une
     /// anomalie.
-    pub placed: Vec<String>,
+    pub placed: Vec<PlacedPath>,
     /// Fichiers stockés dans le dossier du mod. **Zéro** est un cas réel et
     /// fréquent : une livraison partie tout entière en ressources (§4.5.2) —
     /// une notice, un manuel — dont la ligne subsiste pour que ces ressources
@@ -504,6 +644,26 @@ pub struct OtherModCard {
     /// pour les conflits, donc la déduction est gratuite — et elle ne peut pas
     /// être périmée, ce qu'une colonne stockée ne garantirait pas.
     pub attachment: crate::attach::Attachment,
+}
+
+/// One path an "other" mod laid in the game, relative to the AC root.
+#[derive(Debug, Clone, Serialize)]
+pub struct PlacedPath {
+    pub path: String,
+    /// Files below it when it is a whole folder, laid as one junction.
+    pub folder_files: Option<usize>,
+}
+
+/// `laid` as the sheet shows it; `mine` is what the mod stores, relative to
+/// the game too.
+fn placed_path(ac: &Path, laid: &str, mine: &HashSet<PathBuf>) -> PlacedPath {
+    let laid = Path::new(laid);
+    let rel = laid.strip_prefix(ac).unwrap_or(laid);
+    let below = mine.iter().filter(|f| f.as_path() != rel && f.starts_with(rel)).count();
+    PlacedPath {
+        path: rel.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"),
+        folder_files: (below > 0).then_some(below),
+    }
 }
 
 /// Liste les mods « autres » avec les conflits de fichiers détectés entre eux.
@@ -592,11 +752,9 @@ pub(crate) fn others_from_disk(
                 .map(|ac| {
                     row.junctions
                         .iter()
-                        .map(|j| {
-                            std::path::Path::new(j)
-                                .strip_prefix(ac)
-                                .map(|p| p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"))
-                                .unwrap_or_else(|_| j.clone())
+                        .map(|j| match mine {
+                            Some(mine) => placed_path(ac, j, mine),
+                            None => placed_path(ac, j, &HashSet::new()),
                         })
                         .collect()
                 })
@@ -755,6 +913,17 @@ impl Placement<'_> {
                 .push(format!("{} : dossier parent introuvable", rel.display()));
             return;
         }
+        // Laid by this mod already (a profile applied over an active one): the
+        // same file reads as "not older" below, and leaving it out of the list
+        // would leave it in the game for good.
+        let mine = self
+            .others
+            .iter()
+            .any(|o| o.id == mine_id && o.is_active && o.junctions.iter().any(|j| Path::new(j) == target));
+        if mine && crate::extras::is_still_ours(src, target) {
+            self.record(Ok(()), rel, target);
+            return;
+        }
         if target.exists() {
             // Même exception qu'aux ajouts au jeu (§4.6ter) : une pose que
             // l'utilisateur a explicitement autorisée ne se laisse pas
@@ -866,20 +1035,59 @@ pub fn activate_other(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<Ac
     })
 }
 
-/// Désactive un mod « autre » : retire exactement les jonctions posées à sa
-/// dernière activation (garde-fou déjà dans `remove_junction`).
-pub fn deactivate_other(conn: &Connection, id: &str) -> Result<(), String> {
+/// Désactive un mod « autre » : retire exactement ce qui a été posé à sa
+/// dernière activation.
+///
+/// What cannot be taken out (a file the game holds open) stays on record and
+/// the mod stays active: a hardlink forgotten here reads as a game file, and
+/// nothing would ever remove it.
+pub fn deactivate_other(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<(), String> {
     let m = overlay::get_other_mod(conn, id)
         .map_err(|e| e.to_string())?
         .ok_or(crate::errors::MOD_UNKNOWN)?;
+    let root = crate::libpath::resolve(cfg.library_path.as_deref(), &m.library_path)
+        .map(|d| crate::acpath::effective_root(&d));
+    let mut left = Vec::new();
     for j in &m.junctions {
         let path = Path::new(j);
-        let _ = activation::remove_junction(path);
+        if let Err(e) = take_back(cfg, root.as_deref(), path) {
+            log::warn!("take_back {}: {e}", path.display());
+            left.push(j.clone());
+            continue;
+        }
         // Si ce chemin était un fichier du jeu que ce mod avait remplacé,
         // l'original revient (§4.5.4). No-op sur une simple addition.
         crate::gamebackup::restore(conn, path);
     }
+    if !left.is_empty() {
+        overlay::set_other_active(conn, id, true, &left).map_err(|e| e.to_string())?;
+        return Err(crate::errors::LAID_FILE_IN_USE.into());
+    }
     overlay::set_other_active(conn, id, false, &[]).map_err(|e| e.to_string())
+}
+
+/// Takes one laid path out of the game. A link proves itself
+/// (`remove_junction`); a hardlinked or copied file reads as any game file, so
+/// it goes only while it still is the library's (`extras::is_still_ours`):
+/// rewritten since by another tool, it stays, and that is no error.
+fn take_back(cfg: &AppConfig, root: Option<&Path>, path: &Path) -> Result<(), String> {
+    if activation::is_junction(path) {
+        return activation::remove_junction(path);
+    }
+    if !path.is_file() {
+        return Ok(());
+    }
+    let source = cfg
+        .ac_install_path
+        .as_ref()
+        .and_then(|ac| path.strip_prefix(ac).ok())
+        .zip(root)
+        .map(|(rel, root)| root.join(rel));
+    if !source.is_some_and(|src| crate::extras::is_still_ours(&src, path)) {
+        log::warn!("take_back {}: no longer the mod's file, left alone", path.display());
+        return Ok(());
+    }
+    std::fs::remove_file(path).map_err(|e| e.to_string())
 }
 
 /// Supprime un mod « autre » : désactive (retire ses jonctions) puis efface
@@ -888,7 +1096,9 @@ pub fn delete_other(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<(), 
     let m = overlay::get_other_mod(conn, id)
         .map_err(|e| e.to_string())?
         .ok_or(crate::errors::MOD_UNKNOWN)?;
-    let _ = deactivate_other(conn, id);
+    // Not deleted while one of its files is stuck in the game: the library
+    // copy is what proves that file ours.
+    deactivate_other(conn, cfg, id)?;
     if let Some(dir) = crate::libpath::resolve(cfg.library_path.as_deref(), &m.library_path) {
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -903,6 +1113,29 @@ mod tests {
     fn list_others(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<Vec<OtherModCard>> {
         let (rows, index) = others_base(conn)?;
         Ok(others_from_disk(cfg, rows, &index))
+    }
+
+    /// REFONTE§11: a folder laid as one junction says how many files it brings.
+    /// Listed like a file, `textures` read as if nothing in it had been taken.
+    #[test]
+    fn a_folder_laid_as_one_link_says_how_many_files_it_brings() {
+        let mine: HashSet<PathBuf> = [
+            "extension/a.ini",
+            "extension/textures/1.dds",
+            "extension/textures/sub/2.dds",
+        ]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
+        let ac = Path::new("C:/ac");
+        let of = |p: &str| placed_path(ac, &ac.join(p).to_string_lossy(), &mine);
+        assert_eq!(of("extension/textures").folder_files, Some(2), "every file below it");
+        assert_eq!(of("extension/a.ini").folder_files, None, "a file is a file");
+        assert_eq!(
+            of("extension/textures").path,
+            "extension/textures",
+            "relative to the game"
+        );
     }
 
     /// Règle : un `.kn5` qui a déjà une destination dans le jeu n'est pas
@@ -1130,7 +1363,7 @@ mod tests {
             "et le remplacement est tracé, pas silencieux"
         );
 
-        deactivate_other(&conn, "HudMod").unwrap();
+        deactivate_other(&conn, &cfg, "HudMod").unwrap();
         assert_eq!(
             std::fs::read(&kunos).unwrap(),
             b"KUNOS-LOGO",
@@ -1221,7 +1454,7 @@ mod tests {
             "the original went to the backup first"
         );
 
-        deactivate_other(&conn, "OldHud").unwrap();
+        deactivate_other(&conn, &cfg, "OldHud").unwrap();
         assert_eq!(std::fs::read(&kunos).unwrap(), b"RECENT", "the game's file comes back");
     }
 
@@ -1305,13 +1538,90 @@ mod tests {
             "contenu visible via la jonction"
         );
 
-        deactivate_other(&conn, "MyShaderMod").unwrap();
+        deactivate_other(&conn, &cfg, "MyShaderMod").unwrap();
         assert!(!ac
             .join("extension")
             .join("config")
             .join("tracks")
             .join("newtrack")
             .exists());
+    }
+
+    /// A mod laying one file, `content/gui/flags/new_flag.png`, active.
+    fn flag_mod(base: &Path) -> (Connection, AppConfig, PathBuf) {
+        let (library, ac) = (base.join("library"), base.join("ac"));
+        std::fs::create_dir_all(&library).unwrap();
+        std::fs::create_dir_all(ac.join("content/gui/flags")).unwrap();
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(ac.clone()),
+            library_path: Some(library.clone()),
+            ..Default::default()
+        };
+        let src = base.join("src").join("Flags");
+        make_tree(&src, &["content/gui/flags/new_flag.png"]);
+        import_other(&conn, &library, "Flags.zip", &src, true, ExtractionMode::InfoOnly).unwrap();
+        activate_other(&conn, &cfg, "Flags").unwrap();
+        let laid = ac.join("content").join("gui").join("flags").join("new_flag.png");
+        assert!(laid.is_file(), "precondition: laid");
+        (conn, cfg, laid)
+    }
+
+    /// Golden rule 5: a laid file another tool rewrote since is no longer
+    /// ours to delete.
+    #[test]
+    fn a_laid_file_rewritten_by_another_tool_stays_at_deactivation() {
+        let base = crate::testutil::temp_dir("other-rewritten");
+        let (conn, cfg, laid) = flag_mod(&base);
+        std::fs::remove_file(&laid).unwrap();
+        std::fs::write(&laid, b"written by someone else").unwrap();
+
+        deactivate_other(&conn, &cfg, "Flags").unwrap();
+        assert_eq!(std::fs::read(&laid).unwrap(), b"written by someone else");
+    }
+
+    /// A file the game holds open cannot go: the mod stays active with that
+    /// file on record, its library copy kept, and a later try takes it out.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_open_stays_on_record() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let base = crate::testutil::temp_dir("other-held");
+        let (conn, cfg, laid) = flag_mod(&base);
+        // share_mode without FILE_SHARE_DELETE, as a game reading it.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&laid)
+            .unwrap();
+
+        assert_eq!(
+            delete_other(&conn, &cfg, "Flags").unwrap_err(),
+            crate::errors::LAID_FILE_IN_USE
+        );
+        let row = overlay::get_other_mod(&conn, "Flags").unwrap().unwrap();
+        assert!(row.is_active && row.junctions.len() == 1, "still on record");
+
+        drop(held);
+        deactivate_other(&conn, &cfg, "Flags").unwrap();
+        assert!(!laid.exists(), "gone once released");
+    }
+
+    /// Activated again while active (a profile applied): the file stays
+    /// known, or nothing would ever take it out of the game.
+    #[test]
+    fn a_file_laid_twice_still_comes_off() {
+        let base = crate::testutil::temp_dir("other-twice");
+        let (conn, cfg, laid) = flag_mod(&base);
+        activate_other(&conn, &cfg, "Flags").unwrap();
+
+        deactivate_other(&conn, &cfg, "Flags").unwrap();
+        assert!(!laid.exists(), "taken out of the game");
+        assert!(
+            base.join("library/others/Flags/content/gui/flags/new_flag.png")
+                .is_file(),
+            "the library keeps its file"
+        );
     }
 
     #[test]
@@ -1348,7 +1658,10 @@ mod tests {
         assert!(res.warnings.is_empty(), "pas de warning : pure addition");
 
         let target = ac.join("content").join("gui").join("flags").join("new_flag.png");
-        assert!(activation::is_junction(&target), "posé par lien fichier, pas copié");
+        assert!(
+            !activation::is_junction(&target),
+            "posé en hardlink, sans mode développeur"
+        );
         assert_eq!(std::fs::read(&target).unwrap(), b"x", "contenu visible via le lien");
 
         // Le fichier stock existant, lui, n'a jamais été touché.
@@ -1357,7 +1670,7 @@ mod tests {
             b"STOCK"
         );
 
-        deactivate_other(&conn, "CMRT_Flags").unwrap();
+        deactivate_other(&conn, &cfg, "CMRT_Flags").unwrap();
         assert!(!target.exists(), "lien retiré à la désactivation");
         assert!(
             ac.join("content")
@@ -1699,6 +2012,7 @@ mod tests {
         set_priority(&conn, "Dolls", true).unwrap();
         let folder = library.join("others").join("Dolls");
         crate::testutil::free_addon(&conn, "other_mods", "Dolls", &folder, Some("Dolls.7z"));
+        let first = overlay::get_other_mod(&conn, "Dolls").unwrap().unwrap().imported_at;
 
         let back = import_other(
             &conn,
@@ -1717,6 +2031,7 @@ mod tests {
         assert_eq!(row.display_name_user.as_deref(), Some("Ada"), "its name survived");
         assert_eq!(row.notes_user.as_deref(), Some("the good one"), "its note survived");
         assert!(row.is_priority, "its priority survived");
+        assert!(row.imported_at > first, "dated from the files it just got (§7bis)");
         assert!(
             !folder.join(crate::skeleton::MANIFEST_NAME).exists(),
             "the manifest leaves with the state it described"

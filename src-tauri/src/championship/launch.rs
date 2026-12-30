@@ -351,6 +351,10 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
             "wear_follows_time",
             json!(cond.wear_follows_time.value.unwrap_or(false)),
         ),
+        // The ruleset judges cuts and jump starts (DISC§5): the game's own
+        // penalties, a session-screen setting, would punish them twice.
+        ("penalties", json!(false)),
+        ("jump_start_penalty", json!(0)),
         ("weather_live", Value::Null),
         ("compiled_weather", Value::Null),
         // Unset is Auto, set by the weather (CHAMP§5.3) — never the player's
@@ -602,6 +606,16 @@ mod tests {
         let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base, &no_plans).unwrap();
         assert_eq!(setup["track_state"], Value::Null, "the player's state is not kept");
         assert_eq!(setup["grip"], crate::quickdrive::GRIP_WEATHER, "Auto");
+    }
+
+    /// DISC§5: the game's penalties are a setting of single sessions only.
+    #[test]
+    fn a_championship_never_takes_the_games_penalties() {
+        let c = champ(Template::GrandPrix);
+        let base = json!({"penalties": true, "jump_start_penalty": 2});
+        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base, &no_plans).unwrap();
+        assert_eq!(setup["penalties"], false, "the ruleset judges cuts");
+        assert_eq!(setup["jump_start_penalty"], 0, "and jump starts");
     }
 
     /// CHAMP§2, CHAMP§8.2: a Grand Prix is one Weekend, the game builds the grid

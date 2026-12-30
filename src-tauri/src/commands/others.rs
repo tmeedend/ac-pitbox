@@ -78,10 +78,11 @@ pub fn activate_other(app: AppHandle, db: State<Db>, id: String) -> Result<crate
 
 /// Désactive un mod « autre » (§7.3).
 #[tauri::command]
-pub fn deactivate_other(db: State<Db>, id: String) -> Result<(), String> {
+pub fn deactivate_other(app: AppHandle, db: State<Db>, id: String) -> Result<(), String> {
     let _game_write = crate::gamestate::GameWrite::begin();
+    let cfg = crate::config::load(&app);
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    crate::others::deactivate_other(&conn, &id)
+    crate::others::deactivate_other(&conn, &cfg, &id)
 }
 
 /// Supprime un mod « autre » : jonctions + fichiers + overlay (§7.3).

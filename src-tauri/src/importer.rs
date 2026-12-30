@@ -20,9 +20,11 @@ use crate::rules::Rules;
 
 mod bulk;
 mod filing;
+mod guide;
 mod leftovers;
 pub use bulk::{execute_bulk, plan_bulk, BulkEntry, BulkExecItem};
 use filing::process_found;
+use guide::Scan;
 use leftovers::{consumed_paths, mod_dirs_of, owners_of, rescue_nested_archives, sweep_leftovers};
 
 #[derive(Debug, Clone, Serialize)]
@@ -44,7 +46,10 @@ pub struct ImportedMod {
     /// | "PARKED" | "HOST_MISSING" | "HOST_UNKNOWN" (§4.3bis)
     /// | "REHYDRATED" (ESPACE§7.3): the files of a version in the showcase are back
     /// | "LAYER_REHYDRATED" (ESPACE§7.5): those of a layer
-    /// | "LAYER_REPLACE" (§4.4): the archive replaced the layer it had laid.
+    /// | "LAYER_REPLACE" (§4.3): the user said it is an update of that layer.
+    /// | "LAYER_DUPLICATE" (§4.3): that layer is already there, file for file.
+    /// | "LAYER_TWIN" (§4.3): nothing written, it looks like a layer already
+    /// there (`twin`) and only the user knows whether it is the same.
     /// - EXTENSION : rangé comme couche à part, la base n'est jamais touchée.
     /// - AMBIGUOUS : rien écrit, on attend le choix de l'utilisateur.
     /// - PARKED : fragment rangé en couche d'un hôte absent, en attente de lui.
@@ -85,6 +90,21 @@ pub struct ImportedMod {
     /// so and offers to lay it again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sound_off: Option<crate::submods::SoundOff>,
+    /// What an [`ImportDecision`] about this one is keyed by: `id_interne`
+    /// names the host once a layer is attached, not what came in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision_key: Option<String>,
+    /// LAYER_TWIN: the layer it may be an update of, to ask about (§4.3).
+    /// EXTENSION: the one it was laid beside, nobody being there to ask.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub twin: Option<crate::layers::LikelyTwin>,
+    /// EXTENSION, PARKED: the new layer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layer_id: Option<String>,
+    /// That layer is an option of its archive (PITBOX§6.2): filed, left off,
+    /// and the report offers to turn it on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 /// Décision explicite de l'utilisateur pour un mod resté ambigu (§4.4),
@@ -92,7 +112,8 @@ pub struct ImportedMod {
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImportDecision {
     pub id: String,
-    /// "update" | "extension"
+    /// "update" | "extension" | "park" | "standalone" | "layer_add" |
+    /// "layer_replace:<layer id>"
     pub decision: String,
 }
 
@@ -520,22 +541,28 @@ fn is_resume(decisions: &[ImportDecision]) -> bool {
     !decisions.is_empty()
 }
 
+/// The skins and sounds the user chose to keep although their host is missing
+/// (§4.3bis). Their key holds a `/`, which a mod's id never does.
+fn parked_subs(decisions: &[ImportDecision]) -> Vec<String> {
+    decisions
+        .iter()
+        .filter(|d| d.id.contains('/') && d.decision == "park")
+        .map(|d| d.id.clone())
+        .collect()
+}
+
 /// Mods à ranger dans cette passe. Au premier import, tous. Sur reprise, **le
 /// seul mod tranché** : rejouer les trente-neuf autres d'un pack les faisait
 /// revenir en « doublon » — donc sans dégât, mais au prix du lot entier, et la
 /// barre annonçait un travail qui n'en était pas un.
-fn targets_of<'a>(
-    found: &'a [modscan::FoundMod],
-    decisions: &[ImportDecision],
-    archive_name: &str,
-) -> Vec<&'a modscan::FoundMod> {
+fn targets_of<'a>(scan: &'a Scan, decisions: &[ImportDecision], archive_name: &str) -> Vec<&'a modscan::FoundMod> {
     if is_resume(decisions) {
-        found
+        scan.found
             .iter()
-            .filter(|fm| decision_for(decisions, &incoming_name(&fm.dir, archive_name)).is_some())
+            .filter(|fm| decision_for(decisions, &scan.key(fm, archive_name)).is_some())
             .collect()
     } else {
-        found.iter().collect()
+        scan.found.iter().collect()
     }
 }
 
@@ -733,11 +760,6 @@ fn known_track_ids(conn: &Connection) -> Vec<String> {
     }
 }
 
-/// `modscan::scan`, patches without `ui/` named after a known track included.
-fn scan_mods(conn: &Connection, root: &Path) -> Vec<modscan::FoundMod> {
-    modscan::scan_with(root, &known_track_ids(conn))
-}
-
 /// Range une archive déjà extraite (§4.2). Seule cette moitié du pipeline tient
 /// le verrou base — voir `run_import`.
 fn file_extracted(
@@ -772,11 +794,17 @@ fn file_extracted(
     // à chaque import.
     let res_mode = crate::resources::ExtractionMode::parse(&cfg.prefs.resource_extraction_mode);
 
-    let found = scan_mods(conn, workdir);
-    // Sous-éléments rattachés (skins/sons) et apps — peuvent constituer une archive seuls.
-    let subs = modscan::scan_subs(workdir);
-    let apps = modscan::scan_apps(workdir);
-    if found.is_empty() && subs.is_empty() && apps.is_empty() {
+    // Mods, attached sub-elements (skins, sounds) and apps, which may be an
+    // archive on their own.
+    let scan = match Scan::of(workdir, &known_track_ids(conn)) {
+        Ok(scan) => scan,
+        Err(e) => {
+            drop_unused_kept_source(conn, cfg, ex.kept.as_deref());
+            result.error = Some(e);
+            return result;
+        }
+    };
+    if scan.is_empty() {
         // Rien à la racine ne veut pas dire rien du tout : le contenu peut être
         // enfermé dans une archive imbriquée (§7.3).
         let rescued = rescue_nested_archives(
@@ -806,7 +834,7 @@ fn file_extracted(
         drop_unused_kept_source(conn, cfg, ex.kept.as_deref());
         return result;
     }
-    let targets = targets_of(&found, decisions, &archive_name);
+    let targets = targets_of(&scan, decisions, &archive_name);
     ctx.sub(0, targets.len(), archive_name.clone());
     ctx.file_ratio(ex.index, SCAN_SHARE);
 
@@ -815,7 +843,7 @@ fn file_extracted(
     // Pack (§4.4) : une archive multi-voitures regroupe ses mods sous sa source.
     // Compté sur `found`, jamais sur `targets` : une reprise ne doit pas
     // changer l'identité du pack sous prétexte qu'elle ne rejoue qu'un mod.
-    let pack = (found.len() > 1).then_some(archive_name.as_str());
+    let pack = (scan.mods().len() > 1).then_some(archive_name.as_str());
     for (i, fm) in targets.iter().enumerate() {
         let label = fm
             .dir
@@ -823,7 +851,7 @@ fn file_extracted(
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         ctx.phase(PHASE_FILING, label);
-        let item = incoming_name(&fm.dir, &archive_name);
+        let item = scan.key(fm, &archive_name);
         ctx.sub(i + 1, targets.len(), item.clone());
         // Archive : le contenu vient d'un dossier temp → toujours déplacé.
         let decision = decision_for(decisions, &item);
@@ -841,6 +869,7 @@ fn file_extracted(
             ArchiveSource {
                 kept: kept_archive.as_deref(),
                 origin: ex.origin.as_ref(),
+                declared: scan.declared(&fm.dir),
             },
             &mod_progress(ctx, ex.index, i, targets.len()),
         ) {
@@ -856,9 +885,9 @@ fn file_extracted(
     // Activation par défaut des mods importés (§4.2).
     auto_activate(conn, cfg, &result.mods);
 
-    // Une reprise s'arrête au mod tranché : skins, apps et restes ont déjà été
-    // rangés au premier passage, les rejouer ne ferait que payer deux fois.
-    if !is_resume(decisions) {
+    // A resumed import stops at the answered item: apps and leftovers were filed
+    // the first time round, playing them again would only pay twice.
+    if !is_resume(decisions) || !parked_subs(decisions).is_empty() {
         file_tail(
             ctx,
             ex.index,
@@ -868,9 +897,7 @@ fn file_extracted(
             library,
             &archive_name,
             workdir,
-            &found,
-            &subs,
-            &apps,
+            &scan,
             pack,
             false,
             res_mode,
@@ -1042,10 +1069,17 @@ fn import_one_folder(
     }
     let res_mode = crate::resources::ExtractionMode::parse(&cfg.prefs.resource_extraction_mode);
 
-    let found = scan_mods(conn, dir);
-    let subs = modscan::scan_subs(dir);
-    let apps = modscan::scan_apps(dir);
-    if found.is_empty() && subs.is_empty() && apps.is_empty() {
+    // Mods, attached sub-elements (skins, sounds) and apps, which may be an
+    // archive on their own.
+    let scan = match Scan::of(dir, &known_track_ids(conn)) {
+        Ok(scan) => scan,
+        Err(e) => {
+            drop_unused_kept_source(conn, cfg, kept_archive);
+            result.error = Some(e);
+            return result;
+        }
+    };
+    if scan.is_empty() {
         // Même sauvetage que pour une archive : le contenu peut être enfermé
         // dans un zip posé dans le dossier (§7.3).
         let rescued = rescue_nested_archives(
@@ -1075,12 +1109,12 @@ fn import_one_folder(
         drop_unused_kept_source(conn, cfg, kept_archive);
         return result;
     }
-    let targets = targets_of(&found, decisions, &name);
+    let targets = targets_of(&scan, decisions, &name);
     ctx.sub(0, targets.len(), name.clone());
     ctx.file_ratio(index, SCAN_SHARE);
 
     // Pack (§4.4) : un dossier multi-voitures regroupe ses mods sous sa source.
-    let pack = (found.len() > 1).then_some(name.as_str());
+    let pack = (scan.mods().len() > 1).then_some(name.as_str());
     for (i, fm) in targets.iter().enumerate() {
         ctx.phase(
             PHASE_FILING,
@@ -1089,7 +1123,7 @@ fn import_one_folder(
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default(),
         );
-        let item = incoming_name(&fm.dir, &name);
+        let item = scan.key(fm, &name);
         ctx.sub(i + 1, targets.len(), item.clone());
         let decision = decision_for(decisions, &item);
         match process_found(
@@ -1106,6 +1140,7 @@ fn import_one_folder(
             ArchiveSource {
                 kept: kept_archive,
                 origin: None,
+                declared: scan.declared(&fm.dir),
             },
             &mod_progress(ctx, index, i, targets.len()),
         ) {
@@ -1120,8 +1155,8 @@ fn import_one_folder(
     // Activation par défaut des mods importés (§4.2).
     auto_activate(conn, cfg, &result.mods);
 
-    // Reprise : voir `file_extracted`, même raison.
-    if !is_resume(decisions) {
+    // Resumed: see `file_extracted`, same reason.
+    if !is_resume(decisions) || !parked_subs(decisions).is_empty() {
         file_tail(
             ctx,
             index,
@@ -1131,9 +1166,7 @@ fn import_one_folder(
             library,
             &name,
             dir,
-            &found,
-            &subs,
-            &apps,
+            &scan,
             pack,
             copy,
             res_mode,
@@ -1164,9 +1197,7 @@ fn file_tail(
     library: &Path,
     name: &str,
     root: &Path,
-    found: &[modscan::FoundMod],
-    subs: &[modscan::FoundSub],
-    apps: &[modscan::FoundApp],
+    scan: &Scan,
     pack: Option<&str>,
     copy: bool,
     res_mode: crate::resources::ExtractionMode,
@@ -1184,8 +1215,11 @@ fn file_tail(
     // nommée « 2K Skins » qui n'existe pas, ne se projetait jamais, et dormait
     // en bibliothèque pour toujours. Non consommée, elle redevient un dossier
     // que le balayage ramasse et met en attente.
-    let owners = owners_of(found, apps);
-    let (subs, offered): (Vec<_>, Vec<_>) = subs
+    let mods = scan.mods();
+    let apps = scan.apps.as_slice();
+    let owners = owners_of(&mods, apps);
+    let (subs, offered): (Vec<_>, Vec<_>) = scan
+        .subs
         .iter()
         .cloned()
         .partition(|s| crate::pending::offered_liveries_target(conn, cfg, s, &owners).is_none());
@@ -1195,14 +1229,8 @@ fn file_tail(
     let subs = subs.as_slice();
 
     if !subs.is_empty() {
-        // Sous-éléments dont la voiture manque (§4.3bis) : on demande, sauf en
-        // import de masse. Les clés déjà tranchées portent un `/`, qu'un id de
-        // mod ne contient jamais — les deux cohabitent dans `decisions`.
-        let approved: Vec<String> = decisions
-            .iter()
-            .filter(|d| d.id.contains('/') && d.decision == "park")
-            .map(|d| d.id.clone())
-            .collect();
+        // Host missing (§4.3bis): asked, except in a bulk import.
+        let approved = parked_subs(decisions);
         let gate = crate::submods::SubGate {
             ask: block_ambiguous,
             approved: &approved,
@@ -1222,6 +1250,11 @@ fn file_tail(
             },
         );
     }
+    // Resumed for the skin or sound just filed: the rest already was.
+    if is_resume(decisions) {
+        return;
+    }
+    scan.file_attached(conn, cfg, library, name, copy, res_mode, result);
     ctx.file_ratio(index, TAIL_SUBS_END);
 
     if !apps.is_empty() {
@@ -1237,7 +1270,8 @@ fn file_tail(
     // Ce qui reste à côté des mods reconnus (§7.3) : jamais perdu, y compris le
     // contenu de zips imbriqués (ex. mods CMRT-style qui livrent une app ET un
     // zip séparé visant `content/gui/...`).
-    let consumed = consumed_paths(found, subs, apps);
+    let mut consumed = consumed_paths(&mods, subs, apps);
+    consumed.extend(scan.consumed());
     let filer = leftovers::Filer {
         ctx,
         conn,
@@ -1255,7 +1289,7 @@ fn file_tail(
         root,
         &consumed,
         &owners,
-        &mod_dirs_of(found),
+        &mod_dirs_of(&mods),
         pack,
         result,
     );
@@ -1336,6 +1370,8 @@ pub(crate) struct ArchiveSource<'a> {
     /// Where the archive was downloaded from (ESPACE§8): read on the archive
     /// file itself, so `None` for a folder or an archive inside another.
     pub origin: Option<&'a archive::Origin>,
+    /// The line of the archive's `pitbox.json` on this folder (PITBOX§6.2).
+    pub declared: Option<&'a crate::share::Item>,
 }
 
 /// Nom de couche lisible : id du dossier entrant s'il diffère de l'archive,
@@ -1394,6 +1430,9 @@ mod test_library;
 
 #[cfg(test)]
 mod duplicate_tests;
+
+#[cfg(test)]
+mod guide_tests;
 
 #[cfg(test)]
 mod sound_version_tests;

@@ -16,10 +16,12 @@
 //! asking before storing an element whose host is missing (§4.3bis), where a
 //! host's folders are, and removal.
 
+mod declared;
 mod skins;
 mod sounds;
 mod track_skins;
 
+pub use declared::import_declared;
 pub(crate) use skins::project_attached;
 pub use skins::{repair_projections, skin_detail, skin_folder, RepairReport, SkinDetail};
 pub use sounds::{activate_sound, recover_interrupted_swaps, restore_sound, settle_sound_versions, SoundOff};
@@ -78,6 +80,17 @@ pub struct SubImported {
     pub awaiting_decision: bool,
     /// Fichiers annexes redirigés vers le dossier ressources (§4.5.2).
     pub resources_extracted: usize,
+    pub change: SubChange,
+}
+
+/// What an import did of a skin or a sound. Only one a `pitbox.json` declares
+/// is recognised as anything else than added (PITBOX§6.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SubChange {
+    Added,
+    Updated,
+    AlreadyHere,
 }
 
 /// Ce que l'import a le droit de ranger quand l'hôte d'un sous-élément manque
@@ -276,8 +289,9 @@ fn record_sub(
     library_path: &str,
     source_name: &str,
 ) {
+    let now = Local::now().to_rfc3339();
     let res = match freed {
-        Some(id) => overlay::mark_sub_full(conn, id, library_path),
+        Some(id) => overlay::mark_sub_full(conn, id, library_path, &now),
         None => overlay::insert_sub_mod(
             conn,
             &Uuid::new_v4().to_string(),
@@ -286,7 +300,7 @@ fn record_sub(
             name,
             library_path,
             Some(source_name),
-            &Local::now().to_rfc3339(),
+            &now,
         ),
     };
     if let Err(e) = res {
@@ -428,8 +442,14 @@ pub fn remove_sub(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<()
             // Même chose, sous skins/cm_skins/ (convention CM, §8) — et
             // retiré du marqueur d'activation s'il y était.
             unproject(conn, cfg, &sub, &Path::new("skins").join("cm_skins").join(&sub.name));
-            if let Err(e) = set_track_skin_active(conn, cfg, &sub.parent_id, &sub.name, false) {
-                log::warn!("remove_sub {sub_id}: track skin not deactivated - {e}");
+            // Only when it is on: rebuilt with no active skin, `skins/default/`
+            // ends up empty, the look the track's author ships included.
+            if sub.is_active {
+                if let Err(e) = set_track_skin_active(conn, cfg, &sub.parent_id, &sub.name, false) {
+                    log::warn!("remove_sub {sub_id}: track skin not deactivated - {e}");
+                }
+            } else {
+                redeploy_host(conn, cfg, &sub.parent_id);
             }
         }
         "SOUND"
@@ -441,7 +461,9 @@ pub fn remove_sub(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<()
     }
     // Fichiers stockés à part.
     if let Some(dir) = crate::libpath::resolve(cfg.library_path.as_deref(), &sub.library_path) {
-        let _ = std::fs::remove_dir_all(dir);
+        if let Err(e) = std::fs::remove_dir_all(&dir) {
+            log::warn!("remove_sub {sub_id}: {} left behind - {e}", dir.display());
+        }
     }
     overlay::delete_sub_mod(conn, sub_id).map_err(|e| e.to_string())
 }

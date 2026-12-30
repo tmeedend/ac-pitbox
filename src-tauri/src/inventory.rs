@@ -90,10 +90,13 @@ pub struct InventoryRow {
     /// Without its files (ESPACE§5.4, ESPACE§5.6): it followed its host into the
     /// showcase, or arrived with an imported library export.
     pub showcase: bool,
+    /// `false` for a skin delivered with its mod: only the whole mod takes it
+    /// away (§8.5).
+    pub removable: bool,
     pub source_archive: Option<String>,
     pub imported_at: String,
-    /// What it weighs — or, without its files, what it weighed: what
-    /// recovering it will bring back, as for a mod in the showcase (ESPACE§4.1).
+    /// What it takes on the disk: 0 without its files. The screen looks for
+    /// what is heavy, and the showcase came out on top.
     pub size_bytes: i64,
 }
 
@@ -224,6 +227,7 @@ fn other_row(cfg: &AppConfig, card: crate::others::OtherModCard) -> InventoryRow
         priority: card.row.is_priority,
         has_note: card.row.notes_user.is_some(),
         showcase: card.row.is_skeleton(),
+        removable: true,
         source_archive: card.row.source_archive.clone(),
         imported_at: card.row.imported_at.clone(),
         size_bytes: row_size(dir.as_deref(), card.row.is_skeleton()),
@@ -267,6 +271,7 @@ fn sub_row(cfg: &AppConfig, index: &attach::EntityIndex, sub: overlay::SubModRow
         priority: false,
         has_note: sub.notes_user.is_some(),
         showcase: sub.is_skeleton(),
+        removable: sub.removable,
         source_archive: sub.source_archive.clone(),
         imported_at: sub.imported_at.clone(),
         size_bytes: row_size(dir.as_deref(), sub.is_skeleton()),
@@ -296,6 +301,7 @@ fn layer_row(cfg: &AppConfig, index: &attach::EntityIndex, layer: overlay::Layer
         priority: false,
         has_note: layer.notes_user.is_some(),
         showcase: layer.is_skeleton(),
+        removable: true,
         source_archive: layer.source_archive.clone(),
         imported_at: layer.imported_at.clone(),
         size_bytes: row_size(dir.as_deref(), layer.is_skeleton()),
@@ -303,18 +309,11 @@ fn layer_row(cfg: &AppConfig, index: &attach::EntityIndex, layer: overlay::Layer
     }
 }
 
-/// The size of a row's folder; without its files, what its manifest says left
-/// is added back — a layer keeps its host's skeleton (ESPACE§5.4), the rest
-/// keeps nothing.
+/// What a row takes on the disk: the size of its folder, and nothing without
+/// its files — what is left then is a manifest, or a layer's skeleton.
 fn row_size(dir: Option<&std::path::Path>, freed: bool) -> i64 {
-    let Some(dir) = dir else { return 0 };
-    let left = crate::inspect::dir_size_bytes(dir);
-    let gone = if freed {
-        crate::skeleton::read_manifest(dir).map_or(0, |m| m.removed_bytes)
-    } else {
-        0
-    };
-    (left + gone) as i64
+    dir.filter(|_| !freed)
+        .map_or(0, |dir| crate::inspect::dir_size_bytes(dir) as i64)
 }
 
 /// Une livrée change ce qu'on voit, un son ce qu'on entend : les deux relèvent
@@ -681,10 +680,10 @@ mod tests {
     }
 
     /// Rule (ESPACE§5.6): a mannequin without its files is still a mannequin
-    /// in the inventory, marked as such, and weighs what it weighed — what
-    /// recovering it will bring back.
+    /// in the inventory, marked as such, and weighs nothing: it would come out
+    /// among the heaviest of the library.
     #[test]
-    fn a_mannequin_without_its_files_is_still_a_mannequin_and_weighs_what_it_weighed() {
+    fn a_mannequin_without_its_files_is_still_a_mannequin_and_weighs_nothing() {
         let base = crate::testutil::temp_dir("inventory-freed");
         let library = base.join("library");
         let cfg = AppConfig {
@@ -706,9 +705,6 @@ mod tests {
             "still a mannequin, read from the manifest"
         );
         assert!(rows[0].showcase, "marked as having no files");
-        assert!(
-            rows[0].size_bytes >= 4096,
-            "its original size, not the manifest's few bytes"
-        );
+        assert_eq!(rows[0].size_bytes, 0, "nothing of it is on the disk");
     }
 }

@@ -14,7 +14,7 @@
     keepUpdateSound,
     type PendingConflict,
   } from "$lib/workshop/importState.svelte";
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import type { ConflictAction } from "$lib/library/library";
 
@@ -70,16 +70,38 @@
   {@const a = importState.pendingAmbiguous[0]}
   <div class="modal-backdrop">
     <div class="modal">
-      <h3>{t("importOverlay.ambiguousTitle")}</h3>
-      <p>{t("importOverlay.ambiguousBody", { name: a.name, added: a.added, overwritten: a.overwritten, total: a.total })}</p>
-      <div class="modal-actions">
-        <button class="btn" type="button" onclick={() => resolveAmbiguous(a, "extension")}>
-          {t("importOverlay.chooseExtension")}
-        </button>
-        <button class="btn btn-primary" type="button" onclick={() => resolveAmbiguous(a, "update")}>
-          {t("importOverlay.chooseUpdate")}
-        </button>
-      </div>
+      {#if a.twin}
+        {@const twin = a.twin}
+        <h3>{t("importOverlay.twinTitle")}</h3>
+        <p>
+          {t("importOverlay.twinBody", {
+            name: a.name,
+            layer: twin.name,
+            date: new Date(twin.imported_at).toLocaleDateString(i18n.locale),
+            shared: twin.shared,
+            total: twin.total,
+          })}
+        </p>
+        <div class="modal-actions">
+          <button class="btn" type="button" onclick={() => resolveAmbiguous(a, `layer_replace:${twin.layer_id}`)}>
+            {t("importOverlay.twinReplace")}
+          </button>
+          <button class="btn btn-primary" type="button" onclick={() => resolveAmbiguous(a, "layer_add")}>
+            {t("importOverlay.keepBoth")}
+          </button>
+        </div>
+      {:else}
+        <h3>{t("importOverlay.ambiguousTitle")}</h3>
+        <p>{t("importOverlay.ambiguousBody", { name: a.name, added: a.added, overwritten: a.overwritten, total: a.total })}</p>
+        <div class="modal-actions">
+          <button class="btn" type="button" onclick={() => resolveAmbiguous(a, "extension")}>
+            {t("importOverlay.chooseExtension")}
+          </button>
+          <button class="btn btn-primary" type="button" onclick={() => resolveAmbiguous(a, "update")}>
+            {t("importOverlay.chooseUpdate")}
+          </button>
+        </div>
+      {/if}
       {#if importState.pendingAmbiguous.length > 1}
         <div class="modal-rest">{t("importOverlay.ambiguousRest", { count: importState.pendingAmbiguous.length - 1 })}</div>
       {/if}

@@ -66,12 +66,14 @@
   import LayersBlock from "./LayersBlock.svelte";
   import ResourcesBlock from "./ResourcesBlock.svelte";
   import DecisionsBlock from "./DecisionsBlock.svelte";
+  import EngineSoundBlock from "./EngineSoundBlock.svelte";
   import ExtrasBlock from "./ExtrasBlock.svelte";
   import HistoryBlock from "./HistoryBlock.svelte";
   import UpdateBanner from "./UpdateBanner.svelte";
   import CorrectionsBlock from "./CorrectionsBlock.svelte";
   import ShowcaseBanner from "./ShowcaseBanner.svelte";
   import ProvenanceBlock from "./ProvenanceBlock.svelte";
+  import AboutBlock from "$lib/components/share/AboutBlock.svelte";
   import TagsBlock from "./TagsBlock.svelte";
   import MediaScreenshots from "./MediaScreenshots.svelte";
   import MediaThumbnails from "./MediaThumbnails.svelte";
@@ -833,16 +835,8 @@
     {/if}
 
     {#if actionError}<div class="errbox">{actionError}</div>{/if}
-    {#if actions.reinstallOk}<div class="export-ok">{t("detail.reinstallSuccess")}</div>{/if}
-    {#if actions.versionNotice}<div class="export-ok">{actions.versionNotice}</div>{/if}
-    {#if actions.exportResult}
-      <div class="export-ok">
-        {t("detail.exportSuccess", { count: actions.exportResult.included.length })}
-        {#if actions.exportResult.warnings.length}
-          <ul class="export-warn">{#each actions.exportResult.warnings as w}<li>⚠ {w}</li>{/each}</ul>
-        {/if}
-      </div>
-    {/if}
+    {#if actions.reinstallOk}<div class="notice-ok">{t("detail.reinstallSuccess")}</div>{/if}
+    {#if actions.versionNotice}<div class="notice-ok">{actions.versionNotice}</div>{/if}
 
     {#if activeTab !== "overview"}<SheetNameLine detail={d} />{/if}
     {#if activeTab === "overview"}
@@ -935,6 +929,16 @@
            temps que l'origine et les décisions d'import. -->
       <div class="tab-body install">
         <div class="col">
+          {#if isCar && !d.showcase}
+            <EngineSoundBlock
+              modId={d.id_interne}
+              {sounds}
+              onscene={() => {
+                sounds.panelOpen = true;
+                activeTab = "overview";
+              }}
+            />
+          {/if}
           <AttachedBlock rows={attached} onopen={(a) => void openAttachedFiche(a)} />
           <ExtrasBlock modId={id} ongamefolder={() => actions.showInGameFolder()} />
           <DecisionsBlock modId={id} />
@@ -949,6 +953,7 @@
             onopensibling={openSibling}
             onuninstallpack={() => void actions.uninstallPack()}
           />
+          <AboutBlock entity="MOD" id={d.id_interne} />
           <HistoryBlock
             detail={d}
             busy={actions.busy}
@@ -1054,7 +1059,7 @@
   .errbox {
     margin: 10px 18px 0;
   }
-  .export-ok {
+  .notice-ok {
     margin: 10px 18px 0;
     padding: 8px 10px;
     background: var(--green-dim);
@@ -1062,12 +1067,6 @@
     color: var(--green);
     font-size: 11.5px;
     line-height: 1.5;
-  }
-  .export-warn {
-    list-style: none;
-    margin-top: 6px;
-    color: var(--yellow);
-    font-size: 11px;
   }
 
   .csp-row {

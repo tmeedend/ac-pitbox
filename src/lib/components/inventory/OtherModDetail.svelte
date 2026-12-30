@@ -14,6 +14,8 @@
   import ResourcesBlock from "$lib/components/detail/ResourcesBlock.svelte";
   import FicheHeader from "$lib/components/detail/FicheHeader.svelte";
   import NoteBlock from "$lib/components/detail/NoteBlock.svelte";
+  import AboutBlock from "$lib/components/share/AboutBlock.svelte";
+  import { openContentExport } from "$lib/share/pending.svelte";
   import { bodyThumb, requestBodyThumb } from "$lib/driver/driverThumbs.svelte";
   import { splitProvenance } from "$lib/detail/provenance";
   import AddonShowcaseBanner from "./AddonShowcaseBanner.svelte";
@@ -45,10 +47,11 @@
    * compteur y a un sens que le poids d'un fichier n'a pas. */
   const placedTree = $derived.by(() => {
     const map = new Map<string, string[]>();
-    for (const p of row.placed) {
+    for (const { path: p, folder_files } of row.placed) {
       const cut = p.lastIndexOf("/");
       const dir = cut > 0 ? p.slice(0, cut) : "/";
-      const name = cut > 0 ? p.slice(cut + 1) : p;
+      let name = cut > 0 ? p.slice(cut + 1) : p;
+      if (folder_files) name += `/ · ${t("detail.layerFileCount", { count: folder_files })}`;
       const list = map.get(dir);
       if (list) list.push(name);
       else map.set(dir, [name]);
@@ -57,6 +60,9 @@
       .map(([dir, names]) => ({ dir, names: names.sort() }))
       .sort((a, b) => a.dir.localeCompare(b.dir));
   });
+
+  /** Files, not links: a folder laid as one link counts for all it holds. */
+  const placedFiles = $derived(row.placed.reduce((n, p) => n + (p.folder_files ?? 1), 0));
 
   // --- Mannequin de pilote : montrer de quoi il a l'air ---------------------
   //
@@ -102,6 +108,7 @@
         onclick: ontoggle,
         disabled: busy || freed,
       },
+      { label: t("share.export"), onclick: () => openContentExport("OTHER", row.id), disabled: freed },
       { label: t("common.delete"), onclick: ondelete, disabled: busy, danger: true },
     ]}
   />
@@ -141,6 +148,8 @@
   {/if}
 
   <NoteBlock value={row.notes_user} onsave={onnote} />
+
+  <AboutBlock entity="OTHER" id={row.id} />
 
   <dl class="meta">
     <div>
@@ -185,7 +194,7 @@
   <section class="blk">
     <header class="blk-h">
       <span class="blk-t">{t("others.placedTitle")}</span>
-      <span class="blk-n">{row.placed.length}</span>
+      <span class="blk-n">{placedFiles}</span>
     </header>
     <div class="blk-b">
       {#if !row.placed.length}
@@ -195,7 +204,6 @@
           {#each placedTree as g (g.dir)}
             <li>
               <span class="pdir mono">{g.dir}</span>
-              <span class="pn mono">{t("detail.layerFileCount", { count: g.names.length })}</span>
               <ul class="pfiles">
                 {#each g.names as n (n)}<li class="mono">{n}</li>{/each}
               </ul>
@@ -293,7 +301,6 @@
     color: var(--txt2);
     font-size: 11.5px;
   }
-  .pn,
   .cn {
     color: var(--muted2);
     font-size: 10px;

@@ -251,7 +251,7 @@ export async function requestSection(id: string): Promise<boolean> {
   nav.section = id;
   // `openFull` n'est jamais remis à zéro par la fiche pleine page elle-même
   // en quittant (seul son bouton "retour" le fait) : sans ce reset, changer
-  // de section par un autre chemin (ex. double-clic sur le slot de session)
+  // de section par un autre chemin (ex. « Changer » dans la colonne de session)
   // laisse l'id traîner, et la bibliothèque fraîchement montée (potentiellement
   // d'un AUTRE type — voiture vs circuit) le rouvre tel quel, comme s'il lui
   // appartenait. Bug réel : ouvrir un circuit puis basculer vers les voitures
@@ -289,7 +289,7 @@ export function closeCarPage(): boolean {
 //
 // The session column is not permanent furniture: it is shown only on the
 // screens that choose or tune what will be launched, and its width goes back to
-// the screen everywhere else. The rail has a single `Session` entry for the
+// the screen everywhere else. The rail has a single `Cars & tracks` entry for the
 // whole zone — the column's own cards already open each of its screens, and do
 // more than a rail entry could (they show what is picked and carry its
 // sub-choices).
@@ -317,12 +317,12 @@ export function railSection(): string {
   return nav.section === "result" && nav.resultChampionship ? "championships" : nav.section;
 }
 
-/** The library the `Session` rail entry returns to: the last one consulted.
+/** The library the `Cars & tracks` rail entry returns to: the last one consulted.
  * Stored with the screen (`rememberScreen`): an app reopened on its settings
- * must still send `Session` back to the tracks if that is where the user was. */
+ * must still send `Cars & tracks` back to the tracks if that is where the user was. */
 let lastLibrary: "cars" | "tracks" = "cars";
 
-/** Opens the session zone on the last library consulted (the `Session` rail
+/** Opens the session zone on the last library consulted (the `Cars & tracks` rail
  * entry, and the controller's Start button from outside the zone). */
 export function openSessionZone(): Promise<boolean> {
   return requestSection(lastLibrary);
@@ -388,7 +388,7 @@ export async function restoreStartScreen(): Promise<void> {
 }
 
 /** Called on every screen change (an effect of `AppShell`): the screen to
- * reopen on, and the library `Session` returns to. */
+ * reopen on, and the library `Cars & tracks` returns to. */
 export function rememberScreen(section: string): void {
   if (!KNOWN_SECTIONS.includes(section)) return;
   if (isLibrary(section)) lastLibrary = section;

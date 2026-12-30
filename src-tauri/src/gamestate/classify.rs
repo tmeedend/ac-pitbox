@@ -56,6 +56,7 @@ pub fn classify(tree: Tree, snap: &Snapshot) -> Index {
     c.mod_folders();
     c.sounds();
     c.extras();
+    c.other_files();
     c.game_backups();
     c.stored_copies();
     c.content_folders();
@@ -475,6 +476,35 @@ impl Classifier<'_> {
             }
             self.class[id as usize].claimants = claims.len().min(u16::MAX as usize) as u16;
             self.claims.insert(id, claims);
+        }
+    }
+
+    /// The single files of the active other mods (§7.3): hardlinks, so plain
+    /// files on the disk, told by the list their activation recorded.
+    fn other_files(&mut self) {
+        let snap = self.snap;
+        for other in snap.others.iter().filter(|o| o.is_active) {
+            let owner = self.known(OwnerKind::Other, &other.id);
+            for l in &other.links {
+                let Some(id) = self.tree.find_abs(Path::new(l)) else {
+                    continue;
+                };
+                if self.decided(id) || self.tree.node(id).kind != EntryKind::File {
+                    continue;
+                }
+                let Some(src) = other.root.as_ref().map(|r| r.join(self.tree.rel_path(id))) else {
+                    continue;
+                };
+                let ours = crate::extras::is_still_ours(&src, &self.tree.abs_path(id));
+                self.decide(
+                    id,
+                    Population::Extra,
+                    State::Posed,
+                    (!ours).then_some(Drift::Modified),
+                    owner,
+                );
+                self.sources.insert(id, src);
+            }
         }
     }
 

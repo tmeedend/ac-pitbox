@@ -10,12 +10,12 @@
   import { errorText } from "$lib/errors";
   import { fmtSize } from "$lib/format";
   import {
+    CARRY_KEYS,
     PITBOX_FILTERS,
-    pitboxFileName,
+    exportFileName,
     shareCandidates,
     shareExport,
     type Candidate,
-    type Carry,
     type ExportRequest,
   } from "$lib/share/share";
   import Modal from "$lib/components/ui/Modal.svelte";
@@ -29,12 +29,6 @@
     onclose: () => void;
   }
   let { request, name, options, onclose }: Props = $props();
-
-  const WHY: Record<Exclude<Carry, "yes">, string> = {
-    protected: "share.carry.protected",
-    no_files: "share.carry.noFiles",
-    not_here: "share.carry.notHere",
-  };
 
   let candidates = $state<Candidate[] | null>(null);
   let carried = $state<string[]>([]);
@@ -58,7 +52,7 @@
   const ready = $derived(!busy && (carried.length === 0 || rights));
 
   async function run() {
-    const path = await save({ title: t("share.exportTitle"), defaultPath: pitboxFileName(name), filters: PITBOX_FILTERS });
+    const path = await save({ title: t("share.exportTitle"), defaultPath: exportFileName(name, "pitbox"), filters: PITBOX_FILTERS });
     if (!path) {
       if (!options && candidates?.length === 0) onclose();
       return;
@@ -96,7 +90,7 @@
               />
               <span class="name">{c.name}</span>
               <span class="meta mono">
-                {c.carry === "yes" ? fmtSize(c.bytes) : t(WHY[c.carry])}
+                {c.carry === "yes" ? fmtSize(c.bytes) : t(CARRY_KEYS[c.carry])}
               </span>
             </label>
           </li>

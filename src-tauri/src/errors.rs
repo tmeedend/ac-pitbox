@@ -85,6 +85,12 @@ pub const SHARE_TOO_NEW: &str = "errors.shareTooNew";
 /// preset of Content Manager's, a mod protected or without its files
 /// (PITBOX§5).
 pub const SHARE_NOT_EXPORTABLE: &str = "errors.shareNotExportable";
+/// Its models are encrypted: its author did not mean it to be handed on
+/// (PITBOX§5.9).
+pub const SHARE_PROTECTED: &str = "errors.shareProtected";
+/// An archive of mods whose `pitbox.json` lists what only a `.pitbox` carries
+/// (PITBOX§6.2).
+pub const ARCHIVE_IS_PITBOX: &str = "errors.archiveIsPitbox";
 // The real weather of a past day (CHAMP§5.5): the round has no reading of it
 // (or one with no condition at all); its date is not a date (`YYYY-MM-DD`);
 // the day is not over yet, or before the archive begins (1940); the track has
@@ -150,7 +156,6 @@ pub const VERSION_NOT_FOUND: &str = "errors.versionNotFound";
 pub const ACTIVE_VERSION_NOT_FOUND: &str = "errors.activeVersionNotFound";
 pub const NO_ACTIVE_VERSION: &str = "errors.noActiveVersion";
 pub const NO_VERSION_TO_ACTIVATE: &str = "errors.noVersionToActivate";
-pub const NO_ACTIVE_VERSION_TO_EXPORT: &str = "errors.noActiveVersionToExport";
 pub const VERSION_FILES_MISSING: &str = "errors.versionFilesMissing";
 // Suppression d'une version (§10) : la version en place n'est pas
 // supprimable — en activer une autre d'abord est une décision, pas un détail.
@@ -188,6 +193,8 @@ pub const REAL_FOLDER_IN_CONTENT: &str = "errors.realFolderInContent";
 pub const REAL_APP_FOLDER_UNTOUCHED: &str = "errors.realAppFolderUntouched";
 pub const REAL_APP_FOLDER_EXISTS: &str = "errors.realAppFolderExists";
 pub const NOT_A_JUNCTION: &str = "errors.notAJunction";
+/// A file an "other" mod laid could not be taken out: the game, most often.
+pub const LAID_FILE_IN_USE: &str = "errors.laidFileInUse";
 pub const NOT_DEPLOYED_BY_PITBOX: &str = "errors.notDeployedByPitbox";
 // Chemin non-Windows (create_junction) : jamais atteint sur la cible réelle.
 #[allow(dead_code)]

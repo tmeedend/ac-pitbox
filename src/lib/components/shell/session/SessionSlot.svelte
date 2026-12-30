@@ -67,18 +67,16 @@
   const isCar = $derived(kind === "car");
 </script>
 
-<!-- Clic sur la vignette ou le nom : c'est la zone qui NAVIGUE (SPEC SESSION§1).
+<!-- Clic sur la vignette ou le nom : la fiche (SPEC SESSION§1).
      Les menus de livrée/layout et la ligne « Mon pilote » sont ses frères dans
-     le DOM, jamais ses enfants — un clic qui visait un menu ne doit pas éjecter
-     vers la bibliothèque. -->
+     le DOM, jamais ses enfants — un clic qui visait un menu ne doit pas ouvrir
+     la fiche. -->
 <button
   class="pick"
   type="button"
   onclick={onpress}
-  title={slot === "picked" ? (isCar ? t("session.carTooltip") : t("session.trackTooltip")) : undefined}
-  aria-label={name != null
-    ? `${name} — ${isCar ? t("session.changeCar") : t("session.changeTrack")}`
-    : undefined}
+  title={slot === "picked" ? t("session.openSheet") : undefined}
+  aria-label={name != null ? `${name} — ${t("session.openSheet")}` : undefined}
 >
   <div
     class="thumb"
@@ -98,12 +96,11 @@
       {:else if !pending}<span class="thumb-ic">{isCar ? "🚗" : "🏁"}</span>{/if}
       {#if outline}<img class="outline" src={outline} alt="" />{/if}
       <!-- Le libellé n'est pas supprimé, il est différé (SPEC SESSION§1) : au
-           survol et au focus clavier seulement, sur un voile PLEIN — au
-           moment où l'on décide de changer, la voiture actuelle n'est
-           plus l'information utile, et un voile partiel rendrait le
-           libellé illisible sur une photo imprévisible. -->
+           survol et au focus clavier seulement, sur un voile PLEIN — un voile
+           partiel rendrait le libellé illisible sur une photo imprévisible.
+           « Changer » n'est pas ici : c'est le bouton du titre de bloc. -->
       <span class="veil"
-        ><span aria-hidden="true">✎</span>{isCar ? t("session.changeCar") : t("session.changeTrack")}</span
+        >{t("session.openSheet")}<span aria-hidden="true">›</span></span
       >
     {:else if slot === "empty"}
       <span class="invite"
@@ -139,8 +136,8 @@
   /* Zone qui NAVIGUE (SPEC SESSION§1) : vignette + nom + source, et rien d'autre.
      C'est un `<button>` FRÈRE des champs, jamais leur parent — un bouton qui
      contient des contrôles interactifs est invalide en HTML et casse la
-     navigation clavier, et un clic qui visait un menu ne doit jamais éjecter
-     vers la bibliothèque. */
+     navigation clavier, et un clic qui visait un menu ne doit jamais ouvrir
+     la fiche. */
   .pick {
     display: block;
     width: 100%;
@@ -218,7 +215,7 @@
      The box is positioned against `.blk` (`SessionColumn`), not against the
      button: `.pick` stays static on purpose, so that the photo spans the
      fields too. It ignores the pointer — a click that missed a menu by a few
-     pixels must not eject to the library, so only the name navigates.
+     pixels must not open the sheet, so only the name navigates.
      Stacking without `z-index`: the photo comes first in tree order, and the
      name and the fields are positioned after it (`relative` here and in
      `SessionColumn`), so they paint above. A negative `z-index` would need a
@@ -265,9 +262,8 @@
     font-size: 34px;
     opacity: 0.6;
   }
-  /* Voile du libellé différé (SPEC SESSION§1) : plein, pas dégradé — au moment où
-     l'on décide de changer, la photo n'est plus l'information utile, et un
-     voile partiel rendrait le texte illisible sur une image imprévisible. Au
+  /* Voile du libellé différé (SPEC SESSION§1) : plein, pas dégradé — un voile
+     partiel rendrait le texte illisible sur une image imprévisible. Au
      focus clavier comme au survol : le libellé doit être atteignable sans
      souris. */
   .veil {

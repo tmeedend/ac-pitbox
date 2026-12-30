@@ -63,7 +63,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Saison à week-ends de formats différents** | en partie : une manche réelle porte son week-end (sprints 2021 et 2026) ; reste le mélange de formats et d'engagés ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
 | **Horaires réels sans source** | à compléter si une source se trouve : quatre courses de 1991, presque tout hors Grand Prix | `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
-| **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; lot 7 fait (traduire les descriptions des mods, 2026-12-28), à essayer avec un vrai assistant ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
+| **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; **livré dans l'installateur depuis la 0.13.0, sans ses outils de championnat** (à rallumer avec eux : `championship::OFFERED`) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; lot 7 fait (traduire les descriptions des mods, 2026-12-28), à essayer avec un vrai assistant ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
@@ -1619,8 +1619,8 @@ pastille `livery.png` ni de « dont N ajouté ».
         glissant dans Claude ; un championnat de Formule 1 1991 demandé en
         langage courant est arrivé en brouillon avec sa météo, ses pilotes et
         ses écuries. **Restent** ChatGPT de bureau et Gemini CLI ;
-        **à vérifier** : que l'installateur NSIS pose bien `pitbox-mcp.exe` à
-        côté de `pitbox.exe` (lu dans les sources du bundler, jamais vu) ;
+        l'installateur NSIS embarque bien `pitbox-mcp.exe` à côté de
+        `pitbox.exe` (contenu du paquet lu le 2026-12-29) ;
       - **piège** : `cargo run` et `tauri dev` ne savent plus quel binaire
         lancer sans le `default-run = "pitbox"` de `Cargo.toml` ;
       - **piège payé** (2026-11-29) : `tauri dev` ne construit que ce binaire
@@ -1628,8 +1628,7 @@ pastille `livery.png` ni de « dont N ajouté ».
         le pont manquant. `beforeDevCommand` passe donc par `npm run
         dev:tauri`, qui construit `pitbox-mcp` avant de lancer Vite. Sur la
         machine de développement, il existait par hasard (construit par les
-        tests). Que `tauri build` le construise et le pose dans
-        l'installateur reste à voir sur un vrai paquet ;
+        tests). `tauri build`, lui, le construit et l'embarque ;
       - **lot 2 fait** (2026-11-29) : les sources dans la proposition (une
         absence couverte ne refuse plus le brouillon), gardées dans
         `championship.proposed_sources`, montrées sous le contenu manquant

@@ -14,19 +14,19 @@ sur les quatre écrans de la zone session (§7.2) — bibliothèques, Pilote,
 réglages de la session.
 
 **La colonne est la session, et ses parties sont des destinations** (§7.2) : la
-carte circuit ouvre la bibliothèque des circuits, la carte voiture celle des
-voitures, la ligne `PILOTE` l'écran Pilote, un type de session ses réglages.
-Elle porte le type de session (SESSION§1.1), **deux blocs à l'anatomie
+carte circuit ouvre la fiche du circuit, la carte voiture celle de la voiture,
+leur bouton « Changer » la bibliothèque, la ligne `PILOTE` l'écran Pilote, un
+type de session ses réglages. Elle porte le type de session (SESSION§1.1), **deux blocs à l'anatomie
 identique** — vignette, nom, source, puis les champs — et le lancement :
 
 ```
-CIRCUIT
-  [ vignette ]                     ← cliquable : ouvre la bibliothèque
+CIRCUIT ───────────── [ Changer ]  ← ouvre la bibliothèque
+  [ vignette ]                     ← cliquable : ouvre la fiche
   Imola
   Kunos
   LAYOUT     Imola — layout unique     (statique : une seule option)
   SKIN       Celui d'origine     ▾
-VOITURE
+VOITURE ───────────── [ Changer ]
   [ vignette ]
   Porsche 718 Boxster S
   Porsche · 2016
@@ -55,7 +55,7 @@ suffisent : le repli `PERFORMANCE` et des **vignettes adaptatives** — sous un
 seuil de hauteur (une requête de conteneur à 960 px, jamais de média), les
 photos de voiture et de circuit passent **en fond de leur bloc**, assombries
 et floutées, sous le nom et les champs ; elles ne sont jamais rognées en
-bandeau. Seul le nom mène alors à la bibliothèque. **La liste des types ne se
+bandeau. Seul le nom mène alors à la fiche. **La liste des types ne se
 replie jamais.**
 
 ### 1.1 Le type de session EST la navigation
@@ -121,10 +121,10 @@ Règles communes aux champs de la colonne :
   jusqu'à son plus long libellé, et le déclencheur montre le nom complet au
   survol et au focus.
 
-**Chaque emplacement a trois états**, et aucun bouton « Changer » :
+**Chaque emplacement a trois états** :
 
 - **Choisi** : photo, nom, métadonnée. Au survol et au focus clavier, un voile
-  plein porte « ✎ Changer de voiture / de circuit ». La photo de la voiture est
+  plein porte « Ouvrir la fiche ». La photo de la voiture est
   sa vignette sous le preset choisi pour elle (GRILLE§5.6), Officiel par
   défaut, quand les vignettes sont allumées.
 - **Vide** : trame diagonale, « ＋ Choisir une voiture ». **L'app ne choisit
@@ -134,15 +134,14 @@ Règles communes aux champs de la colonne :
 - **Impasse** : Assetto Corsa introuvable ou chemin mal renseigné — « Aucune
   voiture détectée », et le clic ouvre **Réglages › Chemins**.
 
-**Un clic ouvre la bibliothèque, deux ouvrent la fiche**, et les deux gestes
-sont **comptés par l'écran**, jamais confiés à l'événement `dblclick` du
-navigateur : le premier clic changerait d'écran entre les deux moitiés du
-geste, et l'historique enregistrerait un écran que personne n'a regardé. Le
-clic simple attend donc un quart de seconde. Un emplacement vide ou en impasse
-n'a pas de fiche : le double-clic y vaut le simple.
+**Un geste par cible, jamais de double-clic ici** : un clic sur la vignette ou
+le nom ouvre la fiche ; **« Changer »**, toujours visible dans le titre du
+bloc, ouvre la bibliothèque. Quand cette bibliothèque est déjà à l'écran, le
+bouton paraît enfoncé. Un emplacement vide ou en impasse n'a pas de fiche ni de
+bouton « Changer » : le clic mène où dit son invitation.
 
 **Un clic qui vise un menu de la carte** (livrée, layout, skins de circuit,
-pilote) **n'éjecte jamais vers la bibliothèque** : la zone qui navigue est un
+pilote) **n'ouvre jamais la fiche** : la zone qui navigue est un
 bouton frère de ces menus, jamais leur parent.
 
 `Ouvrir Content Manager` vit au pied du rail (§7.2), pas dans cette colonne.
@@ -318,14 +317,14 @@ devient un fourre-tout.
 | Page dédiée | les adversaires | filtres, générateur, plateau |
 
 **Communs aux quatre types** : « Simulation » (dégâts, consommation, usure, puis
-chauffe-pneus et ligne idéale) et les conditions. **Un double-clic sur
+chauffe-pneus, pénalités et ligne idéale) et les conditions. **Un double-clic sur
 l'un des trois curseurs le remet à 100 %**, la valeur réelle, qu'un glissé
 n'atteint qu'au hasard. **Options de
 session** ne porte que ce qui dépend du type : départ en Practice ; ghost car
-et son avance en Hotlap ; tours, qualification, essais libres et
-position de départ en Course ; tours en Track day. **Pas de pénalités
-ni de sanction du faux départ** : AC part toujours avec les deux désactivées
-(`DISC§5`). Ordre invariant :
+et son avance en Hotlap ; tours, qualification, essais libres, faux départ et
+position de départ en Course ; tours et faux départ en Track day. **Les
+pénalités et la sanction du faux départ sont celles du jeu**, désactivées par
+défaut ; un championnat ne les prend jamais (`DISC§5`). Ordre invariant :
 Options de session et Simulation **côte à côte** (la première, faite de
 champs courts, prend la part la plus étroite), puis Conditions **dessous, sur
 toute la largeur** : bandes météo, bande jour/nuit et état de piste sont ce

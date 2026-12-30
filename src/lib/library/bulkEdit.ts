@@ -2,7 +2,7 @@
 // l'import en masse (voir library.ts) : ici on modifie des mods déjà
 // présents en bibliothèque, sélectionnés à plusieurs.
 import { invoke } from "@tauri-apps/api/core";
-import type { ExportReport } from "$lib/workshop/maintenance";
+import type { ContentReport } from "$lib/share/share";
 
 export interface BulkFailure {
   id: string;
@@ -34,7 +34,7 @@ export interface BulkProgress {
 
 export interface BulkExportItem {
   id: string;
-  report: ExportReport | null;
+  report: ContentReport | null;
   error: string | null;
 }
 

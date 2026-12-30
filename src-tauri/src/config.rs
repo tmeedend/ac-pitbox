@@ -60,7 +60,7 @@ pub struct Prefs {
     pub keep_source_archive: bool,
     /// Mécanisme de déploiement dans `content/` (§2) : "hardlink" (défaut,
     /// zéro droits admin, exige que bibliothèque et jeu soient sur le même
-    /// disque) ou "symlink" (junction `mklink /D`, tout disque, exige le mode
+    /// disque) ou "symlink" (`mklink /D`, tout disque, exige le mode
     /// développeur ou une élévation). Un mod à couches actives est toujours
     /// déployé par hardlinks quel que soit ce réglage — composer plusieurs
     /// sources en une seule ne se fait pas via une simple junction, voir
@@ -344,6 +344,9 @@ pub struct ConfigValidation {
     pub quickbms: Check,
     /// Prérequis du mode de déploiement choisi (§2, `prefs.deploy_mode`).
     pub deploy_mode: Check,
+    /// The mode the two folders call for (§2): hardlinks on one drive,
+    /// symlinks on two. `None` until both are set.
+    pub suggested_deploy_mode: Option<&'static str>,
     /// Vrai si tous les `required` sont OK (la config peut être validée).
     pub is_valid: bool,
 }
@@ -490,6 +493,12 @@ pub fn validate(cfg: &AppConfig) -> ConfigValidation {
         }
     };
 
+    let suggested_deploy_mode = cfg
+        .ac_install_path
+        .as_ref()
+        .zip(cfg.library_path.as_ref())
+        .map(|(ac, lib)| if same_drive(ac, lib) { "hardlink" } else { "symlink" });
+
     let is_valid = ac_ok && content_ok && writable_ok && lib_ok && cm_ok && sz_ok && deploy_ok;
 
     ConfigValidation {
@@ -501,6 +510,7 @@ pub fn validate(cfg: &AppConfig) -> ConfigValidation {
         sevenzip,
         quickbms,
         deploy_mode,
+        suggested_deploy_mode,
         is_valid,
     }
 }
@@ -554,6 +564,25 @@ mod tests {
         let v = validate(&cfg);
         assert!(!v.deploy_mode.ok, "disques différents : prérequis hardlink non rempli");
         assert!(!v.is_valid);
+    }
+
+    /// §2: the drives decide, whatever mode is set.
+    #[test]
+    fn the_suggested_mode_follows_the_drives() {
+        if !cfg!(windows) {
+            return;
+        }
+        let on = |ac: &str, lib: Option<&str>| {
+            validate(&AppConfig {
+                ac_install_path: Some(PathBuf::from(ac)),
+                library_path: lib.map(PathBuf::from),
+                ..Default::default()
+            })
+            .suggested_deploy_mode
+        };
+        assert_eq!(on(r"C:\ac", Some(r"C:\library")), Some("hardlink"));
+        assert_eq!(on(r"C:\ac", Some(r"D:\library")), Some("symlink"));
+        assert_eq!(on(r"C:\ac", None), None, "nothing to say yet");
     }
 
     #[test]

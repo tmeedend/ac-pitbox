@@ -25,9 +25,11 @@
   <ul>
     {#each items as sk (sk.id)}
       {@const on = active.has(sk.name)}
-      <li class:off={!on} title={on ? t("detail.trackSkinActiveOn") : t("detail.trackSkinActiveOff")}>
-        <Switch {on} label={sk.name} disabled={skins.busy} onclick={() => skins.toggle(sk.name)} />
+      {@const freed = sk.content_state === "skeleton"}
+      <li class:off={!on} title={freed ? t("showcase.explainAddon") : on ? t("detail.trackSkinActiveOn") : t("detail.trackSkinActiveOff")}>
+        <Switch {on} label={sk.name} disabled={skins.busy || freed} onclick={() => skins.toggle(sk.name)} />
         <span class="name">{sk.name}</span>
+        {#if freed}<span class="freed">{t("showcase.state")}</span>{/if}
         {#if sk.source_archive}<span class="src mono" title={sk.source_archive}>{sk.source_archive}</span>{/if}
       </li>
     {/each}
@@ -75,6 +77,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .freed {
+    flex: none;
+    font-size: 11px;
+    color: var(--muted);
   }
   .src {
     max-width: 180px;

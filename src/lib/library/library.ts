@@ -263,7 +263,11 @@ export interface ImportedMod {
     | "HOST_UNKNOWN"
     | "REHYDRATED"
     | "LAYER_REHYDRATED"
-    | "LAYER_REPLACE";
+    | "LAYER_REPLACE"
+    // The layer is already there, file for file (§4.3).
+    | "LAYER_DUPLICATE"
+    // Nothing written: it looks like a layer already there, see `twin`.
+    | "LAYER_TWIN";
   version_label: string | null;
   conflict: FuzzyConflict | null;
   /** Décompte de comparaison (§4.4), présent pour EXTENSION/AMBIGUOUS. */
@@ -285,6 +289,25 @@ export interface ImportedMod {
   /** UPDATE_REPLACE of a car whose sound mod was on (§8.3): the mod came off
    * the version left, the update plays its own sound. Absent otherwise. */
   sound_off?: SoundOff;
+  /** What an `ImportDecision` about this one is keyed by: `id_interne` names
+   * the host once a layer is attached. */
+  decision_key?: string;
+  /** LAYER_TWIN: the layer it may be an update of. EXTENSION: the one it was
+   * laid beside, nobody being there to ask (bulk import). */
+  twin?: LikelyTwin;
+  /** EXTENSION, PARKED: the new layer, and whether its author ships it as an
+   * option: filed, left off until the report's answer (PITBOX§6.2). */
+  layer_id?: string;
+  optional?: boolean;
+}
+
+/** A layer of the same host that shares its archive name or its files (§4.3). */
+export interface LikelyTwin {
+  layer_id: string;
+  name: string;
+  imported_at: string;
+  shared: number;
+  total: number;
 }
 
 /** A sound mod taken off its car because the car changed version (§8.3). */
@@ -296,7 +319,7 @@ export interface SoundOff {
 /** Décision de reprise pour un import ambigu (§4.4) ou un fragment (§4.3bis). */
 export interface ImportDecision {
   id: string;
-  decision: "update" | "extension" | "park" | "standalone";
+  decision: "update" | "extension" | "park" | "standalone" | "layer_add" | `layer_replace:${string}`;
 }
 
 /** Couche/extension rattachée à une base (§4.4). */
@@ -340,6 +363,8 @@ export interface SubImported {
   /** Rien n'a été rangé : l'hôte manque et l'utilisateur n'a pas encore tranché
    * (§4.3bis). Même question, et même réponse, que pour une couche sans sa base. */
   awaiting_decision?: boolean;
+  /** Its `pitbox.json` recognised one already here (PITBOX§6.2). */
+  change: "added" | "updated" | "already_here";
 }
 
 /** Une couche rangée sur une app pendant cet import (§8.4). */
@@ -387,6 +412,9 @@ export interface OtherImported {
   game_files_replaced?: number;
   /** It was without its files and got them back (ESPACE§5.6). */
   rehydrated: boolean;
+  /** Its `pitbox.json` recognised one already here (PITBOX§6.2). */
+  updated: boolean;
+  already_here: boolean;
 }
 
 export interface ArchiveResult {
@@ -549,7 +577,7 @@ export interface BulkMod {
 /** A skin pack, sound or app the execution will file (§8.3, §8.4). `target`:
  *  the car or track it attaches to, or the app's own name. */
 export interface BulkAddon {
-  kind: "skin" | "sound" | "app";
+  kind: "skin" | "sound" | "app" | "layer" | "other";
   target: string;
 }
 

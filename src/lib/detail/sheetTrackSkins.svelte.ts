@@ -12,6 +12,7 @@ import {
   type SubModRow,
 } from "$lib/inventory/submods";
 import type { SheetSubsHost } from "$lib/detail/sheetSounds.svelte";
+import { bumpLibraryVersion } from "$lib/library/libraryVersion.svelte";
 
 export class SheetTrackSkins {
   #host: SheetSubsHost;
@@ -44,6 +45,8 @@ export class SheetTrackSkins {
     try {
       await setTrackSkinActive(this.#host.id, name, !wasActive);
       this.active = wasActive ? this.active.filter((n) => n !== name) : [...this.active, name];
+      // The session column shows the same switches.
+      bumpLibraryVersion();
     } catch (e) {
       this.#host.setError(errorText(e));
     } finally {

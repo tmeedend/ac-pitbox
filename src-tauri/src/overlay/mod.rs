@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 // One file per table family; the facade below keeps every caller on
 // `overlay::…`, as when all of it lived in a single file.
+mod about;
 mod apps;
 mod categories;
 mod championships;
@@ -37,6 +38,7 @@ mod submods;
 mod tests;
 mod usage;
 
+pub use about::*;
 pub use apps::*;
 pub use categories::*;
 pub use championships::*;

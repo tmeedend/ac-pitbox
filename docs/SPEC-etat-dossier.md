@@ -109,7 +109,7 @@ Déterminée au scan, dans cet ordre (le premier qui répond gagne) :
 | 1 | **Livrée, app, autre mod** (junction) | reparse point de type junction, cible résolue en bibliothèque | `content/cars/x/skins/red`, `apps/lua/RSS_Settings` |
 | 2 | **Dossier d'un mod** | ancêtre le plus proche portant `.pitbox-deployed.json` | `content/cars/rss_gtm_lanzo_v10/…` |
 | 3 | **Son de voiture remplacé** | `content/cars/<id>/sfx/` d'une voiture dont un son est actif | `content/cars/ks_bmw_m3_e30/sfx/` |
-| 4 | **Ajout au jeu** | chemin présent dans `extra_links` (ajouts et « autres mods ») | `extension/textures/common/rss/…` |
+| 4 | **Ajout au jeu** | chemin présent dans `extra_links`, ou fichier isolé posé par un « autre mod » actif (hardlink, comparé à l'exemplaire de bibliothèque) | `extension/textures/common/rss/…` |
 | 5 | **Contenu d'origine** | dossier de 1er niveau de `content/cars` ou `content/tracks` dont l'id est dans `kunos_content_dates.json` (`kunos_dates::is_official`) | `content/cars/ks_ferrari_f2004` |
 | 6 | **Mod non géré** | même niveau, id inconnu de la table, entité `is_unmanaged` en base | `content/cars/vrc_formula_na_2021` |
 | 7 | **Reste** | tout le reste | `extension/config/tracks/loaded/…`, `system/…`, `dwrite.dll` |

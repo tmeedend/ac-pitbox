@@ -536,6 +536,10 @@ fn write_zip(
             version: 1,
             path: ROOT.into(),
             requires: Default::default(),
+            about: Default::default(),
+            original: None,
+            optional: false,
+            also: Vec::new(),
         }],
     };
     zip.start_file(crate::share::MANIFEST, deflated).map_err(err)?;

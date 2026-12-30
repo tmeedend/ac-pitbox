@@ -114,8 +114,12 @@ quelle que soit l'architecture de Pit Box.
     à côté : le chemin passe par le paquet.
   - Le pont introuvable à côté de Pit Box est signalé, et l'installation dans
     Claude est alors impossible.
-- **Le connecteur suit les championnats** : tant que `FEATURE_CHAMPIONSHIPS`
-  les cache dans les builds livrés, le connecteur l'est aussi.
+- **Sans les championnats, le connecteur reste, mais n'en dit rien.** Tant
+  que `FEATURE_CHAMPIONSHIPS` les cache dans les builds livrés, leurs outils
+  (championnats, écuries, règlements, formats de week-end), leur modèle de
+  demande et leurs consignes sont retirés ; un appel par leur nom est refusé
+  comme un outil inconnu. Restent la bibliothèque, les sessions, les grilles,
+  les plans météo, le classement et la traduction des descriptions.
 
 ## 4. Ce que l'IA peut lire
 

@@ -70,6 +70,8 @@ export interface ConfigValidation {
   sevenzip: Check;
   quickbms: Check;
   deploy_mode: Check;
+  /** What the two folders call for (§2); null until both are set. */
+  suggested_deploy_mode: Prefs["deploy_mode"] | null;
   is_valid: boolean;
 }
 

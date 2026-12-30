@@ -4,7 +4,7 @@
 //
 // Out of `DetailPage.svelte`, like `actions.svelte.ts`: the page keeps what is
 // shown, this keeps the sound gestures and their state. `EngineSoundPanel`
-// only draws them — it is unmounted on every tab switch.
+// and `EngineSoundBlock` only draw them — unmounted on every tab switch.
 import { errorText } from "$lib/errors";
 import { activateSound, listSubMods, restoreSound, type SubModRow } from "$lib/inventory/submods";
 import { stopEngine, toggleEngine } from "$lib/detail/enginePlayer.svelte";
@@ -26,6 +26,14 @@ export class SheetSounds {
   list = $state<SubModRow[]>([]);
   /** A sound is being deployed: the radio buttons are disarmed meanwhile. */
   busy = $state(false);
+  /** The panel of the scene is open. Here and not in `SceneTools`, so that the
+   * Installation tab can open it; the scene closes it when it goes away. */
+  panelOpen = $state(false);
+
+  /** How many sounds one can choose from, the car's own included. */
+  get choices(): number {
+    return this.list.length + 1;
+  }
 
   /** Must be built while the page initialises: it registers the effect that
    * stops the engine. */

@@ -13,7 +13,7 @@ use rusqlite::Connection;
 use serde::Serialize;
 
 use crate::config::AppConfig;
-use crate::{activation, export, maintenance, overlay};
+use crate::{activation, maintenance, overlay};
 
 /// Progression d'un lot. Émise sous `bulk:progress` par la façade — miroir de
 /// `BulkProgress` dans `src/lib/bulkEdit.ts`, les deux se changent ensemble.
@@ -160,7 +160,7 @@ impl BulkReport {
 #[derive(Debug, Clone, Serialize)]
 pub struct BulkExportItem {
     pub id: String,
-    pub report: Option<export::ExportReport>,
+    pub report: Option<crate::share::pack::ExportReport>,
     pub error: Option<String>,
 }
 
@@ -288,7 +288,7 @@ pub fn export(
             break;
         }
         ctx.tick(i + 1, ids.len(), id);
-        out.push(match export::export_mod(conn, cfg, id, dest_dir) {
+        out.push(match crate::share::pack::export_to_dir(conn, cfg, id, dest_dir) {
             Ok(report) => BulkExportItem {
                 id: id.clone(),
                 report: Some(report),

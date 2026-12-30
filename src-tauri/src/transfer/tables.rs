@@ -60,6 +60,8 @@ pub(super) const TABLES: &[(&str, Out, In)] = &[
     ("sub_mods", Out::Keep, In::Replace),
     ("apps", Out::Keep, In::Replace),
     ("other_mods", Out::Keep, In::Replace),
+    // What each says of itself in its `pitbox.json` (PITBOX§2.2), by entity.
+    ("content_about", Out::Keep, In::Ignore),
     ("usage", Out::Keep, In::Usage),
     ("history", Out::Keep, In::Journal),
     // The tech sheet: what the physics says is computed again here for the

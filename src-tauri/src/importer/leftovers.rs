@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::Connection;
 
 use super::filing::process_found;
+use super::guide::Scan;
 use super::{
     auto_activate, auto_activate_apps, fm_id, is_archive_file, is_owner_active, make_temp_dir, sanitize, tail_ratio,
     AppLayerImported, ArchiveResult, ArchiveSource, TAIL_APPS_END,
@@ -391,6 +392,10 @@ pub(super) fn sweep_leftovers(
     pack: Option<&str>,
     result: &mut ArchiveResult,
 ) {
+    // An "other" mod declared at the root of the archive is all of it.
+    if consumed.iter().any(|c| c == workdir) {
+        return;
+    }
     // Le journal (§4.6) décrit le dernier passage de cette archive : on repart
     // d'une ardoise propre plutôt que d'empiler. Indispensable ici et pas
     // seulement au niveau du mod — une archive réimportée à l'identique classe
@@ -907,26 +912,14 @@ fn flush_app_layers(f: &Filer, parts: Vec<AppLayerPart>, result: &mut ArchiveRes
                 .unwrap_or_else(|| f.archive_name.to_string())
                 .as_str(),
         );
-        // `copy: false` : le staging est un temporaire à nous, il se vide.
-        match layers::store_layer(
-            f.conn,
-            f.library,
-            &app_id,
-            crate::layers::HostKind::App,
-            &name,
-            &staged,
-            false,
-            &diff,
-            f.archive_name,
-            f.res_mode,
-        ) {
-            Ok(_) => {
-                // Remplacer le script principal d'une app change ce qu'elle
-                // *est* : autorisé, mais jamais en silence (§8.4). Lu sur
-                // le staging, avant qu'il ne soit consommé.
-                let replaces_main_script = ["py", "lua"]
-                    .iter()
-                    .any(|ext| staged.join(format!("{app_id}.{ext}")).is_file());
+        // Remplacer le script principal d'une app change ce qu'elle
+        // *est* : autorisé, mais jamais en silence (§8.4). Lu sur
+        // le staging, avant qu'il ne soit consommé.
+        let replaces_main_script = ["py", "lua"]
+            .iter()
+            .any(|ext| staged.join(format!("{app_id}.{ext}")).is_file());
+        match file_app_layer(f, &app_id, &name, &staged, &diff) {
+            Ok(()) => {
                 if replaces_main_script {
                     log::warn!("app layer {name}: replaces the main script of {app_id}");
                 }
@@ -948,6 +941,60 @@ fn flush_app_layers(f: &Filer, parts: Vec<AppLayerPart>, result: &mut ArchiveRes
         }
         remove_temp(&staged);
     }
+}
+
+/// Files one app's layer, or finds it already there (§4.3): the same files
+/// change nothing, and the same mod's layer is refilled when the new files
+/// cover every one of the old — nothing of it would have shown anyway. Any
+/// other look-alike is laid beside: nothing here can ask.
+fn file_app_layer(
+    f: &Filer,
+    app_id: &str,
+    name: &str,
+    staged: &Path,
+    diff: &identity::DiffStats,
+) -> Result<(), String> {
+    use crate::layers::{HostKind, Twin};
+    let twin = layers::twin_of(f.conn, f.library, app_id, HostKind::App, staged, f.archive_name)?;
+    let previous = match twin {
+        Twin::Same(layer) if !layer.is_skeleton() => return Ok(()),
+        Twin::Same(layer) => Some(layer),
+        Twin::Likely(l) if l.shared == l.total => crate::overlay::get_layer(f.conn, &l.layer_id)
+            .map_err(|e| e.to_string())?
+            .filter(|layer| layer.name == name),
+        _ => None,
+    };
+    // `copy: false` : le staging est un temporaire à nous, il se vide.
+    match previous {
+        Some(layer) => {
+            crate::apps::settle_before_layer_change(f.conn, f.cfg, app_id)?;
+            layers::refill_layer(
+                f.conn,
+                f.library,
+                &layer,
+                staged,
+                diff,
+                f.archive_name,
+                f.res_mode,
+                true,
+            )?;
+        }
+        None => {
+            layers::store_layer(
+                f.conn,
+                f.library,
+                app_id,
+                HostKind::App,
+                name,
+                staged,
+                false,
+                diff,
+                f.archive_name,
+                f.res_mode,
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Conserve une archive imbriquée qu'on n'a pas su ouvrir (§7.3) — sans jamais
@@ -1087,10 +1134,20 @@ fn file_nested(
     depth: u8,
     discovered: &mut Vec<(String, OwnerKind)>,
 ) {
-    let found = super::scan_mods(f.conn, extracted);
-    let subs = modscan::scan_subs(extracted);
-    let apps = modscan::scan_apps(extracted);
-    if found.is_empty() && subs.is_empty() && apps.is_empty() {
+    let scan = match Scan::of(extracted, &super::known_track_ids(f.conn)) {
+        Ok(scan) => scan,
+        // Kept whole, inactive: a newer Pit Box, or the right screen, reads it.
+        Err(key) => {
+            log::warn!("nested archive {}: {key}, kept as it is", f.archive_name);
+            if let Some(other) =
+                crate::others::import_other(f.conn, f.library, f.archive_name, extracted, false, f.res_mode)
+            {
+                result.others.push(other);
+            }
+            return;
+        }
+    };
+    if scan.is_empty() {
         // Nothing recognised, but archives inside it: opened before concluding,
         // as at the first level — `outer.zip` holding only `car.zip` used to be
         // filed whole, and the car never reached the library. Within the depth
@@ -1101,14 +1158,16 @@ fn file_nested(
         file_opaque(f, extracted, result);
         return;
     }
-    let owners = file_nested_mods(f, extracted, &found, &subs, &apps, result, discovered);
+    let owners = file_nested_mods(f, extracted, &scan, result, discovered);
 
     // What surrounds them inside the archive is swept like the first level —
     // same two roots, same owners rules — with the mods that came out of it as
     // owners: the CSP config delivered beside the car in the zip is that car's
     // extra. It used to become an "other mod" of its own, which outlived the
     // car. No pack: a nested archive's mods are filed without one.
-    let consumed = consumed_paths(&found, &subs, &apps);
+    let mods = scan.mods();
+    let mut consumed = consumed_paths(&mods, &scan.subs, &scan.apps);
+    consumed.extend(scan.consumed());
     sweep_leftovers(
         f,
         None,
@@ -1116,7 +1175,7 @@ fn file_nested(
         extracted,
         &consumed,
         &owners,
-        &mod_dirs_of(&found),
+        &mod_dirs_of(&mods),
         None,
         result,
     );
@@ -1129,14 +1188,13 @@ fn file_nested(
 fn file_nested_mods(
     f: &Filer,
     root: &Path,
-    found: &[modscan::FoundMod],
-    subs: &[modscan::FoundSub],
-    apps: &[modscan::FoundApp],
+    scan: &Scan,
     result: &mut ArchiveResult,
     discovered: &mut Vec<(String, OwnerKind)>,
 ) -> Vec<(String, OwnerKind)> {
+    let (subs, apps) = (scan.subs.as_slice(), scan.apps.as_slice());
     let mut owners = Vec::new();
-    for fm in found {
+    for fm in &scan.found {
         if let Ok(imported) = process_found(
             f.conn,
             f.cfg,
@@ -1148,7 +1206,10 @@ fn file_nested_mods(
             None,
             None,
             false,
-            ArchiveSource::default(),
+            ArchiveSource {
+                declared: scan.declared(&fm.dir),
+                ..Default::default()
+            },
             // Contenu d'une archive imbriquée : rangé dans la queue
             // de la barre, qui n'a pas de part réservée par mod.
             &|_| {},
@@ -1169,6 +1230,7 @@ fn file_nested_mods(
             f.res_mode,
         ));
     }
+    scan.file_attached(f.conn, f.cfg, f.library, f.archive_name, false, f.res_mode, result);
     if !apps.is_empty() {
         // Same rule as at the first level (§8.4): an app held in a newer or
         // unknown edition is parked and asked.

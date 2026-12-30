@@ -108,7 +108,11 @@ export const FEATURE_MUSIC_ASSIGNMENTS: boolean = true;
  *  - the Championships part of the library transfer (`PARTS` of
  *    `workshop/transfer.ts`): never offered, so never sent;
  *  - the championship block of the result screen (`SessionReturn.svelte`),
- *    which no session reaches anyway without the screen.
+ *    which no session reaches anyway without the screen;
+ *  - the championship tools of the AI connector, withheld on the Rust side by
+ *    its own twin of this switch, **to be turned on with it**
+ *    (`championship::OFFERED`), and the line of Settings › AI connector that
+ *    says they are sent (`AiConnectorTab.svelte`).
  *
  * The tables exist in every base all the same — empty, created at opening
  * like any other: a build that turns this on later finds them there.

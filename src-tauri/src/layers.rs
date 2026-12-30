@@ -169,6 +169,85 @@ pub fn store_layer(
     Ok((id, extracted))
 }
 
+/// What an incoming layer is to those its host already has (§4.3).
+#[derive(Debug)]
+pub enum Twin {
+    /// Nothing here looks like it.
+    None,
+    /// The very same files — or, for a layer in the showcase, the paths its
+    /// manifest kept.
+    Same(overlay::LayerRow),
+    /// The same archive name, or at least half of the layer's files: an
+    /// update or another extension, and nothing on the disk says which.
+    Likely(LikelyTwin),
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct LikelyTwin {
+    pub layer_id: String,
+    /// As the user reads it in « Couches & extensions ».
+    pub name: String,
+    pub imported_at: String,
+    /// How many of the layer's `total` files the incoming one also brings.
+    pub shared: usize,
+    pub total: usize,
+}
+
+/// Compares the files of `dir` with each layer of `parent_id`.
+///
+/// **The archive's name never decides**: modders name their archives after
+/// the track, so two unrelated extensions of Spa both come as `spa.zip`, and
+/// replacing on the name alone deleted the first one. Nor do the files: two
+/// texture packs rewrite the same ones. Both only make a question.
+pub fn twin_of(
+    conn: &Connection,
+    library: &Path,
+    parent_id: &str,
+    kind: HostKind,
+    dir: &Path,
+    archive_name: &str,
+) -> Result<Twin, String> {
+    let incoming = crate::identity::rel_files(dir);
+    let mut likely: Option<(bool, LikelyTwin)> = None;
+    for layer in overlay::list_layers(conn, parent_id, kind).map_err(|e| e.to_string())? {
+        let Some(stored) = crate::libpath::resolve(Some(library), &layer.library_path) else {
+            continue;
+        };
+        let files = crate::skeleton::original_files(&stored);
+        let same = files == incoming
+            && (layer.is_skeleton()
+                || !crate::identity::content_differs(dir, &stored).unwrap_or_else(|e| {
+                    // Unread is not "the same": the question loses nothing.
+                    log::warn!("layer {} not compared: {e}", layer.id);
+                    true
+                }));
+        if same {
+            return Ok(Twin::Same(layer));
+        }
+        let shared = files.intersection(&incoming).count();
+        let same_archive = layer.source_archive.as_deref() == Some(archive_name);
+        if !same_archive && (shared == 0 || shared * 2 < files.len()) {
+            continue;
+        }
+        if likely
+            .as_ref()
+            .is_none_or(|(archive, l)| (same_archive, shared) > (*archive, l.shared))
+        {
+            likely = Some((
+                same_archive,
+                LikelyTwin {
+                    layer_id: layer.id,
+                    name: layer.display_name_user.unwrap_or(layer.name),
+                    imported_at: layer.imported_at,
+                    shared,
+                    total: files.len(),
+                },
+            ));
+        }
+    }
+    Ok(likely.map_or(Twin::None, |(_, l)| Twin::Likely(l)))
+}
+
 /// Gives an existing layer new content (§4.6ter): the same proposed folder,
 /// answered "add to the mod's folder" again, in a newer archive. The layer
 /// keeps its id, its place in the order and its on/off state — only what it
@@ -196,16 +275,11 @@ pub fn refill_layer(
 ) -> Result<(), String> {
     let dest =
         crate::libpath::resolve(Some(library), &layer.library_path).ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
-    // A stored path is a library path: anything else is not ours to empty.
-    if !dest.starts_with(library.join("layers")) {
-        return Err(format!("layer outside the library: {}", dest.display()));
-    }
-    if dest.exists() {
-        std::fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
-    }
     let kind = HostKind::parse(&layer.parent_kind);
     let res_dir = resources::resources_dir_for(library, kind.category(), &[&layer.parent_id]);
-    resources::file_mod(src_dir, &dest, &res_dir, mode, move_files, resources::Source::ModFolder)?;
+    swap_folder(&library.join("layers"), &dest, move_files, || {
+        resources::file_mod(src_dir, &dest, &res_dir, mode, move_files, resources::Source::ModFolder).map(|_| ())
+    })?;
     overlay::update_layer_content(
         conn,
         &layer.id,
@@ -215,6 +289,53 @@ pub fn refill_layer(
         &Local::now().to_rfc3339(),
     )
     .map_err(|e| e.to_string())
+}
+
+/// Runs `fill` to write new files into `dest`, a folder under `root`. The old
+/// ones step aside until the new ones are in, and come back if they cannot be:
+/// a full disk or a locked file must not leave the folder with neither. When
+/// they are `moved` rather than copied, those already in are nowhere else: a
+/// failure leaves them beside.
+pub(crate) fn swap_folder(
+    root: &Path,
+    dest: &Path,
+    moved: bool,
+    fill: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    // A stored path is a library path: anything else is not ours to empty.
+    if !dest.starts_with(root) || dest == root {
+        return Err(format!("outside the library: {}", dest.display()));
+    }
+    let aside = dest.exists().then(|| importer::unique_dir(dest));
+    if let Some(aside) = &aside {
+        std::fs::rename(dest, aside).map_err(|e| e.to_string())?;
+    }
+    if let Err(e) = fill() {
+        if let Some(aside) = &aside {
+            if dest.exists() {
+                let cleared = if moved {
+                    let kept = importer::unique_dir(dest);
+                    log::warn!("swap_folder: the files already moved are in {}", kept.display());
+                    std::fs::rename(dest, kept)
+                } else {
+                    std::fs::remove_dir_all(dest)
+                };
+                if let Err(e) = cleared {
+                    log::warn!("swap_folder: half-written {} left: {e}", dest.display());
+                }
+            }
+            if let Err(e) = std::fs::rename(aside, dest) {
+                log::warn!("swap_folder: {} not put back: {e}", aside.display());
+            }
+        }
+        return Err(e);
+    }
+    if let Some(aside) = &aside {
+        if let Err(e) = std::fs::remove_dir_all(aside) {
+            log::warn!("swap_folder: old files left in {}: {e}", aside.display());
+        }
+    }
+    Ok(())
 }
 
 /// Turns a mod into a layer of another mod of the same kind (§4.3bis), and
@@ -821,5 +942,30 @@ mod tests {
             library.join("tracks").join("guest").join("1.0").is_dir(),
             "no file moved"
         );
+    }
+
+    /// §4.3: a replacement that stops half way puts the old files back, and
+    /// what was moved out of the user's folder is still somewhere.
+    #[test]
+    fn a_failed_swap_loses_neither_the_old_files_nor_the_moved_ones() {
+        let base = crate::testutil::temp_dir("swap");
+        let dest = base.join("layer");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("old.ini"), "OLD").unwrap();
+        for moved in [true, false] {
+            let failed = swap_folder(&base, &dest, moved, || {
+                std::fs::create_dir_all(&dest).unwrap();
+                std::fs::write(dest.join("new.ini"), "NEW").unwrap();
+                Err("full".into())
+            });
+            assert!(failed.is_err());
+            assert!(dest.join("old.ini").is_file() && !dest.join("new.ini").exists());
+            let beside = std::fs::read_dir(&*base)
+                .unwrap()
+                .flatten()
+                .filter(|e| e.path() != dest);
+            let kept = beside.filter(|e| e.path().join("new.ini").is_file()).count();
+            assert_eq!(kept, 1, "kept when moved, nothing more left when copied ({moved})");
+        }
     }
 }

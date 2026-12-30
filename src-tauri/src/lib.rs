@@ -5,6 +5,7 @@ mod activation;
 mod apps;
 mod archive;
 mod attach;
+mod authoracd;
 mod backup;
 mod brands;
 mod bulk;
@@ -417,7 +418,9 @@ pub fn run() {
             commands::packs::list_pack_extras,
             commands::maintenance::reinstall_from_archive,
             commands::maintenance::repair_all,
-            commands::maintenance::export_mod,
+            commands::share::content_about,
+            commands::share::content_parts,
+            commands::share::content_export,
             commands::gamestate::game_folder_status,
             commands::gamestate::scan_game_folder,
             commands::gamestate::game_folder_children,

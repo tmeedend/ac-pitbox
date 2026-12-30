@@ -14,10 +14,10 @@
   import { importCarriedMods } from "$lib/workshop/importState.svelte";
   import { adoptPresets } from "$lib/gridthumbs/gridThumbPrefs.svelte";
   import {
+    KIND_KEYS,
     importPitbox,
     openPitbox,
     requiredMods,
-    type ItemKind,
     type Landed,
     type Opened,
     type Outcome,
@@ -26,20 +26,6 @@
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import ImportDialog from "$lib/components/workshop/ImportDialog.svelte";
 
-  const KIND_KEYS: Record<ItemKind, string> = {
-    library: "share.kind.library",
-    championship: "share.kind.championship",
-    ruleset: "share.kind.ruleset",
-    weather_plan: "share.kind.weatherPlan",
-    rules: "share.kind.rules",
-    grid: "share.kind.grid",
-    session: "share.kind.session",
-    profile: "share.kind.profile",
-    thumb_preset: "share.kind.thumbPreset",
-    car: "share.kind.car",
-    track: "share.kind.track",
-    unknown: "share.kind.unknown",
-  };
   const OUTCOME_KEYS: Record<Outcome, string> = {
     added: "share.outcome.added",
     already_here: "share.outcome.alreadyHere",

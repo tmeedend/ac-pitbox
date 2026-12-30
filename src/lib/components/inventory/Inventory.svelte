@@ -10,10 +10,11 @@
   // facettes font le tri. C'est ce qui permet de n'y rien perdre, y compris ce
   // que Pit Box n'a pas su reconnaître.
   import { onMount } from "svelte";
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { fmtSize } from "$lib/format";
   import { listInventory, type InventoryRow } from "$lib/inventory/inventory";
+  import { groupRows, sortRows, type SortBy } from "$lib/inventory/grouping";
   import { layerDisplayName } from "$lib/detail/layerName";
   import { splitProvenance } from "$lib/detail/provenance";
   import { nav, openInSection } from "$lib/shell/nav.svelte";
@@ -26,12 +27,11 @@
   import OtherModDetail from "./OtherModDetail.svelte";
   import SoundDetail from "./SoundDetail.svelte";
   import SkinDetail from "$lib/components/detail/SkinDetail.svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { confirmDelete, deleteAddon } from "$lib/inventory/deleteAddon";
   import {
     listOtherMods,
     activateOther,
     deactivateOther,
-    deleteOtherMod,
     openOtherModFolder,
     setOtherPriority,
     setOtherAttachment,
@@ -44,7 +44,6 @@
   let error = $state("");
   let query = $state("");
   type GroupBy = "none" | "archive" | "host";
-  type SortBy = "name" | "size" | "import";
   let groupBy = $state<GroupBy>("none");
   let sortBy = $state<SortBy>("name");
 
@@ -81,6 +80,13 @@
     else if (next[key] === 1) next[key] = -1;
     else delete next[key];
     facets = next;
+  }
+
+  const filtering = $derived(!!query.trim() || Object.keys(facets).length > 0);
+
+  function clearFilters() {
+    facets = {};
+    query = "";
   }
 
   async function load() {
@@ -247,35 +253,24 @@
     return map;
   });
 
-  const sorted = $derived.by(() => {
-    const list = [...filtered];
-    if (sortBy === "size") list.sort((a, b) => b.size_bytes - a.size_bytes);
-    else if (sortBy === "import") list.sort((a, b) => b.imported_at.localeCompare(a.imported_at));
-    else list.sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: "base" }));
-    return list;
-  });
+  /** Size only means something for a group: without one, the choice is kept
+   * for the next grouping, and the list goes from A to Z. */
+  const sortShown = $derived<SortBy>(groupBy === "none" && sortBy === "size" ? "name" : sortBy);
+  const sorted = $derived(sortRows(filtered, sortShown, nameOf));
 
   /** Groupes affichés. « Aucun » rend un seul groupe sans en-tête : la liste
    * reste un seul `{#each}`, et le rendu n'a pas deux formes à maintenir. */
   const groups = $derived.by(() => {
-    if (groupBy === "none") return [{ key: "", label: "", rows: sorted }];
-    const map = new Map<string, InventoryRow[]>();
-    for (const r of sorted) {
-      const key =
-        groupBy === "archive"
-          ? // L'archive **seule** : la provenance d'un reste (§7.3) porte aussi
-            // le chemin d'où il a été tiré, et groupée telle quelle elle
-            // fabriquait un groupe d'une ligne au lieu de rejoindre celui des
-            // voitures arrivées dans la même archive.
-            (splitProvenance(r.source_archive)?.archive ?? t("inventory.noArchive"))
-          : (r.attachment.target_name ?? r.attachment.target_id ?? t("inventory.attachGAME"));
-      const list = map.get(key);
-      if (list) list.push(r);
-      else map.set(key, [r]);
-    }
-    return [...map.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([key, list]) => ({ key, label: key, rows: list }));
+    if (groupBy === "none") return [{ key: "", rows: sorted, size: 0 }];
+    return groupRows(sorted, sortShown, (r) =>
+      groupBy === "archive"
+        ? // L'archive **seule** : la provenance d'un reste (§7.3) porte aussi
+          // le chemin d'où il a été tiré, et groupée telle quelle elle
+          // fabriquait un groupe d'une ligne au lieu de rejoindre celui des
+          // voitures arrivées dans la même archive.
+          (splitProvenance(r.source_archive)?.archive ?? t("inventory.noArchive"))
+        : (r.attachment.target_name ?? r.attachment.target_id ?? t("inventory.attachGAME")),
+    );
   });
 
   /** Cette ligne vient-elle de la table des mods « autres » ?
@@ -335,14 +330,17 @@
     }
   }
 
-  async function removeRow(r: InventoryRow) {
-    const ok = await confirm(t("others.confirmDelete", { id: r.tech_id }), {
-      title: t("common.delete"),
-      kind: "warning",
-    });
-    if (!ok) return;
-    await run(r.id, () => deleteOtherMod(r.id));
+  /** The row behind an open sheet, for what only the inventory can do. */
+  const rowOf = (uid: string) => rows.find((r) => r.uid === uid);
+
+  async function remove(uid: string, id: string, name: string) {
+    if (!(await confirmDelete(name))) return;
+    // Back to the list, which is also where a failure is said.
+    fullOther = fullSkin = fullSound = null;
+    await run(id, () => deleteAddon(uid, id));
   }
+
+  const removeRow = (r: InventoryRow) => remove(r.uid, r.id, nameOf(r));
 
   /** Actions d'une ligne (§4.2) : **aucun bouton exposé**. Ouvrir le dossier,
    * priorité, désactiver, supprimer passent tous par le ⋮ — ce qui reste
@@ -373,8 +371,15 @@
           onclick: () => void run(r.id, () => setOtherAttachment(r.id, "")),
           disabled: busy === r.id || r.attachment.signal !== "USER",
         },
-        { label: t("common.delete"), onclick: () => void removeRow(r), disabled: busy === r.id, danger: true },
       );
+    }
+    if (r.removable) {
+      items.push({
+        label: t("common.delete"),
+        onclick: () => void removeRow(r),
+        disabled: busy === r.id,
+        danger: true,
+      });
     }
     return items;
   }
@@ -437,25 +442,28 @@
     ontogglePriority={() => void run(fullOther!.id, () => setOtherPriority(fullOther!.id, !fullOther!.is_priority))}
     onopenFolder={() => void openOtherModFolder(fullOther!.id)}
     ondelete={() => {
-      const id = fullOther!.id;
-      fullOther = null;
-      void run(id, () => deleteOtherMod(id));
+      const { id, display_name_user } = fullOther!;
+      void remove(`OTHER:${id}`, id, display_name_user ?? id);
     }}
     onrename={(v) => void run(fullOther!.id, () => setEntityDisplayName("OTHER", fullOther!.id, v ?? ""))}
     onnote={(v) => void run(fullOther!.id, () => setEntityNote("OTHER", fullOther!.id, v ?? ""))}
   />
 {:else if fullSound}
-  <SoundDetail subId={fullSound} onclose={() => (fullSound = null)} />
+  {@const row = rowOf(`SUB:${fullSound}`)}
+  <SoundDetail
+    subId={fullSound}
+    onclose={() => (fullSound = null)}
+    ondelete={row?.removable ? () => void removeRow(row) : undefined}
+  />
 {:else if fullSkin}
   <!-- Le lien vers l'hôte est repris dans la fiche : c'est en la lisant qu'on
-       se demande ce que la livrée habille. La suppression, elle, n'y est pas —
-       le ⋮ de la ligne ne l'offre pas non plus pour une livrée, et l'ajouter
-       ici seulement en ferait un geste qu'on ne trouve qu'à un endroit. -->
-  {@const row = rows.find((r) => r.uid === `SUB:${fullSkin}`)}
+       se demande ce que la livrée habille. -->
+  {@const row = rowOf(`SUB:${fullSkin}`)}
   <SkinDetail
     subId={fullSkin}
     onclose={() => (fullSkin = null)}
     onopenHost={row && row.attachment.target_id ? () => void openHost(row) : undefined}
+    ondelete={row?.removable ? () => void removeRow(row) : undefined}
   />
 {:else}
 <div class="screen">
@@ -482,14 +490,17 @@
     <Seg
       size="toolbar"
       tone="neutral"
-      value={sortBy}
+      value={sortShown}
       onselect={(v) => (sortBy = v as SortBy)}
       items={[
         { value: "name", label: t("inventory.sortName") },
-        { value: "size", label: t("inventory.sortSize") },
+        ...(groupBy === "none" ? [] : [{ value: "size", label: t("inventory.sortSize") }]),
         { value: "import", label: t("inventory.sortImport") },
       ]}
     />
+    {#if filtering}
+      <button type="button" class="clear" onclick={clearFilters}>{t("filters.clearAll")}</button>
+    {/if}
     <span class="count mono">{filtered.length} / {rows.length}</span>
   </div>
 
@@ -529,13 +540,11 @@
     <p class="empty">{rows.length ? t("inventory.emptyFiltered") : t("inventory.empty")}</p>
   {:else}
     {#each groups as g (g.key)}
-      {#if g.label}
+      {#if g.key}
         <div class="ghead">
-          <span class="gname">{g.label}</span>
+          <span class="gname">{g.key}</span>
           <span class="gmeta mono">
-            {t("inventory.groupCount", { count: g.rows.length })} · {fmtSize(
-              g.rows.reduce((sum, r) => sum + r.size_bytes, 0),
-            )}
+            {t("inventory.groupCount", { count: g.rows.length })} · {fmtSize(g.size)}
           </span>
         </div>
       {/if}
@@ -568,6 +577,9 @@
             {/if}
             <span class="nat mono" class:unknown={r.attachment.nature === "UNRECOGNISED"}>
               {t(`inventory.nature${r.attachment.nature}`)}
+            </span>
+            <span class="date mono" title={`${t("inventory.sortImport")} : ${new Date(r.imported_at).toLocaleString(i18n.locale)}`}>
+              {new Date(r.imported_at).toLocaleDateString(i18n.locale)}
             </span>
             {#if r.priority}<span class="prio" title={t("others.priorityTooltip")}>★</span>{/if}
             <span class="st">
@@ -624,6 +636,17 @@
     margin-left: auto;
     color: var(--faint);
     font-size: 11px;
+  }
+  /* The library's own « clear all » (FilterBar): it lightens, never reddens. */
+  .clear {
+    padding: 0 6px;
+    background: none;
+    border: 0;
+    color: var(--muted2);
+    font-size: 11.5px;
+  }
+  .clear:hover {
+    color: var(--txt);
   }
   .facets {
     display: flex;
@@ -793,6 +816,13 @@
   }
   .nat.unknown {
     color: var(--yellow);
+  }
+  .date {
+    flex: none;
+    width: 70px;
+    color: var(--muted2);
+    font-size: 10.5px;
+    text-align: right;
   }
   .prio {
     flex: none;

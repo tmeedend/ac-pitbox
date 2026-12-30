@@ -27,6 +27,8 @@ const setup = (over: Partial<RaceSetup> = {}): RaceSetup => ({
   wind_direction_deg: null,
   season: null,
   season_date: null,
+  penalties: true,
+  jump_start_penalty: 1,
   track_state: null,
   grip: 98,
   practice_enabled: true,
@@ -134,6 +136,10 @@ describe("readPreset — older presets", () => {
     expect(readPreset(oldest()).abs).toBe("factory");
   });
 
+  it("reads a preset saved without the penalties as penalties off", () => {
+    expect(readPreset(oldest({ penalties: undefined })).setup.penalties).toBe(false);
+  });
+
   it("recalibrates a grip the game no longer offers", () => {
     expect(readPreset(oldest({ grip: 92 })).setup.grip).toBe(95);
   });
@@ -144,6 +150,7 @@ describe("readPreset — older presets", () => {
       aggression: 0,
       aggression_spread: 0,
       ghost_advantage: 0,
+      jump_start_penalty: 0,
       track_state: null,
       practice_enabled: false,
       practice_minutes: 0,

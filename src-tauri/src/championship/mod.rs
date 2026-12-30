@@ -58,6 +58,12 @@ use crate::overlay::{self, StoredResult};
 use library::{AppLibrary, CarLabel, TrackLabel};
 pub use listing::{list, ListItem};
 
+/// Whether this build shows the championships: the twin, on this side, of
+/// `FEATURE_CHAMPIONSHIPS` (`src/lib/features.ts`), to be turned on with it.
+/// Only the AI connector reads it: without a screen to open them, an
+/// assistant must not be offered championships (MCP§3).
+pub const OFFERED: bool = cfg!(debug_assertions);
+
 /// A fresh id: random, so an imported season never collides with one here.
 pub fn new_id(prefix: &str) -> String {
     format!("{prefix}-{}", uuid::Uuid::new_v4().simple())

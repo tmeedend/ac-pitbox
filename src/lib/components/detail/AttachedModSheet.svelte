@@ -7,7 +7,15 @@
   // screen lies until the next visit.
   import OtherModDetail from "$lib/components/inventory/OtherModDetail.svelte";
   import { listAttached, type InventoryRow } from "$lib/inventory/inventory";
-  import { listOtherMods, activateOther, deactivateOther, openOtherModFolder, type OtherModRow } from "$lib/inventory/others";
+  import {
+    listOtherMods,
+    activateOther,
+    deactivateOther,
+    openOtherModFolder,
+    setOtherPriority,
+    type OtherModRow,
+  } from "$lib/inventory/others";
+  import { confirmDelete, deleteAddon } from "$lib/inventory/deleteAddon";
   import { setEntityDisplayName, setEntityNote } from "$lib/detail/userMeta";
   import { errorText } from "$lib/errors";
 
@@ -44,6 +52,29 @@
     }
   }
 
+  async function togglePriority() {
+    if (!row) return;
+    try {
+      await setOtherPriority(row.id, !row.is_priority);
+      await refresh();
+    } catch (e) {
+      onerror(errorText(e));
+    }
+  }
+
+  async function remove() {
+    const current = row;
+    if (!current) return;
+    try {
+      if (!(await confirmDelete(current.display_name_user ?? current.id))) return;
+      await deleteAddon(`OTHER:${current.id}`, current.id);
+      // Closes the sheet: the mod is gone.
+      await refresh();
+    } catch (e) {
+      onerror(errorText(e));
+    }
+  }
+
   async function rename(value: string | null) {
     if (!row) return;
     try {
@@ -72,9 +103,9 @@
     warnings={[]}
     onclose={() => (row = null)}
     ontoggle={() => void toggle()}
-    ontogglePriority={() => {}}
+    ontogglePriority={() => void togglePriority()}
     onopenFolder={() => void openOtherModFolder(row!.id)}
-    ondelete={() => (row = null)}
+    ondelete={() => void remove()}
     onrename={(v) => void rename(v)}
     onnote={(v) => void note(v)}
   />

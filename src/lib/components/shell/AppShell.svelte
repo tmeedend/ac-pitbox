@@ -19,6 +19,7 @@
   import PendingDialog from "$lib/components/workshop/PendingDialog.svelte";
   import DeleteDialog from "$lib/components/library/DeleteDialog.svelte";
   import ShareImport from "$lib/components/share/ShareImport.svelte";
+  import ContentExportDialog from "$lib/components/share/ContentExportDialog.svelte";
   import ShellToasts from "$lib/components/toasts/ShellToasts.svelte";
   import ControllerSetup from "$lib/components/settings/ControllerSetup.svelte";
   import { nav, carPage, closeCarPage, inSessionZone, rememberScreen, tabGroupOf, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
@@ -134,7 +135,7 @@
     recordScreen({ section: nav.section, openFull: nav.openFull, openPack: nav.openPack });
   });
   // Same reasoning for the screen the app reopens on, and the library the
-  // rail's `Session` entry returns to: observed here, whichever path changed
+  // rail's `Cars & tracks` entry returns to: observed here, whichever path changed
   // the screen.
   $effect(() => rememberScreen(nav.section));
 
@@ -257,6 +258,7 @@
 <PendingDialog />
 <DeleteDialog />
 <ShareImport />
+<ContentExportDialog />
 
 <ShellToasts />
 {#if controllers.setupOpen}

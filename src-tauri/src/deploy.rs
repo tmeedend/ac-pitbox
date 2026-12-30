@@ -1,7 +1,8 @@
 //! Déploiement dans `content/` par **hardlinks par fichier** (§2), comme
 //! Vortex : une vraie arborescence de dossiers sous `content/<type>s/<id>`,
 //! chaque fichier est un hardlink NTFS vers son original en bibliothèque —
-//! zéro duplication (même enregistrement de fichier), zéro reparse point,
+//! zéro duplication (même enregistrement de fichier, `data.acd` excepté, voir
+//! [`always_copied`]), zéro reparse point,
 //! **pas de droits admin** (contrairement à `mklink /D`, qui exige le mode
 //! développeur ou une élévation). Repli en **copie physique** fichier par
 //! fichier si bibliothèque et jeu sont sur des disques différents (le
@@ -38,6 +39,10 @@ struct Marker {
     mod_id: String,
     kind: String,
     deployed_at: String,
+    /// `data.acd` was laid as a copy ([`always_copied`]). Absent from the
+    /// markers of 0.12 and before, which laid it as a hardlink.
+    #[serde(default)]
+    acd_copied: bool,
 }
 
 /// Vrai si `path` est un dossier déployé par nous (marqueur présent). Ne suit
@@ -47,13 +52,20 @@ pub fn is_deployed(path: &Path) -> bool {
     path.join(MARKER_FILE).is_file()
 }
 
+/// `data.acd` is laid as a copy, never a link: Content Manager rewrites it in
+/// place for a race, and through a link the library would keep that version.
+pub(crate) fn always_copied(dst: &Path) -> bool {
+    dst.file_name().is_some_and(|n| n.eq_ignore_ascii_case("data.acd"))
+}
+
 /// Pose un hardlink `dst` → `src` ; repli en copie physique si le hardlink
 /// échoue (disques différents, système de fichiers qui ne le supporte pas…).
+/// Toujours une copie pour [`always_copied`].
 pub(crate) fn link_or_copy(src: &Path, dst: &Path) -> Result<(), String> {
     if let Some(parent) = dst.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    if std::fs::hard_link(src, dst).is_ok() {
+    if !always_copied(dst) && std::fs::hard_link(src, dst).is_ok() {
         return Ok(());
     }
     std::fs::copy(src, dst)
@@ -137,6 +149,7 @@ fn write_marker(dest: &Path, mod_id: &str, kind: HostKind) -> Result<(), String>
         mod_id: mod_id.to_string(),
         kind: kind.as_str().to_string(),
         deployed_at: chrono::Local::now().to_rfc3339(),
+        acd_copied: true,
     };
     let json = serde_json::to_string_pretty(&marker).map_err(|e| e.to_string())?;
     std::fs::write(dest.join(MARKER_FILE), json).map_err(|e| e.to_string())
@@ -187,11 +200,20 @@ pub fn compose_layers_into(layers: &[PathBuf], dest: &Path) -> Result<(), String
 /// (DOSSIER§4.1) uses it to name the owner of a folder, and to spot a marker
 /// whose mod no longer exists. `None` without a readable marker.
 pub fn read_marker(dir: &Path) -> Option<(String, String)> {
+    marker(dir).map(|m| (m.mod_id, m.kind))
+}
+
+/// Whether `dir` was laid when `data.acd` was still a hardlink, through which
+/// the library's could be rewritten (`authoracd`).
+pub(crate) fn laid_with_linked_acd(dir: &Path) -> bool {
+    marker(dir).is_some_and(|m| !m.acd_copied)
+}
+
+fn marker(dir: &Path) -> Option<Marker> {
     let raw = std::fs::read_to_string(dir.join(MARKER_FILE)).ok()?;
-    let m: Marker = serde_json::from_str(&raw)
+    serde_json::from_str(&raw)
         .inspect_err(|e| log::warn!("deploy marker {}: {e}", dir.display()))
-        .ok()?;
-    Some((m.mod_id, m.kind))
+        .ok()
 }
 
 /// The files a deployment of `base` topped by `layers` holds, **without
@@ -301,6 +323,40 @@ mod tests {
     /// dossier (`is_dir()` et `is_file()` tous deux faux), donc les deux
     /// branches de `link_tree` la rejetaient — 20 livrées visibles en
     /// bibliothèque, absentes du jeu, et redéployer n'y changeait rien.
+    /// §2: Content Manager rewrites `data.acd` in place for a race, then puts
+    /// a fresh copy back in the game. Through a hardlink the library kept the
+    /// rewritten one (17 cars of the dev install), so this file is a copy -
+    /// from the base as from a layer, and never read as a drift.
+    #[test]
+    fn data_acd_rewritten_in_the_game_leaves_the_library_alone() {
+        let base = temp();
+        let (source, layer) = (base.join("source"), base.join("layer"));
+        for (dir, content) in [(&source, "base"), (&layer, "layer")] {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("data.acd"), content).unwrap();
+        }
+        let (plain, layered) = (base.join("plain"), base.join("layered"));
+        deploy_tree(&source, &plain, "car1", HostKind::Car).unwrap();
+        compose_tree(&source, std::slice::from_ref(&layer), &layered, "car1", HostKind::Car).unwrap();
+
+        for (laid, stored) in [(&plain, &source), (&layered, &layer)] {
+            let (laid, stored) = (laid.join("data.acd"), stored.join("data.acd"));
+            let before = std::fs::read(&stored).unwrap();
+            assert!(crate::extras::is_still_ours(&stored, &laid), "the copy is no drift");
+            std::fs::write(&laid, "rewritten for a race").unwrap();
+            assert_eq!(
+                std::fs::read(&stored).unwrap(),
+                before,
+                "the library keeps the author's"
+            );
+        }
+        assert_eq!(
+            std::fs::read(source.join("data.acd")).unwrap(),
+            b"base",
+            "nor the base under a layer"
+        );
+    }
+
     #[test]
     fn deploy_tree_materialises_a_junction_inside_the_source() {
         let base = temp();

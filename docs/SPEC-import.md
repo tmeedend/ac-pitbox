@@ -47,6 +47,10 @@ Rien n'est jamais supprimé sans une réponse explicite de l'utilisateur.
 
 ## 2. Phase 1 — reconnaissance
 
+**Une archive qui a une fiche `pitbox.json` n'est pas devinée** : ce qu'elle
+déclare est pris au mot (`PITBOX§6.2`), et les balayages ci-dessous ne portent
+que sur ce qu'elle ne nomme pas.
+
 Trois balayages **indépendants et disjoints** sur tout l'arbre extrait. Un
 dossier reconnu n'est jamais exploré plus profond.
 
@@ -272,6 +276,7 @@ dans la tête de l'utilisateur, pas sur le disque.**
 | Emballage de l'auteur | décide | déterminable depuis les mods trouvés |
 | Fichier partagé entre deux mods | décide | la date tranche, et se rejoue |
 | Deux versions du même mod | demande | intention |
+| Extension qui ressemble à une autre du même mod | demande | même nom d'archive ou mêmes fichiers : une mise à jour ou une autre, rien ne le dit (§4.3) |
 | Variante offerte par l'auteur | demande | intention |
 | Composant qui remplace le jeu de base | demande | aucun défaut n'est sûr |
 | Fragment dont l'hôte est trouvé | décide | déterminable, et la couche ne détruit rien |

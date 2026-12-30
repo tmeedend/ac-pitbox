@@ -113,17 +113,18 @@ pub fn set_other_active(conn: &Connection, id: &str, active: bool, junctions: &[
     Ok(())
 }
 
-/// An "other" mod in the showcase got its files back (ESPACE§5.6): same row,
-/// same id, name, note and priority.
-pub fn mark_other_refilled(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+/// An "other" mod got files, back from the showcase (ESPACE§5.6) or newer:
+/// same row, same id, name, note and priority, dated from today (§7bis).
+pub fn mark_other_refilled(conn: &Connection, id: &str, now: &str) -> rusqlite::Result<()> {
     conn.execute(
-        "UPDATE other_mods SET content_state = ?2, freed_at = NULL WHERE id = ?1",
-        params![id, CONTENT_FULL],
+        "UPDATE other_mods SET content_state = ?2, freed_at = NULL, imported_at = ?3 WHERE id = ?1",
+        params![id, CONTENT_FULL, now],
     )?;
     Ok(())
 }
 
 pub fn delete_other_mod(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    delete_content_about(conn, crate::usermeta::EntityKind::Other, id)?;
     conn.execute("DELETE FROM other_mods WHERE id = ?1", [id])?;
     clear_forced_extras(conn, id)?;
     Ok(())

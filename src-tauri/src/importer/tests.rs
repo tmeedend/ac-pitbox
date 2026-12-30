@@ -1,4 +1,5 @@
 use super::leftovers::leftover_rel;
+use super::test_library::write;
 use super::*;
 
 /// Sonde : ce que `leftover_rel` répond sur un vrai mod de pilote.
@@ -676,76 +677,175 @@ fn import_over_an_unmanaged_mod_writes_nothing() {
     );
 }
 
-#[test]
-fn reimporting_the_same_archive_replaces_its_layer_instead_of_stacking_one() {
-    // Bug réel signalé sur `spa2022-release_V1-03.rar`, un layout posé sur
-    // le circuit Kunos. Deux imports de la même archive donnaient deux
-    // couches, et le décompte affiché trahissait la mécanique : « 109
-    // ajoutés · 0 écrasés » pour la première (comparée au circuit Kunos nu)
-    // et « 0 ajouté · 109 écrasés » pour la seconde (comparée au circuit
-    // **déjà composé** avec la première).
-    //
-    // Une couche a une identité — son parent et l'archive dont elle vient.
-    // Réimporter remplace la sienne, comme un mod réimporté remplace sa
-    // version (§4.3).
-    let base = crate::testutil::temp_dir("import-layer-reimport");
+/// A library whose Kunos track `spa` takes every import as a layer (§4.4).
+fn stock_spa() -> (crate::testutil::TempDir, Connection, AppConfig) {
+    let base = crate::testutil::temp_dir("import-layer-twin");
     let library = base.join("library");
     let ac = base.join("ac");
     std::fs::create_dir_all(&library).unwrap();
-    std::fs::create_dir_all(ac.join("content").join("tracks")).unwrap();
     let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
     let cfg = AppConfig {
-        library_path: Some(library.clone()),
+        library_path: Some(library),
         ac_install_path: Some(ac.clone()),
         ..Default::default()
     };
-    let rules = crate::rules::default_rules();
-
-    // Circuit de base Kunos : jamais remplacé, tout import dessus est une
-    // couche (§4.4).
     let now = chrono::Local::now().to_rfc3339();
     crate::overlay::upsert_stock_mod(&conn, "spa", "Track", None, Some("Spa"), &now, false).unwrap();
-    let stock = ac.join("content").join("tracks").join("spa");
-    std::fs::create_dir_all(&stock).unwrap();
-    std::fs::write(stock.join("spa.kn5"), b"KUNOS").unwrap();
+    write(&ac.join("content/tracks/spa"), "spa.kn5", "KUNOS");
+    (base, conn, cfg)
+}
 
-    let src = base.join("spa2022-release_V1-03.rar");
-    make_fake_track(&src.join("content").join("tracks"), "spa");
+/// `<base>/<version>/<archive>`: an archive of Spa holding these files.
+fn spa_layer(base: &Path, version: &str, archive: &str, files: &[(&str, &str)]) -> PathBuf {
+    let src = base.join(version).join(archive);
+    let dir = src.join("content/tracks/spa");
+    write(&dir, "ui/ui_track.json", r#"{"name":"Spa"}"#);
+    for (rel, content) in files {
+        write(&dir, rel, content);
+    }
+    src
+}
 
-    let first = import_folder_for_test(&conn, &cfg, &rules, &src, true, &[]);
-    assert_eq!(first.mods[0].outcome, "EXTENSION", "premier import : une extension");
+fn spa_layers(conn: &Connection) -> Vec<crate::overlay::LayerRow> {
+    crate::overlay::list_layers(conn, "spa", crate::layers::HostKind::Track).unwrap()
+}
+
+#[test]
+fn reimporting_the_same_layer_changes_nothing() {
+    // Real report on `spa2022-release_V1-03.rar`: two imports of one archive
+    // made two layers (§4.3) — whatever the archive is called the second time.
+    let (base, conn, cfg) = stock_spa();
+    let rules = crate::rules::default_rules();
+    let files = [("spa.kn5", "2022"), ("data/a.ini", "1")];
+    let first = spa_layer(&base, "v1", "spa2022.rar", &files);
     assert_eq!(
-        crate::overlay::list_layers(&conn, "spa", crate::layers::HostKind::Track)
-            .unwrap()
-            .len(),
-        1
+        import_folder_for_test(&conn, &cfg, &rules, &first, true, &[]).mods[0].outcome,
+        "EXTENSION"
     );
+    let before = spa_layers(&conn);
+    for (v, name) in [("v2", "spa2022.rar"), ("v3", "renamed.zip")] {
+        let again = spa_layer(&base, v, name, &files);
+        let r = import_folder_for_test(&conn, &cfg, &rules, &again, true, &[]);
+        assert_eq!(r.mods[0].outcome, "LAYER_DUPLICATE", "{name}");
+    }
+    let after = spa_layers(&conn);
+    assert_eq!(after.len(), 1, "one layer, not three");
+    assert_eq!(after[0].id, before[0].id);
+}
 
-    let second = import_folder_for_test(&conn, &cfg, &rules, &src, true, &[]);
-    assert_eq!(
-        second.mods[0].outcome, "LAYER_REPLACE",
-        "reimport: the layer is replaced, and the report says it is the layer, not the track"
-    );
-    let layers = crate::overlay::list_layers(&conn, "spa", crate::layers::HostKind::Track).unwrap();
-    assert_eq!(layers.len(), 1, "une seule couche, pas deux : {layers:?}");
-    assert!(
-        library.join(&layers[0].library_path).join("ui").is_dir(),
-        "et c'est bien la nouvelle qui est en place"
-    );
+#[test]
+fn another_extension_under_the_same_archive_name_never_replaces_the_first_one_unasked() {
+    // Modders name their archives after the track: two unrelated extensions
+    // of Spa both come as `spa.zip`, and the second one deleted the first.
+    let (base, conn, cfg) = stock_spa();
+    let rules = crate::rules::default_rules();
+    let lights = spa_layer(&base, "v1", "spa.zip", &[("lights/a.ini", "1"), ("lights/b.ini", "1")]);
+    import_folder_for_test(&conn, &cfg, &rules, &lights, true, &[]);
+    let cams = spa_layer(&base, "v2", "spa.zip", &[("cams/a.ini", "1"), ("cams/b.ini", "1")]);
+    let m = import_folder_for_test(&conn, &cfg, &rules, &cams, true, &[]).mods[0].clone();
+    assert_eq!(m.outcome, "LAYER_TWIN", "a question, nothing written");
+    assert_eq!(spa_layers(&conn).len(), 1);
+    let twin = m.twin.expect("the layer it is asked about");
+    assert_eq!((twin.shared, twin.total), (1, 3), "only ui_track.json is in both");
 
-    // Une archive **différente** posée sur le même circuit reste une
-    // seconde couche : c'est l'identité de l'archive qui compte, pas le
-    // parent.
-    let other = base.join("spa-lights.rar");
-    make_fake_track(&other.join("content").join("tracks"), "spa");
-    import_folder_for_test(&conn, &cfg, &rules, &other, true, &[]);
-    assert_eq!(
-        crate::overlay::list_layers(&conn, "spa", crate::layers::HostKind::Track)
-            .unwrap()
-            .len(),
-        2,
-        "deux archives distinctes, deux couches"
+    let decision = |d: &str| {
+        vec![ImportDecision {
+            id: m.decision_key.clone().unwrap(),
+            decision: d.into(),
+        }]
+    };
+    let r = import_folder_for_test(&conn, &cfg, &rules, &cams, true, &decision("layer_add"));
+    assert_eq!(r.mods[0].outcome, "EXTENSION");
+    assert_eq!(spa_layers(&conn).len(), 2, "both are kept");
+}
+
+#[test]
+fn a_new_version_of_a_layer_under_another_name_takes_its_place_once_the_user_says_so() {
+    // The report behind §4.3's question: `V1-04` stacked on `V1-03`.
+    let (base, conn, cfg) = stock_spa();
+    let rules = crate::rules::default_rules();
+    let v1 = spa_layer(
+        &base,
+        "v1",
+        "spa2022_V1-03.rar",
+        &[("spa.kn5", "3"), ("data/a.ini", "3"), ("old.ini", "3")],
     );
+    import_folder_for_test(&conn, &cfg, &rules, &v1, true, &[]);
+    let before = spa_layers(&conn).remove(0);
+    let v2 = spa_layer(
+        &base,
+        "v2",
+        "spa2022_V1-04.rar",
+        &[("spa.kn5", "4"), ("data/a.ini", "4")],
+    );
+    let m = import_folder_for_test(&conn, &cfg, &rules, &v2, true, &[]).mods[0].clone();
+    assert_eq!(m.outcome, "LAYER_TWIN");
+    let decision = [ImportDecision {
+        id: m.decision_key.unwrap(),
+        decision: format!("layer_replace:{}", m.twin.unwrap().layer_id),
+    }];
+    let r = import_folder_for_test(&conn, &cfg, &rules, &v2, true, &decision);
+    assert_eq!(r.mods[0].outcome, "LAYER_REPLACE");
+    let layers = spa_layers(&conn);
+    assert_eq!(layers.len(), 1);
+    assert_eq!(
+        layers[0].id, before.id,
+        "the same layer, with its notes, place and switch"
+    );
+    assert_eq!(layers[0].source_archive.as_deref(), Some("spa2022_V1-04.rar"));
+    let dir = cfg.library_path.as_ref().unwrap().join(&layers[0].library_path);
+    assert_eq!(std::fs::read_to_string(dir.join("spa.kn5")).unwrap(), "4");
+    assert!(!dir.join("old.ini").exists(), "a file the update dropped is gone");
+}
+
+#[test]
+fn a_bulk_import_keeps_both_look_alike_layers_and_says_so() {
+    // Nobody to ask (§4.2): a double goes in a click, a deleted extension
+    // is lost.
+    let (base, conn, cfg) = stock_spa();
+    let rules = crate::rules::default_rules();
+    let a = spa_layer(&base, "v1", "spa.zip", &[("a.ini", "1")]);
+    import_folder_for_test(&conn, &cfg, &rules, &a, true, &[]);
+    let b = spa_layer(&base, "v2", "spa.zip", &[("a.ini", "2")]);
+    let source = ArchiveSource {
+        kept: None,
+        origin: None,
+        declared: None,
+    };
+    let library = cfg.library_path.as_ref().unwrap();
+    let fm = &modscan::scan(&b)[0];
+    let m = process_found(
+        &conn,
+        &cfg,
+        &rules,
+        library,
+        "spa.zip",
+        fm,
+        true,
+        None,
+        None,
+        false,
+        source,
+        &|_| {},
+    )
+    .unwrap();
+    assert_eq!(m.outcome, "EXTENSION");
+    assert_eq!(m.twin.expect("the report names the other one").shared, 2);
+    assert_eq!(spa_layers(&conn).len(), 2);
+}
+
+#[test]
+fn a_layer_that_shares_few_files_is_added_without_a_question() {
+    let (base, conn, cfg) = stock_spa();
+    let rules = crate::rules::default_rules();
+    let a = spa_layer(&base, "v1", "a.zip", &[("a/1.ini", "1"), ("a/2.ini", "1")]);
+    let b = spa_layer(&base, "v2", "b.zip", &[("b/1.ini", "1")]);
+    import_folder_for_test(&conn, &cfg, &rules, &a, true, &[]);
+    assert_eq!(
+        import_folder_for_test(&conn, &cfg, &rules, &b, true, &[]).mods[0].outcome,
+        "EXTENSION"
+    );
+    assert_eq!(spa_layers(&conn).len(), 2);
 }
 
 #[test]

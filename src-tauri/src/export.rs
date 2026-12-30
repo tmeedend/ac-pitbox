@@ -1,14 +1,13 @@
-//! Export d'archive autonome (§10). Repackage un mod en `.7z` complet, en
-//! embarquant pour une voiture ses **dépendances éparpillées** : pilotes 3D
-//! (`content/driver/*.kn5`), polices (`content/fonts/*`), crews
-//! (`content/texture/crew_*`), config d'extension. Porté de `drivers.py`/
-//! `fonts.py`/`cars.py::modFiles`.
+//! What a car needs outside its own folder, for its export (§10): 3D drivers
+//! (`content/driver/*.kn5`), fonts (`content/fonts/*`), crews
+//! (`content/texture/crew_*`), extension config. Ported from `drivers.py`/
+//! `fonts.py`/`cars.py::modFiles`. The archive itself is `share::pack`'s.
 //!
-//! Les dépendances se résolvent via `data/driver3d.ini` et
-//! `data/digital_instruments.ini`. Si la voiture n'a que `data.acd` (packé), on
-//! l'extrait via QuickBMS + `acd.bms` **seulement si configurés** (§10, hors
-//! chemin critique) ; sinon on prévient que certaines dépendances peuvent
-//! manquer. Le contenu Kunos est exclu (§10, [[kunos]]).
+//! The dependencies are read in `data/driver3d.ini` and
+//! `data/digital_instruments.ini`. A car with only a packed `data.acd` has it
+//! extracted by QuickBMS + `acd.bms` **when both are configured**; otherwise
+//! the report says some may be missing. The game's own files are left out
+//! ([[kunos]]).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,209 +15,144 @@ use std::process::Command;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-use rusqlite::Connection;
-use serde::Serialize;
+use walkdir::WalkDir;
 
 use crate::config::AppConfig;
-use crate::modscan::ModKind;
-use crate::{archive, kunos, overlay};
+use crate::kunos;
+use crate::share::pack::Warning;
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-#[derive(Debug, Clone, Serialize)]
-pub struct ExportReport {
-    /// Chemin de l'archive créée.
-    pub archive: String,
-    /// Chemins relatifs embarqués (mod + dépendances).
-    pub included: Vec<String>,
-    /// Avertissements non bloquants (ex. dépendances non résolues).
-    pub warnings: Vec<String>,
+/// What is found of a car's dependencies: files of the game by their path from
+/// its root, and what could not be found.
+struct Deps<'a> {
+    ac: &'a Path,
+    files: Vec<(String, PathBuf)>,
+    warnings: Vec<Warning>,
 }
 
-fn sanitize(s: &str) -> String {
-    s.chars()
-        .map(|c| if r#"\/:*?"<>|"#.contains(c) { '_' } else { c })
-        .collect::<String>()
-        .trim()
-        .to_string()
-}
-
-/// Exporte la version active d'un mod en archive autonome dans `dest_dir` (§10).
-pub fn export_mod(conn: &Connection, cfg: &AppConfig, mod_id: &str, dest_dir: &Path) -> Result<ExportReport, String> {
-    let sevenzip = cfg
-        .sevenzip_exe
-        .as_ref()
-        .ok_or(crate::errors::SEVENZIP_NOT_CONFIGURED)?;
-    let m = overlay::get_mod(conn, mod_id)
-        .map_err(|e| e.to_string())?
-        .ok_or(crate::errors::MOD_NOT_FOUND)?;
-    let kind = ModKind::from_column(&m.kind);
-    let vid = m
-        .active_version_id
-        .clone()
-        .ok_or(crate::errors::NO_ACTIVE_VERSION_TO_EXPORT)?;
-    // An archive of a skeleton would be a mod without its files (ESPACE§6).
-    crate::skeleton::guard(conn, &vid)?;
-    let stored = overlay::get_version_path(conn, &vid)
-        .map_err(|e| e.to_string())?
-        .ok_or(crate::errors::VERSION_NOT_FOUND)?;
-    let lib =
-        crate::libpath::resolve(cfg.library_path.as_deref(), &stored).ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
-    if !lib.is_dir() {
-        return Err(crate::errors::VERSION_FILES_MISSING.into());
+impl Deps<'_> {
+    /// Takes the file `rel` of the game; false when it is not there.
+    fn file(&mut self, rel: String) -> bool {
+        let Some(rel) = inside_game(&rel) else { return false };
+        let src = self.ac.join(&rel);
+        let there = src.is_file();
+        if there {
+            self.files.push((rel, src));
+        }
+        there
     }
 
-    let mut included = Vec::new();
-    let mut warnings = Vec::new();
-
-    // Dossier de mise en scène : on y reconstruit l'arborescence AC à archiver.
-    let staging = std::env::temp_dir().join(format!("pitbox-export-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&staging).map_err(|e| e.to_string())?;
-
-    let seg = kind.content_folder();
-    let dest_mod = staging.join("content").join(seg).join(mod_id);
-    archive::copy_dir(&lib, &dest_mod).map_err(|e| format!("copie du mod : {e}"))?;
-    included.push(format!("content/{seg}/{mod_id}"));
-
-    if matches!(kind, ModKind::Car) {
-        resolve_car_deps(cfg, &lib, mod_id, &staging, &mut included, &mut warnings);
-    }
-
-    // Nom d'archive lisible : nom affiché (assaini) + version si dispo.
-    let base = sanitize(m.display_name.as_deref().unwrap_or(mod_id));
-    let base = if base.is_empty() { mod_id.to_string() } else { base };
-    let archive_path = unique_archive(dest_dir, &base);
-
-    let res = archive::create_7z(sevenzip, &staging, &archive_path);
-    let _ = std::fs::remove_dir_all(&staging);
-    res?;
-
-    Ok(ExportReport {
-        archive: archive_path.to_string_lossy().into_owned(),
-        included,
-        warnings,
-    })
-}
-
-fn unique_archive(dir: &Path, base: &str) -> PathBuf {
-    let p = dir.join(format!("{base}.7z"));
-    if !p.exists() {
-        return p;
-    }
-    dir.join(format!("{base}-{}.7z", &uuid::Uuid::new_v4().to_string()[..8]))
-}
-
-/// Résout et met en scène les dépendances d'une voiture (pilotes, polices,
-/// crews, config d'extension). Tout est best-effort : une dépendance absente
-/// produit un avertissement, pas une erreur.
-fn resolve_car_deps(
-    cfg: &AppConfig,
-    lib_car: &Path,
-    car_id: &str,
-    staging: &Path,
-    included: &mut Vec<String>,
-    warnings: &mut Vec<String>,
-) {
-    let Some(ac) = &cfg.ac_install_path else {
-        warnings.push("Dossier AC non configuré : dépendances (pilotes/polices) non embarquées.".into());
-        return;
-    };
-
-    // Sources des .ini : d'abord le `data/` décompressé du mod ; sinon `data.acd`.
-    let data_dir = lib_car.join("data");
-    let acd_workdir = if data_dir.join("driver3d.ini").is_file() || data_dir.join("digital_instruments.ini").is_file() {
-        Some(data_dir.clone())
-    } else if lib_car.join("data.acd").is_file() {
-        match extract_acd(cfg, &lib_car.join("data.acd")) {
-            Some(dir) => Some(dir),
-            None => {
-                warnings.push(
-                    "data.acd packé non extrait (QuickBMS / acd.bms non configurés) — pilotes et polices custom peut-être manquants.".into(),
-                );
-                None
+    fn dir(&mut self, rel: &str) -> bool {
+        let Some(rel) = inside_game(rel) else { return false };
+        let src = self.ac.join(&rel);
+        for e in WalkDir::new(&src).into_iter().filter_map(Result::ok) {
+            if let (true, Ok(inside)) = (e.file_type().is_file(), e.path().strip_prefix(&src)) {
+                let inside = inside.to_string_lossy().replace('\\', "/");
+                self.files.push((format!("{rel}/{inside}"), e.path().to_path_buf()));
             }
         }
+        src.is_dir()
+    }
+
+    fn missing(&mut self, key: &'static str, name: impl Into<String>) {
+        self.warnings.push(Warning { key, name: name.into() });
+    }
+}
+
+/// `rel` as an archive names it, `/` between its folders. `None` when it leaves
+/// the game: the names come from the mod's own files, and `..` would hand on
+/// whatever it points at.
+fn inside_game(rel: &str) -> Option<String> {
+    let parts: Vec<&str> = rel.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
+    parts.iter().all(|p| crate::share::plain_id(p)).then(|| parts.join("/"))
+}
+
+/// The dependencies of the car stored in `lib_car`. Best-effort: one that is
+/// not there is a warning, never an error.
+pub fn car_deps(cfg: &AppConfig, lib_car: &Path, car_id: &str) -> (Vec<(String, PathBuf)>, Vec<Warning>) {
+    let mut deps = Deps {
+        ac: cfg.ac_install_path.as_deref().unwrap_or(Path::new("")),
+        files: Vec::new(),
+        warnings: Vec::new(),
+    };
+    if cfg.ac_install_path.is_none() {
+        deps.missing("noGame", "");
+        return (deps.files, deps.warnings);
+    }
+
+    // The .ini: the mod's unpacked `data/` first, else its `data.acd`.
+    let data_dir = lib_car.join("data");
+    let packed = lib_car.join("data.acd");
+    let mut extracted = None;
+    let ini_dir = if data_dir.join("driver3d.ini").is_file() || data_dir.join("digital_instruments.ini").is_file() {
+        Some(data_dir)
+    } else if packed.is_file() {
+        extracted = extract_acd(cfg, &packed);
+        if extracted.is_none() {
+            deps.missing("packedData", "data.acd");
+        }
+        extracted.clone()
     } else {
         None
     };
 
-    // --- Pilotes 3D (driver3d.ini [MODEL] NAME + skins [DRIVER3D_MODEL] NAME) ---
+    // --- 3D drivers (driver3d.ini [MODEL] NAME + skins [DRIVER3D_MODEL] NAME) ---
     let mut drivers: Vec<String> = Vec::new();
-    if let Some(dir) = &acd_workdir {
-        if let Some(ini) = read_ini(&dir.join("driver3d.ini")) {
-            if let Some(name) = ini.get("MODEL", "NAME") {
-                drivers.push(name.to_string());
-            }
-        }
+    if let Some(ini) = ini_dir.as_ref().and_then(|dir| read_ini(&dir.join("driver3d.ini"))) {
+        drivers.extend(ini.get("MODEL", "NAME").map(String::from));
     }
-    // Skins : ext_config.ini de chaque skin peut imposer un pilote.
+    // A skin's ext_config.ini may ask for a driver of its own.
     if let Ok(entries) = std::fs::read_dir(lib_car.join("skins")) {
-        for e in entries.flatten() {
-            let skin = e.path();
-            if !skin.is_dir() {
-                continue;
-            }
+        for skin in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
             if let Some(ini) = read_ini(&skin.join("ext_config.ini")) {
-                if let Some(name) = ini.get("DRIVER3D_MODEL", "NAME") {
-                    drivers.push(name.to_string());
-                }
+                drivers.extend(ini.get("DRIVER3D_MODEL", "NAME").map(String::from));
             }
-            // Crews (combinaisons/casques/marques) référencés par skin.ini.
-            collect_crews(ac, &skin, staging, included, warnings);
+            collect_crews(&mut deps, &skin);
         }
     }
     for name in dedup(drivers) {
-        if kunos::is_kunos_driver(&name) {
-            continue;
-        }
-        let rel = format!("content/driver/{name}.kn5");
-        if stage_file(ac, staging, &rel) {
-            included.push(rel);
-        } else {
-            warnings.push(format!("Pilote 3D introuvable : {name}.kn5"));
+        if !kunos::is_kunos_driver(&name) && !deps.file(format!("content/driver/{name}.kn5")) {
+            deps.missing("driver", format!("{name}.kn5"));
         }
     }
 
-    // --- Polices (digital_instruments.ini ITEM_n FONT) ---
+    // --- Fonts (digital_instruments.ini ITEM_n FONT) ---
     let mut fonts: Vec<String> = Vec::new();
-    if let Some(dir) = &acd_workdir {
-        if let Some(ini) = read_ini(&dir.join("digital_instruments.ini")) {
-            for sec in ini.section_names() {
-                if sec.to_ascii_uppercase().starts_with("ITEM_") {
-                    if let Some(name) = ini.get(&sec, "FONT") {
-                        fonts.push(name.to_string());
-                    }
-                }
+    if let Some(ini) = ini_dir.and_then(|dir| read_ini(&dir.join("digital_instruments.ini"))) {
+        for sec in ini.section_names() {
+            if sec.to_ascii_uppercase().starts_with("ITEM_") {
+                fonts.extend(ini.get(&sec, "FONT").map(String::from));
             }
         }
     }
     for name in dedup(fonts) {
-        if kunos::is_kunos_font(&name) {
-            continue;
-        }
-        for ext in ["png", "txt", "ttf"] {
-            let rel = format!("content/fonts/{name}.{ext}");
-            if stage_file(ac, staging, &rel) {
-                included.push(rel);
+        if !kunos::is_kunos_font(&name) {
+            for ext in ["png", "txt", "ttf"] {
+                deps.file(format!("content/fonts/{name}.{ext}"));
             }
         }
     }
 
-    // --- Config d'extension (CSP) de la voiture ---
+    // --- The car's extension config (CSP) ---
     for rel in [
         format!("extension/config/cars/{car_id}.ini"),
         format!("extension/config/cars/loaded/{car_id}.ini"),
         format!("extension/config/cars/{car_id}.ini.blm"),
     ] {
-        if stage_file(ac, staging, &rel) {
-            included.push(rel);
+        deps.file(rel);
+    }
+    if let Some(dir) = extracted {
+        if let Err(e) = std::fs::remove_dir_all(&dir) {
+            log::warn!("export: {} not removed: {e}", dir.display());
         }
     }
+    (deps.files, deps.warnings)
 }
 
-/// Crews référencés par `skin.ini` [CREW] SUIT/HELMET/BRAND → dossiers texture.
-fn collect_crews(ac: &Path, skin: &Path, staging: &Path, included: &mut Vec<String>, warnings: &mut Vec<String>) {
+/// The crews a `skin.ini` names ([CREW] SUIT/HELMET/BRAND): texture folders.
+fn collect_crews(deps: &mut Deps, skin: &Path) {
     let Some(ini) = read_ini(&skin.join("skin.ini")) else {
         return;
     };
@@ -226,41 +160,15 @@ fn collect_crews(ac: &Path, skin: &Path, staging: &Path, included: &mut Vec<Stri
         let Some(name) = ini.get("CREW", crew_type) else {
             continue;
         };
-        if kunos::is_kunos_crew(name, crew_type) {
+        if name.is_empty() || kunos::is_kunos_crew(name, crew_type) {
             continue;
         }
-        // content/texture/crew_<type><name> (name commence par un backslash).
+        // content/texture/crew_<type><name> (the name starts with a backslash).
         let rel = format!("content/texture/crew_{}{}", crew_type.to_lowercase(), name).replace('\\', "/");
-        if stage_dir(ac, staging, &rel) {
-            included.push(rel);
-        } else {
-            warnings.push(format!("Crew introuvable : {rel}"));
+        if !deps.dir(&rel) {
+            deps.missing("crew", rel);
         }
     }
-}
-
-/// Copie `ac/rel` → `staging/rel` (fichier). Vrai si la source existait.
-fn stage_file(ac: &Path, staging: &Path, rel: &str) -> bool {
-    let src = ac.join(rel);
-    if !src.is_file() {
-        return false;
-    }
-    let dst = staging.join(rel);
-    if let Some(parent) = dst.parent() {
-        if std::fs::create_dir_all(parent).is_err() {
-            return false;
-        }
-    }
-    std::fs::copy(&src, &dst).is_ok()
-}
-
-/// Copie `ac/rel` → `staging/rel` (dossier). Vrai si la source existait.
-fn stage_dir(ac: &Path, staging: &Path, rel: &str) -> bool {
-    let src = ac.join(rel);
-    if !src.is_dir() {
-        return false;
-    }
-    archive::copy_dir(&src, &staging.join(rel)).is_ok()
 }
 
 /// Extrait `data.acd` via QuickBMS + `acd.bms` si configurés (§10). La clé de
@@ -358,76 +266,43 @@ mod tests {
         assert_eq!(items.len(), 2);
     }
 
+    /// §10: a car's own driver travels with it, the game's never.
     #[test]
-    fn export_car_embeds_custom_driver() {
-        let Some(sevenzip) = crate::detect::find_7zip() else {
-            return; // 7-Zip requis
-        };
+    fn a_car_brings_its_driver_and_not_the_games() {
         let base = crate::testutil::temp_dir("exp");
-        let library = base.join("library");
         let ac = base.join("ac");
-        let dest = base.join("out");
-        std::fs::create_dir_all(&dest).unwrap();
-
-        // Voiture en bibliothèque avec data/driver3d.ini → pilote custom.
-        let car = library.join("cars").join("mycar").join("v1");
-        std::fs::create_dir_all(car.join("ui")).unwrap();
-        std::fs::write(car.join("ui").join("ui_car.json"), r#"{"name":"My Car"}"#).unwrap();
+        let car = base.join("mycar");
         std::fs::create_dir_all(car.join("data")).unwrap();
-        std::fs::write(car.join("data").join("driver3d.ini"), "[MODEL]\nNAME=custom_driver\n").unwrap();
-
-        // Pilote custom installé globalement + un pilote Kunos (à NE PAS embarquer).
         std::fs::create_dir_all(ac.join("content").join("driver")).unwrap();
-        std::fs::write(ac.join("content").join("driver").join("custom_driver.kn5"), b"KN5").unwrap();
-
-        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
-        let now = chrono::Local::now().to_rfc3339();
-        overlay::upsert_mod(&conn, "mycar", "Car", Some("B"), Some("My Car"), "h", None, &now).unwrap();
-        overlay::insert_version(
-            &conn,
-            "v1",
-            "mycar",
-            Some("1.0"),
-            None,
-            &now,
-            &car.to_string_lossy(),
-            None,
-            "sig",
-            &[],
-            &[],
-            &[],
-            &[],
-            None,
-        )
-        .unwrap();
-        overlay::set_active_version(&conn, "mycar", "v1").unwrap();
-
+        for name in ["custom_driver", "driver"] {
+            std::fs::write(ac.join("content").join("driver").join(format!("{name}.kn5")), b"x").unwrap();
+        }
         let cfg = AppConfig {
-            sevenzip_exe: Some(sevenzip.clone()),
-            library_path: Some(library.clone()),
-            ac_install_path: Some(ac.clone()),
+            ac_install_path: Some(ac),
             ..Default::default()
         };
+        let brought = |name: &str| {
+            std::fs::write(car.join("data").join("driver3d.ini"), format!("[MODEL]\nNAME={name}\n")).unwrap();
+            let (files, warnings) = car_deps(&cfg, &car, "mycar");
+            (files.into_iter().map(|(rel, _)| rel).collect::<Vec<_>>(), warnings)
+        };
+        assert_eq!(brought("custom_driver").0, ["content/driver/custom_driver.kn5"]);
+        assert!(brought("driver").0.is_empty(), "the game has its own");
+        assert_eq!(brought("ghost").1[0].key, "driver", "a missing one is said");
 
-        let report = export_mod(&conn, &cfg, "mycar", &dest).unwrap();
-        assert!(Path::new(&report.archive).is_file(), "archive créée");
-        assert!(
-            report.included.iter().any(|p| p.contains("custom_driver.kn5")),
-            "pilote embarqué: {:?}",
-            report.included
+        // Names as mods write them: tidied, and never out of the game.
+        let suit = |suit: &str, file: PathBuf| {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"x").unwrap();
+            std::fs::create_dir_all(car.join("skins/red")).unwrap();
+            std::fs::write(car.join("skins/red/skin.ini"), format!("[CREW]\nSUIT={suit}\n")).unwrap();
+            brought("driver").0
+        };
+        let ac = cfg.ac_install_path.clone().unwrap();
+        assert_eq!(
+            suit("\\mine\\", ac.join("content/texture/crew_suit/mine/a.dds")),
+            ["content/texture/crew_suit/mine/a.dds"]
         );
-
-        // Vérifie le contenu réel de l'archive.
-        let check = base.join("check");
-        std::fs::create_dir_all(&check).unwrap();
-        archive::extract(&sevenzip, Path::new(&report.archive), &check).unwrap();
-        assert!(check
-            .join("content")
-            .join("cars")
-            .join("mycar")
-            .join("ui")
-            .join("ui_car.json")
-            .is_file());
-        assert!(check.join("content").join("driver").join("custom_driver.kn5").is_file());
+        assert!(suit("\\..\\..\\..\\..\\private", base.join("private/a.txt")).is_empty());
     }
 }

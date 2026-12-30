@@ -15,6 +15,7 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
 use super::filing::{active_version, differs_from_active, process_found, ActiveVersion};
+use super::guide::Scan;
 use super::{
     auto_activate, check_disk_space, drop_unused_kept_source, failed_result, file_tail, filing_ratio, keep_source,
     mod_progress, require_sevenzip, rescue_nested_archives, resolve_conflict, size_batch, source_label, ArchiveResult,
@@ -43,9 +44,10 @@ pub struct BulkMod {
 /// duplicate and update questions are those of cars and tracks.
 #[derive(Debug, Clone, Serialize)]
 pub struct BulkAddon {
-    /// "skin" | "sound" | "app"
+    /// "skin" | "sound" | "app", and "layer" | "other" when a `pitbox.json`
+    /// declares it (PITBOX§6.2)
     pub kind: &'static str,
-    /// The car or track it attaches to; the app's own name for an app.
+    /// The car or track it attaches to; its own name for an app or an "other".
     pub target: String,
 }
 
@@ -59,19 +61,19 @@ pub struct BulkEntry {
     pub addons: Vec<BulkAddon>,
 }
 
-fn bulk_addons(conn: &Connection, dir: &Path, source_name: &str) -> Vec<BulkAddon> {
-    let subs = modscan::scan_subs(dir).into_iter().map(|s| BulkAddon {
+fn bulk_addons(conn: &Connection, scan: &Scan, source_name: &str) -> Vec<BulkAddon> {
+    let subs = scan.subs.iter().map(|s| BulkAddon {
         kind: match s.kind {
             modscan::SubKind::Skin => "skin",
             modscan::SubKind::Sound => "sound",
         },
-        target: crate::submods::target_of(conn, &s, source_name),
+        target: crate::submods::target_of(conn, s, source_name),
     });
-    let apps = modscan::scan_apps(dir).into_iter().map(|a| BulkAddon {
+    let apps = scan.apps.iter().map(|a| BulkAddon {
         kind: "app",
-        target: a.name,
+        target: a.name.clone(),
     });
-    subs.chain(apps).collect()
+    subs.chain(scan.addons()).chain(apps).collect()
 }
 
 /// What the analysis found of one mod, before its files are compared.
@@ -227,7 +229,9 @@ pub fn plan_bulk(conn: &Connection, cfg: &AppConfig, parent: &Path) -> Result<Bu
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let path = sub.to_string_lossy().into_owned();
-        let found = modscan::scan_with(&sub, &known_tracks);
+        // Refused by its manifest: nothing is filed, and the execution says why.
+        let scan = Scan::of(&sub, &known_tracks).unwrap_or_default();
+        let found = scan.mods();
         // « Ignoré » veut dire « rien à importer », pas seulement « pas de
         // voiture ni de circuit ». Un sous-dossier sans structure reconnue
         // mais non vide (mannequin de pilote nu, notice, images d'un mod
@@ -280,7 +284,7 @@ pub fn plan_bulk(conn: &Connection, cfg: &AppConfig, parent: &Path) -> Result<Bu
                 existing_name: found.existing_name,
             });
         }
-        let addons = bulk_addons(conn, &sub, &subfolder);
+        let addons = bulk_addons(conn, &scan, &subfolder);
         entries.push(BulkEntry {
             subfolder,
             path,
@@ -396,10 +400,16 @@ fn exec_one(
     };
     let res_mode = crate::resources::ExtractionMode::parse(&cfg.prefs.resource_extraction_mode);
 
-    let found = super::scan_mods(conn, dir);
-    let subs = modscan::scan_subs(dir);
-    let apps = modscan::scan_apps(dir);
-    if found.is_empty() && subs.is_empty() && apps.is_empty() {
+    let scan = match Scan::of(dir, &super::known_track_ids(conn)) {
+        Ok(scan) => scan,
+        Err(e) => {
+            drop_unused_kept_source(conn, cfg, kept_archive);
+            result.error = Some(e);
+            return result;
+        }
+    };
+    let found = &scan.found;
+    if scan.is_empty() {
         // Rien de reconnu (§7.3) : même repli que l'import d'un dossier isolé
         // (`import_folder`), dont ce chemin en masse s'était affranchi. Un
         // mannequin de pilote nu (`jp_police_man.kn5`, aucune structure de
@@ -438,13 +448,9 @@ fn exec_one(
     ctx.sub(0, found.len(), name.clone());
     ctx.file_ratio(index, SCAN_SHARE);
     // Pack (§4.4) : plusieurs mods issus du même dossier partagent leur source.
-    let pack = (found.len() > 1).then_some(name.as_str());
+    let pack = (scan.mods().len() > 1).then_some(name.as_str());
     for (i, fm) in found.iter().enumerate() {
-        let id = fm
-            .dir
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let id = scan.key(fm, &name);
         ctx.sub(i + 1, found.len(), id.clone());
         if it.skip_ids.iter().any(|s| s == &id) {
             ctx.file_ratio(index, filing_ratio(i + 1, found.len()));
@@ -466,6 +472,7 @@ fn exec_one(
             ArchiveSource {
                 kept: kept_archive,
                 origin: None,
+                declared: scan.declared(&fm.dir),
             },
             &mod_progress(ctx, index, i, found.len()),
         ) {
@@ -506,9 +513,7 @@ fn exec_one(
         library,
         &name,
         dir,
-        &found,
-        &subs,
-        &apps,
+        &scan,
         pack,
         copy,
         res_mode,

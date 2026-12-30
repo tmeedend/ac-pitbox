@@ -260,7 +260,8 @@ fait — en cas d'écart, la spec fait foi.
   tous les mods en vitrine, apps et autres mods compris. Repose sur
   `ESPACE§`. **Construit, derrière un interrupteur** (visible sous `tauri
   dev` seulement) ; ses écarts assumés et ses pièges sont à son §10.
-- **`SPEC-pitbox.md`** (`PITBOX§`) — **le fichier `.pitbox`** : un
+- **`SPEC-pitbox.md`** (`PITBOX§`) — **le fichier `.pitbox`** et les archives
+  `.zip` de mods exportées par Pit Box, qui partagent sa fiche : un
   manifeste qui dit ce qu'il contient, un dossier par élément (championnat,
   règlement, plan météo, règles, grille, session, profil, preset de vignettes,
   mods joints avec l'accord de qui partage, et la bibliothèque, seule dans son

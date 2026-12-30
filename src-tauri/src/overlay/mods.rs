@@ -290,20 +290,21 @@ pub fn update_version_size(conn: &Connection, version_id: &str, size_bytes: i64)
 /// Rafraîchit les champs d'un mod dérivés du `ui_*.json` (réindexation) sans
 /// toucher aux champs overlay-éditables. N'écrase que si une nouvelle valeur
 /// est fournie (préserve la valeur existante si le fichier ne la contient pas).
+///
+/// Not the brand: the one stored is what the rules made of the file's (§5),
+/// and no rule runs after a deployment's reindex to make it again.
 pub fn update_mod_reindexed_fields(
     conn: &Connection,
     id: &str,
-    brand: Option<&str>,
     display_name: Option<&str>,
     year: Option<i64>,
 ) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE mods SET
-             brand = COALESCE(?2, brand),
-             display_name = COALESCE(?3, display_name),
-             year = COALESCE(?4, year)
+             display_name = COALESCE(?2, display_name),
+             year = COALESCE(?3, year)
          WHERE id_interne = ?1",
-        params![id, brand, display_name, year],
+        params![id, display_name, year],
     )?;
     Ok(())
 }
@@ -1035,6 +1036,7 @@ pub fn delete_mod(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     // a complete deletion is the one gesture that removes them.
     conn.execute("DELETE FROM tech_user WHERE mod_id = ?1", [id])?;
     conn.execute("DELETE FROM category_user WHERE mod_id = ?1", [id])?;
+    delete_content_about(conn, crate::usermeta::EntityKind::Mod, id)?;
     conn.execute("DELETE FROM mods WHERE id_interne = ?1", [id])?;
     Ok(())
 }

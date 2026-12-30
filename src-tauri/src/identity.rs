@@ -25,6 +25,23 @@ pub fn norm(s: &str) -> String {
 /// make every re-import look like an update. A duplicate is therefore only
 /// declared after [`content_differs`].
 pub fn content_signature(dir: &Path) -> String {
+    signature_of(signed_files(dir))
+}
+
+/// [`content_signature`] as it would be with `size` for the file at `rel`
+/// (lower case, `/`): whether another copy of that one file is the one the
+/// signature was taken on.
+pub(crate) fn content_signature_with(dir: &Path, rel: &str, size: u64) -> String {
+    let mut entries = signed_files(dir);
+    for (r, s) in &mut entries {
+        if r == rel {
+            *s = size;
+        }
+    }
+    signature_of(entries)
+}
+
+fn signed_files(dir: &Path) -> Vec<(String, u64)> {
     let mut entries: Vec<(String, u64)> = Vec::new();
     for entry in WalkDir::new(dir).into_iter().flatten() {
         if !entry.file_type().is_file() {
@@ -47,6 +64,10 @@ pub fn content_signature(dir: &Path) -> String {
         let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
         entries.push((rel, size));
     }
+    entries
+}
+
+fn signature_of(mut entries: Vec<(String, u64)>) -> String {
     entries.sort();
     let mut hasher = Sha256::new();
     for (rel, size) in &entries {
@@ -152,7 +173,10 @@ pub fn same_content(a: &Path, b: &Path) -> std::io::Result<bool> {
 /// caller keeps the signature's answer then - nothing to compare is no reason
 /// to turn a re-import into an update.
 pub fn content_differs(incoming: &Path, existing: &Path) -> std::io::Result<bool> {
-    maps_differ(&files_by_rel(incoming)?, &files_by_rel(existing)?)
+    let mut incoming = files_by_rel(incoming)?;
+    // The archive's description, not its content: the library drops it.
+    incoming.remove(crate::share::MANIFEST);
+    maps_differ(&incoming, &files_by_rel(existing)?)
 }
 
 /// [`content_differs`] for a car whose `sfx/` holds a sound mod's files: what

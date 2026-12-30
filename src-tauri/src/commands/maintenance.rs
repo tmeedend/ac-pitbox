@@ -123,16 +123,3 @@ pub async fn repair_all(app: AppHandle, reinstall_broken: bool) -> Result<crate:
     })
     .await
 }
-
-/// Exporte la version active d'un mod en archive autonome dans `dest_dir` (§10).
-#[tauri::command]
-pub fn export_mod(
-    app: AppHandle,
-    db: State<Db>,
-    id: String,
-    dest_dir: String,
-) -> Result<crate::export::ExportReport, String> {
-    let cfg = crate::config::load(&app);
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    crate::export::export_mod(&conn, &cfg, &id, std::path::Path::new(&dest_dir))
-}

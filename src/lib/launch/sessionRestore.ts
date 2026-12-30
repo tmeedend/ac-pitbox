@@ -97,7 +97,8 @@ async function restoreTrackSkins(trackId: string, wanted: string[] | undefined, 
   if (!wanted) return;
   try {
     await syncTrackSkins(trackId);
-    const options = await listTrackSkinOptions(trackId);
+    // One in the showcase has no files to lay: missing, like one deleted.
+    const options = (await listTrackSkinOptions(trackId)).filter((o) => !o.freed);
     const missing = wanted.filter((name) => !options.some((o) => o.name === name));
     if (missing.length) warnings.push(t("launch.loadWarnTrackSkinsMissing", { names: missing.join(", ") }));
     for (const o of options) {

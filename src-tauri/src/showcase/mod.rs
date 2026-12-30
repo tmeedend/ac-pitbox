@@ -893,11 +893,6 @@ pub struct Sources {
 
 /// Only an address a browser can open, never a `file:` or a script: the
 /// `url` of a `ui_*.json` is whatever the author typed.
-fn web_address(raw: Option<String>) -> Option<String> {
-    raw.map(|s| s.trim().to_string())
-        .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
-}
-
 pub fn sources(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<Sources, String> {
     let m = overlay::get_mod(conn, id)
         .map_err(|e| e.to_string())?
@@ -911,10 +906,10 @@ pub fn sources(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<Sources, 
             ModKind::Car => crate::uijson::read_car(&dir),
             ModKind::Track => crate::uijson::read_track(&dir),
         })
-        .and_then(|ui| web_address(ui.url));
+        .and_then(|ui| crate::share::web_address(ui.url));
     Ok(Sources {
         kept_archive: active.is_some_and(|v| kept_archive_exists(cfg, v)),
-        page_url: web_address(m.source_url.clone()),
+        page_url: crate::share::web_address(m.source_url.clone()),
         author_url,
         source_site: active.and_then(|v| v.source_site.clone()),
         file_name: active.and_then(|v| v.source_file_name.clone().or_else(|| v.source_archive.clone())),

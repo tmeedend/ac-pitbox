@@ -3,7 +3,7 @@
   // carries what does not belong to the session; the session column IS the
   // session, and its parts are destinations in their own right (track card,
   // car card, driver line, session types) — which is why the rail has a single
-  // `Session` entry for all of them. The title bar carries the shape of the
+  // `Cars & tracks` entry for all of them. The title bar carries the shape of the
   // window. The split must stay watertight: any new entry belongs to one of
   // the three.
   //
@@ -58,11 +58,13 @@
     // three — Tracks, Cars, Driver — doing exactly what clicking the matching
     // card of the session column does, with a third of its information. It
     // returns to the last library consulted and stays active on every screen
-    // of the zone; which one is on display, the column's cards say. Alone
+    // of the zone; which one is on display, the column's cards say. It is named
+    // after what it opens: labelled `Session`, users looking for their mods did
+    // not find the library behind it. Alone
     // above the first rule, it needs no group title: the rule carries the
     // split between the session zone and the installation screens.
-    { target: "session", labelKey: "nav.session", sections: SESSION_ZONE },
-    // Championships, under Session (CHAMP§14.1): a season is run one round at
+    { target: "session", labelKey: "nav.library", sections: SESSION_ZONE },
+    // Championships, right under it (CHAMP§14.1): a season is run one round at
     // a time, each one a session. Hidden in a built installer while it waits
     // for its release (`features.ts`).
     { target: "championships", labelKey: "nav.championships", when: () => FEATURE_CHAMPIONSHIPS },

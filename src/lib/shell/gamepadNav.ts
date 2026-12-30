@@ -425,7 +425,7 @@ function closeOverlay(): boolean {
  * n'importe quel écran, sans avoir vu ce qu'on lance, serait le contraire d'un
  * raccourci utile. The column is only shown inside the session zone
  * (SPEC §7.2): from anywhere else, Start first goes there — the way the rail's
- * `Session` entry does — so that the button has somewhere to be.
+ * `Cars & tracks` entry does — so that the button has somewhere to be.
  *
  * Repéré par un attribut dédié plutôt que par sa classe : un nom de classe est
  * du style, il se renomme sans qu'on pense à ce fichier. */

@@ -865,7 +865,7 @@ pub fn reindex_mod(conn: &Connection, cfg: &AppConfig, id: &str, recalc_size: bo
         }
     }
 
-    // Nom/marque/année du mod : reflète la version active, sinon la dernière lue.
+    // Nom/année du mod : reflète la version active, sinon la dernière lue.
     let fresh_for_mod = fresh_for_mod.or_else(|| {
         let dir = crate::libpath::resolve(cfg.library_path.as_deref(), &versions.last()?.library_path)?;
         let ui = match kind {
@@ -881,8 +881,7 @@ pub fn reindex_mod(conn: &Connection, cfg: &AppConfig, id: &str, recalc_size: bo
             ModKind::Track => uijson::read_track_name(&dir),
             ModKind::Car => ui.name.clone(),
         };
-        overlay::update_mod_reindexed_fields(conn, id, ui.brand.as_deref(), name.as_deref(), ui.year)
-            .map_err(|e| e.to_string())?;
+        overlay::update_mod_reindexed_fields(conn, id, name.as_deref(), ui.year).map_err(|e| e.to_string())?;
     }
 
     // Each version was read on its own above; the active one is what the game
@@ -1927,6 +1926,33 @@ mod tests {
 
         assert!(member.exists(), "le mod d'un autre pack est là");
         assert!(solo.exists(), "et le mod sans pack, dont `source_pack` est NULL, aussi");
+    }
+
+    /// The brand is the rules' to decide (§5): a reindex runs after every
+    /// deployment, with no rules behind it, and "Repair" put the studio back
+    /// as the brand of forty cars.
+    #[test]
+    fn reading_a_mod_again_leaves_the_brand_the_rules_gave_it() {
+        let base = crate::testutil::temp_dir("maint-brand");
+        let library = base.join("library");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let dir = register_car(&conn, &library, "rss_gtm_lanzo_v8", None);
+        std::fs::write(
+            dir.join("ui").join("ui_car.json"),
+            br#"{"name":"GT-M Lanzo V8","brand":"Race Sim Studio","tags":[]}"#,
+        )
+        .unwrap();
+        conn.execute("UPDATE mods SET brand = 'Lamborghini'", []).unwrap();
+        let cfg = AppConfig {
+            library_path: Some(library),
+            ..Default::default()
+        };
+
+        reindex_mod(&conn, &cfg, "rss_gtm_lanzo_v8", false).unwrap();
+
+        let m = overlay::get_mod(&conn, "rss_gtm_lanzo_v8").unwrap().unwrap();
+        assert_eq!(m.display_name.as_deref(), Some("GT-M Lanzo V8"), "the file was read");
+        assert_eq!(m.brand.as_deref(), Some("Lamborghini"), "the brand is kept");
     }
 
     #[test]

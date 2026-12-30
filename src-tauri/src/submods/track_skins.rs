@@ -125,6 +125,8 @@ pub struct TrackSkinOption {
     pub name: String,
     pub image: Option<String>,
     pub active: bool,
+    /// In the showcase, without its files (ESPACE§5.4): cannot be switched on.
+    pub freed: bool,
 }
 
 /// Skins de circuit avec une image de prévisualisation résolue (§8),
@@ -139,10 +141,12 @@ pub fn list_track_skin_options(conn: &Connection, cfg: &AppConfig, track_id: &st
         .map(|s| {
             let image = crate::libpath::resolve(cfg.library_path.as_deref(), &s.library_path)
                 .and_then(|dir| find_preview_image(&dir));
+            let freed = s.is_skeleton();
             TrackSkinOption {
                 name: s.name,
                 image,
-                active: s.is_active,
+                active: s.is_active && !freed,
+                freed,
             }
         })
         .collect()
@@ -188,6 +192,13 @@ pub fn set_track_skin_active(
     skin_name: &str,
     active: bool,
 ) -> Result<(), String> {
+    // A skin in the showcase has nothing to lay (ESPACE§5.4).
+    let freed = overlay::find_sub(conn, "TRACK_SKIN", track_id, skin_name)
+        .map_err(|e| e.to_string())?
+        .is_some_and(|s| s.is_skeleton());
+    if active && freed {
+        return Err(crate::errors::CONTENT_FREED.into());
+    }
     overlay::set_track_skin_active(conn, track_id, skin_name, active).map_err(|e| e.to_string())?;
     recompose_track_skins(conn, cfg, track_id)
 }
@@ -617,6 +628,81 @@ mod tests {
             list_active_track_skins(&conn, "ks_black_cat_county"),
             vec!["GP 1966".to_string()],
             "l'état de Pit Box doit refléter le marqueur, même modifié par CM"
+        );
+    }
+
+    /// A skin in the showcase has no files to lay (ESPACE§5.4): the session
+    /// column let it be ticked, showed it on, and the game kept its own look.
+    #[test]
+    fn a_track_skin_in_the_showcase_is_said_and_cannot_be_switched_on() {
+        let base = crate::testutil::temp_dir("trkfreed");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig::default();
+        overlay::upsert_stock_mod(
+            &conn,
+            "ks_silverstone",
+            "Track",
+            None,
+            Some("Silverstone"),
+            "now",
+            false,
+        )
+        .unwrap();
+        overlay::insert_sub_mod(
+            &conn,
+            "s1",
+            "TRACK_SKIN",
+            "ks_silverstone",
+            "CF1",
+            "track_skins/ks_silverstone/CF1",
+            None,
+            "now",
+        )
+        .unwrap();
+        overlay::mark_sub_freed(&conn, "s1", "now").unwrap();
+
+        let on = set_track_skin_active(&conn, &cfg, "ks_silverstone", "CF1", true);
+        assert_eq!(on.err().as_deref(), Some(crate::errors::CONTENT_FREED), "refused");
+
+        // The tick an earlier version of the app let through.
+        overlay::set_track_skin_active(&conn, "ks_silverstone", "CF1", true).unwrap();
+        let options = list_track_skin_options(&conn, &cfg, "ks_silverstone");
+        assert!(options[0].freed, "said to be in the showcase");
+        assert!(!options[0].active, "never shown on without its files");
+        set_track_skin_active(&conn, &cfg, "ks_silverstone", "CF1", false).expect("can still be switched off");
+    }
+
+    /// Deleting a skin that is not on leaves the track's look alone (§8.3):
+    /// the `skins/default/` its author ships belongs to no skin, and rebuilding
+    /// it from the active ones - none - emptied it. In the showcase or not.
+    #[test]
+    fn deleting_a_track_skin_that_is_off_keeps_the_default_look_of_the_track() {
+        let base = crate::testutil::temp_dir("trkdel");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(base.join("ac")),
+            library_path: Some(base.join("library")),
+            ..Default::default()
+        };
+        overlay::upsert_stock_mod(&conn, "mugello", "Track", None, Some("Mugello"), "now", false).unwrap();
+        let shipped = base.join("ac/content/tracks/mugello/skins/default/grass.dds");
+        std::fs::create_dir_all(shipped.parent().unwrap()).unwrap();
+        std::fs::write(&shipped, b"AUTHOR").unwrap();
+        for (id, name) in [("full", "Full"), ("freed", "Freed")] {
+            let stored = format!("track_skins/mugello/{name}");
+            std::fs::create_dir_all(base.join("library").join(&stored)).unwrap();
+            overlay::insert_sub_mod(&conn, id, "TRACK_SKIN", "mugello", name, &stored, None, "now").unwrap();
+        }
+        overlay::mark_sub_freed(&conn, "freed", "now").unwrap();
+
+        for id in ["full", "freed"] {
+            remove_sub(&conn, &cfg, id).expect("deleted, in the showcase or not");
+            assert!(overlay::get_sub_mod(&conn, id).unwrap().is_none(), "{id}: no row left");
+            assert!(shipped.is_file(), "{id}: the author's own look is still there");
+        }
+        assert!(
+            !base.join("library/track_skins/mugello/Freed").exists(),
+            "its library folder went with it"
         );
     }
 

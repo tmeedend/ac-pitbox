@@ -496,7 +496,7 @@ pub fn read_engine_data(car_dir: &Path) -> Option<EngineData> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Keys measured out of two real containers **before** the derivation was
@@ -552,6 +552,12 @@ mod tests {
             }
         }
         out
+    }
+
+    /// A container packed under the folder name `car_id`, for other modules'
+    /// tests.
+    pub(crate) fn container(car_id: &str, files: &[(&str, &str)]) -> Vec<u8> {
+        synthetic_acd(files, &key_for(car_id))
     }
 
     const CAR: &str = "abarth500";

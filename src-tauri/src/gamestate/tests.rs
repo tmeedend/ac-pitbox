@@ -418,6 +418,31 @@ fn every_case_of_the_tables_is_classified() {
 
 /// Rule (DOSSIER§R1): the scan reads, it never writes - the game folder and the
 /// library are identical byte for byte before and after.
+/// Rule (DOSSIER§4.1): a single file of an active other mod is a hardlink -
+/// a plain file on the disk - and is still named as that mod's; rewritten by
+/// another tool, it drifts.
+#[test]
+fn a_single_file_of_an_other_mod_keeps_its_owner() {
+    let f = fixture();
+    let rel = "content/gui/flags/hud_flag.png";
+    write(&f.library.join("others/hud").join(rel), "flag");
+    let laid = f.ac.join(rel);
+    std::fs::create_dir_all(laid.parent().unwrap()).unwrap();
+    crate::activation::create_file_link(&laid, &f.library.join("others/hud").join(rel)).unwrap();
+    overlay::set_other_active(&f.conn, "hud", true, &[laid.to_string_lossy().into_owned()]).unwrap();
+
+    let idx = scan(&f);
+    assert_eq!(class_at(&idx, rel), (Population::Extra, State::Posed, None));
+    assert_eq!(owner_at(&idx, rel).as_deref(), Some("hud"));
+
+    std::fs::remove_file(&laid).unwrap();
+    write(&laid, "someone else's");
+    assert_eq!(
+        class_at(&scan(&f), rel),
+        (Population::Extra, State::Drift, Some(Drift::Modified))
+    );
+}
+
 #[test]
 fn the_scan_leaves_the_disk_untouched() {
     fn snapshot(root: &Path) -> BTreeMap<PathBuf, (bool, Vec<u8>, Option<SystemTime>)> {

@@ -28,6 +28,8 @@ export interface InventoryRow {
   has_note: boolean;
   /** Without its files (ESPACE§5.4, ESPACE§5.6). */
   showcase: boolean;
+  /** `false` for a skin delivered with its mod (§8.5). */
+  removable: boolean;
   source_archive: string | null;
   imported_at: string;
   size_bytes: number;
