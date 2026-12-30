@@ -3,7 +3,9 @@
   // « Continue » five times makes a season one can run. The steps on the
   // left, the step in the middle, the season taking shape on the right.
   // Nothing is created before « Create » or « Save as draft ».
-  import { onMount, untrack } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
+  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { setSectionGuard } from "$lib/shell/nav.svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -205,6 +207,21 @@
   /** The library's tracks, each with what its layouts say of themselves. */
   const tracksOf = (lib: ModCard[], facts: Awaited<ReturnType<typeof trackLayouts>>) =>
     lib.filter((m) => m.kind === "Track").map((m) => ({ ...m, layout_facts: facts[m.id_interne] }));
+
+  // « Championships » in the rail, or any other section: the wizard is left,
+  // asked first once a step is passed (CHAMP§14.1bis).
+  setSectionGuard(async () => {
+    if (reached > 0) {
+      const ok = await confirm(t("championship.wizard.leaveConfirm"), {
+        title: t("championship.list.new"),
+        kind: "warning",
+      });
+      if (!ok) return false;
+    }
+    onclose();
+    return true;
+  });
+  onDestroy(() => setSectionGuard(null));
 
   onMount(async () => {
     try {

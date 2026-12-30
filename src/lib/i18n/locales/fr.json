@@ -4912,6 +4912,7 @@
       "name": "Nom",
       "editable": "Tout reste modifiable jusqu'au départ de la saison.",
       "back": "Retour",
+      "leaveConfirm": "Quitter l'assistant ? Vos choix seront perdus.",
       "saveDraft": "Enregistrer en brouillon",
       "continue": "Continuer",
       "create": "Créer le championnat",

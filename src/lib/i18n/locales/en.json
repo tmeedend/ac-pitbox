@@ -4912,6 +4912,7 @@
       "name": "Name",
       "editable": "Everything stays editable until the season starts.",
       "back": "Back",
+      "leaveConfirm": "Leave the wizard? Your choices will be lost.",
       "saveDraft": "Save as draft",
       "continue": "Continue",
       "create": "Create the championship",

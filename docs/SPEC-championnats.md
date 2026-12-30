@@ -1240,6 +1240,9 @@ manches », « 1 manche ».
 
 ### 14.1bis La création : l'assistant
 
+Quitter l'assistant — « Championnats » ou une autre entrée du rail — ramène à
+ce qu'on a demandé, et demande confirmation dès qu'une étape est passée.
+
 « Nouveau championnat » ouvre un assistant à la place de la liste. **Cinq
 étapes — discipline, saison, week-end et durées, plateau, calendrier —, et
 chacune a un défaut** : enchaîner « Continuer » donne une saison courable.
