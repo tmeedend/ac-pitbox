@@ -1284,7 +1284,7 @@ end
 -- The American series do not disqualify a car that ignores the black flag
 -- (DISC§6.6): they stop its scoring, `unscoredFrom` its laps then, until it
 -- serves the penalty. It races on; the laps run meanwhile are lost.
-local function lapsWord(n) return n == 1 and '1 lap' or (n == 0 and 'no' or n) .. ' laps' end
+local function lapsWord(n) return n == 0 and 'no laps' or lex.laps(n) end
 local function stopScoring(car, s, rule)
   s.unscoredFrom = car.lapCount
   local said = rule:gsub('_', ' ')

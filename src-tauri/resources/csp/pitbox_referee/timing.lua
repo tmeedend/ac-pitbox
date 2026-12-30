@@ -3,6 +3,7 @@
 -- same point of the lap, which does not swell in a slow corner as a distance
 -- over a speed does; and what each gap gained or lost over the last lap.
 
+local lex = require('lexicon')
 local M = {}
 
 local app = nil
@@ -51,7 +52,7 @@ end
 -- `car`'s gap to the car a place ahead, as it is read: « 0.412 », « 1 LAP ».
 function M.said(car)
   local laps = M.lapsDown(car)
-  if laps > 0 then return laps .. (laps == 1 and ' LAP' or ' LAPS') end
+  if laps > 0 then return lex.laps(laps):upper() end
   local ms = M.interval(car)
   return ms and string.format('%.3f', ms / 1000) or nil
 end

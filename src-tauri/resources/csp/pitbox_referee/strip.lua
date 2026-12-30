@@ -63,7 +63,7 @@ local CALL_SIZE = 18
 local function call(app, car)
   local due = app.due(car)
   local s = due and lex.say(due.kind:upper() .. ' · '
-      .. (due.unscored and 'NOT SCORED' or string.format('%d LAP%s', due.left, due.left == 1 and '' or 'S')))
+      .. (due.unscored and 'NOT SCORED' or lex.laps(due.left):upper()))
     or car.isRequestingPitStop and not car.isInPitlane and 'BOX'
   if not s then return nil end
   local last = due and (due.last or due.unscored)

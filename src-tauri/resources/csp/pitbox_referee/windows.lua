@@ -229,7 +229,7 @@ local function owedItems(s)
   if s.blackFlag then add('BLACK FLAG: DISQUALIFIED', C.badText) end
   if s.unscoredFrom then add('BLACK FLAG: NOT SCORED', C.badText) end
   local lost = s.lapsLost or 0
-  if lost > 0 then add(string.format('%d LAP%s LOST', lost, lost == 1 and '' or 'S'), C.badText) end
+  if lost > 0 then add(lex.laps(lost):upper() .. ' LOST', C.badText) end
   if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.badText) end
   if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.badText) end
   local stop = app.rules.mandatory_stop
@@ -603,7 +603,7 @@ function windowPitboard()
     local due = app.due(car)
     if due then
       local why = due.unscored and string.format('%s: %s, not scored until served', due.kind, due.why)
-        or string.format('%s: %s, within %d lap%s', due.kind, due.why, due.left, due.left == 1 and '' or 's')
+        or string.format('%s: %s, within %s', due.kind, due.why, lex.laps(due.left))
       for _, l in ipairs(wrap(lex.say(why), Z.body, W - 2 * G.side, SANS, 2)) do
         text(l, Z.body, x, y, C.badText)
         y = y + Z.body * 1.3

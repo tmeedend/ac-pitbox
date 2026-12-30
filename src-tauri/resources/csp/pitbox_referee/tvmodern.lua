@@ -207,7 +207,7 @@ function M.result(t, W, r, s)
   rect(x0, SHEET_Y, x1, SHEET_Y + head + #r.rows * LINE_H + foot, C.band)
   text('FINAL RESULT', 40, x0 + 24, SHEET_Y + 14, C.name, bold)
   local where = (ac.getTrackName and ac.getTrackName() or ''):upper()
-  local laps = r.laps .. (r.laps == 1 and ' LAP' or ' LAPS')
+  local laps = lex.laps(r.laps):upper()
   local room = SHEET_W - 48 - width('FINAL RESULT', 40, bold) - 40
   textRight(P.wrap(laps .. (where ~= '' and ' · ' .. where or ''), 22, room, soft, 1)[1], 22, x1 - 24, SHEET_Y + 28,
     C.soft, soft)

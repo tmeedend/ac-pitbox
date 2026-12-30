@@ -10,6 +10,7 @@
 -- Sizes are the mockups' (docs/essais-championnats/ux, TV1994Duel,
 -- TV1994Results, TV8493) on a screen 1080 high, brought to the player's.
 
+local lex = require('lexicon')
 local P = require('paint')
 local modern = require('tvmodern')
 local rect, text, width, textRight = P.rect, P.text, P.width, P.textRight
@@ -336,7 +337,7 @@ local function cardOf(own)
   local seconds, lost = own.s, own.lost
   if own.dq then return own.notScored and 'NOT SCORED' or 'DISQUALIFIED' end
   if lost > 0 then
-    return string.format('-%d LAP%s', lost, lost == 1 and '' or 'S') .. (seconds > 0 and string.format(' +%d S', seconds) or '')
+    return '-' .. lex.laps(lost):upper() .. (seconds > 0 and string.format(' +%d S', seconds) or '')
   end
   if seconds % 60 == 0 then return string.format('+%d MIN', seconds / 60) end
   return string.format('+%d S', seconds)
@@ -442,7 +443,7 @@ function M.result()
     verdict = own.notScored and 'Your race: not scored' or 'Your race: disqualified'
   elseif own.s > 0 or own.lost > 0 then
     local what = {}
-    if own.lost > 0 then what[1] = string.format('%d lap%s lost', own.lost, own.lost == 1 and '' or 's') end
+    if own.lost > 0 then what[1] = lex.laps(own.lost) .. ' lost' end
     if own.s > 0 then what[#what + 1] = string.format('+%d s added', own.s) end
     verdict = string.format('Your race: %s, P%d', table.concat(what, ', '), mine)
   else
@@ -466,7 +467,7 @@ end
 function M.figureOf(row)
   if row.dq then return '' end
   if row.ms then return raceTime(row.ms) end
-  if row.down then return row.down .. (row.down == 1 and ' LAP' or ' LAPS') end
+  if row.down then return lex.laps(row.down):upper() end
   return raceTime(row.gap)
 end
 

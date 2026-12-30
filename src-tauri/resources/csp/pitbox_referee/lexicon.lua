@@ -56,6 +56,11 @@ function M.say(text)
   return text
 end
 
+-- '1 lap', '3 laps'.
+function M.laps(n)
+  return n .. (n == 1 and ' lap' or ' laps')
+end
+
 -- `fn`: true when the player reads imperial units. An error or anything but
 -- `true` reads as metric.
 function M.setUnits(fn)
