@@ -14,6 +14,7 @@
   import { errorText } from "$lib/errors";
   import { fmtSize } from "$lib/format";
   import { listInventory, type InventoryRow } from "$lib/inventory/inventory";
+  import { groupRows, sortRows, type SortBy } from "$lib/inventory/grouping";
   import { layerDisplayName } from "$lib/detail/layerName";
   import { splitProvenance } from "$lib/detail/provenance";
   import { nav, openInSection } from "$lib/shell/nav.svelte";
@@ -43,7 +44,6 @@
   let error = $state("");
   let query = $state("");
   type GroupBy = "none" | "archive" | "host";
-  type SortBy = "name" | "size" | "import";
   let groupBy = $state<GroupBy>("none");
   let sortBy = $state<SortBy>("name");
 
@@ -253,35 +253,24 @@
     return map;
   });
 
-  const sorted = $derived.by(() => {
-    const list = [...filtered];
-    if (sortBy === "size") list.sort((a, b) => b.size_bytes - a.size_bytes);
-    else if (sortBy === "import") list.sort((a, b) => b.imported_at.localeCompare(a.imported_at));
-    else list.sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: "base" }));
-    return list;
-  });
+  /** Size only means something for a group: without one, the choice is kept
+   * for the next grouping, and the list goes from A to Z. */
+  const sortShown = $derived<SortBy>(groupBy === "none" && sortBy === "size" ? "name" : sortBy);
+  const sorted = $derived(sortRows(filtered, sortShown, nameOf));
 
   /** Groupes affichés. « Aucun » rend un seul groupe sans en-tête : la liste
    * reste un seul `{#each}`, et le rendu n'a pas deux formes à maintenir. */
   const groups = $derived.by(() => {
-    if (groupBy === "none") return [{ key: "", label: "", rows: sorted }];
-    const map = new Map<string, InventoryRow[]>();
-    for (const r of sorted) {
-      const key =
-        groupBy === "archive"
-          ? // L'archive **seule** : la provenance d'un reste (§7.3) porte aussi
-            // le chemin d'où il a été tiré, et groupée telle quelle elle
-            // fabriquait un groupe d'une ligne au lieu de rejoindre celui des
-            // voitures arrivées dans la même archive.
-            (splitProvenance(r.source_archive)?.archive ?? t("inventory.noArchive"))
-          : (r.attachment.target_name ?? r.attachment.target_id ?? t("inventory.attachGAME"));
-      const list = map.get(key);
-      if (list) list.push(r);
-      else map.set(key, [r]);
-    }
-    return [...map.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([key, list]) => ({ key, label: key, rows: list }));
+    if (groupBy === "none") return [{ key: "", rows: sorted, size: 0 }];
+    return groupRows(sorted, sortShown, (r) =>
+      groupBy === "archive"
+        ? // L'archive **seule** : la provenance d'un reste (§7.3) porte aussi
+          // le chemin d'où il a été tiré, et groupée telle quelle elle
+          // fabriquait un groupe d'une ligne au lieu de rejoindre celui des
+          // voitures arrivées dans la même archive.
+          (splitProvenance(r.source_archive)?.archive ?? t("inventory.noArchive"))
+        : (r.attachment.target_name ?? r.attachment.target_id ?? t("inventory.attachGAME")),
+    );
   });
 
   /** Cette ligne vient-elle de la table des mods « autres » ?
@@ -501,11 +490,11 @@
     <Seg
       size="toolbar"
       tone="neutral"
-      value={sortBy}
+      value={sortShown}
       onselect={(v) => (sortBy = v as SortBy)}
       items={[
         { value: "name", label: t("inventory.sortName") },
-        { value: "size", label: t("inventory.sortSize") },
+        ...(groupBy === "none" ? [] : [{ value: "size", label: t("inventory.sortSize") }]),
         { value: "import", label: t("inventory.sortImport") },
       ]}
     />
@@ -551,13 +540,11 @@
     <p class="empty">{rows.length ? t("inventory.emptyFiltered") : t("inventory.empty")}</p>
   {:else}
     {#each groups as g (g.key)}
-      {#if g.label}
+      {#if g.key}
         <div class="ghead">
-          <span class="gname">{g.label}</span>
+          <span class="gname">{g.key}</span>
           <span class="gmeta mono">
-            {t("inventory.groupCount", { count: g.rows.length })} · {fmtSize(
-              g.rows.reduce((sum, r) => sum + r.size_bytes, 0),
-            )}
+            {t("inventory.groupCount", { count: g.rows.length })} · {fmtSize(g.size)}
           </span>
         </div>
       {/if}

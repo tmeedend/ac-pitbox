@@ -267,7 +267,7 @@ Pour l'export (`EXPORT§`) : une app et un « autre mod » (mannequins et tenues
 |---|---|
 | Base | `content_state` et `freed_at` sur `apps` et `other_mods`, défaut `full` (§4.1) |
 | Disque | le dossier de bibliothèque ne garde que le manifeste (§4.2), sans squelette ; sa liste `removed` porte chaque chemin et sa taille |
-| Ce qui se lit dans le manifeste | les zones du jeu d'un autre mod — c'est ce qui fait d'un mannequin un mannequin dans les Compléments —, son rattachement déduit, son nombre de fichiers et sa taille d'origine ; le langage d'une app |
+| Ce qui se lit dans le manifeste | les zones du jeu d'un autre mod — c'est ce qui fait d'un mannequin un mannequin dans les Compléments —, son rattachement déduit et son nombre de fichiers ; le langage d'une app |
 | Activation, profils | refusées par le garde-fou (`CONTENT_FREED`) ; un profil compte l'élément parmi les ignorés |
 | Conflits entre autres mods | aucun, ni dans un sens ni dans l'autre : un autre mod en vitrine ne pose rien |
 | Récupérer | réimporter l'archive. L'id d'un autre mod et celui d'une app se déduisent de l'archive et du dossier : même archive, même ligne, nom, note et priorité gardés. L'élément revient **actif**, comme toute app et tout autre mod importés (§4.2 du SPEC) — c'est l'écart avec une voiture (§7.3), dont la réhydratation laisse le choix |

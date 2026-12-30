@@ -289,8 +289,9 @@ fn record_sub(
     library_path: &str,
     source_name: &str,
 ) {
+    let now = Local::now().to_rfc3339();
     let res = match freed {
-        Some(id) => overlay::mark_sub_full(conn, id, library_path),
+        Some(id) => overlay::mark_sub_full(conn, id, library_path, &now),
         None => overlay::insert_sub_mod(
             conn,
             &Uuid::new_v4().to_string(),
@@ -299,7 +300,7 @@ fn record_sub(
             name,
             library_path,
             Some(source_name),
-            &Local::now().to_rfc3339(),
+            &now,
         ),
     };
     if let Err(e) = res {

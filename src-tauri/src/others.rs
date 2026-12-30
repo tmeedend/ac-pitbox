@@ -224,6 +224,11 @@ pub fn import_declared(
                 resources::file_mod(root, &dest, &res_dir, mode, !copy, resources::Source::BesideMod).map(|_| ())
             });
             drop_manifest(&dest);
+            if swapped.is_ok() {
+                if let Err(e) = overlay::mark_other_refilled(conn, &row.id, &Local::now().to_rfc3339()) {
+                    log::warn!("date of the new files of {}: {e}", row.id);
+                }
+            }
             // More of the game replaced than before: asked in the report first.
             let ask = row.is_active && !replaced.is_subset(&accepted) && swapped.is_ok();
             if row.is_active && !ask {
@@ -321,7 +326,7 @@ fn refill(
     if let Some(manifest) = &manifest {
         crate::skeleton::warn_missing(&row.id, &dest, manifest);
     }
-    if let Err(e) = overlay::mark_other_refilled(conn, &row.id) {
+    if let Err(e) = overlay::mark_other_refilled(conn, &row.id, &Local::now().to_rfc3339()) {
         log::warn!("import_other {}: not marked complete: {e}", row.id);
         return None;
     }
@@ -2007,6 +2012,7 @@ mod tests {
         set_priority(&conn, "Dolls", true).unwrap();
         let folder = library.join("others").join("Dolls");
         crate::testutil::free_addon(&conn, "other_mods", "Dolls", &folder, Some("Dolls.7z"));
+        let first = overlay::get_other_mod(&conn, "Dolls").unwrap().unwrap().imported_at;
 
         let back = import_other(
             &conn,
@@ -2025,6 +2031,7 @@ mod tests {
         assert_eq!(row.display_name_user.as_deref(), Some("Ada"), "its name survived");
         assert_eq!(row.notes_user.as_deref(), Some("the good one"), "its note survived");
         assert!(row.is_priority, "its priority survived");
+        assert!(row.imported_at > first, "dated from the files it just got (§7bis)");
         assert!(
             !folder.join(crate::skeleton::MANIFEST_NAME).exists(),
             "the manifest leaves with the state it described"

@@ -347,8 +347,11 @@ fn a_declared_other_mod_is_recognised_and_its_manifest_left_out() {
 
     write(&out, "content/texture/flags/fr.png", "22");
     write(&out, "content/texture/flags/it.png", "3");
+    let first = overlay::list_other_mods(&b.conn).unwrap()[0].imported_at.clone();
     let r = b.import(&out, &[]);
     assert!(r.others[0].updated);
+    let now = overlay::list_other_mods(&b.conn).unwrap()[0].imported_at.clone();
+    assert!(now > first, "dated from its latest files (§7bis)");
     assert_eq!(overlay::list_other_mods(&b.conn).unwrap().len(), 1);
     assert!(
         game.join("content/texture/flags/it.png").is_file(),
@@ -473,8 +476,11 @@ fn a_new_version_of_a_declared_sound_keeps_its_switch() {
     let id = find(&b).id;
     crate::submods::activate_sound(&b.conn, &b.cfg, &id).unwrap();
     write(&out, "content/cars/car_x/sfx/car_x.bank", "LOUDER");
+    let first = overlay::list_all_subs(&b.conn).unwrap()[0].imported_at.clone();
     let r = b.import(&out, &[]);
     assert_eq!(r.subs[0].change, crate::submods::SubChange::Updated);
+    let now = overlay::list_all_subs(&b.conn).unwrap()[0].imported_at.clone();
+    assert!(now > first, "dated from its latest files (§7bis)");
     assert_eq!(find(&b).id, id);
     assert!(find(&b).is_active);
     let folder = overlay::active_library_path(&b.conn, "car_x").unwrap().unwrap();

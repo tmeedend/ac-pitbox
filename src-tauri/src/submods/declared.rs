@@ -141,6 +141,9 @@ fn replace_files(
     crate::layers::swap_folder(library, &dest, !copy, || {
         resources::file_mod(dir, &dest, &res_dir, mode, !copy, Source::ModFolder).map(|_| ())
     })?;
+    if let Err(e) = overlay::mark_sub_full(conn, &row.id, &row.library_path, &chrono::Local::now().to_rfc3339()) {
+        log::warn!("date of the new files of {}: {e}", row.id);
+    }
     // The junction of a skin leads to `dest` still; what was copied from the
     // library into the game is laid again.
     match row.sub_type.as_str() {
