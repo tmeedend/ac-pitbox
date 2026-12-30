@@ -301,7 +301,8 @@ case('before the safety car, an incident or the player shows yellow flags for a 
 
   local stopped = game({ sanctions = { yellow_flags = true } }, { sessions = race, cars = { {}, {} } })
   stopped.start()
-  stopped.frame(function() stopped.cars[1].speedKmh = 0 end)
+  -- Past the time an AI may take to leave its grid slot.
+  stopped.frame(function() stopped.cars[1].speedKmh, stopped.sim.currentSessionTime = 0, 40000 end)
   stopped.wait(10.1)
   check(stopped.said('Yellow flags'), 'a car stopped on the track shows them')
   local today = game({ sanctions = { safety_car = {} } }, { sessions = race, cars = { {} } })

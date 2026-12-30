@@ -118,7 +118,7 @@ Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d
 5. **Arrêt obligatoire** (« Box next lap », case « on the limiter » cochée)
    - [ ] Avant l’ouverture, Pit stop dit « Opens this lap », « Opens next lap » ou « Opens in N laps », jamais « Opens in 0 laps ».
    - [ ] Pit stop affiche « BOX » quand la fenêtre d’arrêt est ouverte.
-   - [ ] Pace s’ouvre dans la voie, à droite de l’écran, et montre la vitesse autour de la limite ; pas de pénalité. En piste (tour de formation, voiture de sécurité), elle est au centre.
+   - [ ] Pace s’ouvre dans la voie, à droite de l’écran, et montre la vitesse autour de la limite ; pas de pénalité. En piste (tour de formation, voiture de sécurité), elle est à la même place.
 6. **Vitesse dans la voie** (« Pit lane too fast »)
    - [ ] « Speeding in the pit lane: stop-go 10 s », et Pace dit la même sanction : « Too fast: stop-go 10 s ».
    - [ ] À la sortie : « Stop-go 10 s: box within 3 laps ».
@@ -159,6 +159,8 @@ Réglages : **GT**, **GT — endurance**, session de course, **8** tours, ×5.
 - [ ] Pit stop ouverte ; le compte des tours restants ne dépasse jamais la fin de course.
 - [ ] **Call the safety car** (fenêtre Pit Box Referee) : « Safety car », Pace s’ouvre avec la vitesse à tenir (un tour 35 % plus long que le rythme de course, plus 90 km/h), « Safety car in this lap » au début du dernier tour, puis retour au vert.
 - [ ] Au vert, toutes les IA reprennent leur rythme, dernières comprises.
+- [ ] Voiture de sécurité dehors, **Restart** du jeu : la nouvelle course part sans elle, sans pénalité en attente.
+- [ ] Au départ, une IA lente à quitter la grille ne fait pas sortir la voiture de sécurité avant 40 s.
 - [ ] En Grand Prix 2026, une voiture arrêtée sur la piste : « Virtual safety car », personne ne se regroupe, « Virtual safety car ending » puis le vert 12 s après. Arrêtée plus de 30 s : la vraie voiture de sécurité.
 - [ ] L’horloge du relais démarre au vert, pas pendant le tour de formation.
 - [ ] Ctrl+H : le relais passe au coéquipier, les messages de temps de conduite restent lisibles.
@@ -378,6 +380,7 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 
 - [ ] Monter puis relâcher un curseur d’échelle, commun puis d’une seule fenêtre : la fenêtre ne scintille pas et reste montrée en entier, à 150 % comme à 200 %, à la place où **Load the default layout** la mettrait. Une fenêtre déplacée à la main garde sa place. **Load the default layout** ne change pas l’échelle.
 - [ ] À l’échelle 100 %, après Load the default layout, puis avec l’échelle de l’interface réglée dans Content Manager : aucune fenêtre ne couvre la barre d’apps, le tableau de bord du cockpit ou les rétroviseurs virtuels.
+- [ ] Saison récente : la route se voit à travers les fenêtres, et tout reste lisible au soleil. Grand Prix jusqu’en 2003 : fond presque opaque.
 - [ ] Aucun texte coupé, surtout dans Result, Race control et le bandeau.
 - [ ] Si possible, refaire dans une autre résolution (1440p, ultra-large) et noter l’échelle qui semble juste.
 

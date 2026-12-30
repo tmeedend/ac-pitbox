@@ -1059,6 +1059,14 @@ local function watchLap(i, car, s, race, out)
   end
 end
 
+-- A car this close to its grid slot this long after the lights is slow to
+-- leave, not an incident: some AI need it (seen in the game, half the field
+-- of a mod track). Past that it blocks the track like another.
+local GRID_M, GRID_MS = 50, 30000
+local function onGrid(car, s)
+  return sim.currentSessionTime < GRID_MS and math.abs(wrap(car.splinePosition - s.gridAt)) * sim.trackLengthM < GRID_M
+end
+
 -- What the car does on the track: its cuts, its contacts, a stop that calls
 -- the safety car out.
 local function watchTrack(car, s, race)
@@ -1090,10 +1098,11 @@ local function watchTrack(car, s, race)
   -- A car stopped once the race is under way: on the track itself, the serious
   -- incident that calls the safety car out (DISC§6.4), noted once per stop;
   -- off it, it is in nobody's way (`watchStuck`).
+  if not sim.isSessionStarted or not s.gridAt then s.gridAt = car.splinePosition end
   if race and sim.isSessionStarted and not car.isInPitlane and not car.isRaceFinished
     and car.speedKmh < pacing.STOPPED_KMH then
     s.stoppedSince = s.stoppedSince or sim.currentSessionTime
-    s.blockingSince = car.wheelsOutside < 4 and (s.blockingSince or sim.currentSessionTime) or nil
+    s.blockingSince = car.wheelsOutside < 4 and not onGrid(car, s) and (s.blockingSince or sim.currentSessionTime) or nil
     if (rules.safety_car or rules.yellow_flags) and not s.stoppedNoted and s.blockingSince
       and sim.currentSessionTime - s.blockingSince >= pacing.STOPPED_MS then
       s.stoppedNoted = true
@@ -1553,9 +1562,31 @@ local function choosePenalties()
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end
 end
 
+-- The race restarted from the game's menu: the same session, its clock back.
+-- Between two sessions the clock reads -1.8e308, no restart.
+local lastClock = nil
+local function restarted()
+  local t = sim.currentSessionTime
+  if t < -1e12 then return false end
+  local back = lastClock ~= nil and t < lastClock - 1000
+  lastClock = t
+  return back and isRace() and sim.currentSessionIndex == session
+end
+
+-- What the race left had noted: it is not the one that counts.
+local function forgetRace()
+  local kept = {}
+  for _, e in ipairs(journal.events) do
+    if e.session ~= session then kept[#kept + 1] = e end
+  end
+  journal.events, dirty = kept, true
+end
+
 function script.update(dt)
   if not journal or sim.isReplayActive then return end
-  if sim.currentSessionIndex ~= session then
+  local again = restarted()
+  if again then forgetRace() end
+  if again or sim.currentSessionIndex ~= session then
     session, was, started, wetNoted = sim.currentSessionIndex, {}, false, false
     playerOut = false
     raceStart, windowClosed = nil, false

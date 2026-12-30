@@ -40,6 +40,7 @@ colonne « Essai » renvoie au tableau ci-dessous, qui les donne tous. **Un
 | **F** | 2026-12-10 | 0.3.2-preview2 (4305) | Alfa Romeo 155 V6 (Kunos) | Anglesey, tracé non noté | essais libres (10 voitures) : boutons d'essai |
 | **G** | 2026-12-14 | 0.3.2-preview2 (4305) | RSS GTM Adonis V8 Evo | Monza (`fn_monza`) | course, départ lancé (20 voitures) |
 | **H** | 2026-12-30 | 0.3.2-preview2 (4305) | RSS Formula Hybrid V12-R | Imola (`fn_imola`) | course de 10 tours (22 voitures) |
+| **I** | 2026-12-30 | 0.3.2-preview2 (4305) | Ferrari F2004 (Kunos) | Albert Park (`fn_albertpark`, un mod) | course (6 puis 26 voitures) : début de E9, abrégé à 53 s, la voiture de sécurité dehors |
 
 Ce que les notes ne disaient pas a été retrouvé le 2026-12-30 dans les
 journaux de l'arbitre (qui portent le numéro de CSP), le journal des
@@ -112,9 +113,9 @@ Ce que dit le SDK, et rien d'autre : l'origine de toute cette table est
 
 | Appel | Ce que dit le SDK | Confiance | Question |
 | --- | --- | --- | --- |
-| `physics.setAIPitStopRequest(i, true)` | « Controls if AI goes to pits or not » | ❓ | que fait le jeu de lui-même au stand (gommes, essence) ? l'IA revient-elle au tour suivant ? |
+| `physics.setAIPitStopRequest(i, true)` | « Controls if AI goes to pits or not » | ❓ | `isAIGoingToPits` passe à vrai aussitôt (vu, I) ; que fait le jeu de lui-même au stand (gommes, essence) ? l'IA revient-elle au tour suivant ? |
 | `physics.setAIPitStopRequest(i, false)` | depuis CSP 0.3.0-preview147, interdit aussi le stand un court moment | ❓ | à la sortie de la voie, empêche-t-il l'IA de revenir ? |
-| `physics.setAITyres(i, gomme)` | « Sets currently selected tyres, resetting damage as well » ; ne dit pas quand l'appeler | ❓ | en piste ou au stand ? les pneus repartent-ils neufs ? |
+| `physics.setAITyres(i, gomme)` | « Sets currently selected tyres, resetting damage as well » ; ne dit pas quand l'appeler | ❓ | **en piste** (vu, I) : la gomme change aussitôt (`compoundIndex` 0 → 1) et les quatre `tyreVirtualKM` repartent de zéro. La voiture s'est arrêtée 1,6 s après, mais elle s'était arrêtée au même moment du départ précédent, sans l'appel. Au stand : reste à voir |
 | `physics.overrideAIRequestedFuel(i, litres, tours)` | l'essence que l'IA demandera la prochaine fois ; elle rentre après ce nombre de tours, **10 000 par défaut** ; `math.huge` lève la consigne | ❓ | une quantité ou un niveau ? sans troisième argument, l'IA ne ravitaille-t-elle plus d'elle-même ? |
 | `physics.setCarFuel(i, litres)` pour une IA, en course | fixe l'essence et invalide le tour en cours | ❓ | l'IA finit-elle alors sans s'arrêter ? |
 | `physics.setAITimeToStart(i, 1e6)` puis `(i, 0)`, **en course** | le délai avant de rouler, « usually, in pit stop » | ❓ | vu en qualification seulement (plus haut) |
@@ -125,7 +126,7 @@ Ce que dit le SDK, et rien d'autre : l'origine de toute cette table est
 | `physics.setAITopSpeed(i, 80)` sur une seule IA | plafonne la vitesse de l'IA ; `1e9` lève la limite | ❓ | les IA de derrière la suivent-elles ou la doublent-elles ? |
 | `physics.setCarDRS(i, true)` pour une IA | ouvre ou ferme le DRS s'il est présent et disponible ; remplace `physics.allowCarDRS`, marqué obsolète | ❓ | commande-t-il l'aileron d'une voiture de 2026 ? |
 | `physics.setMGUKDelivery(i, programme)` | change le programme du MGU-K ; pour le joueur, le SDK conseille `ac.setMGUKDelivery` | ❓ | quel programme est le mode dépassement ? l'IA y reste-t-elle ? |
-| `physics.setAIDriverName(i, nom, nation)` | renomme une IA, « hot driver swapping » ; rend `false` si rien n'a changé | ❓ | le nom change-t-il au classement et au-dessus de la voiture ? |
+| `physics.setAIDriverName(i, nom, nation)` | renomme une IA, « hot driver swapping » ; rend `false` si rien n'a changé | ❓ | a rendu `true` (vu, I) ; le nom change-t-il au classement et au-dessus de la voiture ? |
 
 **À ne pas essayer** : `physics.setTyresCompound`, que le SDK réserve au
 dernier recours (« might cause physics to explode »).
@@ -161,6 +162,7 @@ et la séance sont « non noté », sauf mention.
 | Constat | Origine | Essai | Confiance | Règle |
 | --- | --- | --- | --- | --- |
 | collisions coupées, les IA continuent de se voir : elles s'évitent et se décalent pour doubler ; le journal ne note aucun contact entre voitures, seulement des murs | vu | D5 | ✅ | couper les collisions ne rend pas les voitures invisibles |
+| sur Albert Park (`fn_albertpark`), des IA d'une même colonne de la grille ne partent pas au feu, ou s'arrêtent après quelques mètres : jusqu'à 3 sur 5, et une dizaine sur 25, à chacun des cinq départs | vu | I | ✅ | une voiture à sa place de grille n'est pas un incident avant 30 s. L'app n'avait rien commandé aux IA : le circuit ou la voiture, on ne sait pas |
 
 ### Stands et pénalités
 
@@ -175,6 +177,7 @@ et la séance sont « non noté », sauf mention.
 | Constat | Origine | Essai | Confiance | Règle |
 | --- | --- | --- | --- | --- |
 | **quitter une séance avant la fin de son chrono, c'est la faire simuler** : le jeu remplit le temps qui reste de tours d'IA, copies du dernier à quelques millisecondes près, le même décalage sur les trois secteurs. Ils entrent dans `race_out.json` et dans les meilleurs tours | vu | D5 | ✅ | une séance lue au meilleur tour en est touchée : une IA sans tour valide y reçoit un temps, et un deuxième meilleur tour (DISC§14.3) devient la copie du premier |
+| « Restart » garde la même séance et le même script : seule l'horloge recule (sous zéro, avant le feu) | vu | I | ✅ | la course recommencée se reconnaît au recul de l'horloge ; tout l'état de la précédente est à oublier |
 | entre deux séances, l'horloge du jeu (`currentSessionTime`) lit −1,8 × 10³⁰⁸ | vu | B, et le 2026-12-10 au passage de la qualification à la course (voiture, circuit et CSP de C) | ✅ | écarter cette valeur avant tout calcul de durée |
 | au départ, le compteur de tours et la position sur la spline ne partent pas du même endroit : leur somme a donné un faux départ de 6 377 m, plus que la piste | vu | G | ✅ | compter les distances depuis la place de la pole sur la grille |
 | au départ lancé, le jeu compte le tour de formation : le joueur est au tour 1 quand le feu passe au vert | vu | G | ✅ | l'ôter de tout compte de tours de course (DISC§6.3) |

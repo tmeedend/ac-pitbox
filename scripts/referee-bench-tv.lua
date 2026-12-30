@@ -477,24 +477,25 @@ case('a window the player moved is not put back in the default layout by its sca
   check(s.x + s.w == 1902 and s.y == 18, 'back in the layout, and kept there: ' .. s.x .. '+' .. s.w .. ',' .. s.y)
 end)
 
--- Asked after a trial in the game: the pit lane's limit stood in the middle
--- of the road; the pace to hold on the track stays there.
-case('the pace window stands on the right in the pit lane, in the middle on the track', function()
+-- Asked after two trials in the game: in the middle, it hid the road.
+case('the pace window stands on the right, in the pit lane as on the track', function()
   local w = broadcast(2021, { camera = 0, sanctions = { pit_lane_speed = true, safety_car = {} } })
   local s, car = w.windows.pace, w.cars[0]
-  local function centred() return math.abs(s.x + s.w / 2 - 960) <= 1 end
   w.frame(function() car.isInPitlane, car.speedKmh = true, 60 end)
   w.wait(1)
-  check(s.open and s.x + s.w == 1902, 'in the pit lane, at the right edge: ' .. s.x .. '+' .. s.w)
+  check(s.open and s.x + s.w == 1902, 'in the pit lane: ' .. s.x .. '+' .. s.w)
   w.frame(function() car.isInPitlane = false end)
   package.loaded.pacing.request()
   w.wait(1)
-  check(s.open and centred(), 'behind the safety car, in the middle: ' .. s.x .. '+' .. s.w)
-  s.x, s.y = 40, 500
-  w.wait(1)
-  w.frame(function() car.isInPitlane = true end)
-  w.wait(1)
-  check(s.x == 40 and s.y == 500, 'moved by the player, it stays theirs: ' .. s.x .. ',' .. s.y)
+  check(s.open and s.x + s.w == 1902, 'behind the safety car: ' .. s.x .. '+' .. s.w)
+end)
+
+case('the windows let the road show through, but for a season with a look of its own', function()
+  local theme = require('theme')
+  check(theme.pick({ discipline = 'grand_prix', season = 2005 }, 'driver').colors.bg.mult <= 0.5, 'today\'s look')
+  check(theme.pick(nil, 'driver').colors.bg.mult <= 0.5, 'without a season')
+  check(theme.pick({ discipline = 'grand_prix', season = 1998 }, 'driver').colors.bg.mult > 0.9, 'an era keeps its own')
+  check(theme.pick({ discipline = 'grand_prix', season = 2005 }, 'driver').colors.txt ~= nil, 'the other colours unchanged')
 end)
 
 -- DISC§9.2: the game starts a race after a qualifying run alone; the

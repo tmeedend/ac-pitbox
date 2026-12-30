@@ -529,7 +529,7 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 
 | Moment | Comportement |
 | --- | --- |
-| Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation. « En piste » veut dire sur la piste elle-même : une voiture arrêtée hors de la piste n'y change rien |
+| Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation. « En piste » veut dire sur la piste elle-même : une voiture arrêtée hors de la piste n'y change rien. Une voiture encore à sa place de grille dans les 30 premières secondes est lente à partir, pas un incident : elle n'en devient un que 10 s plus tard |
 | Vitesse | un tour derrière elle dure 35 % de plus qu'au rythme de course mesuré des voitures (réglable dans les données) : une vitesse de pointe plafonnée, un virage pris moins vite ne ralentit pas. En stock-car, la vitesse que NASCAR publie pour le circuit ; un circuit absent de la liste en reçoit une selon sa longueur\*. Trop tôt pour avoir mesuré un rythme : 90 km/h |
 | Durée | tant que la piste n'est pas dégagée, puis la fin du tour du premier et un tour entier, annoncé « Safety car in this lap » ; deux tours après une fin d'étape. Une IA arrêtée sur la piste depuis une minute de neutralisation est retirée par les commissaires (retour au stand, abandon) ; la voiture du joueur, jamais |
 | Neutralisation | faute de voiture réelle, **le premier roule lui-même à cette vitesse**, et les autres IA derrière lui, chacune à distance de la voiture qui roule juste devant elle. Une voiture arrêtée ou dans la voie des stands n'est pas attendue |
@@ -598,10 +598,12 @@ Pit Box, pas dans celles d'AC qui l'ignorent.
 
 **Une fenêtre par mécanisme, pas par règle** : la même fenêtre d'allure sert
 au départ lancé, à la voiture de sécurité et aux fins d'étape, qui tiennent la
-même allure — et dit la limite de la voie des stands : là, elle se tient à
-droite, pour ne pas cacher la route, et au centre en piste, sauf si le joueur
-l'a déplacée ; une fenêtre de qualification s'adapte au format de la séance.
+même allure, et dit la limite de la voie des stands ; elle se tient à droite,
+pour ne pas cacher la route. Une fenêtre de qualification s'adapte au format de la séance.
 L'inventaire est dans `CHANTIERS.md`.
+
+**Une course recommencée depuis le jeu repart de zéro** : ni voiture de
+sécurité, ni pénalité, ni fait noté de la course abandonnée.
 
 **Une fenêtre liée à une phase de la course s'ouvre pendant cette phase**
 (l'allure pendant le tour de formation, la qualification sur un tour pendant
@@ -644,7 +646,8 @@ discipline et l'année du règlement, comme les fenêtres le sont d'après ses
 règles. Les ruptures suivent le référentiel des HUD d'époque : en Grand Prix,
 jusqu'à 1993 (aucun écart affiché dans le cockpit), puis de 1994 à 2003 ; les
 autres saisons et disciplines prennent le thème par défaut. Un règlement sans
-année prend le thème par défaut. Les réglages en jeu disent le thème en
+année prend le thème par défaut. **Le thème par défaut laisse voir la route**
+(fond noir à demi opaque) ; celui d'une époque garde son fond. Les réglages en jeu disent le thème en
 place et offrent l'**immersion** : *Pilote* (ce que voyait le pilote, par
 défaut) ou *TV d'époque* (les moments de télévision de l'époque en plus :
 celles du Grand Prix jusqu'en 2003, et la TV moderne de toute discipline

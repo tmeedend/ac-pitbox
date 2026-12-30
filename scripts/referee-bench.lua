@@ -1760,7 +1760,7 @@ case('a layout already laid places the windows added since, and only those', fun
     { sessions = race, cars = { {} }, windows = true, stored = { layout = 2 } })
   w.start()
   local function at(id) return w.windows[id] and (w.windows[id].x .. ',' .. w.windows[id].y) end
-  check(at('pace') == '810,320' and at('alert') == '810,170', 'the new ones: ' .. tostring(at('pace')) .. ' ' .. tostring(at('alert')))
+  check(at('pace') == '1602,670' and at('alert') == '810,170', 'the new ones: ' .. tostring(at('pace')) .. ' ' .. tostring(at('alert')))
   check(at('race') == '0,0', 'the player\'s own place kept: ' .. tostring(at('race')))
 end)
 
@@ -1947,6 +1947,38 @@ case('over the line, race control shows an unserved drive-through as the time it
   w.frame(function() car.isRaceFinished = true end)
   local foot = window(windowRace)
   check(foot:find('DRIVE-THROUGH NOT SERVED +20 S', 1, true) ~= nil, 'converted at the finish: ' .. foot:gsub('\n', ' '))
+end)
+
+-- Seen in the game (Albert Park): AI that never left the grid brought the
+-- safety car out ten seconds after every start.
+case('a car slow to leave its grid slot is no incident before forty seconds', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { safety_car = {} } }, { sessions = race, cars = { {}, {}, {} } })
+  for i = 0, 2 do w.cars[i].speedKmh = 0 end
+  w.start()
+  w.frame(function() w.cars[0].speedKmh, w.cars[1].speedKmh = 200, 200 end)
+  w.wait(38)
+  check(#w.events('safety_car', 0) == 0, 'the AI still on its slot: the race goes on')
+  w.wait(4)
+  check(#w.events('safety_car', 0) == 1, 'left there for good, it is one')
+end)
+
+-- Seen in the game: « Restart » kept the safety car of the race before.
+case('a race restarted from the game starts afresh, its facts with it', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { safety_car = {} } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  for i = 0, 1 do w.cars[i].speedKmh = 200 end
+  w.wait(2)
+  package.loaded.pacing.request()
+  w.wait(2)
+  check(package.loaded.pacing.neutralised() == 'safety_car', 'the safety car out')
+  w.frame(function() w.sim.currentSessionTime, w.sim.isSessionStarted = -7000, false end)
+  w.frame()
+  check(package.loaded.pacing.neutralised() == nil, 'gone with the race left')
+  check(#w.events('safety_car', 0) == 0 and #w.events('race_start', 0) == 0, 'and so are its facts')
+  local free = w.calledWith('setAITopSpeed', 1)
+  check(free[#free] == 1e9, 'the AI let go')
+  w.start()
+  check(#w.events('race_start', 0) == 1, 'the new start noted')
 end)
 
 case('the qualifying over is said with the place, once the last lap is done', function()

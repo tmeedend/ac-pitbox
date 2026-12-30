@@ -86,6 +86,10 @@ local MODERN = {
   track = 0.08,
 }
 
+-- Without an era to respect, the bodies let the road show through: black, half
+-- opaque, as the apps installed beside ours draw theirs.
+local CLEAR = setmetatable({ bg = hex('000000', 0.5), header = hex('000000', 0.4) }, { __index = MODERN.colors })
+
 -- The period TV moments (docs/essais-championnats/ux, the mockups
 -- TV1994Duel, TV1994Results and TV8493, at their 1920 × 1080): pieces of
 -- our own in the codes of the period's broadcasts — never a logo, a brand
@@ -207,6 +211,7 @@ function M.pick(context, immersion)
   if not chosen[key] then
     chosen[key] = setmetatable({
       era = era,
+      colors = not era and CLEAR or nil,
       name = era and era.name or 'Modern',
       -- The period's TV moments, when the player chose them and the era has some.
       broadcast = immersion == 'tv' and BROADCAST[era and era.id or recent and 'modern'] or nil,
