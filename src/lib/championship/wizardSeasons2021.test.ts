@@ -6,17 +6,10 @@ import stockCar from "../../../src-tauri/crates/championship/data/stock-car.json
 import openWheel from "../../../src-tauri/crates/championship/data/american-openwheel.json";
 import type { ModCard } from "$lib/library/library";
 import { fieldShortfall, installedSuggested, plannedCalendar, seasonCars, type Fits } from "./wizard";
+import { car, circuit } from "./wizard.fixtures";
 
 // DISC§15, DISC§16, CHAMP§7, CHAMP§14.1bis: the two 2021 seasons on made-up
 // libraries — the shipped data, no installed mod beyond what each case says.
-const circuit = (id: string, name: string, categories: string[], layouts: string[] = [""], year: number | null = null) =>
-  ({ id_interne: id, display_name: name, year, layouts, categories }) as ModCard;
-const car = (id: string, classId: string | null, year: number | null = null) => ({
-  id_interne: id,
-  display_name: id,
-  year,
-  class_id: classId,
-});
 const fits = shippedFits as Fits;
 const accepting = (discipline: string) => ({ fit: shippedFits.disciplines[discipline as keyof typeof shippedFits.disciplines], fits });
 const calendarOf = (season: { real: { calendar: unknown } }) => season.real.calendar as RealRound[];

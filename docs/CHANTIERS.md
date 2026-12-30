@@ -1075,7 +1075,7 @@ pastille `livery.png` ni de « dont N ajouté ».
       **Grand Prix 1967, 2000, 2004, 2005 et 2013 ajoutés** (2026-12-19,
       branche `claude/saisons-reelles-gp-1967-2013`, un commit par saison ;
       choix de lecture dans le `$comment` de `grand-prix.json`, règles dans
-      DISC§9). Testés sur trois bibliothèques fabriquées (`wizard.test.ts` :
+      DISC§9). Testés sur trois bibliothèques fabriquées (`wizardSeasons.test.ts` :
       contenu de base seul, une seule voiture de l'époque, tout installé), et
       un test de chargement contrôle dates et nombre de manches de tous les
       calendriers livrés. **Sourcé** : les cinq calendriers (Wikipédia), les
