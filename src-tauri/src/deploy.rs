@@ -39,6 +39,10 @@ struct Marker {
     mod_id: String,
     kind: String,
     deployed_at: String,
+    /// `data.acd` was laid as a copy ([`always_copied`]). Absent from the
+    /// markers of 0.12 and before, which laid it as a hardlink.
+    #[serde(default)]
+    acd_copied: bool,
 }
 
 /// Vrai si `path` est un dossier déployé par nous (marqueur présent). Ne suit
@@ -145,6 +149,7 @@ fn write_marker(dest: &Path, mod_id: &str, kind: HostKind) -> Result<(), String>
         mod_id: mod_id.to_string(),
         kind: kind.as_str().to_string(),
         deployed_at: chrono::Local::now().to_rfc3339(),
+        acd_copied: true,
     };
     let json = serde_json::to_string_pretty(&marker).map_err(|e| e.to_string())?;
     std::fs::write(dest.join(MARKER_FILE), json).map_err(|e| e.to_string())
@@ -195,11 +200,20 @@ pub fn compose_layers_into(layers: &[PathBuf], dest: &Path) -> Result<(), String
 /// (DOSSIER§4.1) uses it to name the owner of a folder, and to spot a marker
 /// whose mod no longer exists. `None` without a readable marker.
 pub fn read_marker(dir: &Path) -> Option<(String, String)> {
+    marker(dir).map(|m| (m.mod_id, m.kind))
+}
+
+/// Whether `dir` was laid when `data.acd` was still a hardlink, through which
+/// the library's could be rewritten (`authoracd`).
+pub(crate) fn laid_with_linked_acd(dir: &Path) -> bool {
+    marker(dir).is_some_and(|m| !m.acd_copied)
+}
+
+fn marker(dir: &Path) -> Option<Marker> {
     let raw = std::fs::read_to_string(dir.join(MARKER_FILE)).ok()?;
-    let m: Marker = serde_json::from_str(&raw)
+    serde_json::from_str(&raw)
         .inspect_err(|e| log::warn!("deploy marker {}: {e}", dir.display()))
-        .ok()?;
-    Some((m.mod_id, m.kind))
+        .ok()
 }
 
 /// The files a deployment of `base` topped by `layers` holds, **without

@@ -5,6 +5,7 @@ mod activation;
 mod apps;
 mod archive;
 mod attach;
+mod authoracd;
 mod backup;
 mod brands;
 mod bulk;

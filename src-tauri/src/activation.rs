@@ -222,6 +222,7 @@ pub fn activate(conn: &Connection, cfg: &AppConfig, mod_id: &str, version_id: Op
         if meta.file_type().is_symlink() {
             remove_junction(&link)?;
         } else if deploy::is_deployed(&link) {
+            crate::authoracd::bring_back(conn, cfg, mod_id, &link)?;
             deploy::remove_deployment(&link)?;
         } else {
             return Err(GUARD_MSG.into());
@@ -280,6 +281,7 @@ pub fn deactivate(conn: &Connection, cfg: &AppConfig, mod_id: &str) -> Result<()
         if meta.file_type().is_symlink() {
             remove_junction(&link)?;
         } else if deploy::is_deployed(&link) {
+            crate::authoracd::bring_back(conn, cfg, mod_id, &link)?;
             deploy::remove_deployment(&link)?;
         } else {
             return Err(GUARD_MSG.into());

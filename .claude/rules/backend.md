@@ -25,6 +25,7 @@ src-tauri/src/          Un module par domaine
   importer.rs modscan.rs archive.rs    Import : détection, extraction, classement
   fragment.rs           Mod ou couche déguisée en mod : géométrie, recherche de l'hôte
   activation.rs deploy.rs compose.rs layers.rs   Déploiement dans content/
+  authoracd.rs          Le `data.acd` de l'auteur, remis en bibliothèque avant retrait
   extras.rs gamebackup.rs              Ce qu'un mod pose hors de content/<type>/<id>
   library.rs submods/ apps.rs others.rs          Bibliothèque et add-ons
   attach.rs inventory.rs usermeta.rs   Inventaire des compléments : sur quoi un
