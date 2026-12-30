@@ -212,6 +212,9 @@ export interface Round {
   /** A date written as free text by an older version or a proposed draft,
    * shown beside the date (CHAMP§5.5). */
   date_note?: string | null;
+  /** The date the real season ran it (CHAMP§5.6); absent: of no real season,
+   * or saved before it was kept. */
+  real_date?: string | null;
   name: string | null;
   overrides: ConditionOverrides;
   /** Decimal: a u64 does not survive a JS number (METEO§5.5). */

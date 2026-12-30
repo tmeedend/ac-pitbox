@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // they were transposed from when it is not the real season's length. The stub
 // returns the key with its parameters.
 vi.mock("$lib/i18n/index.svelte", () => ({
+  i18n: { locale: "en" },
   t: (key: string, params?: Record<string, string | number>) =>
     params ? `${key}(${Object.values(params).join(",")})` : key,
 }));
@@ -32,8 +33,16 @@ describe("transposedText", () => {
   });
 });
 
-const { rulesetName, realCalendarLabel, sessionName } = await import("./labels");
+const { calendarDate, rulesetName, realCalendarLabel, sessionName } = await import("./labels");
 import type { ChampionshipView, Round } from "./championship";
+
+describe("calendarDate", () => {
+  it("keeps the day west of Greenwich", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    expect(calendarDate("2026-03-08")).toBe("Mar 8, 2026");
+    vi.unstubAllEnvs();
+  });
+});
 
 describe("sessionName", () => {
   // CHAMP§14.3: a sprint weekend's two qualifyings are not 1 and 2.

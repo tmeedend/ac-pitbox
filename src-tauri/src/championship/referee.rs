@@ -734,6 +734,7 @@ mod tests {
             overrides: Default::default(),
             weather_seed: 1,
             real_weather: None,
+            real_date: None,
             format_overridden: false,
             days: Default::default(),
             sessions: format.sessions(),

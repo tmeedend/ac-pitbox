@@ -5,7 +5,9 @@
   // is created; it keeps its date and the real round it stands for.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { webSearchUrl } from "$lib/online/outside";
+  import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
+  import { calendarDate } from "$lib/championship/labels";
   import type { ModCard } from "$lib/library/library";
   import {
     addPlannedRound,
@@ -36,7 +38,13 @@
     layoutName,
     raceLength,
     isSprint,
+    onreduce,
+    weather,
   }: {
+    /** To the field's numbers, to make the grid smaller. */
+    onreduce: () => void;
+    /** The season's weather, set before the list. */
+    weather: Snippet;
     rounds: PlannedRound[];
     /** A round was changed by hand: another length starts again from the
      * proposed list. */
@@ -88,6 +96,11 @@
     picking = rounds.length;
     query = "";
   }
+  // The rounds with fewer starting places than the grid.
+  const short = $derived(rounds.flatMap((r, i) => (tooFewPlaces(r) === null ? [] : [i])));
+  const shortList = $derived(
+    short.map((i) => `R${i + 1} ${rounds[i].track?.display_name ?? ""} (${tooFewPlaces(rounds[i])})`).join(", "),
+  );
   const search = (name: string) => void openUrl(webSearchUrl(name)).catch((e) => console.error("openUrl", e));
 </script>
 
@@ -101,9 +114,14 @@
 {#if !edited && placed < lengths[length]}
   <p class="warnbox">{t("championship.wizard.tracksShort", { found: placed, rounds: lengths[length] })}</p>
 {/if}
-{#if rounds.some((r) => tooFewPlaces(r) !== null)}
-  <p class="warnbox">{t("championship.wizard.gridTooBig", { cars: gridSize })}</p>
+{#if short.length}
+  <div class="warnbox tight">
+    <span>{t("championship.wizard.gridTooBig", { cars: gridSize, rounds: shortList })}</span>
+    <button class="btn" type="button" onclick={() => ((picking = short[0]), (query = ""))}>{t("championship.wizard.changeTrack")}</button>
+    <button class="btn" type="button" onclick={onreduce}>{t("championship.wizard.reduceField")}</button>
+  </div>
 {/if}
+{@render weather()}
 <ol class="rounds">
   {#each rounds as r, i (i)}
     {@const layout = layoutName(r)}
@@ -126,7 +144,7 @@
         {#if tooFewPlaces(r) !== null}
           <span class="pill warn">{t("championship.wizard.roundPlaces", { places: tooFewPlaces(r) ?? 0 })}</span>
         {/if}
-        <span class="mono date">{roundDate(r) ?? ""}</span>
+        <span class="mono date">{roundDate(r) ? calendarDate(roundDate(r)!) : ""}</span>
         <button class="btn" type="button" onclick={() => open(i)}>{t("championship.wizard.change")}</button>
         <button class="btn" type="button" aria-label={t("championship.wizard.removeRound")} title={t("championship.wizard.removeRound")} onclick={() => remove(i)}>×</button>
       </div>
@@ -174,19 +192,21 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 10px;
   }
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 4px 10px;
   }
   .n {
     width: 28px;
     color: var(--muted);
   }
+  /* A narrow column wraps the badges and buttons under the name, never over it. */
   .rt {
-    flex: 1;
+    flex: 1 1 180px;
     min-width: 0;
   }
   .pill.warn {
@@ -247,6 +267,16 @@
   }
   .opt:hover {
     border-color: var(--rosso-border);
+  }
+  .tight {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .tight span {
+    flex: 1;
+    min-width: 260px;
   }
   .add {
     align-self: flex-start;

@@ -379,7 +379,7 @@
   }
   /* As wide as the season's own screen (CHAMP§14.2). */
   .return.wide {
-    max-width: 1180px;
+    max-width: var(--champ-width);
   }
   .head {
     display: flex;

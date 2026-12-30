@@ -31,7 +31,7 @@
   import { carClassName, categoryName } from "$lib/championship/labels";
   import { FIELD_COLUMNS, fieldGroups, fieldRow, patchEntry, putCar, type FieldGroup } from "$lib/championship/field";
   import { edit } from "$lib/championship/open.svelte";
-  import { carFits, type Fit } from "$lib/championship/wizard";
+  import { ofEra, carFits, type Fit } from "$lib/championship/wizard";
   import { defaultPrefs, reconcilePrefs, toggleVisible, type ColumnsPrefs } from "$lib/tableColumns";
   import { loadSavedPrefs, saveTablePrefs } from "$lib/tablePrefs.svelte";
   import CarSheet from "$lib/components/launch/CarSheet.svelte";
@@ -451,6 +451,9 @@
     slotNumber={c.entries.indexOf(e) + 1}
     currentCarId={e.car_id}
     prefilter={goes ? { label: t("championship.wizard.fitsSeason"), test: goes } : undefined}
+    era={view.ruleset.season != null
+      ? { label: t("championship.wizard.otherEras"), test: (m) => ofEra(m.year, view.ruleset.season) }
+      : undefined}
     onadd={() => {}}
     onreplace={(carId) => {
       dialog = null;

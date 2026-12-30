@@ -4037,16 +4037,9 @@
       "season": "Season"
     },
     "season": {
-      "about": "Championship",
-      "scoring": "Points and penalties",
       "calendar": "Calendar",
       "firstDate": "First round",
       "cadence": "Days between rounds",
-      "regenerate": "Regenerate the dates",
-      "regenerateConfirm": "Every round's date is rewritten, in the current order.",
-      "weekendDefault": "Default weekend",
-      "weatherDefault": "Default weather",
-      "conditionsDefault": "Default conditions",
       "name": "Name",
       "author": "Author",
       "dates": "Created on {created} · last modified on {updated}",
@@ -4073,7 +4066,10 @@
       "spread": "Spread over the weekend",
       "backToDraft": "Back to draft",
       "roundOf": "Round {n} of {count}",
-      "categoryShift": "Driver category bands"
+      "categoryShift": "Driver category bands",
+      "more": "Picture, duplicate, export, delete",
+      "space": "Space the rounds evenly…",
+      "backToReal": "Back to the real dates"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -4825,8 +4821,6 @@
         "bring": "Bring in {car}"
       },
       "cancel": "Cancel",
-      "seasons": "{count} seasons",
-      "formats": "{count} formats",
       "toCome": "To come",
       "perRound": "≈ {time} per round",
       "cars": "{count} cars",
@@ -4912,6 +4906,7 @@
       "name": "Name",
       "editable": "Everything stays editable until the season starts.",
       "back": "Back",
+      "leaveConfirm": "Leave the wizard? Your choices will be lost.",
       "saveDraft": "Save as draft",
       "continue": "Continue",
       "create": "Create the championship",
@@ -4966,14 +4961,12 @@
         "overcast": "Pit Box · changeable",
         "wet": "Pit Box · wet"
       },
-      "gridTooBig": "{cars}-car field: rounds on a circuit with fewer starting places cannot be launched.",
+      "gridTooBig": "{cars}-car field: these rounds have fewer starting places and cannot be launched — {rounds}.",
       "roundPlaces": "{places} places",
       "outOfEra": "{year} circuit",
       "liveryCount": "{count} liveries",
       "takePool": "Take {choice} ({count} liveries)",
       "playerLivery": "Your livery",
-      "realSeason": "1 real season",
-      "realSeasons": "{count} real seasons",
       "realLegend": "Real season: calendar, field and lengths",
       "legend": {
         "season": "a season",
@@ -4981,7 +4974,6 @@
         "whole": "a ruleset over several years",
         "today": "today: no year, no real season"
       },
-      "realCount": "{count} real season(s)",
       "today": {
         "name": "Today",
         "noYear": "no year",
@@ -5067,7 +5059,11 @@
       "installNoCsp": "Without CSP: one sky per round, no rain.",
       "installCsp": "CSP {version}: rain and changing skies.",
       "installPure": "Pure is installed: its plans are chosen round by round.",
-      "breakYears": "{count} years"
+      "breakYears": "{count} years",
+      "perSeason": "≈ {time} per round, ≈ {season} for the season",
+      "changeTrack": "Change the circuit",
+      "reduceField": "Make the field smaller",
+      "otherEras": "Other eras"
     },
     "home": {
       "podium": "The title podium",
@@ -5114,6 +5110,8 @@
     },
     "skip": {
       "action": "Skip this round…",
+      "blockedGame": "The game is running: wait for the session to end.",
+      "blockedEntries": "The season is blocked by a problem with its entries: fix it first.",
       "title": "Skip this round",
       "confirm": "To be drawn without you: {sessions}. You are not on the grid and score no points. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the “simulated” mark.",
       "confirmLeft": "To be drawn without you: {sessions}. You are classified as retired where you already ran: {left}. You are not on the grid of any other and score no points there. A qualifying not run is passed: the grid comes from the standings. Sessions already run don't change, and the drawn results carry the “simulated” mark."
@@ -5146,7 +5144,71 @@
       "podiumsOne": "{count} podium",
       "podiums": "{count} podiums",
       "missingOne": "{count} not in the library",
-      "missing": "{count} not in the library"
+      "missing": "{count} not in the library",
+      "ownRoundsOne": "{count} round has its own",
+      "ownRounds": "{count} rounds have their own",
+      "sprintRoundsOne": "{count} sprint round has its own",
+      "sprintRounds": "{count} sprint rounds have their own",
+      "sprintWeekendsOne": "{count} round is a sprint one",
+      "sprintWeekends": "{count} rounds are sprint ones",
+      "reachedRoundsOne": "Applies to {count} round",
+      "reachedRounds": "Applies to {count} rounds",
+      "seasonsOne": "{count} season",
+      "seasons": "{count} seasons",
+      "formatsOne": "{count} format",
+      "formats": "{count} formats",
+      "realSeasonsOne": "{count} real season",
+      "realSeasons": "{count} real seasons"
+    },
+    "settings": {
+      "sections": "Settings sections",
+      "section": {
+        "season": "The season",
+        "rounds": "Every round",
+        "music": "Music"
+      },
+      "about": {
+        "season": "Name, rules, dates, opponents",
+        "rounds": "Weekend, weather, conditions",
+        "music": "Season, race day, result"
+      },
+      "change": "Change",
+      "identity": "Identity",
+      "picture": "Picture",
+      "pictureOwn": "Your picture",
+      "pictureDiscipline": "The discipline's car",
+      "authorDescription": "Author and description",
+      "none": "None",
+      "rules": "Rules",
+      "readSheet": "Read the sheet",
+      "dates": "Dates",
+      "bandsUnchanged": "Unchanged",
+      "ownLengths": "Each round has its own lengths: change them on the round, “Edit the weekend…”.",
+      "levelAlike": "{n} %, all alike",
+      "levelSpread": "{n} % ± {spread}",
+      "sessions": "Sessions",
+      "conditions": "Conditions",
+      "group": {
+        "lengths": "Session lengths",
+        "time": "Time of day",
+        "track": "Temperatures and track",
+        "rates": "Damage, fuel, tyre wear",
+        "blankets": "Tyre blankets"
+      },
+      "lengthsValue": "Practice {practice} min · qualifying {qualifying} min · race {laps}",
+      "clockReal": "clock at real speed",
+      "clockFaster": "clock {n} times faster",
+      "realCalendar": "Real calendar {year}",
+      "chosenDates": "Your dates",
+      "datesRange": "{rounds}, {first} to {last}",
+      "spaceAsk": "Put {days} between rounds, from {date}?",
+      "spaceLosesReal": "Lost: the real dates of {rounds}.",
+      "spaceLosesDates": "Every date not run is rewritten, the ones set by hand included.",
+      "spaceLosesWeather": "The real weather already read for {rounds} is read again for the new dates.",
+      "spaceKeepsRun": "Rounds already run keep their date.",
+      "spaceBlocked": "No room before a round already run for {rounds}: their dates stay.",
+      "pair": "{label}: {value}",
+      "spaceUndo": "“Back to the real dates” brings them back."
     }
   },
   "linkList": {

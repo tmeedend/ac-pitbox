@@ -462,9 +462,21 @@ qui suit la dernière, et la supprimer ne déplace pas les autres.
   dans une saison 1991 donneraient une année des années 2010.
 - **La première manche tombe par défaut le deuxième dimanche de mars** de cette
   année ; les courses, le dimanche.
-- **« Régénérer les dates »** rééchelonne l'ordre courant à partir de ces deux
-  réglages : la première manche à la date de départ, chacune des suivantes une
-  cadence plus loin. L'ordre ne change pas, seules les dates.
+- **« Espacer les manches régulièrement… »** replace l'ordre courant à partir de
+  ces deux réglages : la première manche à la date de départ, chacune des
+  suivantes une cadence après la précédente. Il dit avant de le faire ce qui est
+  perdu — les vraies dates, la météo réelle déjà lue, les dates posées à la
+  main. **Une manche déjà courue ne change jamais de date**, et
+  le geste n’est plus offert quand toutes le sont. **L'ordre des manches ne
+  change jamais** : une manche non courue placée avant une manche courue garde
+  une date antérieure à la sienne, et sa date actuelle s'il n'y a pas la place.
+  Revenir aux vraies dates suit la même règle : une manche dont la vraie date
+  franchirait une manche courue garde la sienne.
+- **Une manche garde sa date réelle** (`real_date`, facultatif) : la ligne des
+  réglages dit « Calendrier réel 2026 » quand les manches sont à leurs vraies
+  dates (l'année est celle de ces dates, pas celle du règlement), et **« Revenir aux vraies dates »** les rend aux manches que la saison
+  réelle connaît. Une saison enregistrée avant ce champ n'en déduit une que
+  tant que toutes ses manches sont sur des dates du calendrier réel.
 
 ### 5.7 Déplacer une manche
 
@@ -660,7 +672,10 @@ voiture retirée se remet d'un clic, dessous — même place, mêmes réglages �
 jusqu'à la suivante, au générateur ou à la sortie de l'onglet. Une voiture remplacée perd sa livrée, qui était celle
 de l'ancienne. Le choix d'une voiture est celui d'une session, réduit
 d'office à ce qui va avec la saison : les voitures des classes du règlement,
-sinon celles de sa discipline ; un interrupteur les rend toutes.
+sinon celles de sa discipline, et de son époque (son année ou les dix d'avant,
+les voitures sans année comprises). Un second interrupteur rend les autres
+époques ; le premier, toute la bibliothèque. La fenêtre d'une course simple
+n'a ni l'un ni l'autre.
 
 **« Ouvrir la fiche complète »** pose la fiche de la bibliothèque par-dessus
 l'écran, sur la livrée de l'engagé. **La regarder ne change ni la voiture de la
@@ -1240,6 +1255,9 @@ manches », « 1 manche ».
 
 ### 14.1bis La création : l'assistant
 
+Quitter l'assistant — « Championnats » ou une autre entrée du rail — ramène à
+ce qu'on a demandé, et demande confirmation dès qu'une étape est passée.
+
 « Nouveau championnat » ouvre un assistant à la place de la liste. **Cinq
 étapes — discipline, saison, week-end et durées, plateau, calendrier —, et
 chacune a un défaut** : enchaîner « Continuer » donne une saison courable.
@@ -1292,7 +1310,9 @@ rend l'étape où on l'avait laissée.
   quand son calendrier est livré, et qu'une saison n'en a pas (Pit Box
   propose alors des circuits de l'époque). Défaut : la dernière saison réelle
   de la discipline, sinon la plus récente, sinon son premier format.
-- **Week-end et durées** : les séances du format conseillé, à la longueur
+- **Week-end et durées** (une qualification à élimination y nomme Q1, Q2 et
+  Q3, les manches sprint sont comptées, et la durée de la saison se lit à côté
+  de celle d'une manche) : les séances du format conseillé, à la longueur
   réelle quand elle est sourcée (§7), sinon à celle du format ; une course
   sans distance sourcée court celle que conseille le règlement (`DISC§3`).
   Une manche réelle qui a sa propre longueur de course la court, à la part,
@@ -1306,7 +1326,9 @@ rend l'étape où on l'avait laissée.
   part et modifiable : réel → réels et réelle ; moitié, quart et sur mesure →
   courts et courte ; sprint express → aucun et courte. Une durée courte se
   compte en tours du circuit de la manche — **6 tours d'essais, 5 de
-  qualification** (sortie, trois tours lancés, retour) —, convertie en
+  qualification** (sortie, trois tours lancés, retour) — une partie d'une
+  qualification à élimination (`DISC§9.4`) en compte quatre (sortie, deux
+  lancés, retour), arrondis à la minute —, convertie en
   minutes arrondies aux 5 supérieures, sans jamais dépasser la durée réelle
   (ou celle du format). Une qualification sur un tour reste d'un tour ; une
   qualification en groupes (`DISC§14.3`) ou par pilote (`DISC§11.3`) prend la
@@ -1347,7 +1369,8 @@ rend l'étape où on l'avait laissée.
   choisit dans la fenêtre d'une session (`SESSION§3`), ses filtres et sa
   recherche, avec les vignettes et « Correspond à la
   saison » coché par défaut (ce qui va avec la discipline et les classes du
-  règlement), **de la plus ancienne à la plus récente** (sans année en
+  règlement, et de son époque, qu'un second interrupteur « Autres époques »
+  ouvre), **de la plus ancienne à la plus récente** (sans année en
   dernier), la liste ouverte sur la voiture choisie, sinon sur la plus proche
   de l'année de la saison ; une voiture conseillée le dit. Décocher montre
   toute la bibliothèque, dans le même ordre. **Les adversaires**, dans cet ordre :
@@ -1453,7 +1476,10 @@ rend l'étape où on l'avait laissée.
   acceptée), et les mots qui écartent un tracé ou un circuit par son nom
   (drift, freeroam, 2way, drag, touge). Une voiture va avec la discipline si
   sa classe est une de celles qu'elle accepte.
-- **Calendrier** : court, mi-saison ou saison complète (le calendrier réel,
+- **Calendrier** (la météo s'y règle avant la liste des manches ; la distance
+  quitte les lignes quand elle est la même partout ; quand des manches manquent
+  de places au départ, l'alerte les nomme et propose de changer de circuit ou
+  de réduire le plateau) : court, mi-saison ou saison complète (le calendrier réel,
   sinon les résultats retenus, sinon dix manches). Une manche dont le tracé a
   moins de places au départ que le plateau le dit, sur sa ligne et au-dessus
   de la liste ; créer reste permis, la manche est bloquée au lancement
@@ -1595,17 +1621,28 @@ puis le podium du titre. En multiclasse, la place et les points de la dernière
 manche sont ceux de la classe du joueur ; sans classement général (§9.3), le
 classement et le podium aussi, et leur titre nomme la classe.
 
-**L'onglet Réglages** porte les réglages de saison du §5.3, en cartes à titre
-rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le
-championnat — *Championnat* (nom, auteur, description, et les notes quand il y en a), *Points et pénalités*
-(règlement et son écart, `DISC§7.2` ; report des pénalités de grille) — et celles dont
-une manche hérite tant qu'elle n'a pas posé la sienne : *Calendrier* (date de
-la première manche, cadence, « Régénérer les dates », §5.6), *Week-end par défaut*
-(format, « Étaler sur le week-end » du §6.3, règle de grille, inversion de la seule seconde course), *Météo par
-défaut*, *Conditions par défaut*. Les *Adversaires* (niveau et agressivité,
-chacun « centre ± écart », le même composant que l'écran de session) sont ceux
-de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en donne
-pas d'autres. La musique s'y ajoute quand elle est allumée (§14.6).
+**L'onglet Réglages** porte les réglages de saison du §5.3, en trois sections
+choisies à gauche : **La saison** (identité, image, règlement et son écart,
+`DISC§7.2`, report des pénalités de grille, dates du §5.6, adversaires),
+**Chaque manche** (ce dont une manche hérite tant qu'elle n'a pas posé la
+sienne : week-end, étalement du §6.3, grille, inversion de la seule seconde
+course, 107 %, météo, conditions) et **Musique** quand elle est allumée
+(§14.6). **Un réglage par ligne** : son nom, sa valeur en clair, d'où elle
+vient, puis de quoi le changer — un interrupteur reste dans la ligne, les
+autres contrôles s'ouvrent dessous. Sous « Chaque manche », la ligne dit
+combien de manches ont leur propre valeur. Les durées de la saison ne valent que pour une séance sans durée propre : la ligne dit combien de manches restant à courir elles touchent et, quand elles n’en touchent aucune, le réglage est figé et renvoie au week-end de la manche. Un réglage figé garde sa raison.
+Les *Adversaires* (niveau et agressivité, chacun « centre ± écart ») sont ceux
+de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en
+donne pas d'autres.
+
+**Une seule largeur** pour les écrans de championnat (la liste, un championnat,
+une manche, les règlements, le retour de course, l'assistant) : 1 320 px.
+
+**L'en-tête d'un championnat** garde à portée le geste de son temps (revenir en
+brouillon, rouvrir) ; l'image, la copie, l'export et la suppression sont dans
+son menu « ··· ». Le rang et les points qu'il annonce sont ceux de la table que
+suit le joueur (celle de sa classe dans une saison à classes), comme sur
+l'accueil et le bilan.
 
 **L'onglet Classement** montre, pour chaque pilote, sa place et ce qu'il a
 gagné ou perdu depuis la manche précédente, ses points et son retard sur le

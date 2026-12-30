@@ -4083,8 +4083,6 @@
     },
     "wizard": {
       "cancel": "Abbrechen",
-      "seasons": "{count} Saisons",
-      "formats": "{count} Formate",
       "toCome": "Folgt",
       "perRound": "≈ {time} pro Lauf",
       "cars": "{count} Autos",
@@ -4220,8 +4218,6 @@
       "liveryCount": "{count} Lackierungen",
       "takePool": "{choice} nehmen ({count} Lackierungen)",
       "playerLivery": "Deine Lackierung",
-      "realSeason": "1 echte Saison",
-      "realSeasons": "{count} echte Saisons",
       "realLegend": "Echte Saison: Kalender, Starterfeld und Längen"
     },
     "home": {
@@ -4259,7 +4255,13 @@
       "podiumsOne": "{count} Podium",
       "podiums": "{count} Podien",
       "missingOne": "{count} nicht in der Bibliothek",
-      "missing": "{count} nicht in der Bibliothek"
+      "missing": "{count} nicht in der Bibliothek",
+      "seasonsOne": "{count} Saison",
+      "seasons": "{count} Saisons",
+      "formatsOne": "{count} Format",
+      "formats": "{count} Formate",
+      "realSeasonsOne": "{count} echte Saison",
+      "realSeasons": "{count} echte Saisons"
     }
   },
   "linkList": {

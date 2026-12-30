@@ -42,6 +42,8 @@
      fraction is written `calc(85 * var(--vh))`, never `85vh`. */
   --vh: calc(1vh / var(--ui-zoom, 1));
   --vw: calc(1vw / var(--ui-zoom, 1));
+  /* One width for every championship screen, the round's (CHAMP§14). */
+  --champ-width: 1320px;
   --rosso: #d40000;
   --rosso-bright: #ff5555;
   --rosso-dim: #1a0606;
