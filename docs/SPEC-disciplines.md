@@ -986,8 +986,9 @@ moment (session, tour, temps) et les deux pilotes, puis les pénalités du
 lancement, une automatique nommée par sa règle. Un contact noté par les deux
 voitures n'en fait qu'un. Les contacts avec le décor n'y sont pas.
 
-**Une ligne par paire de voitures et par séance**, au moment de leur premier
-contact, avec leur nombre quand elles se sont touchées plusieurs fois. Ceux du
+**Une ligne par paire de voitures et par séance**, au tour de leur premier
+contact (le moment exact au survol), avec leur nombre quand elles se sont
+touchées plusieurs fois. Ceux du
 joueur d'abord ; ceux entre les autres pilotes sont repliés derrière leur
 nombre.
 

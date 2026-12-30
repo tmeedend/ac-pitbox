@@ -4422,6 +4422,7 @@
     "incidents": {
       "title": "Incidents",
       "moment": "{session} · lap {lap} · {time}",
+      "lap": "lap {lap}",
       "contact": "{a} and {b} touched",
       "penalize": "Give {driver} a penalty…",
       "penalizeYou": "Give yourself a penalty…",

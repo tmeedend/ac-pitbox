@@ -110,14 +110,19 @@
   const incidents = $derived(incidentRows(view?.incidents ?? [], view?.player_id ?? null));
   /** The contacts between AI drivers, folded behind their number. */
   let othersShown = $state(false);
-  let menu = $state<{ x: number; y: number; row: IncidentRow } | null>(null);
+  let menu = $state<{ x: number; y: number; items: { label: string; onclick: () => void }[] } | null>(null);
   let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
 
   function openMenu(e: MouseEvent, row: IncidentRow) {
     // Left to bubble, this very click would close the menu it opens.
     e.stopPropagation();
     const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { x: at.left, y: at.bottom + 4, row };
+    // The menu closes before it acts: what it does cannot be read from `menu`.
+    const items = row.entries.map((entry) => ({
+      label: penaltyFor(entry),
+      onclick: () => (penalizing = { incident: row.incident, entry }),
+    }));
+    menu = { x: at.left, y: at.bottom + 4, items };
   }
 
   const penaltyFor = (entry: string) =>
@@ -204,10 +209,13 @@
 
 {#snippet contact(row: IncidentRow)}
   {@const text = t("championship.incidents.contact", { a: name(row.entries[0]), b: name(row.entries[1]) })}
-  {@const when = [row.count > 1 && counted("contacts", row.count), moment(row.incident)].filter(Boolean).join(" · ")}
-  <div class="row" title="{text} · {when}">
+  {@const count = row.count > 1 ? [counted("contacts", row.count)] : []}
+  {@const session = view && view.sessions.length > 1 ? [label(row.incident.session)] : []}
+  <div class="row" title={[text, ...count, moment(row.incident)].join(" · ")}>
     <span class="what">{text}</span>
-    <span class="mono when">{when}</span>
+    <span class="when">
+      {[...count, ...session, t("championship.incidents.lap", { lap: row.incident.lap + 1 })].join(" · ")}
+    </span>
     <button
       class="more"
       type="button"
@@ -346,16 +354,7 @@
 {/if}
 
 {#if menu}
-  {@const row = menu.row}
-  <ContextMenu
-    x={menu.x}
-    y={menu.y}
-    items={row.entries.map((entry) => ({
-      label: penaltyFor(entry),
-      onclick: () => (penalizing = { incident: row.incident, entry }),
-    }))}
-    onclose={() => (menu = null)}
-  />
+  <ContextMenu x={menu.x} y={menu.y} items={menu.items} onclose={() => (menu = null)} />
 {/if}
 
 {#if view && penalizing}
@@ -445,7 +444,7 @@
     font-size: 12px;
     white-space: nowrap;
   }
-  /* The moment stays whole; the names give way, whole in the tooltip. */
+  /* Should they run out of room the names give way, whole in the tooltip. */
   .what {
     flex: 1;
     min-width: 0;
