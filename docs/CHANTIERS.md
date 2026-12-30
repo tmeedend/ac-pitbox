@@ -4750,7 +4750,7 @@ abandonné le même jour : en qualification, le jeu juge seul.
   tombée trop tard et le délai avant le drapeau noir, là où aucun règlement
   n'a été lu (colonnes de `docs/rules/sanctions-par-saison.md`). Pour le Grand
   Prix, il manque les règlements d'avant 2008, l'édition de décembre 2008 et
-  celle de 2013 ; Le seuil du faux départ
+  celle de 2013. Le seuil du faux départ
   selon l'avance (5 m, `jump_heavy_m`) est celui de Pit Box.
 - [ ] **Règlements du Tourisme** : appliqués saison par saison depuis les
   courses réelles (`touring.json`, `sanctions`). Restent inconnus (marqués
