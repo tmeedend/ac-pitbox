@@ -22,6 +22,7 @@
     applySeasonFormat,
     onRealDates,
     realDates,
+    restorableDates,
     restoreRealDates,
     spaceDates,
     setCategoryShift,
@@ -90,7 +91,7 @@
   const run = $derived(view.locks.started_rounds);
   const real = $derived(realDates(c, calendar));
   const isReal = $derived(onRealDates(c, calendar));
-  const offReal = $derived(c.rounds.some((r) => !run.includes(r.id) && real.has(r.id) && real.get(r.id) !== r.date));
+  const offReal = $derived(restorableDates(c, run, calendar).size > 0);
   const realName = $derived(t("championship.settings.realCalendar", { year: calendarYears(real.values()) }).trim());
   const first = $derived(c.settings.first_date ?? view.calendar_start);
   const datesRange = $derived(

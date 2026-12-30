@@ -470,6 +470,8 @@ qui suit la dernière, et la supprimer ne déplace pas les autres.
   le geste n’est plus offert quand toutes le sont. **L'ordre des manches ne
   change jamais** : une manche non courue placée avant une manche courue garde
   une date antérieure à la sienne, et sa date actuelle s'il n'y a pas la place.
+  Revenir aux vraies dates suit la même règle : une manche dont la vraie date
+  franchirait une manche courue garde la sienne.
 - **Une manche garde sa date réelle** (`real_date`, facultatif) : la ligne des
   réglages dit « Calendrier réel 2026 » quand les manches sont à leurs vraies
   dates (l'année est celle de ces dates, pas celle du règlement), et **« Revenir aux vraies dates »** les rend aux manches que la saison

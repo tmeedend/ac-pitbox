@@ -416,15 +416,29 @@ export function spaceDates(
   }
 }
 
-/** « Back to the real dates » (CHAMP§5.6): every round not run that the real
- * season knows takes its date back; the others keep theirs, a day later when
- * a real one takes it. */
-export function restoreRealDates(c: Championship, run: readonly string[], calendar: readonly string[]): void {
+/** The rounds « Back to the real dates » moves, with the date each takes:
+ * not run, known of the real season, off it, and whose real date crosses no
+ * round already run. */
+export function restorableDates(c: Championship, run: readonly string[], calendar: readonly string[]): Map<string, string> {
   const real = realDates(c, calendar);
-  const moves = (r: Round) => !run.includes(r.id) && real.has(r.id);
+  return new Map(
+    c.rounds.flatMap((r, i) => {
+      const date = real.get(r.id);
+      if (!date || date === r.date || run.includes(r.id)) return [];
+      const fits = c.rounds.every((o, k) => !run.includes(o.id) || !o.date || (k < i ? o.date < date : o.date > date));
+      return fits ? [[r.id, date] as const] : [];
+    }),
+  );
+}
+
+/** « Back to the real dates » (CHAMP§5.6): the rounds of `restorableDates`
+ * take theirs back; the others keep theirs, a day later when one of those
+ * takes it. */
+export function restoreRealDates(c: Championship, run: readonly string[], calendar: readonly string[]): void {
+  const real = restorableDates(c, run, calendar);
   const taken = new Set(c.rounds.flatMap((r) => (run.includes(r.id) && r.date ? [r.date] : [])));
-  for (const r of c.rounds.filter(moves)) r.date = freeDay(real.get(r.id)!, taken);
-  for (const r of c.rounds.filter((r) => !moves(r) && !run.includes(r.id) && r.date)) r.date = freeDay(r.date!, taken);
+  for (const r of c.rounds.filter((r) => real.has(r.id))) r.date = freeDay(real.get(r.id)!, taken);
+  for (const r of c.rounds.filter((r) => !real.has(r.id) && !run.includes(r.id) && r.date)) r.date = freeDay(r.date!, taken);
   c.rounds.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
 }
 

@@ -408,6 +408,15 @@ describe("the calendar", () => {
     expect(dates(c)).toEqual(calendar);
   });
 
+  it("never brings a round back across one already run", () => {
+    const { c, ids } = dated();
+    const calendar = dates(c) as string[];
+    spaceDates(c, "1999-01-01", 7, [], calendar);
+    restoreRealDates(c, [ids[0]], calendar);
+    expect(dates(c), "their real dates are before the round run").toEqual(["1999-01-01", "1999-01-08", "1999-01-15"]);
+    expect(c.rounds.map((r) => r.id), "same order").toEqual(ids);
+  });
+
   it("invents no real date once the old season has left them", () => {
     const { c } = dated();
     const calendar = dates(c) as string[];
