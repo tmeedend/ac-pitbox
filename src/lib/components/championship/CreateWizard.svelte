@@ -313,8 +313,9 @@
 
   /** Another choice of opponents: the cars put by hand were of the last one. */
   function pickPool(k: PoolChoice | null) {
+    // The same choice clicked again keeps its years.
+    if (k !== poolChoice) eraYears = null;
     chosenPool = k;
-    eraYears = null;
     byHand = {};
     looked = null;
   }
