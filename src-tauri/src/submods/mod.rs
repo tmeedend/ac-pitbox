@@ -428,8 +428,14 @@ pub fn remove_sub(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<()
             // Même chose, sous skins/cm_skins/ (convention CM, §8) — et
             // retiré du marqueur d'activation s'il y était.
             unproject(conn, cfg, &sub, &Path::new("skins").join("cm_skins").join(&sub.name));
-            if let Err(e) = set_track_skin_active(conn, cfg, &sub.parent_id, &sub.name, false) {
-                log::warn!("remove_sub {sub_id}: track skin not deactivated - {e}");
+            // Only when it is on: rebuilt with no active skin, `skins/default/`
+            // ends up empty, the look the track's author ships included.
+            if sub.is_active {
+                if let Err(e) = set_track_skin_active(conn, cfg, &sub.parent_id, &sub.name, false) {
+                    log::warn!("remove_sub {sub_id}: track skin not deactivated - {e}");
+                }
+            } else {
+                redeploy_host(conn, cfg, &sub.parent_id);
             }
         }
         "SOUND"
@@ -441,7 +447,9 @@ pub fn remove_sub(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<()
     }
     // Fichiers stockés à part.
     if let Some(dir) = crate::libpath::resolve(cfg.library_path.as_deref(), &sub.library_path) {
-        let _ = std::fs::remove_dir_all(dir);
+        if let Err(e) = std::fs::remove_dir_all(&dir) {
+            log::warn!("remove_sub {sub_id}: {} left behind - {e}", dir.display());
+        }
     }
     overlay::delete_sub_mod(conn, sub_id).map_err(|e| e.to_string())
 }

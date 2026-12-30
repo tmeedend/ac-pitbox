@@ -17,17 +17,21 @@
     onopen: (row: InventoryRow) => void;
   }
   let { rows, onopen }: Props = $props();
+
+  // Without its files (ESPACE§5.6), nothing of it is laid here: it stays in
+  // the inventory, where it is recovered or deleted.
+  const laid = $derived(rows.filter((r) => !r.showcase));
 </script>
 
-{#if rows.length}
+{#if laid.length}
   <section class="blk">
     <header class="blk-h">
       <span class="blk-t">{t("detail.attachedTitle")}</span>
-      <span class="blk-n">{rows.length}</span>
+      <span class="blk-n">{laid.length}</span>
     </header>
     <div class="blk-b">
       <ul class="attached">
-        {#each rows as a (a.uid)}
+        {#each laid as a (a.uid)}
           <li>
             <button
               class="a-row"

@@ -556,7 +556,7 @@ Le **nom affiché est dérivé** (`layerName.ts`) : extension d'archive retirée
 
 Une police, un fragment de config, un mannequin :
 
-- **Où il atterrit** : les chemins réellement posés, groupés par dossier de destination, **relatifs à la racine d'AC**. Un mod qui n'a rien posé (désactivé, ou porteur d'une copie plus ancienne que ce qui tourne) le dit au lieu d'afficher une liste vide.
+- **Où il atterrit** : les chemins réellement posés, groupés par dossier de destination, **relatifs à la racine d'AC**. Un dossier posé d'un seul lien dit combien de fichiers il apporte, et le total compte les fichiers, pas les liens. Un mod qui n'a rien posé (désactivé, ou porteur d'une copie plus ancienne que ce qui tourne) le dit au lieu d'afficher une liste vide.
 - **Conflits** : quels autres mods visent les mêmes fichiers, combien, et qui gagne — la priorité marquée à la main, ou à défaut la date.
 
 Page pleine posée sur la liste, comme les autres fiches.
@@ -897,6 +897,10 @@ Ce qu'une bibliothèque écarte d'office, réglé une fois dans **Réglages › 
 **Une ligne à deux niveaux** (nom lisible, identifiant en dessous), **sans bouton exposé** : les actions sont dans le ⋮. Restent visibles le rattachement (un lien vers l'hôte), la nature, l'étoile de priorité, le marqueur de note, l'état. **Le type d'une ligne se dit par ce qu'elle touche** : Livrée, Son, Habillage, Couche, Mannequin, Document, et pour un mod « autre » ses zones du jeu (« Polices · Interface ») — « Mod » seulement quand aucune n'est reconnue.
 
 **Une livrée a sa fiche** (`SkinDetail.svelte`) : ses fichiers, son poids, sa provenance, son nom déclaré, sa note, et **si le jeu la voit** — une livrée stockée mais non projetée (§8.3) se répare par la réparation générale. Le titre de la ligne y mène, le lien de rattachement mène à l'hôte. Une **couche** n'a pas de fiche à elle dans l'inventaire : le lien mène à son hôte.
+
+**Tout complément se supprime d'ici**, en vitrine ou non, depuis le ⋮ de sa ligne ou celui de sa fiche, après confirmation : skins, sons, couches et mods « autres ». Seule exception, un skin livré avec son mod, que seul le mod entier retire. Supprimer un skin de circuit inactif ne touche pas au `skins/default/` du circuit. La fiche d'un mod « autre » ouverte depuis son hôte offre les mêmes gestes.
+
+**« Posé sur ce mod », sur la fiche de l'hôte, ne liste pas les compléments en vitrine** : rien d'eux n'est posé. Ils se retrouvent ici.
 
 **Groupement par archive ou par hôte.** L'écran Pilote annonce de son côté le nombre de `.kn5` qu'il a écartés.
 

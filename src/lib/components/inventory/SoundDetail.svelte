@@ -25,9 +25,11 @@
   interface Props {
     subId: string;
     onclose: () => void;
+    /** Only the inventory can re-read its list afterwards. */
+    ondelete?: () => void;
   }
 
-  const { subId, onclose }: Props = $props();
+  const { subId, onclose, ondelete }: Props = $props();
 
   let detail = $state<SoundDetail | null>(null);
   let error = $state("");
@@ -106,6 +108,7 @@
       subtitle={d.displayNameUser ? d.name : undefined}
       rename={{ original: d.name, overridden: !!d.displayNameUser, onsave: rename }}
       deployment={{ active: d.isActive }}
+      actions={ondelete ? [{ label: t("common.delete"), onclick: ondelete, danger: true }] : undefined}
     >
       {#snippet control()}
         <IgnitionKey state={engineState(d.parentId, d.id)} onclick={listen} />

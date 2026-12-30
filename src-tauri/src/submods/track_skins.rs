@@ -672,6 +672,40 @@ mod tests {
         set_track_skin_active(&conn, &cfg, "ks_silverstone", "CF1", false).expect("can still be switched off");
     }
 
+    /// Deleting a skin that is not on leaves the track's look alone (§8.3):
+    /// the `skins/default/` its author ships belongs to no skin, and rebuilding
+    /// it from the active ones - none - emptied it. In the showcase or not.
+    #[test]
+    fn deleting_a_track_skin_that_is_off_keeps_the_default_look_of_the_track() {
+        let base = crate::testutil::temp_dir("trkdel");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(base.join("ac")),
+            library_path: Some(base.join("library")),
+            ..Default::default()
+        };
+        overlay::upsert_stock_mod(&conn, "mugello", "Track", None, Some("Mugello"), "now", false).unwrap();
+        let shipped = base.join("ac/content/tracks/mugello/skins/default/grass.dds");
+        std::fs::create_dir_all(shipped.parent().unwrap()).unwrap();
+        std::fs::write(&shipped, b"AUTHOR").unwrap();
+        for (id, name) in [("full", "Full"), ("freed", "Freed")] {
+            let stored = format!("track_skins/mugello/{name}");
+            std::fs::create_dir_all(base.join("library").join(&stored)).unwrap();
+            overlay::insert_sub_mod(&conn, id, "TRACK_SKIN", "mugello", name, &stored, None, "now").unwrap();
+        }
+        overlay::mark_sub_freed(&conn, "freed", "now").unwrap();
+
+        for id in ["full", "freed"] {
+            remove_sub(&conn, &cfg, id).expect("deleted, in the showcase or not");
+            assert!(overlay::get_sub_mod(&conn, id).unwrap().is_none(), "{id}: no row left");
+            assert!(shipped.is_file(), "{id}: the author's own look is still there");
+        }
+        assert!(
+            !base.join("library/track_skins/mugello/Freed").exists(),
+            "its library folder went with it"
+        );
+    }
+
     #[test]
     fn track_pack_ext_config_routed_as_layer_not_skin() {
         // ext_config.ini voisin de skins/ dans un pack de skins de circuit :

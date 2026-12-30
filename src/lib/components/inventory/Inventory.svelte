@@ -26,12 +26,11 @@
   import OtherModDetail from "./OtherModDetail.svelte";
   import SoundDetail from "./SoundDetail.svelte";
   import SkinDetail from "$lib/components/detail/SkinDetail.svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { confirmDelete, deleteAddon } from "$lib/inventory/deleteAddon";
   import {
     listOtherMods,
     activateOther,
     deactivateOther,
-    deleteOtherMod,
     openOtherModFolder,
     setOtherPriority,
     setOtherAttachment,
@@ -335,14 +334,17 @@
     }
   }
 
-  async function removeRow(r: InventoryRow) {
-    const ok = await confirm(t("others.confirmDelete", { id: r.tech_id }), {
-      title: t("common.delete"),
-      kind: "warning",
-    });
-    if (!ok) return;
-    await run(r.id, () => deleteOtherMod(r.id));
+  /** The row behind an open sheet, for what only the inventory can do. */
+  const rowOf = (uid: string) => rows.find((r) => r.uid === uid);
+
+  async function remove(uid: string, id: string, name: string) {
+    if (!(await confirmDelete(name))) return;
+    // Back to the list, which is also where a failure is said.
+    fullOther = fullSkin = fullSound = null;
+    await run(id, () => deleteAddon(uid, id));
   }
+
+  const removeRow = (r: InventoryRow) => remove(r.uid, r.id, nameOf(r));
 
   /** Actions d'une ligne (§4.2) : **aucun bouton exposé**. Ouvrir le dossier,
    * priorité, désactiver, supprimer passent tous par le ⋮ — ce qui reste
@@ -373,8 +375,15 @@
           onclick: () => void run(r.id, () => setOtherAttachment(r.id, "")),
           disabled: busy === r.id || r.attachment.signal !== "USER",
         },
-        { label: t("common.delete"), onclick: () => void removeRow(r), disabled: busy === r.id, danger: true },
       );
+    }
+    if (r.removable) {
+      items.push({
+        label: t("common.delete"),
+        onclick: () => void removeRow(r),
+        disabled: busy === r.id,
+        danger: true,
+      });
     }
     return items;
   }
@@ -437,25 +446,28 @@
     ontogglePriority={() => void run(fullOther!.id, () => setOtherPriority(fullOther!.id, !fullOther!.is_priority))}
     onopenFolder={() => void openOtherModFolder(fullOther!.id)}
     ondelete={() => {
-      const id = fullOther!.id;
-      fullOther = null;
-      void run(id, () => deleteOtherMod(id));
+      const { id, display_name_user } = fullOther!;
+      void remove(`OTHER:${id}`, id, display_name_user ?? id);
     }}
     onrename={(v) => void run(fullOther!.id, () => setEntityDisplayName("OTHER", fullOther!.id, v ?? ""))}
     onnote={(v) => void run(fullOther!.id, () => setEntityNote("OTHER", fullOther!.id, v ?? ""))}
   />
 {:else if fullSound}
-  <SoundDetail subId={fullSound} onclose={() => (fullSound = null)} />
+  {@const row = rowOf(`SUB:${fullSound}`)}
+  <SoundDetail
+    subId={fullSound}
+    onclose={() => (fullSound = null)}
+    ondelete={row?.removable ? () => void removeRow(row) : undefined}
+  />
 {:else if fullSkin}
   <!-- Le lien vers l'hôte est repris dans la fiche : c'est en la lisant qu'on
-       se demande ce que la livrée habille. La suppression, elle, n'y est pas —
-       le ⋮ de la ligne ne l'offre pas non plus pour une livrée, et l'ajouter
-       ici seulement en ferait un geste qu'on ne trouve qu'à un endroit. -->
-  {@const row = rows.find((r) => r.uid === `SUB:${fullSkin}`)}
+       se demande ce que la livrée habille. -->
+  {@const row = rowOf(`SUB:${fullSkin}`)}
   <SkinDetail
     subId={fullSkin}
     onclose={() => (fullSkin = null)}
     onopenHost={row && row.attachment.target_id ? () => void openHost(row) : undefined}
+    ondelete={row?.removable ? () => void removeRow(row) : undefined}
   />
 {:else}
 <div class="screen">

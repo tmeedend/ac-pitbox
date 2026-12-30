@@ -90,6 +90,9 @@ pub struct InventoryRow {
     /// Without its files (ESPACE§5.4, ESPACE§5.6): it followed its host into the
     /// showcase, or arrived with an imported library export.
     pub showcase: bool,
+    /// `false` for a skin delivered with its mod: only the whole mod takes it
+    /// away (§8.5).
+    pub removable: bool,
     pub source_archive: Option<String>,
     pub imported_at: String,
     /// What it weighs — or, without its files, what it weighed: what
@@ -224,6 +227,7 @@ fn other_row(cfg: &AppConfig, card: crate::others::OtherModCard) -> InventoryRow
         priority: card.row.is_priority,
         has_note: card.row.notes_user.is_some(),
         showcase: card.row.is_skeleton(),
+        removable: true,
         source_archive: card.row.source_archive.clone(),
         imported_at: card.row.imported_at.clone(),
         size_bytes: row_size(dir.as_deref(), card.row.is_skeleton()),
@@ -267,6 +271,7 @@ fn sub_row(cfg: &AppConfig, index: &attach::EntityIndex, sub: overlay::SubModRow
         priority: false,
         has_note: sub.notes_user.is_some(),
         showcase: sub.is_skeleton(),
+        removable: sub.removable,
         source_archive: sub.source_archive.clone(),
         imported_at: sub.imported_at.clone(),
         size_bytes: row_size(dir.as_deref(), sub.is_skeleton()),
@@ -296,6 +301,7 @@ fn layer_row(cfg: &AppConfig, index: &attach::EntityIndex, layer: overlay::Layer
         priority: false,
         has_note: layer.notes_user.is_some(),
         showcase: layer.is_skeleton(),
+        removable: true,
         source_archive: layer.source_archive.clone(),
         imported_at: layer.imported_at.clone(),
         size_bytes: row_size(dir.as_deref(), layer.is_skeleton()),

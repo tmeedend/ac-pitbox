@@ -48,10 +48,17 @@ export interface OtherModRow {
   /** Chemins réellement posés dans le jeu, relatifs à la racine d'AC (§11).
    * Vide quand rien n'est posé — mod désactivé, ou copie plus ancienne que ce
    * qui tourne déjà (règle d'or n°5). */
-  placed: string[];
+  placed: PlacedPath[];
   /** Zones du jeu touchées par le mod, dans l'ordre des onglets (§7.3).
    * Plusieurs quand il en touche plusieurs — il apparaît alors sous chacune. */
   categories: string[];
+}
+
+/** Must stay aligned with `others::PlacedPath` on the Rust side. */
+export interface PlacedPath {
+  path: string;
+  /** Files below it when it is a whole folder, laid as one link. */
+  folder_files: number | null;
 }
 
 export interface ActivateOtherResult {

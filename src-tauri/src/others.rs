@@ -492,7 +492,7 @@ pub struct OtherModCard {
     /// Vide quand rien n'est posé : mod désactivé, ou copie plus ancienne que
     /// ce qui tourne déjà (règle d'or n°5), ce qui est un cas réel et pas une
     /// anomalie.
-    pub placed: Vec<String>,
+    pub placed: Vec<PlacedPath>,
     /// Fichiers stockés dans le dossier du mod. **Zéro** est un cas réel et
     /// fréquent : une livraison partie tout entière en ressources (§4.5.2) —
     /// une notice, un manuel — dont la ligne subsiste pour que ces ressources
@@ -504,6 +504,26 @@ pub struct OtherModCard {
     /// pour les conflits, donc la déduction est gratuite — et elle ne peut pas
     /// être périmée, ce qu'une colonne stockée ne garantirait pas.
     pub attachment: crate::attach::Attachment,
+}
+
+/// One path an "other" mod laid in the game, relative to the AC root.
+#[derive(Debug, Clone, Serialize)]
+pub struct PlacedPath {
+    pub path: String,
+    /// Files below it when it is a whole folder, laid as one junction.
+    pub folder_files: Option<usize>,
+}
+
+/// `laid` as the sheet shows it; `mine` is what the mod stores, relative to
+/// the game too.
+fn placed_path(ac: &Path, laid: &str, mine: &HashSet<PathBuf>) -> PlacedPath {
+    let laid = Path::new(laid);
+    let rel = laid.strip_prefix(ac).unwrap_or(laid);
+    let below = mine.iter().filter(|f| f.as_path() != rel && f.starts_with(rel)).count();
+    PlacedPath {
+        path: rel.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"),
+        folder_files: (below > 0).then_some(below),
+    }
 }
 
 /// Liste les mods « autres » avec les conflits de fichiers détectés entre eux.
@@ -592,11 +612,9 @@ pub(crate) fn others_from_disk(
                 .map(|ac| {
                     row.junctions
                         .iter()
-                        .map(|j| {
-                            std::path::Path::new(j)
-                                .strip_prefix(ac)
-                                .map(|p| p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"))
-                                .unwrap_or_else(|_| j.clone())
+                        .map(|j| match mine {
+                            Some(mine) => placed_path(ac, j, mine),
+                            None => placed_path(ac, j, &HashSet::new()),
                         })
                         .collect()
                 })
@@ -955,6 +973,29 @@ mod tests {
     fn list_others(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<Vec<OtherModCard>> {
         let (rows, index) = others_base(conn)?;
         Ok(others_from_disk(cfg, rows, &index))
+    }
+
+    /// REFONTE§11: a folder laid as one junction says how many files it brings.
+    /// Listed like a file, `textures` read as if nothing in it had been taken.
+    #[test]
+    fn a_folder_laid_as_one_link_says_how_many_files_it_brings() {
+        let mine: HashSet<PathBuf> = [
+            "extension/a.ini",
+            "extension/textures/1.dds",
+            "extension/textures/sub/2.dds",
+        ]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
+        let ac = Path::new("C:/ac");
+        let of = |p: &str| placed_path(ac, &ac.join(p).to_string_lossy(), &mine);
+        assert_eq!(of("extension/textures").folder_files, Some(2), "every file below it");
+        assert_eq!(of("extension/a.ini").folder_files, None, "a file is a file");
+        assert_eq!(
+            of("extension/textures").path,
+            "extension/textures",
+            "relative to the game"
+        );
     }
 
     /// Règle : un `.kn5` qui a déjà une destination dans le jeu n'est pas
