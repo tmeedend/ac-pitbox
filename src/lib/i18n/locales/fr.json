@@ -4963,7 +4963,7 @@
         "overcast": "Pit Box · variable",
         "wet": "Pit Box · humide"
       },
-      "gridTooBig": "Plateau de {cars} voitures : les manches sur un circuit qui a moins de places au départ ne pourront pas être lancées.",
+      "gridTooBig": "Plateau de {cars} voitures : ces manches ont moins de places au départ et ne pourront pas être lancées — {rounds}.",
       "roundPlaces": "{places} places",
       "outOfEra": "Circuit de {year}",
       "liveryCount": "{count} livrées",
@@ -5064,7 +5064,10 @@
       "installNoCsp": "Sans CSP : un seul ciel par manche, pas de pluie.",
       "installCsp": "CSP {version} : pluie et ciel qui change.",
       "installPure": "Pure est installé : ses plans se choisissent manche par manche.",
-      "breakYears": "{count} ans"
+      "breakYears": "{count} ans",
+      "perSeason": "≈ {time} par manche, ≈ {season} pour la saison",
+      "changeTrack": "Changer de circuit",
+      "reduceField": "Réduire le plateau"
     },
     "home": {
       "podium": "Le podium du titre",
@@ -5149,7 +5152,9 @@
       "ownRoundsOne": "{count} manche a la sienne",
       "ownRounds": "{count} manches ont la leur",
       "sprintRoundsOne": "{count} manche sprint a la sienne",
-      "sprintRounds": "{count} manches sprint ont la leur"
+      "sprintRounds": "{count} manches sprint ont la leur",
+      "sprintWeekendsOne": "{count} manche est un sprint",
+      "sprintWeekends": "{count} manches sont des sprints"
     },
     "settings": {
       "sections": "Sections des réglages",

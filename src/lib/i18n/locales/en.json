@@ -4963,7 +4963,7 @@
         "overcast": "Pit Box · changeable",
         "wet": "Pit Box · wet"
       },
-      "gridTooBig": "{cars}-car field: rounds on a circuit with fewer starting places cannot be launched.",
+      "gridTooBig": "{cars}-car field: these rounds have fewer starting places and cannot be launched — {rounds}.",
       "roundPlaces": "{places} places",
       "outOfEra": "{year} circuit",
       "liveryCount": "{count} liveries",
@@ -5064,7 +5064,10 @@
       "installNoCsp": "Without CSP: one sky per round, no rain.",
       "installCsp": "CSP {version}: rain and changing skies.",
       "installPure": "Pure is installed: its plans are chosen round by round.",
-      "breakYears": "{count} years"
+      "breakYears": "{count} years",
+      "perSeason": "≈ {time} per round, ≈ {season} for the season",
+      "changeTrack": "Change the circuit",
+      "reduceField": "Make the field smaller"
     },
     "home": {
       "podium": "The title podium",
@@ -5149,7 +5152,9 @@
       "ownRoundsOne": "{count} round has its own",
       "ownRounds": "{count} rounds have their own",
       "sprintRoundsOne": "{count} sprint round has its own",
-      "sprintRounds": "{count} sprint rounds have their own"
+      "sprintRounds": "{count} sprint rounds have their own",
+      "sprintWeekendsOne": "{count} round is a sprint one",
+      "sprintWeekends": "{count} rounds are sprint ones"
     },
     "settings": {
       "sections": "Settings sections",

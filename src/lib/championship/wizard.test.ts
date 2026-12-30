@@ -207,6 +207,18 @@ describe("plannedWeekend", () => {
     ]);
   });
 
+  it("a short knockout stage is four laps of the track, to the minute (CHAMP§14.1bis)", () => {
+    const knockout = [s("qualifying", 18), s("qualifying", 15), s("qualifying", 12), { ...s("race"), grid: { type: "knockout" as const, last: 10 } }];
+    const w = plannedWeekend(knockout, base, [], { ...realAll, qualifying: "short" }, 5278);
+    expect(w.slice(0, 3).map((p) => [p.stage, p.minutes]), "about 9 minutes at Melbourne").toEqual([
+      [1, 9],
+      [2, 9],
+      [3, 9],
+    ]);
+    const plain = plannedWeekend([s("qualifying", 60), s("race")], base, [], { ...realAll, qualifying: "short" }, 5278);
+    expect([plain[0].stage, plain[0].minutes], "another qualifying keeps five laps").toEqual([undefined, 15]);
+  });
+
   it("the express sprint drops the practices but keeps a short qualifying", () => {
     const w = plannedWeekend(touring, base, real, {
       share: SHARES.express,

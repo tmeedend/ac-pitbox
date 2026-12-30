@@ -7,7 +7,7 @@
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { setSectionGuard } from "$lib/shell/nav.svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
   import { listModSkins, type SkinItem } from "$lib/launch/launch";
@@ -40,6 +40,7 @@
     carClassName,
     categoryName,
     classCountsText,
+    counted,
     realCalendarLabel,
     realFieldLine,
     rulesetName,
@@ -702,7 +703,7 @@
       (p) => p.kind === "race" || p.kind === "sprint_race",
     );
     if (!race) return null;
-    if (race.km !== null) return t("championship.wizard.km", { n: race.km.toLocaleString() });
+    if (race.km !== null) return t("championship.wizard.km", { n: race.km.toLocaleString(i18n.locale) });
     if (race.minutes !== null) return lengthText(race.minutes);
     return race.laps !== null ? t("championship.wizard.laps", { n: race.laps }) : null;
   }
@@ -713,6 +714,9 @@
     if (!r.track || !r.layout || r.layout === mainLayout(r.track)) return null;
     return layoutNames[trackKey(r)] ?? null;
   }
+  const isSprint = (r: PlannedRound) =>
+    !isSprintWeekend(format) && isSprintWeekend(roundPlan(format, real, weekends, r.real).format);
+  const sprintRounds = $derived(rounds.filter(isSprint).length);
   // Rounds of their own lengths are said length by length, not averaged.
   const roundLengths = $derived(rounds.flatMap((r) => raceLength(r) ?? []));
   const ownLengths = $derived(new Set(roundLengths).size > 1);
@@ -867,14 +871,14 @@
             {#each planned as p, i (i)}
               {@const whole = atReal[i] ?? p}
               <div class="srow">
-                <span class="sk">{t(SESSION_KEYS[p.kind])}</span>
+                <span class="sk">{p.stage ? `Q${p.stage}` : t(SESSION_KEYS[p.kind])}</span>
                 <span class="track">
                   <i class="whole" style:width="{(sessionMinutes(whole) / longest) * 100}%"></i>
                   <i class="part" style:width="{(sessionMinutes(p) / longest) * 100}%"></i>
                 </span>
                 <span class="sv mono">
                   {#if p.kind === "one_lap_qualifying"}{t("championship.wizard.oneLap")}
-                  {:else if p.km !== null}≈ {durationText(sessionMinutes(p))} · {t("championship.wizard.km", { n: p.km })}
+                  {:else if p.km !== null}≈ {durationText(sessionMinutes(p))} · {t("championship.wizard.km", { n: p.km.toLocaleString(i18n.locale) })}
                   {:else if p.laps !== null}{t("championship.wizard.laps", { n: p.laps })}
                   {:else}{durationText(p.minutes ?? 0)}{/if}
                 </span>
@@ -902,7 +906,13 @@
               onselect={(v) => (qualifying = v as QualifyingChoice)}
             />
           {/if}
-          <p class="quiet">{t("championship.wizard.perRound", { time: durationText(perRound) })}</p>
+          <p class="quiet">
+            {t("championship.wizard.perSeason", {
+              time: durationText(perRound),
+              season: durationText(perRound * rounds.length),
+            })}
+          </p>
+          {#if sprintRounds}<p class="quiet">{counted("sprintWeekends", sprintRounds)}</p>{/if}
           {#if share === "custom"}
             <Slider label={t("championship.wizard.share.custom")} value={custom} min={10} max={100} step={5} display="{custom} %" oninput={(v) => (custom = v)} />
           {/if}
@@ -1075,28 +1085,35 @@
             cadence={advised?.cadence_days ?? 14}
             {layoutFor}
             {layoutName}
-            {raceLength}
-            isSprint={(r) => !isSprintWeekend(format) && isSprintWeekend(roundPlan(format, real, weekends, r.real).format)}
+            raceLength={ownLengths ? raceLength : () => null}
+            {isSprint}
+            onreduce={() => {
+              numbersOpen = true;
+              go(STEPS.indexOf("field"));
+            }}
             realCalendar={!!ruleset?.real?.calendar.length}
             {gridSize}
             {tooFewPlaces}
-          />
-          <SeasonWeather
-            bind:kind={() => weatherKind, (k) => (chosenWeather = k)}
-            bind:intent
-            bind:sky={fixedSky}
-            bind:airC
-            bind:hour
-            dated={ruleset?.season != null}
-            rounds={rounds.filter((r) => r.track).length}
-            trackId={firstTrack?.id_interne ?? null}
-          />
-          {#if manyDays}
-            <div class="spread">
-              <Switch on={spread} label={t("championship.season.spread")} onclick={() => (chosenSpread = !spread)} />
-              <span>{t("championship.season.spread")}</span>
-            </div>
-          {/if}
+          >
+            {#snippet weather()}
+              <SeasonWeather
+                bind:kind={() => weatherKind, (k) => (chosenWeather = k)}
+                bind:intent
+                bind:sky={fixedSky}
+                bind:airC
+                bind:hour
+                dated={ruleset?.season != null}
+                rounds={rounds.filter((r) => r.track).length}
+                trackId={firstTrack?.id_interne ?? null}
+              />
+              {#if manyDays}
+                <div class="spread">
+                  <Switch on={spread} label={t("championship.season.spread")} onclick={() => (chosenSpread = !spread)} />
+                  <span>{t("championship.season.spread")}</span>
+                </div>
+              {/if}
+            {/snippet}
+          </WizardRounds>
         {/if}
       </section>
 

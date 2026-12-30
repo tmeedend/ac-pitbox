@@ -1302,7 +1302,9 @@ rend l'étape où on l'avait laissée.
   quand son calendrier est livré, et qu'une saison n'en a pas (Pit Box
   propose alors des circuits de l'époque). Défaut : la dernière saison réelle
   de la discipline, sinon la plus récente, sinon son premier format.
-- **Week-end et durées** : les séances du format conseillé, à la longueur
+- **Week-end et durées** (une qualification à élimination y nomme Q1, Q2 et
+  Q3, les manches sprint sont comptées, et la durée de la saison se lit à côté
+  de celle d'une manche) : les séances du format conseillé, à la longueur
   réelle quand elle est sourcée (§7), sinon à celle du format ; une course
   sans distance sourcée court celle que conseille le règlement (`DISC§3`).
   Une manche réelle qui a sa propre longueur de course la court, à la part,
@@ -1316,7 +1318,9 @@ rend l'étape où on l'avait laissée.
   part et modifiable : réel → réels et réelle ; moitié, quart et sur mesure →
   courts et courte ; sprint express → aucun et courte. Une durée courte se
   compte en tours du circuit de la manche — **6 tours d'essais, 5 de
-  qualification** (sortie, trois tours lancés, retour) —, convertie en
+  qualification** (sortie, trois tours lancés, retour) — une partie d'une
+  qualification à élimination (`DISC§9.4`) en compte quatre (sortie, deux
+  lancés, retour), arrondis à la minute —, convertie en
   minutes arrondies aux 5 supérieures, sans jamais dépasser la durée réelle
   (ou celle du format). Une qualification sur un tour reste d'un tour ; une
   qualification en groupes (`DISC§14.3`) ou par pilote (`DISC§11.3`) prend la
@@ -1463,7 +1467,10 @@ rend l'étape où on l'avait laissée.
   acceptée), et les mots qui écartent un tracé ou un circuit par son nom
   (drift, freeroam, 2way, drag, touge). Une voiture va avec la discipline si
   sa classe est une de celles qu'elle accepte.
-- **Calendrier** : court, mi-saison ou saison complète (le calendrier réel,
+- **Calendrier** (la météo s'y règle avant la liste des manches ; la distance
+  quitte les lignes quand elle est la même partout ; quand des manches manquent
+  de places au départ, l'alerte les nomme et propose de changer de circuit ou
+  de réduire le plateau) : court, mi-saison ou saison complète (le calendrier réel,
   sinon les résultats retenus, sinon dix manches). Une manche dont le tracé a
   moins de places au départ que le plateau le dit, sur sa ligne et au-dessus
   de la liste ; créer reste permis, la manche est bloquée au lancement

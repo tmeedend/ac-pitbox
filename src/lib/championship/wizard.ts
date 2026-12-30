@@ -65,6 +65,8 @@ export interface PlannedSession {
   laps: number | null;
   realMinutes: number | null;
   realKm: number | null;
+  /** Its stage of a knockout qualifying, 1 for Q1 (DISC§9.4). */
+  stage?: number;
 }
 
 const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
@@ -110,6 +112,27 @@ export function presetOf(share: Share): {
 /** The laps of a short session: a qualifying's out lap, three flying laps
  * and its in lap; a practice's six. */
 export const SHORT_LAPS = { practice: 6, qualifying: 5 } as const;
+/** A stage of a knockout qualifying: out lap, two flying laps, in lap. */
+const STAGE_LAPS = 4;
+
+/** Each knockout stage's number, by its rank in the format: the last three
+ * qualifying sessions before a race that starts on a knockout, since the race
+ * before it (`knockout::stages` on the Rust side). One alone is an ordinary
+ * qualifying. */
+function knockoutStages(format: Session[]): Map<number, number> {
+  const out = new Map<number, number>();
+  let since: number[] = [];
+  for (const [i, s] of format.entries()) {
+    if (!isRace(s.kind)) {
+      if (s.kind !== "practice") since.push(i);
+      continue;
+    }
+    const stages = since.slice(-3);
+    if (s.grid?.type === "knockout" && stages.length > 1) stages.forEach((rank, n) => out.set(rank, n + 1));
+    since = [];
+  }
+  return out;
+}
 
 /** A lap of `lapMetres` at the estimated speed, in minutes. */
 export const lapMinutes = (lapMetres: number) =>
@@ -162,6 +185,7 @@ export function plannedWeekend(
   const seen = new Map<SessionKind, number>();
   const planned: PlannedSession[] = [];
   const kept = keptRanks(format, choice.practice);
+  const stages = knockoutStages(format);
   for (const [i, s] of format.entries()) {
     const nth = seen.get(s.kind) ?? 0;
     seen.set(s.kind, nth + 1);
@@ -196,13 +220,15 @@ export function plannedWeekend(
       const short = practice
         ? choice.practice === "short"
         : choice.qualifying === "short";
-      p.minutes = short
-        ? shortMinutes(
-            practice ? SHORT_LAPS.practice : SHORT_LAPS.qualifying,
-            lapMetres,
-            p.realMinutes,
-          )
-        : p.realMinutes;
+      const stage = stages.get(i);
+      if (stage) p.stage = stage;
+      p.minutes = !short
+        ? p.realMinutes
+        : stage
+          ? // To the minute: rounded to five, three stages of a real
+            // knockout would hardly be shortened.
+            Math.min(p.realMinutes, Math.ceil(STAGE_LAPS * lapMinutes(lapMetres) - 1e-9))
+          : shortMinutes(practice ? SHORT_LAPS.practice : SHORT_LAPS.qualifying, lapMetres, p.realMinutes);
     }
     planned.push(p);
   }
