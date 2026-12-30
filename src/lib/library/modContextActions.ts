@@ -60,6 +60,29 @@ function label(single: string, plural: string, n: number): string {
   return n > 1 ? t(plural, { count: n }) : t(single);
 }
 
+/** "Delete…" for a selection, or `null` when it holds nothing but base game
+ * content, which cannot be deleted. */
+export function deleteItem(targets: ModContextTarget[], onchange: () => void): ModContextItem | null {
+  const mods = targets.filter((m) => !m.is_stock);
+  if (!mods.length) return null;
+  // One gesture, and the confirmation offers the showcase or the complete
+  // deletion (ESPACE§5.1). Mods already in the showcase have only the second.
+  const allShowcase = mods.every((m) => m.showcase);
+  return {
+    label: allShowcase
+      ? label("showcase.deleteCompletelyMenu", "showcase.deleteCompletelyMenuN", mods.length)
+      : label("detail.deleteFromLibrary", "modpanel.ctxDeleteN", mods.length),
+    danger: true,
+    onclick: async () => {
+      try {
+        if (await deleteMods(mods)) onchange();
+      } catch (e) {
+        await reportError(e);
+      }
+    },
+  };
+}
+
 /**
  * The menu of a selection. `extra` carries the actions only the grid can work
  * out — they depend on its template and on each card's skin, which the
@@ -187,22 +210,8 @@ export function buildModContextItems(
     });
   }
 
-  // One gesture, and the confirmation offers the showcase or the complete
-  // deletion (ESPACE§5.1). Mods already in the showcase have only the second.
-  const allShowcase = mods.every((m) => m.showcase);
-  items.push({
-    label: allShowcase
-      ? label("showcase.deleteCompletelyMenu", "showcase.deleteCompletelyMenuN", mods.length)
-      : label("detail.deleteFromLibrary", "modpanel.ctxDeleteN", mods.length),
-    danger: true,
-    onclick: async () => {
-      try {
-        if (await deleteMods(mods)) onchange();
-      } catch (e) {
-        await reportError(e);
-      }
-    },
-  });
+  const del = deleteItem(targets, onchange);
+  if (del) items.push(del);
 
   return items;
 }
