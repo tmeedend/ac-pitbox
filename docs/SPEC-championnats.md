@@ -466,7 +466,8 @@ qui suit la dernière, et la supprimer ne déplace pas les autres.
   ces deux réglages : la première manche à la date de départ, chacune des
   suivantes une cadence après la précédente. Il dit avant de le faire ce qui est
   perdu — les vraies dates, la météo réelle déjà lue, les dates posées à la
-  main. **Une manche déjà courue ne change jamais de date.**
+  main. **Une manche déjà courue ne change jamais de date**, et
+  le geste n’est plus offert quand toutes le sont.
 - **Une manche garde sa date réelle** (`real_date`, facultatif) : la ligne des
   réglages dit « Calendrier réel 2026 » quand les manches sont à leurs vraies
   dates, et **« Revenir aux vraies dates »** les rend aux manches que la saison
