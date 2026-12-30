@@ -41,64 +41,23 @@ pub struct Classified {
 /// out, time penalties among cars on the same lap, then places lost, then
 /// disqualified cars at the end.
 pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified> {
-    let scored = crate::laps::scored(lines, penalties);
-    let mut cars: Vec<&ResultLine> = scored.as_ref().map_or(lines.to_vec(), |s| s.iter().collect());
-    cars.sort_by_key(|l| l.position);
-    let added = |entry: &str| -> u64 {
-        penalties
-            .iter()
-            .filter(|p| p.entry_id == entry)
-            .map(|p| match p.kind {
-                PenaltyKind::TimeAdded { seconds } => u64::from(seconds) * 1000,
-                _ => 0,
-            })
-            .sum()
-    };
-    let is_race = cars.first().is_some_and(|l| l.kind.is_race());
-    // Time penalties only reorder within a run of finishers on the same lap:
-    // a lapped car never gains a lap from someone else's penalty, and without
-    // any penalty the game's order is kept exactly.
-    if is_race
-        && penalties
-            .iter()
-            .any(|p| matches!(p.kind, PenaltyKind::TimeAdded { .. }))
-    {
-        let mut start = 0;
-        while start < cars.len() {
-            let (laps, dnf) = (cars[start].laps, cars[start].dnf);
-            let mut end = start + 1;
-            while end < cars.len() && cars[end].laps == laps && cars[end].dnf == dnf {
-                end += 1;
-            }
-            if !dnf {
-                cars[start..end].sort_by_key(|l| l.total_ms + added(&l.entry_id));
-            }
-            start = end;
-        }
+    match crate::laps::scored(lines, penalties) {
+        Some(scored) => classify_scored(lines, &scored.iter().collect::<Vec<_>>(), penalties),
+        None => classify_scored(lines, lines, penalties),
     }
-    let mut order: Vec<&ResultLine> = cars;
-    // Places lost, taken in the order of the finish.
-    let losers: Vec<(String, u32)> = order
-        .iter()
-        .filter_map(|l| {
-            let places: u32 = penalties
-                .iter()
-                .filter(|p| p.entry_id == l.entry_id)
-                .map(|p| match p.kind {
-                    PenaltyKind::PlacesAtFinish { places } => places,
-                    _ => 0,
-                })
-                .sum();
-            (places > 0).then(|| (l.entry_id.clone(), places))
-        })
-        .collect();
-    for (entry, places) in losers {
-        if let Some(i) = order.iter().position(|l| l.entry_id == entry) {
-            let car = order.remove(i);
-            let to = (i + places as usize).min(order.len());
-            order.insert(to, car);
-        }
-    }
+}
+
+/// `classify`, the lines as scored (`laps::scored`) already at hand; `lines`,
+/// the game's own, keep its order.
+pub(crate) fn classify_scored(
+    lines: &[&ResultLine],
+    scored: &[&ResultLine],
+    penalties: &[&Penalty],
+) -> Vec<Classified> {
+    let mut order = scored.to_vec();
+    order.sort_by_key(|l| l.position);
+    add_time(&mut order, penalties);
+    drop_places(&mut order, penalties);
     let given = |entry: &str, kind| penalties.iter().any(|p| p.entry_id == entry && p.kind == kind);
     let not_scored = |entry: &str| {
         penalties
@@ -121,7 +80,7 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
             game_position: game_position(l),
             laps: l.laps,
             best_lap_ms: l.best_lap_ms,
-            total_ms: l.total_ms + added(&l.entry_id),
+            total_ms: l.total_ms + added_ms(&l.entry_id, penalties),
             dnf: l.dnf,
             disqualified: disqualified(&l.entry_id),
             not_scored: not_scored(&l.entry_id) && !given(&l.entry_id, PenaltyKind::Disqualified),
@@ -132,6 +91,61 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
             points: 0.0,
         })
         .collect()
+}
+
+/// The time penalties of a car, added up.
+fn added_ms(entry: &str, penalties: &[&Penalty]) -> u64 {
+    penalties
+        .iter()
+        .filter(|p| p.entry_id == entry)
+        .map(|p| match p.kind {
+            PenaltyKind::TimeAdded { seconds } => u64::from(seconds) * 1000,
+            _ => 0,
+        })
+        .sum()
+}
+
+/// Time penalties only reorder within a run of finishers on the same lap:
+/// a lapped car never gains a lap from someone else's penalty, and without
+/// any penalty the game's order is kept exactly.
+fn add_time(order: &mut [&ResultLine], penalties: &[&Penalty]) {
+    let is_race = order.first().is_some_and(|l| l.kind.is_race());
+    let any = penalties
+        .iter()
+        .any(|p| matches!(p.kind, PenaltyKind::TimeAdded { .. }));
+    if !is_race || !any {
+        return;
+    }
+    for run in order.chunk_by_mut(|a, b| a.laps == b.laps && a.dnf == b.dnf) {
+        if !run[0].dnf {
+            run.sort_by_key(|l| l.total_ms + added_ms(&l.entry_id, penalties));
+        }
+    }
+}
+
+/// Places lost, taken in the order of the finish.
+fn drop_places(order: &mut Vec<&ResultLine>, penalties: &[&Penalty]) {
+    let losers: Vec<(String, u32)> = order
+        .iter()
+        .filter_map(|l| {
+            let places: u32 = penalties
+                .iter()
+                .filter(|p| p.entry_id == l.entry_id)
+                .map(|p| match p.kind {
+                    PenaltyKind::PlacesAtFinish { places } => places,
+                    _ => 0,
+                })
+                .sum();
+            (places > 0).then(|| (l.entry_id.clone(), places))
+        })
+        .collect();
+    for (entry, places) in losers {
+        if let Some(i) = order.iter().position(|l| l.entry_id == entry) {
+            let car = order.remove(i);
+            let to = (i + places as usize).min(order.len());
+            order.insert(to, car);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::classify::{classify, Classified};
+use crate::classify::{classify_scored, Classified};
 use crate::format::{Determines, SessionKind};
 use crate::grid::Tables;
 use crate::model::{Championship, Penalty, ResultLine, Round};
@@ -119,9 +119,10 @@ fn score_all(
                 .filter(|p| p.round_id == round_id && p.session == session)
                 .collect();
             let kind = lines[0].kind;
-            let mut cars = classify(&lines, &pens);
             let scored = crate::laps::scored(&lines, &pens);
-            let lines = scored.as_ref().map_or(lines, |s| s.iter().collect());
+            let as_scored: Vec<&ResultLine> = scored.as_ref().map_or(lines.clone(), |s| s.iter().collect());
+            let mut cars = classify_scored(&lines, &as_scored, &pens);
+            let lines = as_scored;
             let round = &champ.rounds[round_rank[round_id.as_str()]];
             let event = ruleset.event(round.event.as_deref());
             let races = round.sessions.iter().filter(|s| s.kind.is_race()).count();
