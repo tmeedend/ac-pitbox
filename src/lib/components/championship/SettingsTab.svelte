@@ -44,7 +44,7 @@
   } from "$lib/championship/labels";
   import { loadWeathers, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import { knockoutStages } from "$lib/championship/wizard";
-  import { calendarYears, ownWeekends, roundsWithOwn, type OwnKey } from "$lib/championship/settingsSummary";
+  import { calendarYears, ownWeekends, reachedByLengths, roundsWithOwn, type OwnKey } from "$lib/championship/settingsSummary";
   import { pickChampionshipImage } from "$lib/championship/picture";
   import { AGGRESSION_MAX, AGGRESSION_MIN, AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/launch";
   import { SIMULATION_RATES } from "$lib/launch/simulationRates";
@@ -230,6 +230,9 @@
       conditions.tyre_blankets == null ? t("championship.cond.fromSession") : onOff(conditions.tyre_blankets),
   });
   const ownRounds = (keys: OwnKey[]) => roundsWithOwn(c.rounds, keys);
+  /** Every round carrying its own lengths, the season's are read by none. */
+  const reached = $derived(reachedByLengths(c.rounds));
+  const lengthsFrozen = $derived(c.rounds.length && !reached ? t("championship.settings.ownLengths") : null);
 </script>
 
 {#snippet ownNote(count: number)}
@@ -514,10 +517,20 @@
 
       <h2 class="lbl-sub">{t("championship.settings.conditions")}</h2>
       {#each groups as g (g.id)}
-        <SettingRow label={t(`championship.settings.group.${g.id}`)} value={groupValue[g.id]}>
+        <SettingRow
+          label={t(`championship.settings.group.${g.id}`)}
+          value={groupValue[g.id]}
+          reason={g.id === "lengths" ? lengthsFrozen : null}
+        >
           {#snippet note()}
             {#if g.id === "blankets"}<AdviceOrigin {view} setting="tyre_blankets" />{/if}
-            {@render ownNote(ownRounds(g.keys))}
+            {#if g.id !== "lengths"}
+              {@render ownNote(ownRounds(g.keys))}
+            {:else if lengthsFrozen}
+              <span>{lengthsFrozen}</span>
+            {:else if reached < c.rounds.length}
+              <span>{counted("reachedRounds", reached)}</span>
+            {/if}
           {/snippet}
           {#snippet editor()}
             <ConditionsEditor

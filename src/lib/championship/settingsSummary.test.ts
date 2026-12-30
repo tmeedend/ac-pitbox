@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Round, Session } from "./championship";
-import { calendarYears, ownWeekends, roundsWithOwn } from "./settingsSummary";
+import { calendarYears, ownWeekends, reachedByLengths, roundsWithOwn } from "./settingsSummary";
 
 const s = (kind: Session["kind"]): Session => ({ kind, duration: null, grid: null });
 const round = (part: Partial<Round>): Round =>
@@ -17,10 +17,13 @@ describe("what the rounds keep of their own (CHAMP§5.3)", () => {
     expect(roundsWithOwn(rounds, ["weather"]), "none has its own sky").toBe(0);
   });
 
-  it("counts for the lengths a round whose sessions set their own", () => {
-    const timed = round({ sessions: [{ ...s("race"), duration: 168 }] });
-    expect(roundsWithOwn([timed, round({ sessions: [s("race")] })], ["race_laps"]), "one of two").toBe(1);
-    expect(roundsWithOwn([timed], ["time_hours"]), "not the hour").toBe(0);
+  it("reaches with the season's lengths only the rounds that have none of their own", () => {
+    const own = round({ sessions: [{ ...s("race"), duration: 168 }] });
+    const bare = round({ sessions: [s("race")] });
+    const overridden = round({ sessions: [s("race")], overrides: { race_laps: 8 } });
+    const byDay = round({ sessions: [{ ...s("qualifying"), day: -1 }], days: { [-1]: { qualifying_min: 12 } } });
+    const oneLap = round({ sessions: [s("one_lap_qualifying")] });
+    expect(reachedByLengths([own, bare, overridden, byDay, oneLap]), "the bare one").toBe(1);
   });
 
   it("names the calendar by the years of its real dates", () => {

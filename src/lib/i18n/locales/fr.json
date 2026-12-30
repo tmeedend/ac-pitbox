@@ -5155,7 +5155,9 @@
       "sprintRoundsOne": "{count} manche sprint a la sienne",
       "sprintRounds": "{count} manches sprint ont la leur",
       "sprintWeekendsOne": "{count} manche est un sprint",
-      "sprintWeekends": "{count} manches sont des sprints"
+      "sprintWeekends": "{count} manches sont des sprints",
+      "reachedRoundsOne": "S'applique à {count} manche",
+      "reachedRounds": "S'applique à {count} manches"
     },
     "settings": {
       "sections": "Sections des réglages",
@@ -5181,6 +5183,7 @@
       "dates": "Dates",
       "everyDays": "Une manche tous les {n} jours",
       "bandsUnchanged": "Inchangées",
+      "ownLengths": "Chaque manche a ses propres durées : elles se changent sur la manche, « Régler le week-end… ».",
       "levelAlike": "{n} %, tous pareils",
       "levelSpread": "{n} % ± {spread}",
       "sessions": "Séances",

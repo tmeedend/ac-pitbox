@@ -5155,7 +5155,9 @@
       "sprintRoundsOne": "{count} sprint round has its own",
       "sprintRounds": "{count} sprint rounds have their own",
       "sprintWeekendsOne": "{count} round is a sprint one",
-      "sprintWeekends": "{count} rounds are sprint ones"
+      "sprintWeekends": "{count} rounds are sprint ones",
+      "reachedRoundsOne": "Applies to {count} round",
+      "reachedRounds": "Applies to {count} rounds"
     },
     "settings": {
       "sections": "Settings sections",
@@ -5181,6 +5183,7 @@
       "dates": "Dates",
       "everyDays": "A round every {n} days",
       "bandsUnchanged": "Unchanged",
+      "ownLengths": "Each round has its own lengths: change them on the round, “Edit the weekend…”.",
       "levelAlike": "{n} %, all alike",
       "levelSpread": "{n} % ± {spread}",
       "sessions": "Sessions",

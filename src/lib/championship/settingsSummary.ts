@@ -5,16 +5,34 @@ import { isSprintWeekend } from "./weekend";
 
 export type OwnKey = keyof ConditionOverrides;
 
-const LENGTH_KEYS: readonly OwnKey[] = ["practice_min", "qualifying_min", "race_laps"];
-
 /** The rounds with a value of their own for one of `keys`, on the round or on
- * one of its days; for the lengths, also a length set on a session, which the
- * season's never reaches. */
+ * one of its days. */
 export function roundsWithOwn(rounds: readonly Round[], keys: readonly OwnKey[]): number {
   const has = (o: ConditionOverrides) => keys.some((k) => o[k] !== undefined);
-  const timed = keys.some((k) => LENGTH_KEYS.includes(k));
-  return rounds.filter(
-    (r) => has(r.overrides) || Object.values(r.days).some(has) || (timed && r.sessions.some((s) => s.duration !== null)),
+  return rounds.filter((r) => has(r.overrides) || Object.values(r.days).some(has)).length;
+}
+
+/** The season's length a session reads when it has none of its own; a one-lap
+ * qualifying reads none. */
+const LENGTH_OF = {
+  practice: "practice_min",
+  qualifying: "qualifying_min",
+  qualifying_by_exit: "qualifying_min",
+  one_lap_qualifying: null,
+  race: "race_laps",
+  sprint_race: "race_laps",
+} as const;
+
+/** The rounds the season's session lengths still reach: one session at least
+ * with no length of its own, on the session, its day or its round. */
+export function reachedByLengths(rounds: readonly Pick<Round, "sessions" | "overrides" | "days">[]): number {
+  return rounds.filter((r) =>
+    r.sessions.some((s) => {
+      const key = LENGTH_OF[s.kind];
+      return (
+        key !== null && s.duration === null && r.overrides[key] === undefined && r.days[s.day ?? 0]?.[key] === undefined
+      );
+    }),
   ).length;
 }
 
