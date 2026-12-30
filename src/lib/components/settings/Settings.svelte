@@ -338,6 +338,9 @@
   }
 </script>
 
+<!-- Back from the Windows settings: Developer Mode may have changed. -->
+<svelte:window onfocus={() => void validateConfig(draft).then((v) => (validation = v))} />
+
 <div class="settings" class:wide={activeTab === "preview" || activeTab === "thumbs"}>
   <header>
     <h2 class="lbl-screen">{t("settings.title")}</h2>

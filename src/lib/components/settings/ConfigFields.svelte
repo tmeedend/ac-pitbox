@@ -10,9 +10,11 @@
   interface Props {
     config: AppConfig;
     validation: ConfigValidation | null;
+    /** First setup: the drives choose the links, and the screen says which. */
+    autoLinks?: boolean;
   }
 
-  let { config = $bindable(), validation }: Props = $props();
+  let { config = $bindable(), validation, autoLinks = false }: Props = $props();
   let devModeError = $state("");
 
   function openDevModeSettings() {
@@ -20,6 +22,16 @@
     openDeveloperModeSettings().catch((e) => (devModeError = errorText(e)));
   }
 </script>
+
+{#snippet devModeLink()}
+  <span class="radio-hint">
+    <Tooltip text={t("settings.devModeTooltip")}>
+      <button class="devmode-link" type="button" onclick={openDevModeSettings}>
+        {t("settings.devModeLinkLabel")}
+      </button>
+    </Tooltip>
+  </span>
+{/snippet}
 
 <PathField
   label={t("pathfield.acInstall")}
@@ -55,30 +67,35 @@
   <div class="row1"><span class="label">{t("settings.deployMode")}</span></div>
   <p class="deploy-intro">{t("settings.twoFoldersIntro")}</p>
 
-  <label class="radio-opt">
-    <input type="radio" name="deploy_mode" value="hardlink" bind:group={config.prefs.deploy_mode} />
-    <span>
-      <span class="radio-title">{t("settings.deployHardlink")}</span>
-      <DeployModeText mode="hardlink" />
-    </span>
-  </label>
-
-  <label class="radio-opt">
-    <input type="radio" name="deploy_mode" value="symlink" bind:group={config.prefs.deploy_mode} />
-    <span>
-      <span class="radio-title">{t("settings.deploySymlink")}</span>
-      <DeployModeText mode="symlink" />
-      <span class="radio-hint">
-        <Tooltip text={t("settings.devModeTooltip")}>
-          <button class="devmode-link" type="button" onclick={openDevModeSettings}>
-            {t("settings.devModeLinkLabel")}
-          </button>
-        </Tooltip>
+  {#if autoLinks}
+    {#if validation?.suggested_deploy_mode}
+      <p class="deploy-intro">
+        <b>{t("settings.deployAutoOnce")}</b>
+        {t(config.prefs.deploy_mode === "symlink" ? "settings.deployAutoSymlink" : "settings.deployAutoHardlink")}
+      </p>
+      {#if config.prefs.deploy_mode === "symlink"}{@render devModeLink()}{/if}
+      <p class="deploy-intro">{t("settings.deployAutoChange")}</p>
+    {/if}
+  {:else}
+    <label class="radio-opt">
+      <input type="radio" name="deploy_mode" value="hardlink" bind:group={config.prefs.deploy_mode} />
+      <span>
+        <span class="radio-title">{t("settings.deployHardlink")}</span>
+        <DeployModeText mode="hardlink" />
       </span>
-    </span>
-  </label>
+    </label>
 
-  <p class="deploy-intro">{t("settings.deployBoth")}</p>
+    <label class="radio-opt">
+      <input type="radio" name="deploy_mode" value="symlink" bind:group={config.prefs.deploy_mode} />
+      <span>
+        <span class="radio-title">{t("settings.deploySymlink")}</span>
+        <DeployModeText mode="symlink" />
+        {@render devModeLink()}
+      </span>
+    </label>
+
+    <p class="deploy-intro">{t("settings.deployBoth")}</p>
+  {/if}
   <p class="deploy-intro">{t("settings.twoFoldersDelete")}</p>
 
   {#if devModeError}<div class="status err">{devModeError}</div>{/if}
@@ -151,6 +168,10 @@
     font-size: 12px;
     line-height: 1.5;
     color: var(--txt2);
+  }
+  .deploy-intro b {
+    color: var(--txt);
+    font-weight: 700;
   }
   .radio-opt {
     display: flex;

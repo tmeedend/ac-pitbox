@@ -29,6 +29,9 @@
   let detecting = $state(false);
   let saving = $state(false);
   let error = $state("");
+  /** Symlinks an earlier setup chose: kept, and the choice shown. Otherwise the
+   * drives choose the links (§2). */
+  let keepSymlinks = $state(false);
 
   // Remplit uniquement les champs vides avec les valeurs détectées.
   async function detect() {
@@ -46,15 +49,23 @@
 
   onMount(async () => {
     config = await getConfig();
+    keepSymlinks = !!config.library_path && config.prefs.deploy_mode === "symlink";
     await detect();
   });
+
+  async function validate() {
+    const v = await validateConfig(config);
+    const mode = v.suggested_deploy_mode;
+    if (!keepSymlinks && mode && mode !== config.prefs.deploy_mode) {
+      config.prefs.deploy_mode = mode; // validated again by the effect below
+    }
+    validation = v;
+  }
 
   // Validation à la volée (anti-rebond).
   $effect(() => {
     JSON.stringify(config); // dépendance réactive
-    const timer = setTimeout(async () => {
-      validation = await validateConfig(config);
-    }, 250);
+    const timer = setTimeout(validate, 250);
     return () => clearTimeout(timer);
   });
 
@@ -158,6 +169,9 @@
   }
 </script>
 
+<!-- Back from the Windows settings: Developer Mode may have changed. -->
+<svelte:window onfocus={() => void validate()} />
+
 <div class="wizard">
   <div class="frame">
     <div class="topbar"></div>
@@ -222,7 +236,7 @@
         {/if}
       </div>
 
-      <ConfigFields bind:config {validation} />
+      <ConfigFields bind:config {validation} autoLinks={!keepSymlinks} />
 
       {#if error}
         <div class="errbox">{error}</div>
