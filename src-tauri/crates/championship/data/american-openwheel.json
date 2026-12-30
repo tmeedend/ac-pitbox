@@ -3,12 +3,15 @@
     "indycar": [
       "https://www.motorsport.com/indycar/news/indycar-reveals-penalty-guidelines-683106/",
       "https://epaddock.indycar.com/docs/default-source/rules-regulations-and-policies/indycar-rulebook.pdf",
+      "https://cms.indycar.com/~/media/Files/2015/IndyCarSeries/Rulebook/2015_Rulebook_Chp7.pdf?la=en",
+      "https://cms.indycar.com/~/media/Files/2016/IndyCarSeries/Rulebook/2016_Rulebook_Chp7.pdf?la=en",
       "https://indycar.com/Fan-Info/INDYCAR-101/On-Track-Competition",
       "https://www.mclaren.com/racing/indycar/2025/explained-indycar-points-system/",
       "https://www.planetf1.com/features/indycar-points-system-explained",
       "https://motorsport.com/indycar/news/indycar-ditches-double-points-for-indy-500/10427476/"
     ],
     "indianapolis": [
+      "https://epaddock.indycar.com/docs/default-source/rules-regulations-and-policies/indycar-rulebook.pdf",
       "https://www.motorsport.com/indycar/news/indycar-reveals-penalty-guidelines-683106/",
       "https://www.planetf1.com/features/indycar-points-system-explained",
       "https://www.indycar.com/news/2023/04/04-28-500-quals",
@@ -45,7 +48,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true }
       ,
-        "period": { "track_limits_counted": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "late_penalty"] }},
+        "period": { "black_flag_laps": 2, "track_limits_counted": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "late_penalty"] }},
       "unjudged": ["push_to_pass"]
     },
     {
@@ -68,7 +71,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true }
       ,
-        "period": { "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
+        "period": { "black_flag_laps": 2, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
       "unjudged": ["four_lap_qualifying"]
     }
   ],

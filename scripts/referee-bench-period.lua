@@ -167,6 +167,29 @@ case('a penalty unserved three laps after its call shows the black flag', functi
   check(#late.events('black_flag', 0) == 0, 'the flag first: too late, time at the finish instead')
 end)
 
+case('the laps before the black flag are the season\'s', function()
+  local w = game({ sanctions = { pit_lane_speed = true, black_flag = true, black_flag_laps = 2 } },
+    { sessions = race, cars = { {}, {} } })
+  w.start()
+  through(w, 120)
+  check(w.said('box within 2 laps'), 'said as called')
+  w.frame(function() w.cars[0].lapCount = 1 end)
+  check(#w.events('black_flag', 0) == 0, 'one lap on: still time to serve')
+  w.frame(function() w.cars[0].lapCount = 2 end)
+  check(#w.events('black_flag', 0) == 1, 'two laps on: the black flag')
+end)
+
+case('with no penalty served in the race, the black flag falls at once, without a countdown', function()
+  local w = jumped({ jump_start = 'drive_through', black_flag = true, black_flag_laps = 0 })
+  check(w.said('Black flag: disqualified, jump start'), 'the player told')
+  check(not w.said('box within') and #w.events('drive_through', 0) == 0, 'nothing to serve')
+  local stop = jumped({ jump_start = 'stop_and_go', black_flag = true, black_flag_laps = 0 })
+  check(#stop.events('black_flag', 0) == 1 and #stop.events('stop_and_go', 0) == 0, 'a stop-and-go alike')
+  local modern = jumped({ jump_start = 'stop_and_go', black_flag = true, black_flag_laps = 0,
+    modern = { jump_start = 'drive_through', pit_lane_speed = false, black_flag_laps = 3 } }, { penalties = 'modern' })
+  check(modern.said('Drive%-through: box within 3 laps'), 'modern: three laps')
+end)
+
 -- DISC§6.6: a player disqualified who drives on anyway (physics refused,
 -- or the game not holding the car) ends nothing: the result waits for the
 -- first car classified over the line, and nothing more is shown to drive by

@@ -51,6 +51,13 @@ fn outside_race(s: &Sanctions) -> String {
     }
 }
 
+fn black_flag(s: &Sanctions) -> String {
+    match s.black_flag_laps {
+        0 => "immédiat".into(),
+        laps => format!("après {laps} tours"),
+    }
+}
+
 /// `gain_sourced`: the period sets what a place kept costs.
 fn track_limits(s: &Sanctions, u: Unsourced, gain_sourced: bool) -> String {
     if s.track_gain && s.track_gain_seconds.is_none() {
@@ -171,12 +178,13 @@ fn line(r: &crate::ruleset::Ruleset) -> String {
         .and_then(|p| p.pit_lane_from_round)
         .map_or(String::new(), |n| format!(" (limite dès la manche {n})"));
     let row = format!(
-        "{} | {}{exception} | {} | {} | {} | {} | {}",
+        "{} | {}{exception} | {} | {} | {} | {} | {} | {}",
         star(jump_start(&s), u, Cell::JumpStart),
         star(pit_lane(&s).into(), u, Cell::PitLane),
         star(outside_race(&s), u, Cell::PitLaneFine),
         track_limits(&s, u, r.judged.period.is_some_and(|p| p.track_gain_seconds.is_some())),
         neutralised(&s, u),
+        star(black_flag(&s), u, Cell::BlackFlag),
         star("20 s ; 30 s pour un stop-go de 10 s".into(), u, Cell::LatePenalty),
         mandatory_stop(&s, r.judged.params.stop_sanctions.is_some()),
     );
@@ -214,7 +222,7 @@ fn table(title: &str, keep: impl Fn(&crate::ruleset::Ruleset) -> bool) -> String
     }
     let mut out = format!(
         "### {title}\n\n| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | \
-         Limites de piste, en course | Neutralisation | Pénalité tombée trop tard | Arrêt obligatoire |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+         Limites de piste, en course | Neutralisation | Drapeau noir, pénalité non purgée | Pénalité tombée trop tard | Arrêt obligatoire |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
     );
     for (from, to, name, l) in rows {
         let years = match name {

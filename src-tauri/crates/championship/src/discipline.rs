@@ -116,6 +116,7 @@ impl SeasonSanctions {
             Cell::TrackLimits,
             Cell::LatePenalty,
             Cell::SafetyCarPass,
+            Cell::BlackFlag,
         ]);
         period.unsourced = unsourced.into();
         Some(period)

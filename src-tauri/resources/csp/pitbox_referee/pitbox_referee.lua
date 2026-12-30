@@ -46,7 +46,8 @@ local TYRE_CHANGE_S = DRIVE_THROUGH_S
 -- The period's sanctions (DISC§6.6), as `stewarding` counts them: the 1990s
 -- stop-and-go, the minute a jump start cost before 1991, the 2025 pit-lane
 -- scale (under 6 km/h over 5 s, up to 15 a drive-through, beyond a
--- stop-and-go), and the laps a penalty may stay unserved before the black flag.
+-- stop-and-go), and the laps a penalty may stay unserved before the black flag
+-- where the job, an older one, gives none.
 local PERIOD_STOP_AND_GO_S = 10
 local MINUTE_ADDED_S = 60
 local GRADUATED_DRIVE_THROUGH_KMH = 6
@@ -89,7 +90,7 @@ lex.setUnits(function() return ac.getUI().useImperialUnits end)
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
 local PERIOD_KEYS = { 'jump_start', 'jump_heavy_m', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
-  'black_flag', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'safety_car_stop_and_go',
+  'black_flag', 'black_flag_laps', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'safety_car_stop_and_go',
   'restart_disqualifies' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
@@ -239,9 +240,19 @@ end
 -- The black flag (DISC§6.6), defined with the watch on penalties left unserved.
 local blackFlag
 
+local function blackFlagLaps() return rules.black_flag_laps or BLACK_FLAG_LAPS end
+
+-- A period with no penalty served in the race (DISC§6.6): what would call
+-- one is the black flag at once. True once flagged.
+local function flaggedAtOnce(car, rule)
+  if not rules.black_flag or blackFlagLaps() > 0 then return false end
+  blackFlag(car, rule, 'Black flag: disqualified, ' .. rule:gsub('_', ' '))
+  return true
+end
+
 local function driveThrough(car, rule)
   local s = was[car.index]
-  if s.blackFlag then return end
+  if s.blackFlag or flaggedAtOnce(car, rule) then return end
   s.pending = s.pending + 1
   s.pendingRules[#s.pendingRules + 1] = rule
   s.pendingDue[#s.pendingDue + 1] = { lap = car.lapCount, rule = rule }
@@ -251,7 +262,7 @@ local function driveThrough(car, rule)
   -- up its own banner and spoils the lap.
   if car.index == 0 then
     local said = rule:gsub('_', ' ')
-    tell(car, string.format('Drive-through: box within %d laps', BLACK_FLAG_LAPS), 'bad',
+    tell(car, string.format('Drive-through: box within %d laps', blackFlagLaps()), 'bad',
       { said = 'drive-through · ' .. said })
   else
     physics.setAIPitStopRequest(car.index, true)
@@ -397,14 +408,14 @@ end
 -- `rule`: what called it; absent, the mandatory stop.
 local function stopAndGo(car, seconds, rule)
   local s = was[car.index]
-  if s.blackFlag then return end
+  if s.blackFlag or flaggedAtOnce(car, rule or 'mandatory_stop') then return end
   s.stopAndGo[#s.stopAndGo + 1] = seconds
   s.stopAndGoDue[#s.stopAndGoDue + 1] = { lap = car.lapCount, rule = rule or 'mandatory_stop' }
   note(car, 'stop_and_go', { seconds = seconds, rule = rule })
   if not canAct then return end
   if car.index == 0 then
     local said = rule and (' · ' .. rule:gsub('_', ' ')) or ''
-    tell(car, string.format('Stop-go %d s: box within %d laps', seconds, BLACK_FLAG_LAPS), 'bad',
+    tell(car, string.format('Stop-go %d s: box within %d laps', seconds, blackFlagLaps()), 'bad',
       { said = seconds .. ' s stop-go' .. said })
   else
     physics.setAIPitStopRequest(car.index, true)
@@ -1281,7 +1292,7 @@ local function dueOf(car)
   local due, kind = nil, nil
   if s and not s.blackFlag then due, kind = firstDue(s) end
   if not due then return nil end
-  local left = math.max(1, due.lap + BLACK_FLAG_LAPS - car.lapCount)
+  local left = math.max(1, due.lap + blackFlagLaps() - car.lapCount)
   local laps = ac.getSession(sim.currentSessionIndex).laps or 0
   local race = laps > 0 and math.max(1, laps - car.lapCount) or math.huge
   return {
@@ -1297,7 +1308,7 @@ local function watchBlackFlag(car, s)
   if s.blackFlag then return end
   local due = firstDue(s)
   -- After the flag, too late: Pit Box turns it into time.
-  if not due or car.isRaceFinished or car.lapCount < due.lap + BLACK_FLAG_LAPS then return end
+  if not due or car.isRaceFinished or car.lapCount < due.lap + blackFlagLaps() then return end
   blackFlag(car, due.rule, 'Black flag: disqualified, ' .. due.rule:gsub('_', ' ') .. ' not served')
 end
 
@@ -1465,7 +1476,7 @@ local function choosePenalties()
     rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
     -- The black flag and the yellow flags are today's too.
     rules.pit_lane_penalty, rules.pit_lane_fine, rules.jump_heavy_m = nil, nil, nil
-    rules.track_gain_seconds = m.track_gain_seconds
+    rules.track_gain_seconds, rules.black_flag_laps = m.track_gain_seconds, m.black_flag_laps
     rules.cut_stop_and_go, rules.safety_car_stop_and_go, rules.restart_disqualifies = false, false, false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end

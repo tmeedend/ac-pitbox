@@ -23,7 +23,7 @@
 --   input <throttle> <brake> <steer> <0|1>  0..1, 0..1, -1..1, the pit limiter
 --   test <0|1>                              the test mode (a development build of Pit Box)
 --   serve <0|1>                             whether the scripted player serves its penalties (0: the
---                                           black flag three laps on)
+--                                           black flag when they run out)
 --   mph <0|1>                               the game's speed unit (Options > General): MPH or KM/H
 --   camera car|tv                           the player's car from inside, or a track camera (the race watched)
 --   duel                                    the car next to the one followed put within 2 s of it, just

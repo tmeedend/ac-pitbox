@@ -55,7 +55,7 @@ Sous l’horloge, des boutons pour provoquer une situation sans piloter :
 | Bouton | Effet |
 | --- | --- |
 | Box next lap | Le joueur rentre au stand au prochain tour. Cases : « on the limiter », « stop at the box ». |
-| don't serve penalties (case) | Le pilote scripté ne rentre plus purger ses pénalités, et reste dehors tant qu’il en doit une : le drapeau noir trois tours plus tard. |
+| don't serve penalties (case) | Le pilote scripté ne rentre plus purger ses pénalités, et reste dehors tant qu’il en doit une : le drapeau noir à la fin du délai de la saison (trois tours, deux en monoplaces américaines). |
 | Force a duel | Place une voiture à moins de 2 s du joueur juste avant la ligne. |
 | Wheels off | Quatre roues hors piste, une fois. |
 | Wheels off until +5 s | Hors piste jusqu’à la pénalité ; refusé quand l’époque ne compte pas les limites de piste. |
@@ -268,6 +268,11 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
 8. **Faux départ selon l’avance** (le banc s’élance d’un mètre)
    - [ ] Grand Prix 2005 : « Drive-through: box within 3 laps ».
    - [ ] Grand Prix 2021 : « Jump start: +5 s at the finish ».
+9. **Délai avant le drapeau noir** (**The scripted player drives**, « don't serve penalties » coché, « Pit lane too fast »)
+   - [ ] Grand Prix 2026 et Super Touring 1998 : « box within 3 laps » ; la case de Race strip (Grand Prix) compte 3, 2, puis 1 en rouge, et le drapeau noir tombe.
+   - [ ] American open-wheel 2021 : « Drive-through: box within 2 laps » ; la case compte 2, puis 1 en rouge, et le drapeau noir tombe un tour plus tôt.
+   - [ ] Stock car 2026 : « Pass-through: box within 3 laps ».
+   - Le drapeau noir immédiat (Grand Prix d’avant 1991) ne se voit avec aucun règlement livré : les tests automatiques le couvrent.
 
 ### B9 — Réglages et mémoire des fenêtres (5 min)
 

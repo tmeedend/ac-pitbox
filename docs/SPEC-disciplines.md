@@ -901,8 +901,26 @@ astérisque chaque valeur non sourcée.
   Une voiture dépassée qui entrait dans la voie des stands, ou arrêtée,
   n'est pas une place gagnée ; une voiture dépassée qui y entre ensuite
   libère la place due.
-- **Une pénalité tombée trop tard pour être purgée** — moins de trois tours
-  avant l'arrivée, le drapeau noir n'ayant pas eu le temps de tomber, ou
+- **Le délai pour purger une pénalité avant le drapeau noir est celui de la
+  saison**, le tour de l'appel compris :
+
+  | Séries | Délai | Source |
+  | --- | --- | --- |
+  | Grand Prix 1950–1990 | aucun : drapeau noir immédiat | aucune pénalité ne se purgeait en course ; l'immédiat est notre choix |
+  | Grand Prix 1991– | 3 tours | règlements sportifs de la FIA de 2008 (« trois tours complets » au plus) à 2026 (depuis 2010, deux passages sur la ligne au plus) ; avant 2008, la presse de 1998 |
+  | Monoplaces américaines | 2 tours | règlements IndyCar 2015, 2016 et 2026, règle 7.2.3 : rentrer au tour suivant |
+  | Stock-car 1975–2003 | 3 tours | Wikipédia, une course de 1991 ; le règlement n'est pas public |
+  | Stock-car 2004–, ovale court, Tourisme, GT, et toute série sans source | 3 tours* | celui du Grand Prix ; NASCAR laisse le moment à ses officiels |
+
+  « Trois tours complets » se lit comme trois tours, celui de l'appel compris :
+  la même chose que la règle de 2010. Les séries de la FIA sans
+  sanctions à elles suivent le Grand Prix de leur année, donc immédiat avant
+  1991. Aucun règlement livré n'appelle de pénalité à purger là où le drapeau
+  est immédiat : seul un règlement de l'utilisateur peut y mener. Sous
+  « Penalties: modern », l'immédiat redevient trois tours ; un autre délai
+  reste celui de la série.
+- **Une pénalité tombée trop tard pour être purgée** — l'arrivée avant la fin
+  de son délai, le drapeau noir n'ayant pas eu le temps de tomber, ou
   après — devient du temps : 20 s pour un drive-through, 30 s pour un
   stop-go de 10 s, comme celle de l'arrêt obligatoire (§6.1). Le barème est
   celui de la F1 depuis 2014 ; il vaut aussi, non sourcé, avant 2014 et dans
@@ -942,15 +960,17 @@ couvre plusieurs années prend celle de la première.
 
 **En jeu**, l'app applique la période de la saison :
 
-- **Une pénalité à purger** se dit avec son délai : « Stop-go 10 s: box
+- **Une pénalité à purger** se dit avec le délai de la saison : « Stop-go 10 s: box
   within 3 laps », « Drive-through: box within 3 laps » ; la fenêtre Pit
   lane dit, pour un excès dans la voie, la même sanction que l'alerte (celle
   de la période en course, l'amende hors course).
 - **Un stop-go** se purge par un arrêt au stand d'au moins sa durée, dans
   toute course, arrêt obligatoire ou non (§6.1).
 - **Le drapeau noir** : une pénalité à purger (drive-through ou stop-go)
-  qui ne l'est pas trois tours après son appel disqualifie la voiture sur le
-  champ. Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
+  qui ne l'est pas dans le délai de la saison (ci-dessus) disqualifie la
+  voiture sur le champ. Là où il est immédiat, la faute qui appellerait une
+  pénalité à purger montre le drapeau noir tout de suite, sans décompte
+  (« Black flag: disqualified, jump start »). Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
   et la direction de course l'affiche. Disqualifiée, elle n'est plus jugée :
   ni pénalité ni message après, ni fenêtre Pace (voie des stands, voiture de
   sécurité). Si elle roule quand même (le jeu ne la retient pas toujours),

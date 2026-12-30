@@ -86,7 +86,17 @@
       "https://www.autosport.com/f1/news/why-piastri-wont-serve-grid-penalty-in-singapore-for-jumping-the-start-in-f1-azerbaijan-gp/10761278/",
       "https://rtrsports.com/en/blog/types-of-formula-1-penalties-and-how-they-are-applied-the-fia-rules/",
       "https://en.wikipedia.org/wiki/1995_British_Grand_Prix",
-      "https://forums.autosport.com/topic/168143-the-standing-start/"
+      "https://forums.autosport.com/topic/168143-the-standing-start/",
+      "https://www.grandprix.com/news/scandal-at-silverstone.html",
+      "https://argent.fia.com/web/fia-public.nsf/8034458C78A30E53C12573290033B26F/$FILE/01F1_sporting_regulations.pdf",
+      "https://argent.fia.com/web/fia-public.nsf/3C9E78D2AAE9B15DC1257617002CF08F/$FILE/Stable%20Sporting%20Regulations%20-%2024%20July%20-%20CLEAN.pdf",
+      "https://argent.fia.com/web/fia-public.nsf/B113B92B22ACE29CC125768D002AF688/$FILE/1-2010%20SPORTING%20REGULATIONS%2011-12-2009.pdf",
+      "https://argent.fia.com/web/fia-public.nsf/FE4C9612DB18AD8BC125797B00344B65/$FILE/1-2012%20SPORTING%20REGULATIONS%2007-12-2011.pdf",
+      "https://www.fia.com/sites/default/files/regulation/file/1-2014%20SPORTING%20REGULATIONS%202014-02-28.pdf",
+      "https://www.fia.com/sites/default/files/1-2017_sporting_regulations_2016-02-27.pdf",
+      "https://www.fia.com/sites/default/files/2020_formula_1_sporting_regulations_-_iss_6_-_2020-04-07.pdf",
+      "https://api.fia.com/system/files/documents/fia_2025_formula_1_sporting_regulations_-_issue_4_-_2025-02-26.pdf",
+      "https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_b_sporting_-_iss_08_-_2026-08-05_7.pdf"
     ],
     "2021": [
       "https://en.wikipedia.org/wiki/2021_Formula_One_World_Championship",
@@ -184,16 +194,17 @@
       "A penalty called too late to be served (the last laps, or after the flag): 20 s for a drive-through, 30 s for a 10 s stop-and-go (rtrsports.com, the FIA rules of recent F1), sourced from 2014 only: before, `late_penalty` is listed as unsourced.",
       "Pit lane, in the race: a 10 s stop-and-go from 1994 (Comas, Canada 1994), a drive-through from 2002, by the excess from 2014 (the 2025 scale). In practice and qualifying a fine: its amount sourced from 2014 only (100 euros per km/h, 1,000 at the most).",
       "Track limits counted in the race from 2016 only; before, only the qualifying lap is lost.",
+      "The black flag for a penalty unserved (`black_flag_laps`): three laps to serve it. FIA sporting regulations: \"no more than three complete laps\" in 2008 (article 55b) and in the edition of August 2009; since 2010 (16.4b, 38.4b in 2020, B1.9 in 2026) the line crossed on the track no more than twice, so a fault at the third crossing. From 1991: three laps of the notice (Schumacher, Silverstone 1998, grandprix.com); the regulations before 2008 not read. Before 1991, no penalty served in the race: 0, the black flag at once, Pit Box's choice.",
       "Exception: the pit lane limit arrives at Monaco 1994, the fourth round; none before."
     ],
     "periods": [
-      { "from": 1950, "to": 1990, "jump_start": "minute_added", "track_limits_counted": false, "unsourced": ["late_penalty"] },
-      { "from": 1991, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "safety_car_stop_and_go": true, "track_limits_counted": false, "unsourced": ["late_penalty"] },
-      { "from": 2002, "to": 2013, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "track_limits_counted": false, "unsourced": ["late_penalty"] },
-      { "from": 2014, "to": 2015, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": false },
-      { "from": 2016, "to": 2019, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
-      { "from": 2020, "to": 2023, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
-      { "from": 2024, "to": 9999, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "track_gain_seconds": 10, "unsourced": ["track_limits"] }
+      { "from": 1950, "to": 1990, "jump_start": "minute_added", "black_flag_laps": 0, "track_limits_counted": false, "unsourced": ["late_penalty"] },
+      { "from": 1991, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "safety_car_stop_and_go": true, "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["late_penalty"] },
+      { "from": 2002, "to": 2013, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["late_penalty"] },
+      { "from": 2014, "to": 2015, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "track_limits_counted": false },
+      { "from": 2016, "to": 2019, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
+      { "from": 2020, "to": 2023, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
+      { "from": 2024, "to": 9999, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "track_limits_counted": true, "track_gain_seconds": 10, "unsourced": ["track_limits"] }
     ],
     "exceptions": [
       { "season": 1994, "pit_lane_from_round": 4 }

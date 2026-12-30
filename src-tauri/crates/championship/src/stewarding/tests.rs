@@ -89,6 +89,7 @@ fn the_jump_start_sanction_follows_the_season() {
         sanctions(&Judged::default(), Some(2020)),
         Sanctions {
             black_flag: true,
+            black_flag_laps: 3,
             yellow_flags: true,
             ..Sanctions::default()
         },
@@ -710,6 +711,52 @@ fn each_grand_prix_period_sanctions_its_own_way() {
     );
 }
 
+/// DISC§6.6: each season has its own laps before the black flag; before 1991
+/// no penalty was served in the race, so none are left to run.
+#[test]
+fn the_laps_before_the_black_flag_are_the_seasons() {
+    for year in [1998, 2008, 2012, 2026] {
+        assert_eq!(gp(year).black_flag_laps, 3, "{year}: three laps to serve");
+    }
+    let s = gp(1975);
+    assert_eq!(s.black_flag_laps, 0, "1975: at once");
+    assert_eq!(s.chosen(true).black_flag_laps, 3, "today's: three laps");
+
+    let of = |id: &str| {
+        let r = crate::ruleset::builtin_by_id(id).expect("shipped");
+        let unsourced = r.judged.period.expect("a period").unsourced;
+        (sanctions(&r.judged, r.season), unsourced.has(Cell::BlackFlag))
+    };
+    let (indycar, starred) = of("builtin-american-indianapolis");
+    assert_eq!(
+        (indycar.black_flag_laps, starred),
+        (2, false),
+        "IndyCar: the next lap, sourced"
+    );
+    assert_eq!(indycar.chosen(true).black_flag_laps, 2, "and today still");
+    let (stock_car, starred) = of("builtin-stock-car-y2026");
+    assert_eq!(
+        (stock_car.black_flag_laps, starred),
+        (3, true),
+        "stock car today: three, starred"
+    );
+}
+
+/// A round launched before the seasons had their laps keeps the three it ran
+/// under, in both choices.
+#[test]
+fn a_job_from_before_the_laps_were_the_seasons_reads_three() {
+    let mut old = serde_json::to_value(gp(1975)).expect("a job");
+    old.as_object_mut().expect("an object").remove("black_flag_laps");
+    old["modern"]
+        .as_object_mut()
+        .expect("today's")
+        .remove("black_flag_laps");
+    let s: Sanctions = serde_json::from_value(old).expect("still reads");
+    assert_eq!(s.black_flag_laps, 3);
+    assert_eq!(s.chosen(true).black_flag_laps, 3);
+}
+
 /// DISC§6.6: in 1994 the pit lane limit arrives at Monaco, the fourth
 /// round; today's sanctions judge it all season.
 #[test]
@@ -784,7 +831,8 @@ fn touring_seasons_sanction_as_their_races_did() {
             Cell::TrackLimits,
             Cell::Neutralised,
             Cell::LatePenalty,
-            Cell::SafetyCarPass
+            Cell::SafetyCarPass,
+            Cell::BlackFlag
         ],
         "German 1984-1990: only the minute sourced"
     );

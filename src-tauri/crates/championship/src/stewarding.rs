@@ -136,6 +136,11 @@ pub struct Period {
     /// A jump at the restart behind the safety car disqualifies.
     #[serde(default)]
     pub restart_disqualifies: bool,
+    /// The laps a penalty may stay unserved before the black flag; 0, no
+    /// penalty was served in the race: the black flag at once. Absent,
+    /// `BLACK_FLAG_LAPS`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub black_flag_laps: Option<u32>,
     /// The values not found in the season's regulations or races, kept from
     /// today's or from a neighbouring season (`docs/rules/sanctions-par-saison.md`
     /// marks them).
@@ -160,6 +165,8 @@ pub enum Cell {
     LatePenalty,
     /// What a pass under the safety car costs.
     SafetyCarPass,
+    /// The laps before the black flag for a penalty unserved.
+    BlackFlag,
 }
 
 /// The values of a period not sourced, a list in the data.
@@ -167,7 +174,7 @@ pub enum Cell {
 #[serde(from = "Vec<Cell>", into = "Vec<Cell>")]
 pub struct Unsourced(u8);
 
-const CELLS: [Cell; 7] = [
+const CELLS: [Cell; 8] = [
     Cell::JumpStart,
     Cell::PitLane,
     Cell::PitLaneFine,
@@ -175,6 +182,7 @@ const CELLS: [Cell; 7] = [
     Cell::Neutralised,
     Cell::LatePenalty,
     Cell::SafetyCarPass,
+    Cell::BlackFlag,
 ];
 
 impl Unsourced {
@@ -215,6 +223,17 @@ pub struct Modern {
     pub pit_lane_speed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track_gain_seconds: Option<u32>,
+    #[serde(default = "black_flag_laps")]
+    pub black_flag_laps: u32,
+}
+
+/// The laps a penalty may stay unserved before the black flag, the one it is
+/// called on included: the Grand Prix's, kept wherever none is sourced.
+pub const BLACK_FLAG_LAPS: u32 = 3;
+
+/// A round launched before the seasons had their own.
+fn black_flag_laps() -> u32 {
+    BLACK_FLAG_LAPS
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -426,9 +445,12 @@ pub struct Sanctions {
     /// And in practice and qualifying; absent, nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pit_lane_fine: Option<Fine>,
-    /// A penalty unserved three laps after its call: the black flag, in
-    /// every discipline (DISC§6.6).
+    /// A penalty left unserved: the black flag, in every discipline
+    /// (DISC§6.6).
     pub black_flag: bool,
+    /// This many laps after its call; 0, at once.
+    #[serde(default = "black_flag_laps")]
+    pub black_flag_laps: u32,
     /// A place gained off the track to give back within the lap (DISC§6.6),
     /// wherever track limits are judged.
     pub track_gain: bool,
@@ -626,6 +648,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         pit_lane_penalty: PitLanePenalty::default(),
         pit_lane_fine: None,
         black_flag: true,
+        black_flag_laps: BLACK_FLAG_LAPS,
         track_gain: judged.track_limits,
         track_gain_seconds: judged.track_limits.then_some(TRACK_GAIN_SECONDS),
         cut_stop_and_go: false,
@@ -680,11 +703,17 @@ impl Sanctions {
         let Some(period) = judged.period else {
             return self;
         };
+        self.black_flag_laps = period.black_flag_laps.unwrap_or(BLACK_FLAG_LAPS);
         let modern = Modern {
             jump_start: self.jump_start,
             track_limits: self.track_limits,
             pit_lane_speed: self.pit_lane_speed,
             track_gain_seconds: self.track_gain_seconds,
+            // The series' own laps hold today; without any, today's.
+            black_flag_laps: match self.black_flag_laps {
+                0 => BLACK_FLAG_LAPS,
+                laps => laps,
+            },
         };
         let p = &judged.params;
         if p.jump_start_drive_through.is_none() {
@@ -709,6 +738,7 @@ impl Sanctions {
         let differs = modern.jump_start != self.jump_start
             || modern.track_limits != self.track_limits
             || modern.track_gain_seconds != self.track_gain_seconds
+            || modern.black_flag_laps != self.black_flag_laps
             || self.pit_lane_penalty != PitLanePenalty::default()
             || self.pit_lane_fine.is_some()
             || self.cut_stop_and_go
@@ -729,6 +759,7 @@ impl Sanctions {
                     track_limits: self.track_limits,
                     pit_lane_speed: true,
                     track_gain_seconds: self.track_gain_seconds,
+                    black_flag_laps: self.black_flag_laps,
                 });
             }
             self.pit_lane_speed = false;
@@ -749,6 +780,7 @@ impl Sanctions {
             pit_lane_penalty: PitLanePenalty::default(),
             pit_lane_fine: None,
             track_gain_seconds: m.track_gain_seconds,
+            black_flag_laps: m.black_flag_laps,
             cut_stop_and_go: false,
             safety_car_stop_and_go: false,
             restart_disqualifies: false,
@@ -1149,7 +1181,7 @@ fn judge_light_pit_speeding(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) 
     }
 }
 
-/// A penalty unserved three laps after its call is the black flag (above):
+/// A penalty left unserved past its laps is the black flag (above):
 /// one left at the finish fell too late to be served. It becomes time: a
 /// drive-through's 20 s, a stop-and-go's 20 s plus its length (DISC§6.6;
 /// sourced for the Grand Prix from 2014 only). Returns the stop-and-goes
