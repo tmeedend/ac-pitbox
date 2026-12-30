@@ -319,6 +319,9 @@ local function game(path, job, opts)
       end
       return list
     end,
+    setWindowSizeConstraints = function(id, _, most)
+      if w.windows[id] then w.windows[id].most = most end
+    end,
     accessAppWindow = function(name)
       local id = name:match('_([%w]+)$')
       for _, def in ipairs(manifestWindows(path)) do
@@ -341,7 +344,10 @@ local function game(path, job, opts)
               return self
             end,
             resize = function(self, size)
-              s.w, s.h = size.x, size.y
+              -- The game caps a FIXED_SIZE window at its manifest's size
+              -- until its limits are moved (seen in the game).
+              local most = s.most or vec2(def.w, def.h)
+              s.w, s.h = math.min(size.x, most.x), math.min(size.y, most.y)
               return self
             end,
             position = function() return vec2(s.x, s.y) end,

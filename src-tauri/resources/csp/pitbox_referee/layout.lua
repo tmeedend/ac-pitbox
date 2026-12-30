@@ -62,6 +62,13 @@ local function sizeOf(def)
   return vec2(def.wNow or def.w, def.hNow or def.h) * scaleOf(def.id)
 end
 
+-- The game caps a FIXED_SIZE window at its manifest's size: past 100 % it
+-- stayed small and its text was cut (seen in the game). Its limits first.
+local function resize(def, a, size)
+  if ac.setWindowSizeConstraints then ac.setWindowSizeConstraints(def.id, size, size) end
+  a:resize(size)
+end
+
 -- What a window drew takes its height (and the alert its width too).
 function L.fit(id, h, w)
   byId[id].hNow = math.ceil(h)
@@ -174,7 +181,7 @@ function L.layout()
       local size = sizeOf(def)
       a:move(placeOf(def, size))
       if def.added then store['placed_' .. def.id] = true end
-      a:resize(size)
+      resize(def, a, size)
       a:setVisible(wanted(def))
       def.open, def.size = wanted(def), size
     end
@@ -221,7 +228,7 @@ function L.update()
         def.open = on
       end
       if not def.size or size.x ~= def.size.x or size.y ~= def.size.y then
-        a:resize(size)
+        resize(def, a, size)
         keep(a, def.size or size, size)
         def.size = size
       end

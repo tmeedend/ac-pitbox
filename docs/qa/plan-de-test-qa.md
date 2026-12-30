@@ -240,7 +240,7 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
 
 ### B9 — Réglages et mémoire des fenêtres (5 min)
 
-- [ ] Premier curseur de Settings à 150 % : toutes les fenêtres grandissent, sans flou.
+- [ ] Premier curseur de Settings à 150 % : toutes les fenêtres grandissent, cadre compris, sans texte coupé ni flou.
 - [ ] Curseur d’une seule fenêtre : seule celle-ci change.
 - [ ] Déplacer deux fenêtres, **Restart**, recharger la page : elles sont restées à leur place et à leur taille.
 - [ ] Changer de discipline puis **Restart** : aucune fenêtre ne se retrouve empilée en haut à gauche.
