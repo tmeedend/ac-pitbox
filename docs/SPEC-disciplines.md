@@ -869,7 +869,8 @@ astérisque chaque valeur non sourcée.
 | 1950–1990 | une minute ajoutée | aucune limite | aucune limite | place gagnée à rendre |
 | 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre |
 | 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | place gagnée à rendre |
-| 2002–2008 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
+| 2002–2007 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
+| 2008 | drive-through ou stop-go de 10 s | drive-through | amende de 250 $ US par km/h, sans plafond | place gagnée à rendre |
 | 2009–2013 | drive-through ou stop-go de 10 s | drive-through | amende de 200 € par km/h, sans plafond | place gagnée à rendre |
 | 2014–2015 | drive-through ou stop-go de 10 s | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
 | 2016–2019 | drive-through ou stop-go de 10 s | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) ; place gagnée à rendre, sinon 5 s |
@@ -887,8 +888,9 @@ astérisque chaque valeur non sourcée.
 - **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
   jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
 - **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
-  là où il est sourcé en euros, jamais inventé (en 2008, le règlement le
-  donne en dollars : il n'est pas dit).
+  là où il est sourcé, jamais inventé, et dans la monnaie du règlement : des
+  dollars en 2008, des euros ensuite. La majoration en cas de récidive, que
+  le règlement de 2008 laisse possible, n'est pas appliquée.
 - **En qualification, le jeu juge seul les sorties de piste**, à toute
   époque : un tour est perdu là où il compte une coupe (§6.5), et Pit Box
   n'en annule ni n'en retire aucun autre.
@@ -936,8 +938,16 @@ astérisque chaque valeur non sourcée.
   | Stock-car, Tourisme et GT à règlement propre | aucun | aucune |
 
   Sous « Penalties: modern », la règle d'aujourd'hui vaut partout, sauf dans
-  les séries américaines, qui gardent la leur. L'app n'empêche pas de purger
-  sous la voiture de sécurité, ce que ces règlements interdisent.
+  les séries américaines, qui gardent la leur.
+
+  **Dans ces mêmes séries, une pénalité ne se purge pas sous la voiture de
+  sécurité**, réelle, ou virtuelle là où le tableau la compte : les mêmes
+  règlements l'interdisent. Un passage par les stands n'y purge rien ; le
+  joueur est prévenu quand elle sort et à chaque entrée dans la voie (« No
+  drive-through under the safety car »), puis les tours qu'il lui reste sont
+  redits au vert, où les IA sont rappelées. Une voiture déjà dans la voie des
+  stands quand la voiture de sécurité sort y purge sa pénalité. Ailleurs, sans
+  règlement lu, elle se purge comme sous drapeau vert.
 
   Les séries de la FIA sans
   sanctions à elles suivent le Grand Prix de leur année, donc immédiat avant
@@ -1705,7 +1715,8 @@ une ligne par modèle, et une à part pour la voiture du joueur. Rien n'est
 corrigé et la course se lance. Le tour est une estimation : la consommation
 du fichier est une moyenne, et plus d'un mod y a laissé celle de la voiture
 dont il est parti. Une voiture dont les fichiers ne la donnent pas (une sur
-neuf environ) ne dit rien.
+neuf environ) est signalée, une fois par modèle, le joueur compris :
+« Lotus 98T : consommation inconnue, à surveiller. »
 
 Une course dont l'allocation n'est pas sourcée ne l'arbitre pas, et la
 fiche de la saison le dit : de 1986 à 1988, seules les 24 h ont la leur.

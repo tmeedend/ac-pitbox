@@ -85,6 +85,7 @@ case('speeding in the pit lane in qualifying is a fine, its amount only where so
   check(#w.events('drive_through', 0) == 0, 'no penalty to serve')
   check(exit({ per_kmh = 100, max = 1000 }, 120).said('Pit lane speeding: €1000 fine'), 'at the most 1,000')
   check(exit({ per_kmh = 200 }, 120).said('Pit lane speeding: €8000 fine'), 'no ceiling sourced (2009 to 2013): none applied')
+  check(exit({ per_kmh = 250, dollars = true }, 83.5).said('Pit lane speeding: $1000 fine'), 'in dollars in 2008')
   check(exit({}, 100).said('Pit lane speeding: fine$'), 'no amount sourced: no figure')
   local none = game({ sanctions = { pit_lane_speed = true } }, { sessions = qualifying, cars = { {} } })
   none.frame()
@@ -232,6 +233,67 @@ case('the laps behind the safety car do not count before the black flag, where t
   check(#w.events('black_flag', 0) == 1, 'the third: the black flag')
   check(flags('safety_car', true) == '001', 'under the virtual one in 2015: they count')
   check(flags('safety_car_or_virtual', true) == '000', 'from 2016: they do not')
+end)
+
+-- DISC§6.6: behind the safety car none is served, where the season says so
+-- (FIA, from 2008); a car already in the pit lane as it comes out serves its own.
+case('a penalty is not served behind the safety car, where the season says so', function()
+  local function out(excluded, before)
+    local w = B.underway({}, { { 2, 0.48, 3 }, { 2, 0.5, 2 }, { 2, 0.6, 1 } }, nil,
+      { pit_lane_speed = true, black_flag = true, black_flag_laps = 3, black_flag_laps_excluded = excluded })
+    through(w, 120)
+    if before then before(w) end
+    w.call()
+    w.frame()
+    check(#w.events('safety_car', 0) == 1, 'the safety car is out')
+    return w
+  end
+  local function served(w) return #w.events('drive_through_served', 0) end
+  local w = out(nil)
+  through(w, 60)
+  check(served(w) == 1 and not w.said('No drive%-through'), 'no source: served as before')
+  w = out('safety_car')
+  check(w.said('No drive%-through under the safety car'), 'told as it comes out')
+  through(w, 60)
+  check(served(w) == 0, 'a passage behind it serves nothing')
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  w.frame(function() w.cars[0].lapCount = 4 end)
+  w.frame()
+  check(#w.events('green', 0) == 1, 'the race is green again')
+  check(w.said('Drive%-through: box within 3 laps'), 'the laps left said again')
+  through(w, 60)
+  check(served(w) == 1, 'served under green')
+  w = out('safety_car', function(b) b.frame(function() b.cars[0].isInPitlane, b.cars[0].speedKmh = true, 60 end) end)
+  check(not w.said('No drive%-through'), 'already in the pit lane: nothing forbidden')
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(served(w) == 1, 'and served')
+end)
+
+case('a stop-and-go neither holds an AI nor is served behind the safety car; it comes in at the green', function()
+  local w = B.underway({}, { { 2, 0.6, 1 }, { 2, 0.5, 2 }, { 2, 0.4, 3 } }, nil,
+    { pit_lane_speed = true, pit_lane_penalty = 'stop_and_go', black_flag = true, black_flag_laps_excluded = 'safety_car' })
+  local car = w.cars[1]
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
+  w.frame(function() car.isInPitlane = false end)
+  check(#w.events('stop_and_go', 1) == 1, 'called')
+  w.call()
+  w.frame()
+  local function stop()
+    w.frame(function() car.isInPitlane, car.speedKmh = true, 60 end)
+    w.frame(function() car.isInPit = true end)
+    w.wait(10.6)
+    w.frame(function() car.isInPit = false end)
+    w.frame(function() car.isInPitlane = false end)
+  end
+  stop()
+  check(#w.calledWith('setAIStopCounter', 1) == 0, 'not held at its box')
+  check(#w.events('stop_and_go_served', 1) == 0, 'ten seconds stopped serve nothing')
+  local asked = #w.calledWith('setAIPitStopRequest', 1)
+  for lap = 3, 5 do w.frame(function() for i = 0, 2 do w.cars[i].lapCount = lap end end) end
+  check(#w.events('green', 0) == 1, 'the race is green again')
+  check(#w.calledWith('setAIPitStopRequest', 1) == asked + 1, 'called in again, once')
+  stop()
+  check(#w.events('stop_and_go_served', 1) == 1, 'served under green')
 end)
 
 case('with no penalty served in the race, the black flag falls at once, without a countdown', function()

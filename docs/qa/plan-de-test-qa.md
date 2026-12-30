@@ -245,9 +245,12 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] Continuer de rouler malgré le drapeau noir (You drive car 0) : ni fenêtre Safety car ni fenêtre Pit lane ; passer la ligne en tête : Result ne s’ouvre pas. Il s’ouvre quand le premier classé passe la ligne, avec ses tours (5 sur 5) et « DQ You » en dernier.
    - [ ] « Call the safety car », puis doubler deux voitures sous elle : un seul « Stop-go 10 s: box within 3 laps ». En Grand Prix 2005, un seul « Drive-through: box within 3 laps ».
    - [ ] Grand Prix 2010 : une pénalité à purger, puis « Call the safety car » ; le nombre de tours restants ne baisse pas derrière elle, et reprend au vert. En Grand Prix 2005, il baisse à chaque tour.
+   - [ ] Même essai en 2010 : « No drive-through under the safety car » quand elle sort. Passer par les stands derrière elle : le même message, la pénalité reste en attente. Au vert : « Drive-through: box within N laps » ; repasser par les stands la purge. En Grand Prix 2005, elle se purge derrière elle, sans message.
+   - [ ] Grand Prix 2016, neutralisation virtuelle : « No drive-through under the virtual safety car », même effet. En 2015, la pénalité se purge sous la virtuelle.
 3. **Hors course** (session **Qualifying**)
    - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans l’alerte, en bleu, sans pénalité.
    - [ ] Grand Prix 2010, même chose : « Pit lane speeding: €N fine », 200 € par km/h entamé, sans plafond.
+   - [ ] Grand Prix 2008, même chose, en dollars : « Pit lane speeding: $N fine », 250 $ par km/h entamé. En 2007, sans montant.
    - [ ] Grand Prix 1998, même chose : « Pit lane speeding: fine », sans montant.
 4. **Penalties: modern**
    - [ ] Settings montre « Penalties », sur **Period** ; une saison Trans-Am TA2 ne le montre pas.
@@ -427,6 +430,7 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Fiche du règlement 1986 : « Allocation de carburant pour la course », 195 L pour la course.
 - [ ] En jeu, 1986, Lotus 98T, course à 10 % de la distance, consommation à 100 % : au départ, l’essence est ramenée à 20 L environ et le message dit « Fuel allocation: start fuel cut to the allocation », puis ce qu’il reste. Les IA finissent sans panne.
 - [ ] Même saison, une IA en RSS Formula 2010 (1,1 km par litre) : l’écran de la manche et la Préparation disent « Les IA en … tomberont en panne sèche vers le tour N. » ; la course se lance quand même. La donner au joueur : « Votre … tombera en panne sèche vers le tour N, sauf à économiser l’essence. » Consommation à 0 % : plus d’avertissement. Avec des Lotus 98T seules : aucun.
+- [ ] Même saison, une voiture sans consommation dans ses fichiers, sur deux IA puis pour le joueur : « … : consommation inconnue, à surveiller. », une seule ligne par modèle ; rien en 1991 ni à consommation 0 %.
 - [ ] Grand Prix 1990 et 1991 : Hockenheim demande l’ancien tracé (« Old »), comme en 1986 et en 2000.
 - [ ] Grand Prix 1979 : 15 manches, du 21 janvier au 7 octobre, voiture conseillée RSS Formula 1979 (dite absente ou à activer si elle l’est). Long Beach part à 13:00, Montréal à 14:20 ; Buenos Aires garde un horaire typique avec astérisque. Monza, distance réelle : 290 km. Résultats retenus : 4 sur les 7 premières manches, 4 sur les 8 dernières.
 - [ ] Grand Prix 1994 : 16 manches, du 27 mars au 13 novembre, aucune voiture conseillée. Deux qualifications d’une heure à 13:00, vendredi et samedi ; à Monaco, jeudi et samedi, course à 15:30. Aida accepte Okayama. Interlagos : horaire avec astérisque.

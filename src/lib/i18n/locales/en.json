@@ -4509,6 +4509,7 @@
       "trackOutOfEra": "A circuit of {subject}, more than ten years from the season.",
       "fuelShortAi": "The AI in the {subject} will run out of fuel around lap {lap}.",
       "fuelShortPlayer": "Your {subject} will run out of fuel around lap {lap}, unless you save fuel.",
+      "fuelUnknown": "{subject}: fuel consumption unknown, keep an eye on it.",
       "pointsShorterThanGrid": "The points scale does not cover the whole grid.",
       "teamWithoutEntries": "An entered team has no driver.",
       "roundOrderUndetermined": "The grid rule reads a result that does not exist yet: the standings will set the grid.",

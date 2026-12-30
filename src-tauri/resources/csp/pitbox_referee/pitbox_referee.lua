@@ -242,9 +242,10 @@ local blackFlag
 
 local function blackFlagLaps() return rules.black_flag_laps or BLACK_FLAG_LAPS end
 
--- Whether the line crossed now is left out of them (DISC§6.6): behind the
--- safety car, or under the virtual one, where the season says so.
-local function lapExcluded()
+-- Whether penalties are held now (DISC§6.6): behind the safety car, or under
+-- the virtual one, where the season says so. None can be served then, and the
+-- line crossed is left out of the laps to serve one.
+local function penaltiesHeld()
   local which, how = rules.black_flag_laps_excluded, pacing.neutralised()
   return which ~= nil and (how == 'safety_car' or how == 'virtual' and which == 'safety_car_or_virtual')
 end
@@ -488,7 +489,7 @@ local function measureStop(i, car, s, stop, t)
   if car.isInPit and not s.inPit then
     s.boxSince = sim.currentSessionTime
     if car.index ~= 0 and canAct then
-      local hold = s.stopAndGo[1]
+      local hold = not s.heldAtEntry and s.stopAndGo[1]
       if not hold and stop then
         -- Measured through the pit lane: the way out takes about as long as
         -- the way in did.
@@ -514,7 +515,7 @@ local function measureStop(i, car, s, stop, t)
       tyres_changed = tyresChanged(s.laneTyres, car),
     }
     s.stationary = nil
-    if s.stopAndGo[1] and made.stationary_ms >= s.stopAndGo[1] * 1000 then
+    if not s.heldAtEntry and s.stopAndGo[1] and made.stationary_ms >= s.stopAndGo[1] * 1000 then
       table.remove(s.stopAndGo, 1)
       table.remove(s.stopAndGoDue, 1)
       made.serving = true
@@ -1026,7 +1027,7 @@ end
 -- pass by the pits shows the pit board.
 local function watchLap(i, car, s, race, out)
   if car.lapCount ~= s.lapSeen then
-    if race and lapExcluded() then
+    if race and penaltiesHeld() then
       -- A lap that does not count leaves as many to serve the penalty.
       for _, list in ipairs({ s.pendingDue, s.stopAndGoDue }) do
         for _, due in ipairs(list) do due.lap = due.lap + math.max(0, car.lapCount - s.lapSeen) end
@@ -1179,7 +1180,7 @@ local function pitLaneFine(car, over)
   local f = rules.pit_lane_fine
   local amount = f.per_kmh and math.ceil(over) * f.per_kmh
   if amount and f.max then amount = math.min(amount, f.max) end
-  tell(car, amount and string.format('Pit lane speeding: €%d fine', amount) or 'Pit lane speeding: fine')
+  tell(car, amount and string.format('Pit lane speeding: %s%d fine', f.dollars and '$' or '€', amount) or 'Pit lane speeding: fine')
 end
 
 local PIT_ROAD_CLOSED = {
@@ -1200,7 +1201,7 @@ local function watchPitLane(i, car, s, race)
   end
   -- What was owed on the way in: a penalty called while already in the lane
   -- is served by a later passage, not by this one.
-  if car.isInPitlane and not s.inPitlane then s.owed = s.pending end
+  if car.isInPitlane and not s.inPitlane then s.owed = s.heldAtEntry and 0 or s.pending end
   if car.isInPitlane then
     s.pitlaneTop = math.max(s.pitlaneTop, car.speedKmh)
     if car.speedKmh > pitLimit() + PIT_MARGIN_KMH then
@@ -1347,8 +1348,34 @@ local function dueOf(car)
     -- Not scored until it is served, however long that takes.
     unscored = s.unscoredFrom ~= nil,
     -- Over the finish line, it turns into time instead.
-    last = rules.black_flag == true and left == 1 and race > 1,
+    last = rules.black_flag == true and left == 1 and race > 1 and not penaltiesHeld(),
   }
+end
+
+-- A penalty owed while penalties are held (DISC§6.6): the player told so as
+-- it starts and at each entry of the pit lane, which serves nothing; at the
+-- green, the laps left said again and the AI called in. A car already in the
+-- pit lane when the safety car comes out serves its penalty.
+local function watchHeld(i, car, s)
+  local entering = car.isInPitlane and not s.inPitlane
+  if entering then s.heldAtEntry = penaltiesHeld() end
+  local due, kind = firstDue(s)
+  if not due or car.isRaceFinished then
+    s.held = false
+    return
+  end
+  local held = penaltiesHeld() and not (car.isInPitlane and not s.heldAtEntry)
+  if held and (entering or not s.held) then
+    tell(car, string.format('No %s under the %ssafety car', kind == 'Drive-through' and 'drive-through' or 'stop-and-go',
+      pacing.neutralised() == 'virtual' and 'virtual ' or ''), 'warn')
+  elseif s.held and not held then
+    if i ~= 0 then
+      if canAct then physics.setAIPitStopRequest(i, true) end
+    elseif not s.unscoredFrom then
+      tell(car, string.format('%s: box within %s', kind, lex.laps(dueOf(car).left)), 'bad')
+    end
+  end
+  s.held = held
 end
 
 local function watchBlackFlag(car, s)
@@ -1390,6 +1417,7 @@ local function watch(i)
   watchTrack(car, s, race)
   if race and i ~= 0 then watchStuck(car, s) end
 
+  if race then watchHeld(i, car, s) end
   local crew = race and crewOf(i)
   if crew then watchRelay(i, car, s, crew) end
   if race and rules.mandatory_stop then
@@ -1831,7 +1859,7 @@ windows.install({
   stopDue = function(car)
     local s = was[car.index]
     if not s then return false end
-    if s.pending > 0 or #s.stopAndGo > 0 then return true end
+    if (s.pending > 0 or #s.stopAndGo > 0) and not penaltiesHeld() then return true end
     local stop = isRace() and rules.mandatory_stop
     if not stop or s.inside >= (stop.count or 1) then return false end
     local at, from, to = windowAt(stop, car)

@@ -45,12 +45,13 @@ fn outside_race(s: &Sanctions) -> String {
         None => "rien".into(),
         Some(Fine {
             per_kmh: Some(per),
-            max: Some(max),
-        }) => format!("amende de {per} € par km/h, {max} € au plus"),
-        Some(Fine {
-            per_kmh: Some(per),
-            max: None,
-        }) => format!("amende de {per} € par km/h"),
+            max,
+            dollars,
+        }) => {
+            let unit = if dollars { "$ US" } else { "€" };
+            let most = max.map_or(String::new(), |m| format!(", {m} {unit} au plus"));
+            format!("amende de {per} {unit} par km/h{most}")
+        }
         Some(_) => "amende, sans montant".into(),
     }
 }
@@ -58,8 +59,10 @@ fn outside_race(s: &Sanctions) -> String {
 fn black_flag(s: &Sanctions) -> String {
     let excluded = match s.black_flag_laps_excluded {
         None => "",
-        Some(ExcludedLaps::SafetyCar) => " hors voiture de sécurité",
-        Some(ExcludedLaps::SafetyCarOrVirtual) => " hors voiture de sécurité, réelle ou virtuelle",
+        Some(ExcludedLaps::SafetyCar) => " hors voiture de sécurité, sans purger sous elle",
+        Some(ExcludedLaps::SafetyCarOrVirtual) => {
+            " hors voiture de sécurité, réelle ou virtuelle, sans purger sous elle"
+        }
     };
     match s.black_flag_laps {
         0 => "immédiat".into(),

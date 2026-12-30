@@ -1182,6 +1182,7 @@ Anomalies, par niveau :
 | `GridExceedsTrack` | bloquant | plus d'engagés que de places au départ |
 | `TrackOutOfEra` | avertissement | l'année du circuit est à plus de dix ans de celle de la saison ; un circuit sans année ou une saison sans année ne disent rien |
 | `FuelShortAi`, `FuelShortPlayer` | avertissement | sur l'allocation de carburant de la saison, les IA d'un modèle de voiture, ou le joueur, tomberont en panne sèche avant la fin : le nom de la voiture et le tour (`DISC§12.3`). Une course déjà courue ne dit rien |
+| `FuelUnknown` | avertissement | une voiture tenue à cette allocation, joueur ou IA, dont les fichiers ne donnent pas la consommation : son nom, une fois par modèle |
 | `NoAiLine` | avertissement | des adversaires IA sur un layout sans tracé IA (`ai/fast_lane.ai`, celui du layout ou à défaut celui du circuit, cherché dans la version et ses couches actives, comme le jeu le reçoit) : le jeu ne sait pas les faire rouler. Un circuit qu'on n'a pas pu lire n'est pas signalé |
 | `PointsShorterThanGrid` | information | le barème ne couvre pas toute la grille (§9.2) |
 | `TeamWithoutEntries` | information | une écurie engagée n'a aucun pilote |

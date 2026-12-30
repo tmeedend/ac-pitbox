@@ -92,6 +92,9 @@ pub enum IssueCode {
     FuelShortAi,
     /// And the player's own car.
     FuelShortPlayer,
+    /// A car held to an allocation whose files do not give its consumption:
+    /// to watch; its name in `subject`.
+    FuelUnknown,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
@@ -165,8 +168,8 @@ impl ChampionshipIssue {
         self
     }
 
-    pub fn lap(mut self, lap: u32) -> Self {
-        self.lap = Some(lap);
+    pub fn lap(mut self, lap: Option<u32>) -> Self {
+        self.lap = lap;
         self
     }
 }

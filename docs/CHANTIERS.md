@@ -1098,10 +1098,10 @@ pastille `livery.png` ni de « dont N ajouté ».
       1994 et 1997 n'ont pas de voiture conseillée : ni le contenu officiel ni
       un mod connu ici n'est de ces années.
       **2010 et 1986 ajoutés** (2026-12-30), 1986 avec ses 195 L d'essence par
-      voiture (DISC§12.3), pas encore courus en jeu. Écarts connus avec les
-      règlements de la FIA : l'app laisse purger une pénalité sous la voiture
-      de sécurité (interdit depuis 2008), et l'amende des essais de 2008
-      (250 dollars par km/h) est dite sans montant, l'app n'ayant que l'euro.
+      voiture (DISC§12.3), pas encore courus en jeu. Reste à voir en
+      jeu : une IA appelée à purger juste avant ou pendant la voiture de
+      sécurité s'arrête peut-être pour rien derrière elle ; elle est rappelée
+      au vert.
       Piège payé : l'encart Wikipédia de Zandvoort 1970 dit 90 tours,
       la course en a fait 80 ; recouper les tours avec ceux du vainqueur.
       **Limites repérées, non corrigées** : un layout se porte par un mot

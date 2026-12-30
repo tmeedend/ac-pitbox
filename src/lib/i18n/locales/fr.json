@@ -4509,6 +4509,7 @@
       "trackOutOfEra": "Un circuit de {subject}, à plus de dix ans de la saison.",
       "fuelShortAi": "Les IA en {subject} tomberont en panne sèche vers le tour {lap}.",
       "fuelShortPlayer": "Votre {subject} tombera en panne sèche vers le tour {lap}, sauf à économiser l'essence.",
+      "fuelUnknown": "{subject} : consommation inconnue, à surveiller.",
       "pointsShorterThanGrid": "Le barème ne couvre pas toute la grille.",
       "teamWithoutEntries": "Une écurie engagée n'a aucun pilote.",
       "roundOrderUndetermined": "La règle de grille lit un résultat qui n'existe pas encore : le classement fera la grille.",

@@ -817,6 +817,7 @@ export type IssueCode =
   | "track_out_of_era"
   | "fuel_short_ai"
   | "fuel_short_player"
+  | "fuel_unknown"
   | "weather";
 
 export interface ChampionshipIssue {

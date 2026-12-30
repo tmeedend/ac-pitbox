@@ -69,7 +69,8 @@ pub enum PitLanePenalty {
 }
 
 /// The fine for speeding in the pit lane in practice and qualifying, in
-/// euros: an amount only where it is sourced (DISC§6.6), else none.
+/// euros or US dollars as the season's regulations give it: an amount only
+/// where it is sourced (DISC§6.6), else none.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Fine {
@@ -78,6 +79,8 @@ pub struct Fine {
     pub per_kmh: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max: Option<u32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub dollars: bool,
 }
 
 /// The seconds a penalty not served by the finish costs (DISC§6.6); by
@@ -150,7 +153,8 @@ pub struct Period {
     /// `BLACK_FLAG_LAPS`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub black_flag_laps: Option<u32>,
-    /// The laps that do not count towards them; absent, all do.
+    /// The laps that do not count towards them, and during which no penalty
+    /// can be served; absent, all count and any serves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub black_flag_laps_excluded: Option<ExcludedLaps>,
     /// A black flag ignored stops the car's scoring instead of disqualifying

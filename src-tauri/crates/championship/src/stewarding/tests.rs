@@ -800,21 +800,26 @@ fn each_grand_prix_period_sanctions_its_own_way() {
     let fine = Fine {
         per_kmh: Some(100),
         max: Some(1000),
+        dollars: false,
     };
     assert_eq!(s.pit_lane_fine, Some(fine), "2015: the sourced fine");
     assert!(s.track_limits.is_none(), "2015: not counted yet");
     for year in 2009..=2013 {
         let fine = gp(year).pit_lane_fine.expect("a fine");
         assert_eq!(
-            (fine.per_kmh, fine.max),
-            (Some(200), None),
+            (fine.per_kmh, fine.max, fine.dollars),
+            (Some(200), None, false),
             "{year}: 200 euros, no ceiling"
         );
     }
     assert_eq!(
         gp(2008).pit_lane_fine,
-        Some(Fine::default()),
-        "2008: sourced in dollars, not said"
+        Some(Fine {
+            per_kmh: Some(250),
+            max: None,
+            dollars: true
+        }),
+        "2008: 250 US dollars, as its regulations say"
     );
     assert!(gp(2016).track_limits.is_some(), "2016: counted");
     assert_eq!(

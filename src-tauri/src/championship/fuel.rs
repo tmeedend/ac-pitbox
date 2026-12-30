@@ -41,7 +41,7 @@ pub struct Thirsts<'a> {
     conn: &'a Connection,
     cfg: &'a AppConfig,
     lib: AppLibrary<'a>,
-    cars: RefCell<HashMap<String, Option<Thirst>>>,
+    cars: RefCell<HashMap<String, Option<Option<Thirst>>>>,
 }
 
 impl<'a> Thirsts<'a> {
@@ -54,13 +54,13 @@ impl<'a> Thirsts<'a> {
         }
     }
 
-    /// `None`: a car whose files do not say, as many mods' (nothing is said
-    /// of it either).
-    fn of(&self, car_id: &str) -> Option<Thirst> {
+    /// `None`: no files to read, a car missing or not mounted, said elsewhere;
+    /// `Some(None)`: files that do not say, as many mods'.
+    fn of(&self, car_id: &str) -> Option<Option<Thirst>> {
         *self.cars.borrow_mut().entry(car_id.to_string()).or_insert_with(|| {
             let m = crate::overlay::get_mod(self.conn, car_id).ok()??;
             let stack = crate::techsheet::active_stack(self.conn, self.cfg, &m)?;
-            thirst(&CarData::new(&stack.dirs, car_id))
+            Some(thirst(&CarData::new(&stack.dirs, car_id)))
         })
     }
 
@@ -73,7 +73,8 @@ impl<'a> Thirsts<'a> {
     }
 
     /// The cars of a launch that cannot finish its race on their allocation:
-    /// one issue by model for the AI, one for the player. `champ`: its
+    /// one issue by model for the AI, one for the player; and the models held
+    /// to one whose consumption is unknown, whoever drives them. `champ`: its
     /// entries in their class; `race_minutes`: the race's estimated length.
     pub fn short(
         &self,
@@ -98,20 +99,20 @@ impl<'a> Thirsts<'a> {
         for (at, id) in detail.entries.iter().enumerate() {
             let found = (|| {
                 let car = &champ.entries.iter().find(|e| e.id == *id)?.car_id;
-                let t = self.of(car)?;
+                let allocation = fuel.get(at)?.as_ref()?;
+                let Some(t) = self.of(car)? else {
+                    return Some((car, IssueCode::FuelUnknown, None));
+                };
                 let tank = t.tank.filter(|_| sanctions.refuelling_banned);
-                let dry = fuel
-                    .get(at)?
-                    .as_ref()?
-                    .dry_lap(setup.laps, lap_km, t.km_per_litre, rate, tank)?;
-                Some((car, dry.saturating_sub(detail.formation_laps).max(1)))
+                let dry = allocation.dry_lap(setup.laps, lap_km, t.km_per_litre, rate, tank)?;
+                let code = if at == 0 {
+                    IssueCode::FuelShortPlayer
+                } else {
+                    IssueCode::FuelShortAi
+                };
+                Some((car, code, Some(dry.saturating_sub(detail.formation_laps).max(1))))
             })();
-            let Some((car, lap)) = found else { continue };
-            let code = if at == 0 {
-                IssueCode::FuelShortPlayer
-            } else {
-                IssueCode::FuelShortAi
-            };
+            let Some((car, code, lap)) = found else { continue };
             let name = self.lib.car_label(car).map_or_else(|| car.clone(), |c| c.name);
             let issue = ChampionshipIssue::new(code, Severity::Warning)
                 .round(&round.id)
@@ -155,7 +156,7 @@ mod tests {
     /// The fuel issues of Monaco 1986 (260 km written, 195 L), over `laps` of
     /// a 3.337 km lap at `rate` percent of the real consumption: the player
     /// in the first of `cars`, the AI in the others.
-    fn issues(cars: &[(&str, Option<f64>)], laps: u32, rate: u32, year: u16) -> Vec<(IssueCode, String, u32)> {
+    fn issues(cars: &[(&str, Option<f64>)], laps: u32, rate: u32, year: u16) -> Vec<(IssueCode, String, Option<u32>)> {
         let base = temp_dir("fuel-short");
         let ac = base.join("ac");
         for (id, km_per_litre) in cars {
@@ -192,21 +193,26 @@ mod tests {
         super::super::draft_issues(&conn, &places, &champ, &ruleset)
             .0
             .into_iter()
-            .filter(|i| matches!(i.code, IssueCode::FuelShortAi | IssueCode::FuelShortPlayer))
+            .filter(|i| {
+                matches!(
+                    i.code,
+                    IssueCode::FuelShortAi | IssueCode::FuelShortPlayer | IssueCode::FuelUnknown
+                )
+            })
             .map(|i| {
                 assert_eq!(
                     (i.severity, i.session),
                     (Severity::Warning, Some(0)),
                     "a warning of the race"
                 );
-                (i.code, i.subject.unwrap(), i.lap.unwrap())
+                (i.code, i.subject.unwrap(), i.lap)
             })
             .collect()
     }
 
     /// DISC§12.3: a car whose own consumption takes more than the 195 L of
-    /// 1986 is said before the race, once by model; one that finishes, or
-    /// whose files do not say, is not.
+    /// 1986 is said before the race, once by model, and one whose files do not
+    /// say as unknown; one that finishes is not.
     #[test]
     fn the_cars_that_cannot_finish_on_their_allocation_are_said_once_by_model() {
         let cars = [
@@ -214,15 +220,19 @@ mod tests {
             ("thirsty", Some(1.0)),
             ("thirsty", Some(1.0)),
             ("mute", None),
+            ("mute", None),
         ];
         assert_eq!(
             issues(&cars, 78, 100, 1986),
-            [(IssueCode::FuelShortAi, "The thirsty".to_string(), 59)],
+            [
+                (IssueCode::FuelShortAi, "The thirsty".to_string(), Some(59)),
+                (IssueCode::FuelUnknown, "The mute".to_string(), None)
+            ],
             "195 L at 1 km/L: 195 km, dry on lap 59 of 78"
         );
         assert_eq!(
             issues(&[("thirsty", Some(1.0)), ("lotus", Some(1.8205))], 78, 100, 1986),
-            [(IssueCode::FuelShortPlayer, "The thirsty".to_string(), 59)],
+            [(IssueCode::FuelShortPlayer, "The thirsty".to_string(), Some(59))],
             "the player told of their own car"
         );
     }
@@ -234,10 +244,18 @@ mod tests {
     #[test]
     fn a_shortened_race_runs_dry_at_the_same_share_of_it() {
         let cars = [("lotus", Some(1.8205)), ("thirsty", Some(1.0))];
-        let lap = |laps, rate| issues(&cars, laps, rate, 1986).first().map(|i| i.2);
+        let lap = |laps, rate| issues(&cars, laps, rate, 1986).first().and_then(|i| i.2);
         assert_eq!(lap(39, 100), Some(30), "half the race");
         assert_eq!(lap(20, 400), Some(15), "a quarter, at four times the consumption");
         assert_eq!(lap(78, 0), None, "no consumption");
         assert_eq!(issues(&cars, 78, 100, 1991), [], "no allocation in 1991");
+        let mute = [("mute", None)];
+        assert_eq!(
+            issues(&mute, 78, 100, 1986),
+            [(IssueCode::FuelUnknown, "The mute".to_string(), None)],
+            "the player's own car unknown: said too"
+        );
+        assert_eq!(issues(&mute, 78, 0, 1986), [], "no consumption: nothing to watch");
+        assert_eq!(issues(&mute, 78, 100, 1991), [], "nor without an allocation");
     }
 }

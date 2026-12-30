@@ -231,6 +231,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   track_out_of_era: "championship.issue.trackOutOfEra",
   fuel_short_ai: "championship.issue.fuelShortAi",
   fuel_short_player: "championship.issue.fuelShortPlayer",
+  fuel_unknown: "championship.issue.fuelUnknown",
 };
 
 /** A season of a discipline, by its discipline (DISC§2). */
