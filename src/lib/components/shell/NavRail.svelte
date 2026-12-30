@@ -161,7 +161,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<nav class="rail" data-gp-region="rail" aria-label={t("nav.railLabel")} onkeydown={onKeydown}>
+<nav class="rail" data-entries={shown.length} data-gp-region="rail" aria-label={t("nav.railLabel")} onkeydown={onKeydown}>
   {#each shown as e (e.target)}
     {#if e.foot}<div class="spacer"></div>{/if}
     {#if e.sep}<div class="sep"></div>{/if}
@@ -253,6 +253,39 @@
     background: var(--rail);
     overflow-y: auto;
     padding: 8px 0;
+    container: rail / size;
+  }
+  /* **Tightened when the entries on display do not fit** (SPEC §7.2): `--tight`
+     takes back the second line kept under every label, and part of the margins.
+     Nothing moves or hides; scrolling remains the last resort.
+     A container query, not a media one: the window ignores the interface zoom.
+     It cannot read a variable, hence one threshold per number of entries, from 9
+     (no Content Manager, nothing behind a flag) to 13: 64.75 px each, plus the
+     42 px of the two rules and the spacer. An entry added here adds a line. */
+  @container rail (height < 624.75px) {
+    [data-entries="9"] > * {
+      --tight: 1;
+    }
+  }
+  @container rail (height < 689.5px) {
+    [data-entries="10"] > * {
+      --tight: 1;
+    }
+  }
+  @container rail (height < 754.25px) {
+    [data-entries="11"] > * {
+      --tight: 1;
+    }
+  }
+  @container rail (height < 819px) {
+    [data-entries="12"] > * {
+      --tight: 1;
+    }
+  }
+  @container rail (height < 883.75px) {
+    [data-entries="13"] > * {
+      --tight: 1;
+    }
   }
   .spacer {
     flex: 1;
@@ -263,7 +296,7 @@
   .sep {
     height: 1px;
     background: var(--line);
-    margin: 7px 14px;
+    margin: calc(7px - 4px * var(--tight, 0)) 14px;
   }
   .entry {
     position: relative;
@@ -271,7 +304,7 @@
     flex-direction: column;
     align-items: center;
     gap: 5px;
-    padding: 8px 4px;
+    padding: calc(8px - 4px * var(--tight, 0)) 4px;
     background: none;
     color: var(--muted);
     text-align: center;
@@ -315,8 +348,9 @@
        « Apps » (une) donnent deux hauteurs de bloc, et l'espacement des
        icônes sautille sur toute la colonne. Dans un rail, c'est l'alignement
        des icônes ENTRE ELLES qu'on lit — l'inverse d'une carte, où c'est le
-       haut du bloc qui compte. */
-    min-height: 2.5em;
+       haut du bloc qui compte.
+       Given up when the rail is too short for its entries (`--tight`). */
+    min-height: calc(2.5em - 1.25em * var(--tight, 0));
     /* Une locale peut poser un mot plus large que les 66 px utiles du rail
        (« Einstellungen ») : il se coupe plutôt qu'il ne déborde. */
     overflow-wrap: break-word;

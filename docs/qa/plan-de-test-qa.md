@@ -356,6 +356,7 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Retour souris : bibliothèque, galerie, réglages, puis retour deux fois.
 - [ ] À la manette et en Big Picture : le curseur arrive sur le type retenu ; Start, depuis Online, mène à la galerie sur le bouton de lancement ; B depuis l’historique revient en arrière.
 - [ ] Les six langues : aucun libellé du rail ni du bloc Session ne déborde.
+- [ ] 1080p, zoom 150 %, en fenêtre puis en Big Picture : le rail se resserre et montre toutes ses entrées sans défiler ; à 100 %, il garde ses marges.
 - [ ] Course, adversaires, un mod désactivé, Enregistrer et Charger affichés : la colonne ne défile pas.
 
 ## Signaler un problème
