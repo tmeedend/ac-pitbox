@@ -50,15 +50,8 @@
   };
 
   let {
-    alerts = {},
-    inGame = null,
     cmAvailable = false,
   }: {
-    /** Rubriques qui réclament l'attention, par section. Pas de compteur : le
-     * nombre exact ne change pas la décision d'aller voir. */
-    alerts?: Record<string, boolean>;
-    /** The section whose start is in the game (CHAMP§14.4): a beating mark. */
-    inGame?: string | null;
     /** Content Manager détecté au chemin configuré (`validate_config`). */
     cmAvailable?: boolean;
   } = $props();
@@ -139,9 +132,6 @@
     else if (e.open) e.open();
     else void requestSection(e.target);
   }
-  function hasAlert(e: Entry): boolean {
-    return (e.sections ?? [e.target]).some((s) => alerts[s]);
-  }
 
   /** Flèches haut/bas pour circuler dans le rail : c'est ce qu'un utilisateur
    * au clavier attend d'une barre de navigation verticale, et sans ça il faut
@@ -166,13 +156,11 @@
     {#if e.foot}<div class="spacer"></div>{/if}
     {#if e.sep}<div class="sep"></div>{/if}
     {@const active = isActive(e)}
-    {@const alert = hasAlert(e)}
     <button
       class="entry"
       class:on={active}
       type="button"
       aria-current={active ? "page" : undefined}
-      aria-label={alert ? `${t(e.labelKey)}, ${t("nav.alertLabel")}` : undefined}
       onclick={() => activate(e)}
     >
       <span class="ic">
@@ -232,9 +220,6 @@
             <path d="M10 6.3v.1" />
           {/if}
         </svg>
-        {#if inGame && (e.sections ?? [e.target]).includes(inGame)}
-          <span class="dot live" title={t("championship.live.rail")}></span>
-        {:else if alert}<span class="dot"></span>{/if}
       </span>
       <span class="name">{t(e.labelKey)}</span>
     </button>
@@ -310,7 +295,6 @@
     text-align: center;
   }
   .ic {
-    position: relative;
     display: block;
     width: 20px;
     height: 20px;
@@ -377,35 +361,5 @@
     bottom: 5px;
     width: 2px;
     background: var(--rosso);
-  }
-  /* Pastille d'alerte : une rubrique réclame l'attention. Pas d'agrégat sur
-     une entrée parente et pas de compteur — il faut voir LAQUELLE aller
-     regarder, et le nombre exact ne change pas cette décision. */
-  .dot {
-    position: absolute;
-    top: -2px;
-    right: -3px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--orange);
-    /* La bordure est la couleur du rail, pas une couleur en plus : elle
-       détache la pastille du trait de l'icône qu'elle chevauche. */
-    border: 1.5px solid var(--rail);
-  }
-  /* In the game: the round's own mark, the rosso point that beats. */
-  .dot.live {
-    background: var(--rosso);
-    animation: beat 1.4s ease-in-out infinite;
-  }
-  @keyframes beat {
-    50% {
-      opacity: 0.35;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dot.live {
-      animation: none;
-    }
   }
 </style>

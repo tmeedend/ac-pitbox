@@ -16,7 +16,6 @@
     "about": "About",
     "exitBigPicture": "Exit Big Picture",
     "railLabel": "Main navigation",
-    "alertLabel": "items to check",
     "openCmShort": "Content Manager",
     "brands": "Brands",
     "gamefolder": "Game folder",
@@ -4767,7 +4766,6 @@
       "start": "Start · Round 1, {round}"
     },
     "live": {
-      "rail": "A round is on track",
       "card": "On track"
     },
     "bar": {

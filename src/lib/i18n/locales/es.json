@@ -16,7 +16,6 @@
     "about": "Acerca de",
     "exitBigPicture": "Salir de Big Picture",
     "railLabel": "Navegación principal",
-    "alertLabel": "elementos por revisar",
     "openCmShort": "Content Manager",
     "brands": "Marcas",
     "gamefolder": "Carpeta del juego",
@@ -4041,7 +4040,6 @@
       "start": "Empezar · Ronda 1, {round}"
     },
     "live": {
-      "rail": "Una ronda está en pista",
       "card": "En pista"
     },
     "bar": {

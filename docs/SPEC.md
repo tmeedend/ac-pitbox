@@ -728,7 +728,7 @@ Le résultat d'une manche de championnat reste à `Championnats` (CHAMP§14.4). 
 - **Quitter Big Picture est au pied du rail** quand le mode est actif.
 - Chaque entrée porte **une icône et un libellé**. L'entrée active : **filet gauche rouge de 2 px** (`box-shadow: inset`, jamais une bordure qui décalerait le contenu), icône pleine, libellé en pleine lumière — la seule apparition du rouge dans le rail (§7.2ter). Flèches haut/bas pour circuler (bouclé), `Entrée` pour activer, `aria-current="page"`.
 - **Le rail se resserre quand sa hauteur ne suffit pas aux entrées affichées** : le libellé ne réserve plus sa deuxième ligne (un libellé long la garde), les marges des entrées et des filets diminuent. Au-dessus de ce seuil, rien ne change ; en dessous, rien n'est déplacé ni masqué, et le défilement reste le dernier recours. Le seuil suit le nombre d'entrées et le zoom de l'interface. En 1080p à 150 %, barre des tâches comprise, toutes les entrées tiennent sans défiler, dans les six langues et en Big Picture.
-- **Pastille d'alerte** : un point de 6 px sur l'icône d'une rubrique qui contient un problème, **sans compteur** et sans agrégat sur une entrée parente. Une seule source aujourd'hui : les conflits de fichiers entre compléments.
+- **Aucune pastille sur le rail** : ni alerte, ni marque d'une course en jeu. Un problème se lit sur l'écran de sa rubrique.
 
 ### 7.2quater Classement et Fichiers
 

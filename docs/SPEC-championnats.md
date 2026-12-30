@@ -278,7 +278,7 @@ seul un dossier dont le nom n'en porte aucune s'affiche tel qu'il est écrit.
 Une manche dont le circuit a été désinstallé, dont la voiture manque, ou dont le
 plan météo ne tient pas (§13) porte sa marque **sur sa carte**, et la liste des
 championnats dit ce qui bloque (§14.1). On ne découvre pas au lancement qu'une
-manche est impossible. L'entrée du rail, elle, n'en dit rien.
+manche est impossible.
 
 **Le contenu manquant se liste une fois, au niveau du championnat** : chaque
 circuit, layout, voiture et livrée absents de la bibliothèque, avec le nombre
@@ -1229,8 +1229,7 @@ toute photo**, même blanche : au moins 4,5:1 de contraste.
 
 ### 14.1 L'entrée
 
-`Championnats` dans le rail, sous `Session`, sans pastille d'alerte : sa seule
-marque est celle d'une saison en piste (§14.4). **La saison en
+`Championnats` dans le rail, sous `Session`. **La saison en
 cours** ouvre la liste, dans le bandeau (§14) : la prochaine manche, son circuit, ses jours et
 leur ciel ; la place du joueur, ses points, son écart au premier de la table
 qu'il suit (celle de sa classe en multiclasse) ; le dernier résultat d'une
@@ -1746,7 +1745,7 @@ le geste (§6.3).
 - **en piste**, tant que le jeu tourne sur un départ de la manche : depuis
   combien de temps, l'arrivée attendue, et « Revenir au jeu », qui le ramène
   au premier plan. La saison en piste porte la même marque dans la liste des
-  championnats et sur le rail ;
+  championnats ;
 - **interrompue**, quand le dernier départ s'est terminé sans résultat ou sur
   une course arrêtée avant le drapeau : la raison, « Relancer la séance », et
   l'issue de repli — la grille au classement, ou la simulation ;
