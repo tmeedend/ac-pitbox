@@ -1227,7 +1227,7 @@ toute photo**, même blanche : au moins 4,5:1 de contraste.
 La marque de l'entrée dans le rail se calcule sans la météo : elle ne lit aucun
 contexte de lancement. Un championnat terminé ne la porte pas.
 
-`Championnats` dans le rail, sous `Voitures et circuits`. **La saison en
+`Championnats` dans le rail, sous `Session`. **La saison en
 cours** ouvre la liste, dans le bandeau (§14) : la prochaine manche, son circuit, ses jours et
 leur ciel ; la place du joueur, ses points, son écart au premier de la table
 qu'il suit (celle de sa classe en multiclasse) ; le dernier résultat d'une

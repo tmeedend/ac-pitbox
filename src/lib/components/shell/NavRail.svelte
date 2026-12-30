@@ -2,17 +2,25 @@
   // Navigation rail (SPEC §7.2): the first of the three territories. The rail
   // carries what does not belong to the session; the session column IS the
   // session, and its parts are destinations in their own right (track card,
-  // car card, driver line, session types) — which is why the rail has a single
-  // `Cars & tracks` entry for all of them. The title bar carries the shape of the
-  // window. The split must stay watertight: any new entry belongs to one of
-  // the three.
+  // car card, driver line, session block) — which is why the rail only has the
+  // zone's two doors, `Cars & tracks` and `Session`, and no entry for the parts.
+  // The title bar carries the shape of the window. The split must stay
+  // watertight: any new entry belongs to one of the three.
   //
   // Apps and Extras are entries of their own, not tabs of an "Add-ons" screen:
   // they ALREADY have their own facets or tabs, and grouping them would stack
   // two identical rows of horizontal tabs with nothing to say which one drives
   // the other. Sorting and Files, on the contrary, gather tools that have no
   // sub-section — the only reason those groupings are legitimate.
-  import { requestSection, openSessionZone, railSection, SESSION_ZONE, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
+  import {
+    requestSection,
+    openLibrary,
+    railSection,
+    LIBRARY_SCREENS,
+    SESSION_SCREENS,
+    SORTING_TABS,
+    FILES_TABS,
+  } from "$lib/shell/nav.svelte";
   import { openContentManager } from "$lib/launch/launch";
   import { bigPictureState, exitBigPicture } from "$lib/shell/bigpicture.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -23,9 +31,11 @@
     /** Section ouverte par un clic. */
     target: string;
     labelKey: string;
-    /** Sections that make the entry active — the session covers four, Sorting
-     * and Files one per tab. */
+    /** Sections that make the entry active — the library covers two, the
+     * session five, Sorting and Files one per tab. */
     sections?: readonly string[];
+    /** Opens the entry when it is not simply `target`. */
+    open?: () => void;
     /** Filet de séparation AVANT cette entrée. */
     sep?: boolean;
     /** Pousse l'entrée (et ses suivantes) en pied de rail. */
@@ -54,17 +64,16 @@
   } = $props();
 
   const ENTRIES: Entry[] = [
-    // **One entry for the whole session zone** (SPEC §7.2), where there were
-    // three — Tracks, Cars, Driver — doing exactly what clicking the matching
-    // card of the session column does, with a third of its information. It
-    // returns to the last library consulted and stays active on every screen
-    // of the zone; which one is on display, the column's cards say. It is named
-    // after what it opens: labelled `Session`, users looking for their mods did
-    // not find the library behind it. Alone
-    // above the first rule, it needs no group title: the rule carries the
-    // split between the session zone and the installation screens.
-    { target: "session", labelKey: "nav.library", sections: SESSION_ZONE },
-    // Championships, right under it (CHAMP§14.1): a season is run one round at
+    // **Two doors for the session zone** (SPEC §7.2): the library, where mods
+    // are managed, and the session, where one is prepared. They were one entry,
+    // and each name it was given hid the other trade: labelled `Session`, users
+    // did not find their mods; labelled `Cars & tracks`, they did not find the
+    // session. The first returns to the last library consulted, the second
+    // always opens the gallery of session types. Tracks, Cars and Driver get no
+    // entry of their own: the column's cards open them and say more.
+    { target: "library", labelKey: "nav.library", sections: LIBRARY_SCREENS, open: () => void openLibrary() },
+    { target: "session", labelKey: "nav.session", sections: SESSION_SCREENS },
+    // Championships, right under them (CHAMP§14.1): a season is run one round at
     // a time, each one a session. Hidden in a built installer while it waits
     // for its release (`features.ts`).
     { target: "championships", labelKey: "nav.championships", when: () => FEATURE_CHAMPIONSHIPS },
@@ -127,7 +136,7 @@
 
   function activate(e: Entry) {
     if (e.exit) e.exit();
-    else if (e.target === "session") void openSessionZone();
+    else if (e.open) e.open();
     else void requestSection(e.target);
   }
   function hasAlert(e: Entry): boolean {
@@ -168,7 +177,12 @@
     >
       <span class="ic">
         <svg viewBox="0 0 20 20" aria-hidden="true">
-          {#if e.target === "session"}
+          {#if e.target === "library"}
+            <!-- A car: what the library is mostly made of. -->
+            <path d="M4.2 14.4H2.4v-3.6l2.4-1 2.3-3.4h5.4l2.9 3.4 2.2.8v3.8h-1.8M7.8 14.4h4.4" />
+            <circle cx="6" cy="14.4" r="1.8" />
+            <circle cx="14" cy="14.4" r="1.8" />
+          {:else if e.target === "session"}
             <!-- Le drapeau à damier : ce qu'on prépare ici part en piste. -->
             <path d="M4.5 17.5V2.8" />
             <path d="M4.5 3.3h11.5v8.4H4.5" />

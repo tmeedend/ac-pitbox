@@ -79,7 +79,20 @@
     "perfStock": "Serie",
     "perfBallast": "Ballast {kg} kg",
     "perfRestrictor": "Restr. {pct}%",
-    "opponentsSummary": "{count} KI · {center}% ± {spread}"
+    "opponentsSummary": "{count} KI · {center}% ± {spread}",
+    "changeType": "Session-Typ wechseln",
+    "summary": {
+      "start": {
+        "pit": "Start aus der Box",
+        "track": "Start auf der Strecke",
+        "hotlap": "Hotlap-Start"
+      },
+      "ghostOn": "Mit Geisterfahrzeug",
+      "ghostOff": "Ohne Geisterfahrzeug",
+      "oneLap": "1 Runde",
+      "laps": "{count} Runden",
+      "qualifying": "Qualifying {minutes} Min."
+    }
   },
   "controller": {
     "banner": {
@@ -1032,6 +1045,12 @@
       "hotlap": "Hotlap",
       "race": "Rennen",
       "trackday": "Trackday"
+    },
+    "typeLine": {
+      "practice": "Allein auf der Strecke, ohne Zeitlimit",
+      "hotlap": "Schlage deinen eigenen Geist",
+      "race": "Start aus der Startaufstellung, mit oder ohne Qualifying",
+      "trackday": "Offene Strecke, ohne Wertung"
     },
     "saveSessionTitle": "Session speichern",
     "switchedToRace": "Sitzung auf Rennen umgestellt",

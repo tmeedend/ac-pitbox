@@ -219,8 +219,8 @@ visionneuse (`Lightbox`).
 
 ### 7.1 L'entrée
 
-**History**, dans la colonne de session, sous la liste des types de session ;
-aucune entrée de rail. L'historique s'ouvre dans la zone de contenu, comme
+**History**, à droite du titre de la galerie des types de session
+(SESSION§1.1) ; aucune entrée de rail. L'historique s'ouvre dans la zone de contenu, comme
 l'écran de retour, la colonne restant affichée. Il ne se rouvre jamais au
 démarrage.
 

@@ -79,7 +79,20 @@
     "perfStock": "Originale",
     "perfBallast": "Zavorra {kg} kg",
     "perfRestrictor": "Restr. {pct}%",
-    "opponentsSummary": "{count} IA · {center}% ± {spread}"
+    "opponentsSummary": "{count} IA · {center}% ± {spread}",
+    "changeType": "Cambia tipo di sessione",
+    "summary": {
+      "start": {
+        "pit": "Partenza dai box",
+        "track": "Partenza in pista",
+        "hotlap": "Partenza hotlap"
+      },
+      "ghostOn": "Con auto fantasma",
+      "ghostOff": "Senza auto fantasma",
+      "oneLap": "1 giro",
+      "laps": "{count} giri",
+      "qualifying": "qualifiche {minutes} min"
+    }
   },
   "controller": {
     "banner": {
@@ -1032,6 +1045,12 @@
       "hotlap": "Hotlap",
       "race": "Gara",
       "trackday": "Track day"
+    },
+    "typeLine": {
+      "practice": "Da soli in pista, senza limiti di tempo",
+      "hotlap": "Batti il tuo fantasma",
+      "race": "Partenza in griglia, con o senza qualifiche",
+      "trackday": "Pista aperta, senza classifica"
     },
     "saveSessionTitle": "Salva la sessione",
     "switchedToRace": "Sessione passata a Gara",

@@ -57,6 +57,7 @@
   import { OpponentGrid } from "$lib/launch/opponentGrid.svelte";
   import { restoreOpponent } from "$lib/launch/gridRules";
   import { presetFromSetup, readPreset } from "$lib/launch/typePresets";
+  import { summarySettings } from "$lib/launch/sessionSummary";
   import { SEASON_MID, defaultSetup } from "$lib/launch/setupRules";
   import { loadLaunchState, saveLaunchState, selectionOf, type TypePresets } from "$lib/launch/launchState.svelte";
   import { restoreCar, restoreTrack } from "$lib/launch/sessionRestore";
@@ -425,14 +426,13 @@
     await applyPreset(type);
   }
 
-  // --- Le type vient de la colonne de session (L5§1) --------------------
+  // --- The type comes from outside this screen (SESSION§1.1) ------------
   //
-  // `sessionNav` est la valeur vivante, cet écran la recopie : la liste des
-  // types est dans le panneau gauche, qui est à l'écran en permanence, alors
-  // que celui-ci n'est monté que pendant qu'on le regarde. Un seul sens de
-  // circulation, comme pour le lest et la bride — l'écran ne réécrit dans le
-  // store qu'au **chargement** (son propre montage, une session enregistrée),
-  // jamais en réaction.
+  // `sessionNav` is the live value, this screen copies it: the type is picked
+  // in the gallery and shown by the column, while this screen is mounted only
+  // as long as one looks at it. One direction only, as for the ballast and the
+  // restrictor: the screen writes back to the store on a **load** (its own
+  // mount, a saved session), never in reaction.
   $effect(() => {
     const wanted = sessionNav.type;
     if (!ready) return;
@@ -444,10 +444,16 @@
   $effect(() => {
     if (!hasOpponents(sessionNav.type) && sessionNav.page === "opponents") openSetupPage();
   });
-  // Ce que la sous-entrée annonce (L5§1.2/L5§1.3). Écrit d'ici parce que c'est ici
-  // qu'on le sait ; lu là-bas parce que c'est là qu'il faut le voir sans
-  // changer de page.
+  // What the session block of the column says (SESSION§1.1). Written from here
+  // because it is known here; read there because it must show without changing
+  // page. Not before the screen is ready: until then `setup` holds the
+  // defaults, and the column would flash them over what it had read right.
   $effect(() => {
+    const settings = summarySettings(setup);
+    if (ready) sessionNav.settings[setup.session_type] = settings;
+  });
+  $effect(() => {
+    if (!ready) return;
     sessionNav.count = setup.opponents.length;
     sessionNav.center = setup.ai_level;
     sessionNav.spread = setup.ai_spread;
@@ -738,8 +744,7 @@
 
 <div class="flow">
   <!-- Le titre suit la navigation (L5§1.6) : le type, puis le type et sa
-       sous-entrée. « Paramétrage de la session » ne disait plus rien depuis que
-       la liste des types est dans la colonne — c'est elle qui nomme l'écran.
+       page adversaires.
        Save/Load session… ont quitté cet en-tête pour la colonne, sous le bouton
        de lancement : à côté des boutons de la grille ils se lisaient comme une
        même famille, et on ne savait plus ce qui enregistrait quoi. -->

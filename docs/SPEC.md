@@ -702,22 +702,29 @@ L'application compte une douzaine de destinations, en trois zones dont la fronti
 
 | Territoire | Ce qu'il porte | Contenu |
 | --- | --- | --- |
-| **Rail** (`NavRail.svelte`) | *ce qui n'appartient pas à la session* | `Voitures et circuits`, `Online` (et `Story`, derrière son drapeau) ; sous le filet Apps, Compléments, Classement, Fichiers ; en pied Réglages, **Content Manager**, À propos |
+| **Rail** (`NavRail.svelte`) | *ce qui n'appartient pas à la session* | `Voitures et circuits`, `Session`, `Online` (et `Championnats` et `Story`, derrière leur drapeau) ; sous le filet Apps, Compléments, Classement, Fichiers ; en pied Réglages, **Content Manager**, À propos |
 | **Barre de titre** (`TitleBar.svelte`) | *la forme de la fenêtre* | réduire, agrandir, fermer, Big Picture — et l'identité de l'app : logo, nom, sous-titre |
 | **Colonne de session** (`SessionColumn.svelte`) | *la session elle-même* | circuit, voiture, livrée, pilote, performance, type de session, lancement — **seulement dans la zone session** |
 
-**Le rail porte ce qui n'appartient pas à la session ; la colonne est la session, et ses parties sont des destinations** (SESSION§1) : une partie de la session ne se double pas d'une entrée de rail. Le rail n'a **qu'une entrée pour ce territoire, `Voitures et circuits`**, nommée d'après ce qu'elle ouvre (la bibliothèque, où l'on gère aussi ses mods), qui ramène à la **dernière bibliothèque consultée** (Voitures au tout premier lancement ; l'écran Pilote n'est pas retenu), sans tableau de bord derrière. Le bouton Start de la manette passe par le même chemin hors de la zone.
+**Le rail porte ce qui n'appartient pas à la session ; la colonne est la session, et ses parties sont des destinations** (SESSION§1). **La bibliothèque et la session sont deux portes de la même zone** ; les autres parties (pilote, livrée, adversaires) n'ont pas d'entrée de rail. Une seule entrée, quel que soit son nom, cachait l'un des deux métiers.
+
+| Entrée | Ouvre | Active sur |
+| --- | --- | --- |
+| `Voitures et circuits` | la **dernière bibliothèque consultée** (Voitures au tout premier lancement) | Voitures, Circuits |
+| `Session` | la **galerie des types de session** (SESSION§1.1), toujours | la galerie, les réglages, Pilote, le résultat d'une session, l'historique |
+
+Le résultat d'une manche de championnat reste à `Championnats` (CHAMP§14.4). Hors de la zone, le bouton Start de la manette mène à la galerie, le curseur sur le bouton de lancement.
 
 - **La marque est dans la barre de titre** ; en Big Picture, où celle-ci est masquée, elle n'apparaît nulle part.
 - **« À propos »** est au pied du rail : c'est du contenu.
 - **Content Manager** est au pied du rail, entre Réglages et À propos : ce n'est pas une destination — jamais actif, sans `aria-current` — et l'entrée **disparaît entièrement** quand CM n'est pas détecté. Son libellé est `Content Manager`, son icône la flèche qui sort du cadre ; il ne dit pas « dans » : CM s'ouvre sur son propre état.
 - **Le rail porte les lieux hors session, les onglets vivent à l'intérieur d'un lieu, et aucun lieu n'a deux niveaux d'onglets.** Apps et Compléments, qui ont leurs propres onglets ou facettes, sont donc des entrées à part ; Classement et Fichiers regroupent des outils sans sous-rubrique (§7.2quater).
-- **Voitures et circuits, et Online, au-dessus du filet** ; puis Apps · Compléments · Classement · Fichiers ; en pied Réglages · Content Manager · À propos. Aucun intitulé de rang.
+- **Voitures et circuits · Session · Championnats · Online · Story, au-dessus du filet** ; puis Apps · Compléments · Classement · Fichiers ; en pied Réglages · Content Manager · À propos. Aucun intitulé de rang.
 - **Online n'est pas dans la zone session** : la colonne y est masquée, c'est le panneau du serveur qui choisit la voiture et rejoint (`SPEC-play-online.md`).
 - **Story**, sous Online, n'existe pas encore pour les utilisateurs : visible sous `tauri dev`, et dans un build livré seulement après un lancement avec `--enable-story-studio` (`--disable-story-studio` la retire). Elle masque la colonne comme Online, et l'app ne se rouvre jamais dessus.
-- **La colonne de session est une zone, pas du mobilier permanent** : affichée seulement sur Voitures, Circuits, Pilote et les réglages de la session, **sans glissement**, masquée et non démontée.
-- **« Vous êtes ici », sur deux niveaux** : l'entrée `Voitures et circuits` reste active sur les quatre écrans ; dans la colonne, la carte de l'écran affiché porte le même filet gauche rouge de 2 px qu'une entrée de rail active (la carte voiture sur Voitures, la ligne `PILOTE` sur Pilote, le type sur l'écran de réglages).
-- **L'app se rouvre sur l'écran où on l'a quittée**, onglet de Classement ou de Fichiers compris (`ui_prefs.json`) — jamais sur une fiche, jamais en Big Picture ; un écran inconnu de la version courante ramène à Voitures.
+- **La colonne de session est une zone, pas du mobilier permanent** : affichée seulement sur les écrans des deux entrées ci-dessus, avec la même sélection et le même bouton de lancement, **sans glissement**, masquée et non démontée.
+- **« Vous êtes ici », sur deux niveaux** : l'entrée du rail dit laquelle des deux portes ; dans la colonne, la carte de l'écran affiché porte le même filet gauche rouge de 2 px qu'une entrée de rail active (la carte voiture sur Voitures, la ligne `PILOTE` sur Pilote, le bloc de la session sur la galerie et les réglages, la ligne `ADVERSAIRES` seule sur leur page, rien sur l'historique ni le résultat).
+- **L'app se rouvre sur l'écran où on l'a quittée**, onglet de Classement ou de Fichiers compris (`ui_prefs.json`) — jamais sur une fiche, jamais sur un résultat ni l'historique, jamais en Big Picture ; un écran inconnu de la version courante ramène à Voitures.
 - **Quitter Big Picture est au pied du rail** quand le mode est actif.
 - Chaque entrée porte **une icône et un libellé**. L'entrée active : **filet gauche rouge de 2 px** (`box-shadow: inset`, jamais une bordure qui décalerait le contenu), icône pleine, libellé en pleine lumière — la seule apparition du rouge dans le rail (§7.2ter). Flèches haut/bas pour circuler (bouclé), `Entrée` pour activer, `aria-current="page"`.
 - **Pastille d'alerte** : un point de 6 px sur l'icône d'une rubrique qui contient un problème, **sans compteur** et sans agrégat sur une entrée parente. Une seule source aujourd'hui : les conflits de fichiers entre compléments.
@@ -756,7 +763,7 @@ Ranger la bibliothèque et gérer les fichiers sont deux métiers ; chaque ongle
 | **3 — éteint** | bordure `--rosso-border`, fond `--rosso-dim` | actif mais secondaire | libre |
 | **0 — marque** | `--rosso` | identité, hors zone de contenu | le filet supérieur de la fenêtre et le carré du logo |
 
-Niveau 2 : entrée active du rail, carte du duo en session dans la grille (+ badge `SESSION`), onglet actif, piste active de l'écran Pilote, case retenue d'une galerie, **option retenue d'un groupe segmenté** (`Seg.svelte`, fond éteint plus filet). Le **focus** reste **jaune** (`:focus-visible`) : un focus rouge se fondrait dans la bordure de la carte en session.
+Niveau 2 : entrée active du rail, carte du duo en session dans la grille (+ badge `SESSION`), carte du type retenu dans la galerie, onglet actif, piste active de l'écran Pilote, case retenue d'une galerie, **option retenue d'un groupe segmenté** (`Seg.svelte`, fond éteint plus filet). Le **focus** reste **jaune** (`:focus-visible`) : un focus rouge se fondrait dans la bordure de la carte en session.
 
 **Le survol n'introduit jamais de rouge sur un élément qui n'y a pas droit au repos.** Un contrôle neutre éclaircit son gris ; seul un élément *sélectionnable* (carte, case, puce, option) va jusqu'au niveau 3 ; l'action principale éclaircit son rouge.
 
@@ -851,7 +858,7 @@ WebView2 donne ces boutons à **son** historique, qui quitterait la page : ils s
 
 #### 7.4bis Raccourcis manette
 
-**Cinq boutons au-delà du déplacement, tous optionnels** (`Action`, `gamepadProfile.ts`). Sur le layout standard : **LB/RB** = onglet précédent/suivant, **LT/RT** = mod précédent/suivant, **Start** = amener le curseur sur « Démarrer la session » (jamais lancer), **Y** = menu contextuel de l'élément ciblé (un vrai événement `contextmenu`). Front montant uniquement, jamais de répétition au maintien. **Sans onglets à l'écran, LB/RB changent de zone** (`data-gp-region`), et le curseur revient dans chaque zone là où on l'avait laissé.
+**Cinq boutons au-delà du déplacement, tous optionnels** (`Action`, `gamepadProfile.ts`). Sur le layout standard : **LB/RB** = onglet précédent/suivant, **LT/RT** = mod précédent/suivant, **Start** = amener le curseur sur « Démarrer la session », en passant par la galerie hors de la zone session (jamais lancer), **Y** = menu contextuel de l'élément ciblé (un vrai événement `contextmenu`). Front montant uniquement, jamais de répétition au maintien. **Sans onglets à l'écran, LB/RB changent de zone** (`data-gp-region`), et le curseur revient dans chaque zone là où on l'avait laissé.
 
 **Ce que les raccourcis déclenchent appartient à l'écran** (`screenActions.ts`) : un registre en **pile**, où l'écran le plus récent répond ; `Tabs.svelte` s'y inscrit tout seul.
 
@@ -867,7 +874,7 @@ WebView2 donne ces boutons à **son** historique, qui quitterait la page : ils s
 
 **Une deuxième validation sur le même élément vaut double-clic** (`activate`) : valider deux fois une carte ouvre sa fiche ; le `click` part à chaque pression ; le compteur se remet à zéro dès que le curseur bouge.
 
-**La fiche pleine page se navigue comme un écran** : la croix déplace le curseur **dans** la fiche, et le changement de mod a ses boutons dédiés. À l'ouverture, le curseur est posé sur la **vignette de skin sélectionnée**, une fois par fiche, et seulement si une manette pilote vraiment. **Au clavier** : Page préc./suiv. = mod précédent/suivant, flèches = déplacement du curseur (la même fonction que la croix) ; un champ et un curseur gardent leurs flèches.
+**La fiche pleine page se navigue comme un écran** : la croix déplace le curseur **dans** la fiche, et le changement de mod a ses boutons dédiés. À l'ouverture, le curseur est posé sur la **vignette de skin sélectionnée**, une fois par fiche, et seulement si une manette pilote vraiment. La galerie des types le pose de même sur le type retenu. **Au clavier** : Page préc./suiv. = mod précédent/suivant, flèches = déplacement du curseur (la même fonction que la croix) ; un champ et un curseur gardent leurs flèches.
 
 ### 7.5 Masqués par défaut
 

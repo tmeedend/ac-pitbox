@@ -80,7 +80,20 @@
     "perfStock": "Stock",
     "perfBallast": "Ballast {kg} kg",
     "perfRestrictor": "Restr. {pct}%",
-    "opponentsSummary": "{count} AI · {center}% ± {spread}"
+    "opponentsSummary": "{count} AI · {center}% ± {spread}",
+    "changeType": "Change session type",
+    "summary": {
+      "start": {
+        "pit": "Start from the pits",
+        "track": "Start on track",
+        "hotlap": "Hotlap start"
+      },
+      "ghostOn": "With ghost car",
+      "ghostOff": "Without ghost car",
+      "oneLap": "1 lap",
+      "laps": "{count} laps",
+      "qualifying": "qualifying {minutes} min"
+    }
   },
   "controller": {
     "banner": {
@@ -1064,6 +1077,12 @@
       "hotlap": "Hotlap",
       "race": "Race",
       "trackday": "Track day"
+    },
+    "typeLine": {
+      "practice": "Alone on track, no time limit",
+      "hotlap": "Beat your own ghost",
+      "race": "Grid start, with or without qualifying",
+      "trackday": "Open track, no ranking"
     },
     "saveSessionTitle": "Save session",
     "switchedToRace": "Session switched to Race",

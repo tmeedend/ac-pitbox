@@ -1,12 +1,10 @@
-// What the session column's navigation list shows, and what it commands (lot 5
-// §1).
+// What the session block of the column shows, and what it and the gallery of
+// types command (SESSION§1.1).
 //
-// **Why a store, like `gridMods` and `playerHandicap`.** The session type used
-// to be a segmented control inside the settings screen; it is now the
-// navigation of the session column, which stays mounted on every screen (only
-// hidden outside the session zone, SPEC §7.2), while the settings screen
-// (`Launch.svelte`) is mounted only while it is open. The list
-// has to be able to show — and change — the type from anywhere, so the type
+// **Why a store, like `gridMods` and `playerHandicap`.** The session type is
+// picked in the gallery and shown by the session column, which stays mounted on
+// every screen (only hidden outside the session zone, SPEC §7.2), while the
+// settings screen (`Launch.svelte`) is mounted only while it is open. The type
 // cannot live in a component that may not be there.
 //
 // **One direction only.** This store is the live value: the settings screen
@@ -14,20 +12,22 @@
 // own mount, a preset, a saved session), which is the same rule
 // `playerHandicap` follows. Two effects facing each other wake each other up.
 //
-// The summary line is here for the same reason: it has to read right before
+// The summaries are here for the same reason: they have to read right before
 // the settings screen has ever been opened, which is the very case it exists
 // for — one must be able to see how many opponents a session carries without
 // going to look.
 
 import { invoke } from "@tauri-apps/api/core";
 import type { SessionType } from "$lib/launch/launch";
+import { summarySettings, type SummarySettings } from "$lib/launch/sessionSummary";
+import { defaultSetup } from "$lib/launch/setupRules";
+import { readPreset, type TypePreset } from "$lib/launch/typePresets";
 
 /** Which page of the settings screen the navigation points at. `opponents` is
  * a sub-entry of the type, never a type of its own. */
 export type SessionPage = "setup" | "opponents";
 
-/** The four types, in the order the list shows them: what the application can
- * do, never folded behind a picker (L5§1.1). */
+/** The four types, in the order the gallery shows them. */
 export const SESSION_TYPES: SessionType[] = ["practice", "hotlap", "race", "trackday"];
 
 /** Only these two field a grid of opponents. */
@@ -38,6 +38,10 @@ export function hasOpponents(type: SessionType): boolean {
 export const sessionNav = $state<{
   type: SessionType;
   page: SessionPage;
+  /** What the line under each type says (`sessionSummary`). Per type, like the
+   * presets it is read from: the type can change while the settings screen is
+   * not there to say what the new one holds. */
+  settings: Record<SessionType, SummarySettings>;
   /** Number of opponents on the grid, and the difficulty band the draw spreads
    * over — the `6 AI · 87% ± 3` of the sub-entry (L5§1.2). */
   count: number;
@@ -50,6 +54,12 @@ export const sessionNav = $state<{
 }>({
   type: "practice",
   page: "setup",
+  settings: {
+    practice: summarySettings(defaultSetup()),
+    hotlap: summarySettings(defaultSetup()),
+    race: summarySettings(defaultSetup()),
+    trackday: summarySettings(defaultSetup()),
+  },
   count: 0,
   center: 95,
   spread: 3,
@@ -67,18 +77,18 @@ const switched = $state<{ from: SessionType | null }>({ from: null });
 let picked = false;
 
 /**
- * Seeds the list from `launch_state.json` at startup, exactly as `gridMods`
+ * Seeds the block from `launch_state.json` at startup, exactly as `gridMods`
  * does for the activation guard, and for the same reason: the column shows the
  * type and its summary before the settings screen has ever been mounted.
  *
  * Never an error — an unreadable file simply leaves the defaults, which is
- * what the column showed before the list existed.
+ * what the settings screen would start from too.
  */
 async function loadSessionNav(): Promise<void> {
   try {
     const state = await invoke<{
       selection: { session_type?: SessionType; opponents?: unknown[] } | null;
-      presets: Record<string, { ai_level?: number; ai_spread?: number }> | null;
+      presets: Record<string, TypePreset> | null;
     }>("get_launch_state");
     const type = state?.selection?.session_type;
     if (!picked && type && SESSION_TYPES.includes(type)) sessionNav.type = type;
@@ -86,13 +96,18 @@ async function loadSessionNav(): Promise<void> {
     const preset = state?.presets?.[sessionNav.type];
     if (preset?.ai_level != null) sessionNav.center = preset.ai_level;
     if (preset?.ai_spread != null) sessionNav.spread = preset.ai_spread;
+    // Read back as the settings screen does, migrations included.
+    for (const t of SESSION_TYPES) {
+      const p = state?.presets?.[t];
+      if (p) sessionNav.settings[t] = summarySettings(readPreset(p).setup);
+    }
   } catch {
     /* nothing to say */
   }
 }
 
 /**
- * Picks a type from the list.
+ * Picks a type from the gallery.
  *
  * Landing on the settings page of that type, always: `Opponents` is a sub-entry
  * of the type one is on, so leaving Race for Practice cannot keep pointing at a
@@ -143,7 +158,7 @@ export function openOpponentsPage(): void {
   if (hasOpponents(sessionNav.type)) sessionNav.page = "opponents";
 }
 
-/** Back to the settings of the current type — what clicking the parent entry
+/** Back to the settings of the current type — what clicking the session block
  * does from the opponents page. */
 export function openSetupPage(): void {
   sessionNav.page = "setup";

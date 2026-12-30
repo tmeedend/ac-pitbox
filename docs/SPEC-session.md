@@ -10,14 +10,15 @@ Manager pour fixer ces règles est dans `L4-cm-launch-research.md`.
 
 Pas d'écran séparé de sélection : la voiture et le circuit choisis dans la
 bibliothèque sont ceux de la session. La **colonne de session** montre le duo
-sur les quatre écrans de la zone session (§7.2) — bibliothèques, Pilote,
-réglages de la session.
+sur tous les écrans de la zone session (§7.2) — bibliothèques, galerie des
+types, réglages, Pilote, résultat, historique.
 
 **La colonne est la session, et ses parties sont des destinations** (§7.2) : la
 carte circuit ouvre la fiche du circuit, la carte voiture celle de la voiture,
-leur bouton « Changer » la bibliothèque, la ligne `PILOTE` l'écran Pilote, un
-type de session ses réglages. Elle porte le type de session (SESSION§1.1), **deux blocs à l'anatomie
-identique** — vignette, nom, source, puis les champs — et le lancement :
+leur bouton « Changer » la bibliothèque, la ligne `PILOTE` l'écran Pilote, le
+bloc de la session les réglages du type, son bouton « Changer » la galerie
+(SESSION§1.1). **Trois blocs à la même anatomie** — image, nom, puis ce qu'on
+règle dessus — et le lancement :
 
 ```
 CIRCUIT ───────────── [ Changer ]  ← ouvre la bibliothèque
@@ -33,50 +34,61 @@ VOITURE ───────────── [ Changer ]
   LIVRÉE        ▪ Miami Blue    ▾
   PILOTE          Mon pilote    ›
   PERFORMANCE     D'origine     ▾  ← repli : lest, bride, ABS, antipatinage
-SESSION
-  Essais
-  Hotlap
-  Course                           ← sélectionné
-    Adversaires  6 IA · 87 % ± 3   ← sous-entrée, filet d'attache
-  Track day
-  Historique                       ← RESULTAT§7, sous un filet
+SESSION ───────────── [ Changer ]  ← ouvre la galerie des types
+  [ image ]  Course                ← ouvre les réglages du type
+             5 tours · qualification 10 min
+  ADVERSAIRES  6 IA · 87 % ± 3  ›  ← Course et Track day seulement
   [ ▶ DÉMARRER LA SESSION      ]
   Record 1:52.3 · il y a 3 semaines  ← RESULTAT§9, absent sans record
 ```
 
 **L'ordre suit celui de la décision** : le circuit, la voiture, le genre de
-séance, puis le bouton de lancement, juste sous les types. **History**, sous un
-filet après les types, ouvre l'historique des sessions (RESULTAT§7) ; le record
-perso sur le couple choisi suit le bouton (RESULTAT§9).
+séance, puis le bouton de lancement. Le record perso sur le couple choisi suit
+le bouton (RESULTAT§9).
 
-**La colonne ne défile jamais**, y compris dans le cas le plus chargé (Course
-sélectionnée, sous-entrée affichée, 1920 × 1080). Deux dispositifs y
+**La colonne ne défile jamais**, y compris dans le cas le plus chargé (Course,
+ligne des adversaires affichée, 1920 × 1080). Deux dispositifs y
 suffisent : le repli `PERFORMANCE` et des **vignettes adaptatives** — sous un
 seuil de hauteur (une requête de conteneur à 960 px, jamais de média), les
 photos de voiture et de circuit passent **en fond de leur bloc**, assombries
 et floutées, sous le nom et les champs ; elles ne sont jamais rognées en
-bandeau. Seul le nom mène alors à la fiche. **La liste des types ne se
-replie jamais.**
+bandeau. Seul le nom mène alors à la fiche. L'image du type de session, elle,
+reste à gauche de son texte à toutes les hauteurs.
 
-### 1.1 Le type de session EST la navigation
+### 1.1 La galerie des types et le bloc Session
 
-Les quatre types — Essais, Hotlap, Course, Track day — forment une liste
-**toujours dépliée**. Cliquer un type le sélectionne **et** ouvre ses réglages.
+**La galerie** est l'écran de l'entrée `Session` du rail : une carte par type —
+Essais, Hotlap, Course, Track day —, avec son image, son nom et une ligne
+courte. **Un clic choisit le type et ouvre ses réglages** ; rien ne se lance
+d'une carte. Le type retenu porte le filet rouge de niveau 2 (§7.2ter), une
+seule carte à la fois. **Historique**, à droite du titre, ouvre l'historique
+des sessions (RESULTAT§7).
 
-- **Deux marques** : le libellé en pleine lumière = le type qui partira, sur
-  tous les écrans ; le filet rouge = on le regarde, sur l'écran de session
-  seulement.
-- **La sous-entrée `Adversaires`** ne paraît que sous Course et Track day, sous
-  le type choisi. Elle porte un **résumé** — `6 IA · 87 % ± 3`, nombre d'IA puis
+- **C'est le seul endroit de l'app illustré par des images génériques** (avec le
+  bloc Session, qui montre la même) : un type de session n'a pas d'image à lui,
+  au contraire d'une voiture, d'un circuit ou d'un championnat (CHAMP§14).
+- **Un type sans image** montre une icône au trait sur le fond des cartes de
+  bibliothèque, à la même hauteur : jamais de cadre vide.
+- Une image se voit **entière**, et n'est jamais agrandie au-delà de sa taille.
+- La musique de la galerie est celle des réglages (§16.5) : passer de l'une aux
+  autres ne la change pas.
+
+**Le bloc Session** de la colonne montre le type qui partira, sur tous les
+écrans de la zone :
+
+- **Un résumé sous le nom** : d'où l'on part en Essais, avec ou sans ghost car
+  en Hotlap, les tours et la qualification en Course, rien en Track day. Il est
+  juste avant que l'écran de réglages ait été ouvert, et suit chaque réglage.
+- **La ligne `Adversaires`** ne paraît qu'en Course et Track day. Elle porte un
+  **résumé** — `6 IA · 87 % ± 3`, nombre d'IA puis
   difficulté en centre ± écart —, puisqu'on peut lancer sans ouvrir la page.
-- **Les alertes de la page adversaires remontent sur l'entrée** (vivier vide,
+- **Les alertes de la page adversaires remontent sur cette ligne** (vivier vide,
   deux pilotes sous la même identité, lignes restées hors du vivier d'un plateau
   manuel) : le résumé passe en rouge et prend un marqueur. **Un vivier plus
   petit que le plateau n'en est pas une** : une course monomarque est un usage,
   pas un défaut (§3.1).
-- **L'entrée parente sert de retour** depuis `Adversaires` : cliquer `Course`
-  ramène aux réglages sans changer de type. Le filet vertical qui rattache la
-  sous-entrée passe au rouge quand elle est l'entrée retenue.
+- **Le bloc sert de retour** depuis `Adversaires` : le cliquer ramène aux
+  réglages sans changer de type.
 - **Changer de type ne détruit jamais rien** : le type décide de ce qui est
   affiché et envoyé au jeu, jamais de ce qui est mémorisé. Revenir à Course
   restitue tous ses réglages, plateau compris ; quitter Course pour un type

@@ -80,7 +80,20 @@
     "perfStock": "D'origine",
     "perfBallast": "Lest {kg} kg",
     "perfRestrictor": "Bride {pct} %",
-    "opponentsSummary": "{count} IA · {center} % ± {spread}"
+    "opponentsSummary": "{count} IA · {center} % ± {spread}",
+    "changeType": "Changer de type de session",
+    "summary": {
+      "start": {
+        "pit": "Départ des stands",
+        "track": "Départ en piste",
+        "hotlap": "Départ en position de chrono"
+      },
+      "ghostOn": "Avec ghost car",
+      "ghostOff": "Sans ghost car",
+      "oneLap": "1 tour",
+      "laps": "{count} tours",
+      "qualifying": "qualification {minutes} min"
+    }
   },
   "controller": {
     "banner": {
@@ -1064,6 +1077,12 @@
       "hotlap": "Hotlap",
       "race": "Course",
       "trackday": "Track day"
+    },
+    "typeLine": {
+      "practice": "Seul en piste, sans limite de temps",
+      "hotlap": "Battre son propre ghost",
+      "race": "Départ en grille, avec ou sans qualification",
+      "trackday": "Piste ouverte, sans classement"
     },
     "saveSessionTitle": "Sauvegarder la session",
     "switchedToRace": "Session passée en Course",

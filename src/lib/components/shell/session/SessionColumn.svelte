@@ -1,7 +1,7 @@
 <script lang="ts">
   // The session column (SPEC §7.2): the middle territory of the shell, the one
   // that says what will be launched. It assembles the two mod blocks, the
-  // session types and the launch button, and holds what they share: the fresh
+  // session block and the launch button, and holds what they share: the fresh
   // details of the session car and track, which both the blocks and the
   // activation guard read.
   import PersonalBest from "$lib/components/results/PersonalBest.svelte";
@@ -10,7 +10,8 @@
   import CarFields from "./CarFields.svelte";
   import { listModSkins, type SkinItem } from "$lib/launch/launch";
   import { sessionCarPhoto } from "$lib/launch/sessionPhoto";
-  import SessionTypes from "./SessionTypes.svelte";
+  import SessionBlock from "./SessionBlock.svelte";
+  import { sessionNav } from "$lib/shell/sessionNav.svelte";
   import { gridMods } from "$lib/launch/gridMods.svelte";
   import { gameSession } from "$lib/launch/gameSession.svelte";
   import { savedSessions } from "$lib/launch/savedSessionList.svelte";
@@ -46,10 +47,13 @@
 
   /** "You are here" inside the zone (SPEC §7.2): the card of the screen on
    * display carries the same left rule as the active rail entry, since the
-   * rail's single `Cars & tracks` entry no longer tells cars from tracks. The driver
-   * screen marks its own line, in `CarFields`. */
+   * rail's entries do not tell cars from tracks, nor the gallery from the
+   * settings. The driver screen marks its own line, in `CarFields`, and the
+   * opponents page its own, in `SessionBlock`: never the block with it. */
   const trackHere = $derived(nav.section === "tracks");
   const carHere = $derived(nav.section === "cars");
+  const opponentsHere = $derived(nav.section === "race" && sessionNav.page === "opponents");
+  const sessionHere = $derived(nav.section === "session" || (nav.section === "race" && !opponentsHere));
 
   const carSlot = $derived<SlotState>(nav.sessionCar ? "picked" : pathsBroken ? "broken" : "empty");
   const trackSlot = $derived<SlotState>(nav.sessionTrack ? "picked" : pathsBroken ? "broken" : "empty");
@@ -60,7 +64,7 @@
 
   // --- Colonne d'intitulés partagée (SPEC SESSION§1) -----------------------------
   //
-  // Les quatre champs alignent leurs valeurs sur une même colonne d'intitulé :
+  // Les champs alignent leurs valeurs sur une même colonne d'intitulé :
   // c'est ce qui fait lire le bloc comme une fiche technique plutôt que comme
   // une pile de menus, et ça disparaît si chaque ligne se dimensionne seule.
   // 60 px conviennent au français ; une autre langue peut demander plus
@@ -72,6 +76,7 @@
     t("session.fieldPerformance"),
     t("session.fieldLayout"),
     t("session.fieldTrackSkin"),
+    t("launch.opponentsLabel"),
   ]);
   let labelProbe = $state<HTMLElement | null>(null);
   let labelWidth = $state(60);
@@ -95,9 +100,10 @@
     labelWidth = Math.min(88, Math.max(60, Math.ceil(widest)));
   });
 
-  /** The library of that kind is on display, with no sheet over it: "Change"
-   * has nowhere left to go, and says so by looking pressed. */
-  function choosing(section: "cars" | "tracks"): boolean {
+  /** The library of that kind, or the gallery of types, is on display with no
+   * sheet over it: "Change" has nowhere left to go, and says so by looking
+   * pressed. */
+  function choosing(section: "cars" | "tracks" | "session"): boolean {
     return nav.section === section && nav.openFull === null;
   }
 
@@ -336,13 +342,13 @@
      l'écran actif de l'autre côté. -->
 <aside class="side" data-gp-region="sidebar" hidden={!shown}>
   <!-- La colonne répond à une seule question — « qu'est-ce que je
-       lance ? » — et les deux blocs de mods ont exactement la même
-       anatomie : vignette, nom, source, champs. Plus de traitement
-       d'exception sur le bloc voiture.
+       lance ? » — et les trois blocs ont la même anatomie : ce qu'on a
+       choisi, avec son image, puis ce qu'on règle dessus. Plus de
+       traitement d'exception sur le bloc voiture.
 
        **L'ordre suit celui de la décision** : le circuit, puis la voiture
        qu'on y emmène, puis le genre de séance qu'on y fait — et le bouton
-       de lancement tombe juste sous la liste des types, qui est le dernier
+       de lancement tombe juste sous le bloc de la session, le dernier
        choix avant de partir. -->
   <div class="session" style="--sess-lblw:{labelWidth}px">
     <div class="nsec">
@@ -392,8 +398,13 @@
       {/if}
     </div>
 
-    <div class="nsec section">{t("nav.session")}</div>
-    <SessionTypes />
+    <div class="nsec section">
+      {t("nav.session")}
+      {@render change("session", t("session.changeType"))}
+    </div>
+    <div class="blk" class:here={sessionHere}>
+      <SessionBlock {opponentsHere} />
+    </div>
 
     {#each showcased as d (d.id_interne)}
       <div class="warnbox guard">
@@ -460,7 +471,7 @@
 
 <!-- In the block's title, whose rule left the room: the column never scrolls
      (SESSION§1), and a line of its own per block would cost it 50 px. -->
-{#snippet change(section: "cars" | "tracks", label: string)}
+{#snippet change(section: "cars" | "tracks" | "session", label: string)}
   <button
     class="change"
     class:on={choosing(section)}
@@ -539,7 +550,7 @@
     border-color: var(--faint2);
     color: var(--txt);
   }
-  /* Pressed: the library is on display. Neutral - the red rule of the card
+  /* Pressed: the library, or the gallery, is on display. Neutral - the red rule of the card
      already says "you are here" (§7.2ter). */
   .change.on {
     background: var(--raised);
@@ -730,9 +741,7 @@
     letter-spacing: 1.5px;
     font-weight: 600;
     font-family: var(--mono);
-    /* Détaché de la liste des types : il suit désormais le dernier choix qu'on
-       fait avant de partir, et deux pixels le faisaient lire comme une
-       cinquième entrée de cette liste. */
+    /* Set apart from the session block, the last choice before leaving. */
     margin-top: 12px;
   }
   /* L'encadré vient de `.warnbox` (global) : jaune, parce que ce n'est pas une
