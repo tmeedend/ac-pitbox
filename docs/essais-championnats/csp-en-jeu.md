@@ -123,6 +123,8 @@ Ce que dit le SDK, et rien d'autre : l'origine de toute cette table est
 | `physics.setAIStopCounter(i, 0)` | l'IA freine le temps donné ; 0 la fait repartir | ❓ | jamais essayé sur une IA retenue : en J, `Hold` n'a rien retenu. Peut-il la retenir, avec une grande valeur ? |
 | `physics.setAILapsToComplete(i, 50)`, **en course** | les tours qui restent avant de rentrer au stand | ❓ | vu en qualification seulement (plus haut) |
 | `physics.awakeCar(i)` | « Stops car from sleeping » | ❓ | nécessaire après une longue attente ? |
+| `physics.setAICarPosition(i, pos)` puis `physics.setCarVelocity(i, v)` | déplace une IA, alignée sur la trajectoire sans direction donnée ; lui donne une vitesse | ❓ | une IA posée 500 m devant le joueur, déjà lancée, roule-t-elle sans secousse ? |
+| `physics.setAIThrottleLimit(i, 0)` avec `setAITopSpeed(i, 0)` | coupe l'accélérateur ; plafonne la vitesse | ❓ | retiennent-ils une IA à son stand ? |
 | `physics.engageGear(i, 1)` | force un rapport, invalide le tour | ❓ | sur une IA déjà lancée (J), rien vu ; fait-il partir une IA qui accélère sans avancer ? |
 | `physics.setAITopSpeed(i, 80)` sur une seule IA | plafonne la vitesse de l'IA ; `1e9` lève la limite | ❓ | les IA de derrière la suivent-elles ou la doublent-elles ? |
 | `physics.setCarDRS(i, true)` pour une IA | ouvre ou ferme le DRS s'il est présent et disponible ; remplace `physics.allowCarDRS`, marqué obsolète | ❓ | commande-t-il l'aileron d'une voiture de 2026 ? |
@@ -141,7 +143,10 @@ et la séance sont « non noté », sauf mention.
 | --- | --- | --- |
 | `setAITyres` s'appelle **avant** l'entrée au stand : une fois arrêtée, l'appel ne fait rien | rapporté (Tyre AI Pitstop) | ❓ |
 | `setAITyres` s'appelle **au** stand, ce qui contredit la ligne précédente | rapporté (AdvancedIA, Race Regulations) | ❓ |
-| la voiture de sécurité est retenue par `setAITimeToStart` et `setAIStopCounter` | rapporté (AdvancedIA, Race Regulations) | ❓ |
+| la voiture de sécurité est retenue à son stand, en course, par `setAITimeToStart(i, 600)` et `setAIStopCounter(i, 2)`, **redemandés toutes les 0,5 s** ; jamais par `setAINoInput`, qui peut laisser la boîte de vitesses dans un état dont l'IA ne repart pas | rapporté (Race Regulations, dérivé d'AdvancedIA) | ❓ |
+| une IA est retenue à son stand par `setAITimeToStart(1, 100000)` redemandé à chaque image | rapporté (Smart Grid) | ❓ |
+| la voiture de sécurité sort par la voie des stands, jamais posée sur la piste ; retirée de la grille avant le départ, les autres avancées d'une place | rapporté (Race Regulations) | ❓ |
+| `setCarPosition` peut prendre la direction à l'envers de `car.look` | rapporté (Race Regulations) | ❓ |
 | `engageGear(i, 1)` est tenté pour faire repartir une IA | rapporté (Race Regulations) | ❓ |
 | le DRS à la seconde se commande pour le joueur et les IA (CSP 0.1.79, course seule hors ligne) | rapporté (RARE) | ❓ |
 | l'app surveille le DRS sans empêcher le joueur de l'ouvrir | rapporté (ACRL DRS) | ❓ |

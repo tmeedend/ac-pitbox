@@ -1079,9 +1079,9 @@ case('each probe makes its calls in order on the car aimed at, and traces them',
     { '+20 L, 1 lap', 'overrideAIRequestedFuel(1,50,1)' },
     { '+20 L, default', 'overrideAIRequestedFuel(1,50)' },
     { 'Off', 'overrideAIRequestedFuel(1,' .. tostring(math.huge) .. ')' },
-    { 'Hold', 'teleportCarTo(1,PIT) setAITimeToStart(1,1000000)' },
-    { 'Release', 'setAITimeToStart(1,0) setAIStopCounter(1,0) setAIPitStopRequest(1,false) '
-      .. 'setAILapsToComplete(1,50) awakeCar(1)' },
+    { 'Hold: no throttle', 'teleportCarTo(1,PIT) preventAIFromRetiring(1) setAITopSpeed(1,0) setAIThrottleLimit(1,0)' },
+    { 'Release', 'setAITimeToStart(1,0) setAIStopCounter(1,0) setAITopSpeed(1,1000000000) setAIThrottleLimit(1,1) '
+      .. 'setAIPitStopRequest(1,false) setAILapsToComplete(1,50) awakeCar(1)' },
     { 'Gear 1', 'engageGear(1,1)' },
     { '80 km/h', 'setAITopSpeed(1,80)' },
     { 'No limit', 'setAITopSpeed(1,1000000000)' },
@@ -1105,6 +1105,45 @@ case('each probe makes its calls in order on the car aimed at, and traces them',
   check(made(w) == 'setMGUKDelivery(1,0)', 'past the last program, the first')
   w.frame()
   check(#w.journal.events == noted, 'nothing of it in the journal')
+end)
+
+-- Seen in the game (Monza): the wait asked once held nobody.
+case('an AI held is held again each frame, until released', function()
+  local w = probed()
+  window(windowTest, 'Safety car')
+  window(windowTest, 'Hold: wait + brake')
+  made(w)
+  w.frame()
+  local HELD = 'preventAIFromRetiring(1) setAITimeToStart(1,600) setAIStopCounter(1,2)'
+  local got = made(w)
+  check(got == HELD, 'asked again: ' .. got)
+  local texts, buttons = window(windowTest)
+  check(texts:find('Hold: wait + brake (on)', 1, true) and not buttons:find('Hold', 1, true), 'said, no second way on top')
+  window(windowTest, 'Release')
+  made(w)
+  w.frame()
+  check(made(w) == '', 'let go for good')
+  window(windowTest, 'Hold: wait')
+  w.nextSession(1, { race[1], race[1] }, { {}, {}, {} })
+  made(w)
+  w.frame()
+  check(made(w) == '', 'nobody held in the next session')
+end)
+
+case('an AI put ahead of the player is moving, and only pushed at first', function()
+  local w = probed()
+  window(windowTest, 'Safety car')
+  made(w)
+  w.cars[0].splinePosition = 0.95
+  window(windowTest, 'Put ahead')
+  local got = made(w)
+  check(got:find('setAICarPosition(1,', 1, true) and got:find('setAITopSpeed(1,80)', 1, true), 'placed, its pace held: ' .. got)
+  w.frame()
+  check(made(w):find('setCarVelocity(1,', 1, true) ~= nil, 'given its speed')
+  w.wait(1)
+  made(w)
+  w.frame()
+  check(made(w) == '', 'then on its own')
 end)
 
 case('a car of one dry set is offered no tyre probe', function()

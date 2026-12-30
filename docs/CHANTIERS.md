@@ -85,8 +85,9 @@ changé.
 
 - [ ] **Les essais E10 et E11** (`docs/essais-championnats/README.md`) ;
       leurs résultats vont dans `csp-en-jeu.md`. E9 est joué (essai J) : appel
-      au stand, plein et gomme marchent. E10 bute sur `Hold` : l'IA n'est pas
-      retenue à son stand en course, il faut une autre façon.
+      au stand, plein et gomme marchent. E10 est à
+      rejouer : demandée une fois, l'attente n'a pas retenu l'IA à son stand ;
+      trois façons renouvelées à chaque image l'attendent (`probes.lua`).
 - [ ] **Le doute sur `holdAI`** (DISC§12.3) : il appelle
       `overrideAIRequestedFuel(i, litres)` sans troisième argument, ce qui vaut
       « ravitailler après 10 000 tours ». Une IA du Groupe C pourrait ne plus
@@ -109,7 +110,11 @@ changé.
 4. le mode dépassement de 2026, si la voiture laisse changer de programme ;
 5. la voiture de sécurité physique en tête de la file actuelle, ajoutée à la
    grille par Pit Box, exclue du classement et des points, avec retour à la
-   neutralisation virtuelle si elle se bloque.
+   neutralisation virtuelle si elle se bloque. **Son entrée** : elle attend à
+   son stand depuis le départ et sort par la voie des stands quand le premier,
+   déjà ralenti, approche ; il la rattrape, et rien n'apparaît par magie. Si
+   elle ne sait pas sortir seule : posée hors de vue, 500 m ou plus devant le
+   premier, déjà lancée (`Put ahead`). Elle rentre par la voie des stands ;
 
 Pour l'écrire : Tyre AI Pitstop, RARE, Smart Grid et ACF Race Control n'ont
 aucune licence trouvée, rien ne s'en reprend. AdvancedIA

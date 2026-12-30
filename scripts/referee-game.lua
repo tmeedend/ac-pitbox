@@ -323,6 +323,14 @@ local function game(path, job, opts)
     getDriverNumber = function(i) return w.cars[i] and (w.cars[i].number or i + 1) or 0 end,
     getDriverNationCode = function(i) return w.cars[i] and (w.cars[i].nation or 'ITA') end,
     getTrackName = function() return opts.trackName or '' end,
+    -- A straight track: enough for a place and a direction.
+    trackProgressToWorldCoordinate = function(at)
+      local V = {}
+      V.__index = { normalize = function(v) return setmetatable({ x = v.x > 0 and 1 or -1 }, V) end }
+      V.__sub = function(a, b) return setmetatable({ x = a.x - b.x }, V) end
+      V.__mul = function(v, k) return setmetatable({ x = v.x * k }, V) end
+      return setmetatable({ x = at * w.sim.trackLengthM }, V)
+    end,
     getTyresName = function(i, k)
       local car = w.cars[i]
       if k and k >= 0 then return car and car.tyres[k + 1] and car.tyres[k + 1][1] end

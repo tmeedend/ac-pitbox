@@ -30,6 +30,18 @@ local lines = {}
 local watched = {}
 -- The armed buttons: the AIs waiting for their box, for the pit exit.
 local tyresArmed, cancelArmed = {}, {}
+-- How an AI is kept at its box, each way to be tried on its own. Asked once,
+-- right after the return to the box, the wait held nobody (Monza, 2026-12-30):
+-- the calls are made again each frame.
+local HOLDS = {
+  { label = 'Hold: wait', calls = { { 'setAITimeToStart', 600 } } },
+  { label = 'Hold: wait + brake', calls = { { 'setAITimeToStart', 600 }, { 'setAIStopCounter', 2 } } },
+  { label = 'Hold: no throttle', calls = { { 'setAITopSpeed', 0 }, { 'setAIThrottleLimit', 0 } } },
+}
+-- The way each AI is held; the AIs launched ahead, their velocity given again
+-- for a few frames, as the move could undo it.
+local held, launched = {}, {}
+local AHEAD_M, AHEAD_KMH, LAUNCH_FRAMES = 500, 80, 10
 -- The buttons that go on and off, by car.
 local parked, wing, playerParked = {}, {}, false
 
@@ -118,6 +130,13 @@ local function press(label, i, ...)
   trace(i, '[' .. label .. '] ' .. table.concat(made, '; '))
 end
 
+-- The calls of a hold on car `i`; one left standing still would retire.
+local function holdCalls(i, hold)
+  local calls = { { 'preventAIFromRetiring', i } }
+  for _, c in ipairs(hold.calls) do calls[#calls + 1] = { c[1], i, c[2] } end
+  return calls
+end
+
 -- What changed on an AI since the previous frame, a line each.
 local function watch(i, car, was)
   local now = stateOf(car)
@@ -154,7 +173,7 @@ function M.install(app) tyreKms = app.tyreKms end
 -- A new session: nothing stays armed, and the cars put back on their slots
 -- are no change to note.
 function M.reset()
-  tyresArmed, cancelArmed = {}, {}
+  tyresArmed, cancelArmed, held, launched = {}, {}, {}, {}
   for i in pairs(watched) do
     local car = ac.getCar(i)
     watched[i] = car and stateOf(car) or nil
@@ -162,6 +181,16 @@ function M.reset()
 end
 
 function M.update()
+  for i, hold in pairs(held) do
+    for _, call in ipairs(holdCalls(i, hold)) do
+      if physics[call[1]] then physics[call[1]](unpack(call, 2)) end
+    end
+  end
+  for i, l in pairs(launched) do
+    physics.setCarVelocity(i, l.velocity)
+    l.frames = l.frames - 1
+    if l.frames <= 0 then launched[i] = nil end
+  end
   for i = 1, sim.carsCount - 1 do
     local was, car = watched[i], ac.getCar(i)
     if was and car then
@@ -261,14 +290,37 @@ local function fuel(i)
   if ui.button('Fill for the race') then fillForTheRace() end
 end
 
+-- Puts the AI on the road ahead of the player, already moving: does a car that
+-- was not there join the race without a jolt?
+local function putAhead(i)
+  local at = (ac.getCar(0).splinePosition + AHEAD_M / sim.trackLengthM) % 1
+  local here = ac.trackProgressToWorldCoordinate(at)
+  local further = ac.trackProgressToWorldCoordinate((at + 5 / sim.trackLengthM) % 1)
+  local velocity = (further - here):normalize() * (AHEAD_KMH / 3.6)
+  held[i] = nil
+  launched[i] = { velocity = velocity, frames = LAUNCH_FRAMES }
+  press('Put ahead', i, { 'setAITimeToStart', i, 0 }, { 'setAIStopCounter', i, 0 }, { 'setAIThrottleLimit', i, 1 },
+    { 'setAITopSpeed', i, AHEAD_KMH }, { 'setAICarPosition', i, here }, { 'awakeCar', i })
+end
+
 local function safetyCar(i)
-  if ui.button('Hold') then
-    press('Hold', i, { 'teleportCarTo', i, ac.SpawnSet.Pits }, { 'setAITimeToStart', i, 1e6 })
+  if held[i] then
+    ui.text(held[i].label .. ' (on)')
+  else
+    for _, hold in ipairs(HOLDS) do
+      if ui.button(hold.label) then
+        held[i] = hold
+        press(hold.label, i, { 'teleportCarTo', i, ac.SpawnSet.Pits }, unpack(holdCalls(i, hold)))
+      end
+    end
   end
   if ui.button('Release') then
-    press('Release', i, { 'setAITimeToStart', i, 0 }, { 'setAIStopCounter', i, 0 }, { 'setAIPitStopRequest', i, false },
-      { 'setAILapsToComplete', i, 50 }, { 'awakeCar', i })
+    held[i] = nil
+    press('Release', i, { 'setAITimeToStart', i, 0 }, { 'setAIStopCounter', i, 0 }, { 'setAITopSpeed', i, 1e9 },
+      { 'setAIThrottleLimit', i, 1 }, { 'setAIPitStopRequest', i, false }, { 'setAILapsToComplete', i, 50 },
+      { 'awakeCar', i })
   end
+  if ui.button('Put ahead') then putAhead(i) end
   if ui.button('Gear 1') then press('Gear 1', i, { 'engageGear', i, 1 }) end
   if ui.button('80 km/h') then press('80 km/h', i, { 'setAITopSpeed', i, 80 }) end
   if ui.button('No limit') then press('No limit', i, { 'setAITopSpeed', i, 1e9 }) end
@@ -313,7 +365,7 @@ function M.draw(canAct)
     local at = ac.getCar(target)
     local any = sim.carsCount > 1 and (at and at.isConnected or aim(1))
     if any then
-      ui.text('Car:')
+      ui.text('AI (you are car 0):')
       ui.sameLine()
       if ui.button('<') then aim(-1) end
       ui.sameLine()

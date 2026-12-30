@@ -277,16 +277,23 @@ Monza de Kunos **non modifié**, voitures Kunos à au moins deux gommes sèches,
 
 ### E10 — La sortie de la voiture de sécurité (10 min)
 
-Même course, sur une IA de fin de grille, **en course** :
-`setAITimeToStart` n'a marché jusqu'ici qu'en qualification.
+Même course (Monza d'origine), groupe « Safety car » de la fenêtre de test, sur
+une IA. **Le joueur est la voiture 0** : regarder l'IA nommée dans la fenêtre,
+pas la sienne. Demandée une seule fois, l'attente n'a retenu personne (essai J) :
+les appels sont maintenant refaits à chaque image. **Une IA par façon** :
 
-- [ ] `Hold` : reste-t-elle à son stand deux tours entiers, sans abandonner ?
-- [ ] `Release` : sort-elle seule par la voie des stands ? en combien de
-      secondes ?
+- [ ] voiture 1, `Hold: wait` : reste-t-elle à son stand un tour entier ?
+- [ ] voiture 2, `Hold: wait + brake` : la même question ;
+- [ ] voiture 3, `Hold: no throttle` : la même question ;
+- [ ] `Release` sur chacune de celles qui sont restées : sort-elle seule par la
+      voie des stands ? en combien de secondes ?
 - [ ] sinon `Gear 1` : part-elle ?
 - [ ] `80 km/h` une fois en piste : les IA qui arrivent derrière la
       suivent-elles ou la doublent-elles ?
 - [ ] `Call` : rentre-t-elle à son stand ?
+- [ ] voiture 4, `Put ahead`, la route libre devant soi : apparaît-elle 500 m
+      devant, dans le bon sens, déjà à 80 km/h ? repart-elle sans secousse ? la
+      voit-on apparaître ?
 
 ### E11 — Grand Prix 2026 (20 min)
 
