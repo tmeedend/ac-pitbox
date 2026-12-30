@@ -413,6 +413,14 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Choisir « Valeurs choisies » : deux curseurs à 100 %, la vitesse du temps ne les change pas. Choisir « Écran de session » : la ligne le dit, plus de curseur.
 - [ ] Sur une manche, choisir une autre source, puis « rétablir » : la manche reprend celle de la saison.
 
+### A3 — Championnat : Grands Prix d’époque (6 min)
+
+- [ ] Nouveau championnat, Grand Prix 1967 : voitures conseillées Ferrari 312/67 et Lotus 49. 1962 : Lotus 25. 1970 : Lotus 72D. 1975 : Ferrari 312T. Chacune se dit installée quand elle l’est.
+- [ ] 1962, 1970, 1975 : 9, 13 et 14 manches, du 20 mai au 29 décembre 1962, du 7 mars au 25 octobre 1970, du 12 janvier au 5 octobre 1975. Le plateau réel est dit non sourcé.
+- [ ] 1970, avec le Spa d’aujourd’hui seulement : la manche belge court « à la place de » l’ancien tracé. Avec le Red Bull Ring seulement : la manche autrichienne ne le dit pas installé comme Österreichring.
+- [ ] 1975, distance réelle : Montjuïc fait 284 km (75 tours), pas les 29 tours courus ; départ à 12:30, dit « horaire de la saison réelle ». Buenos Aires garde un horaire typique.
+- [ ] Fiche du règlement 1975 : demi-points en Espagne et en Autriche.
+
 ## Signaler un problème
 
 Pour chaque ❌, une fiche :

@@ -1897,11 +1897,11 @@ describe("the GT1 seasons of 1997 and 1998 in any library", () => {
   });
 });
 
-// CHAMP§7, CHAMP§14.1bis: the Grand Prix real seasons of 1967, 2000, 2004,
+// CHAMP§7, CHAMP§14.1bis: the Grand Prix real seasons of 1962 to 1975, 2000, 2004,
 // 2005 and 2013 on made-up libraries - the shipped data, no installed mod
 // named. A season depends on no library: what the library holds only decides
 // the state of each round and the cars on offer.
-describe("the 1967, 2000, 2004, 2005 and 2013 Grand Prix seasons in any library", () => {
+describe("the 1962 to 2013 Grand Prix real seasons in any library", () => {
   const season = (year: number) => shippedGp.seasons.find((x) => x.year === year)!;
 
   // DISC§9.4: Q1 took the forty-six minutes of the whole knockout, Q2 and Q3
@@ -2087,6 +2087,43 @@ describe("the 1967, 2000, 2004, 2005 and 2013 Grand Prix seasons in any library"
       nurburgring.find((r) => r.real?.track === "Nordschleife")?.status,
       "the Grand Prix circuit never stands for the Nordschleife",
     ).not.toBe("installed");
+  });
+
+  it("1962, 1970, 1975: today's edition of a circuit that was another road stands in, the Nordschleife and the Österreichring are their own", () => {
+    const of = (year: number, tracks: ModCard[], track: string) =>
+      plan(year, tracks).find((r) => r.real?.track === track)!;
+    const modern = [
+      circuit("spa", "Spa", ["#circuit"], ["gp"], 2020),
+      circuit("interlagos", "Interlagos", ["#circuit"], ["gp"], 2020),
+      circuit("brands", "Brands Hatch", ["#circuit"], ["indy", "gp"], 2020),
+    ];
+    expect(of(1970, modern, "Circuit de Spa-Francorchamps").status, "today's Spa").toBe("replacement");
+    expect(of(1975, modern, "Interlagos Circuit"), "today's Interlagos").toMatchObject({
+      status: "replacement",
+      track: { id_interne: "interlagos" },
+    });
+    expect(of(1970, modern, "Brands Hatch"), "not the Indy").toMatchObject({ status: "installed", layout: "gp" });
+    const nords = [circuit("nords", "Nordschleife", ["#circuit"], ["nordschleife"], 2020)];
+    for (const year of [1962, 1975]) expect(of(year, nords, "Nordschleife").status, `${year}`).toBe("installed");
+    const styria = "Österreichring";
+    expect(of(1975, [circuit("oring", "Osterreichring", ["#circuit"], ["gp"], 1975)], styria).status).toBe("installed");
+    expect(of(1975, [circuit("rbr", "Red Bull Ring", ["#circuit"], ["gp"], 2020)], styria).status).not.toBe("installed");
+  });
+
+  it("1962, 1970, 1975: a circuit is found under the other name a mod gives it", () => {
+    for (const [year, real, mod] of [
+      [1962, "Prince George Circuit", "East London"],
+      [1970, "Circuit de Charade", "Clermont-Ferrand"],
+      [1975, "Montjuïc Circuit", "Montjuich Park"],
+      [1975, "Scandinavian Raceway", "Anderstorp"],
+      [1975, "Autódromo de Buenos Aires", "Autodromo Juan y Oscar Galvez"],
+    ] as const) {
+      const track = circuit("found", mod, ["#circuit"], ["old", "circuit_15"], year);
+      expect(plan(year, [track]).find((r) => r.real?.track === real), `${mod} is ${real}`).toMatchObject({
+        status: "installed",
+        track: { id_interne: "found" },
+      });
+    }
   });
 
   it("1967: no weekend and no field are sourced, each round runs its own length", () => {

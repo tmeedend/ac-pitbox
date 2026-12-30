@@ -1179,8 +1179,8 @@ le barème change. Le nombre de courses de 1950 à 1960 compte les 500 miles
 d'Indianapolis, qui comptaient pour le championnat ; c'est lui qui sert à la
 transposition (§4.1).
 
-**Saisons réelles livrées** (`CHAMP§7`) : 1967, 1990, 1991, 2000, 2004, 2005,
-2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
+**Saisons réelles livrées** (`CHAMP§7`) : 1962, 1967, 1970, 1975, 1990, 1991,
+2000, 2004, 2005, 2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
 `grand-prix.json`, les règles qu'ils fixent sont ici :
 
 - **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
@@ -1196,9 +1196,18 @@ transposition (§4.1).
 - **Un week-end de sprint** (2021 : trois ; 2026 : six) est celui de sa manche,
   avec ses séances, ses horaires et ses grilles (`CHAMP§6.3`).
 - **Les essais ne portent une durée que si elle est sourcée** (2000, 2004,
-  2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1967 n'a
-  ni week-end ni plateau, aucune source ne les donnant ; chacune de ses manches
-  porte sa propre distance, aucune ne faisant les 300 km du règlement.
+  2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1962,
+  1967, 1970 et 1975 n'ont ni week-end ni plateau, faute de source ; chacune
+  de leurs manches porte sa propre distance, aucune ne faisant les 300 km du
+  règlement.
+- **Une course arrêtée avant son terme garde la distance prévue** (1975 :
+  Montjuïc, Monaco, Silverstone, Österreichring).
+- **Un circuit refait sur un autre tracé porte `Old`** (Spa, Charade,
+  Hockenheim, Interlagos) : l'édition d'aujourd'hui court « à la place de »
+  lui. L'Österreichring est un circuit à part, comme la Nordschleife : le Red
+  Bull Ring ne passe pas pour lui.
+- **Les voitures conseillées** sont celles du contenu officiel qui ont couru la
+  saison : 1962, 1967, 1970 et 1975 en ont, les autres pas encore.
 - **Les troisièmes pilotes du vendredi** (2004–2005) ne courent pas et ne
   comptent pas au plateau ; les Formule 2 du Grand Prix d'Allemagne 1967 ne
   sont pas modélisées.

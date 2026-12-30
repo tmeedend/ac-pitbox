@@ -1,5 +1,5 @@
 use super::*;
-use crate::ruleset::builtin_by_id;
+use crate::ruleset::{builtin_by_id, Half};
 
 /// CHAMP§14.1bis: a past period of no single season carries its years,
 /// a season and a format of today none.
@@ -1110,6 +1110,73 @@ fn the_1967_grand_prix_has_eleven_rounds_of_their_own_length_and_no_weekend_or_f
             .any(|s| s.ends_with("1967_Formula_One_season")),
         "1967 cites its own sources"
     );
+}
+
+/// CHAMP§7, DISC§9: 1962, 1970 and 1975 ship their rounds with the length
+/// and, where sourced, the start of each race, the scale and dropped results
+/// the sources give, and no weekend or field.
+#[test]
+fn the_1962_1970_and_1975_grands_prix_ship_their_sourced_calendar_and_scale() {
+    let halves = |a: (u32, u32), b: (u32, u32)| Retained::Halves {
+        first: Half { rounds: a.0, kept: a.1 },
+        second: Half { rounds: b.0, kept: b.1 },
+    };
+    for (year, rounds, hours, retained) in [
+        (1962, 9, 4, Retained::Best { n: 5, of: 9 }),
+        (1970, 13, 12, halves((7, 6), (6, 5))),
+        (1975, 14, 9, halves((7, 6), (7, 6))),
+    ] {
+        let r = builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        assert_eq!(r.points, [9.0, 6.0, 4.0, 3.0, 2.0, 1.0], "{year}: the scale");
+        assert_eq!(r.retained, retained, "{year}: the results that count");
+        assert!(
+            r.sources
+                .iter()
+                .any(|s| s.ends_with(&format!("{year}_Formula_One_season"))),
+            "{year} cites its own sources"
+        );
+        let real = gp_real(year);
+        assert!(
+            real.weekend.is_empty() && real.field.is_none(),
+            "{year}: neither is sourced"
+        );
+        assert_eq!(real.calendar.len(), rounds, "{year}: rounds");
+        assert!(
+            real.calendar.iter().all(|c| c.race_km.is_some()),
+            "{year}: a length each"
+        );
+        assert_eq!(
+            real.calendar.iter().filter(|c| c.race_start.is_some()).count(),
+            hours,
+            "{year}: only the sourced starts"
+        );
+    }
+    let km = |year, name: &str| {
+        let round = gp_real(year).calendar.into_iter().find(|c| c.track == name);
+        round.and_then(|c| c.race_km)
+    };
+    assert_eq!(km(1970, "Circuit Zandvoort"), Some(335), "80 laps run, not 90");
+    assert_eq!(
+        km(1975, "Montjuïc Circuit"),
+        Some(284),
+        "the 75 laps scheduled, not the 29 run"
+    );
+    assert_eq!(km(1975, "Silverstone Circuit"), Some(316), "67 laps, not 56");
+}
+
+/// DISC§9: a season of the period cars of the official content advises them,
+/// by their folder.
+#[test]
+fn the_period_grands_prix_advise_the_official_cars_of_their_year() {
+    let ids = |year: u16| -> Vec<String> {
+        let r = builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        r.suggested_cars.into_iter().flat_map(|c| c.ids).collect()
+    };
+    assert_eq!(ids(1967), ["ks_ferrari_312_67", "lotus_49"]);
+    assert_eq!(ids(1970), ["ks_lotus_72d"]);
+    assert_eq!(ids(1962), ["ks_lotus_25"]);
+    assert_eq!(ids(1975), ["ferrari_312t"]);
+    assert!(ids(1968).is_empty(), "none for a season not filled in yet");
 }
 
 /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.

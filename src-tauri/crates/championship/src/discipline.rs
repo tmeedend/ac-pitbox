@@ -176,6 +176,8 @@ struct Season {
     unjudged: Vec<String>,
     #[serde(default)]
     has_note: bool,
+    #[serde(default)]
+    suggested_cars: Vec<crate::ruleset::SuggestedCar>,
     /// Its real weekend, field and calendar, when sourced (CHAMP§7).
     #[serde(default)]
     real: Option<crate::ruleset::RealSeason>,
@@ -226,6 +228,7 @@ fn ruleset(s: Season, sources: &[String], period: Option<crate::stewarding::Peri
         recommended: Some(s.recommended),
         judged: Judged { period, ..s.judged },
         unjudged: s.unjudged,
+        suggested_cars: s.suggested_cars,
         sources: sources.to_vec(),
         real: s.real,
         ..Ruleset::default()
