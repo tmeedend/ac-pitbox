@@ -10,7 +10,7 @@
   // facettes font le tri. C'est ce qui permet de n'y rien perdre, y compris ce
   // que Pit Box n'a pas su reconnaître.
   import { onMount } from "svelte";
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { fmtSize } from "$lib/format";
   import { listInventory, type InventoryRow } from "$lib/inventory/inventory";
@@ -80,6 +80,13 @@
     else if (next[key] === 1) next[key] = -1;
     else delete next[key];
     facets = next;
+  }
+
+  const filtering = $derived(!!query.trim() || Object.keys(facets).length > 0);
+
+  function clearFilters() {
+    facets = {};
+    query = "";
   }
 
   async function load() {
@@ -502,6 +509,9 @@
         { value: "import", label: t("inventory.sortImport") },
       ]}
     />
+    {#if filtering}
+      <button type="button" class="clear" onclick={clearFilters}>{t("filters.clearAll")}</button>
+    {/if}
     <span class="count mono">{filtered.length} / {rows.length}</span>
   </div>
 
@@ -581,6 +591,9 @@
             <span class="nat mono" class:unknown={r.attachment.nature === "UNRECOGNISED"}>
               {t(`inventory.nature${r.attachment.nature}`)}
             </span>
+            <span class="date mono" title={`${t("inventory.sortImport")} : ${new Date(r.imported_at).toLocaleString(i18n.locale)}`}>
+              {new Date(r.imported_at).toLocaleDateString(i18n.locale)}
+            </span>
             {#if r.priority}<span class="prio" title={t("others.priorityTooltip")}>★</span>{/if}
             <span class="st">
               {#if r.active !== null || r.showcase}
@@ -636,6 +649,17 @@
     margin-left: auto;
     color: var(--faint);
     font-size: 11px;
+  }
+  /* The library's own « clear all » (FilterBar): it lightens, never reddens. */
+  .clear {
+    padding: 0 6px;
+    background: none;
+    border: 0;
+    color: var(--muted2);
+    font-size: 11.5px;
+  }
+  .clear:hover {
+    color: var(--txt);
   }
   .facets {
     display: flex;
@@ -805,6 +829,13 @@
   }
   .nat.unknown {
     color: var(--yellow);
+  }
+  .date {
+    flex: none;
+    width: 70px;
+    color: var(--muted2);
+    font-size: 10.5px;
+    text-align: right;
   }
   .prio {
     flex: none;
