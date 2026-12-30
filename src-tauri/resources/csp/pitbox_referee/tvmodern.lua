@@ -62,12 +62,8 @@ local function valueOf(car)
   if app.retired(car.index) then return 'OUT' end
   if car.isInPitlane then return 'IN PIT' end
   if car.racePosition == 1 then return 'LEADER' end
-  -- A lap down, past the few metres where the lap counter and the spline disagree.
-  local ahead = timing.neighbour(car, -1)
-  local laps = ahead and math.floor(ahead.lapCount + ahead.splinePosition - car.lapCount - car.splinePosition - 0.05) or 0
-  if laps >= 1 then return '+' .. laps .. (laps == 1 and ' LAP' or ' LAPS') end
-  local ms = timing.interval(car)
-  return ms and string.format('+%.3f', ms / 1000) or ''
+  local said = timing.said(car)
+  return said and '+' .. said or ''
 end
 
 local ROWS, ROW_H = 11, 38

@@ -1629,6 +1629,7 @@ windows.install({
   out = function() return playerOut end,
   -- How the race is neutralised now, and whether a car is out of it.
   neutralised = pacing.neutralised,
+  progress = pacing.progress,
   retired = function(i)
     local s = was[i]
     return s ~= nil and (s.retired == true or s.blackFlag ~= nil)

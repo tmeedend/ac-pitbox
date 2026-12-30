@@ -42,8 +42,9 @@ L.WINDOWS = {
 }
 -- The windows away during a TV moment and back, at their place, when the
 -- camera comes back to the car (`store.tv_hide`): every one but the alert
--- and the result, which the TV replaces (its band, its sheet).
-local AWAY = { race = true, qualifying = true, standings = true, pitboard = true, stop = true, pace = true }
+-- and the result, which the TV replaces (its band, its sheet). The race
+-- strip goes whatever the setting: the TV gives the same.
+local AWAY = { race = true, qualifying = true, standings = true, pitboard = true, stop = true, pace = true, strip = true }
 local FADE_MS = 300
 -- How opaque a window draws now: below 1 while it fades back in.
 function L.alphaOf(def)
@@ -148,7 +149,7 @@ local function wanted(def)
   -- Over the line, nothing more to drive by: the result takes their place.
   local over = race and ac.getCar(0).isRaceFinished
   if def.id == 'strip' then
-    return race and not over and app.sim.isSessionStarted and app.neutralised() ~= 'formation' and not tv.moment() and stripOn()
+    return race and not over and app.sim.isSessionStarted and app.neutralised() ~= 'formation' and stripOn()
   end
   if def.id == 'pitboard' then return race and not over end
   if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil and not over end
@@ -230,7 +231,7 @@ end
 -- showed, shown back as it ends — at the place it had, the player's
 -- choice kept — fading in. Its phase is not followed meanwhile.
 local function away(def, a, on)
-  local moment = store.tv_hide and tv.moment()
+  local moment = (store.tv_hide or def.id == 'strip') and tv.moment()
   if moment and not def.away then
     def.away, def.wasShown = true, a:visible()
     if def.wasShown then a:setVisible(false) end

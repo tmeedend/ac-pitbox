@@ -26,17 +26,34 @@ function M.neighbour(car, step)
   return nil
 end
 
+-- The whole laps the car a place ahead has on `car`; the first few metres of
+-- one not counted, where the lap counter ticks a frame off the spline.
+function M.lapsDown(car)
+  local other = car.racePosition > 1 and M.neighbour(car, -1)
+  if not other then return 0 end
+  return math.max(0, math.floor(app.progress(other) - app.progress(car) - 0.002))
+end
+
 -- The gap from `car` to the car a place ahead, in milliseconds; from the
--- distance until both went past a same point. Nil for the first.
+-- distance until both went past a same point. Nil for the first, and a lap
+-- down: where the two are on the track says nothing then.
 function M.interval(car)
   local other = car.racePosition > 1 and M.neighbour(car, -1)
-  if not other then return nil end
+  if not other or M.lapsDown(car) > 0 then return nil end
   local mine, theirs = seen[car.index], seen[other.index]
   local point = mine and mine.point
   local a, b = point and mine.at[point], theirs and point and theirs.at[point]
   -- They passed there after us: the places have just changed.
   if a and b and a >= b then return a - b end
   return app.gapAhead(car)
+end
+
+-- `car`'s gap to the car a place ahead, as it is read: « 0.412 », « 1 LAP ».
+function M.said(car)
+  local laps = M.lapsDown(car)
+  if laps > 0 then return laps .. (laps == 1 and ' LAP' or ' LAPS') end
+  local ms = M.interval(car)
+  return ms and string.format('%.3f', ms / 1000) or nil
 end
 
 -- What `car`'s gap to the car ahead changed by over its last lap, below 0 when

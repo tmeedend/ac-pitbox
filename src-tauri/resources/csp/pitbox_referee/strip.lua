@@ -33,11 +33,12 @@ local function cell(x, w, name, value, aside, color)
 end
 
 -- A gap's cell: an arrow down when it shrinks, up when it grows, green when
--- that suits the player.
-local function gapCell(x, w, word, other, ms, trend, sign, shrinkingIsGood)
+-- that suits the player. `from`: the car behind of the two, whose gap it is.
+local function gapCell(x, w, word, other, from, sign, shrinkingIsGood)
   if not other then return cell(x, w, word, '-') end
+  local trend, said = timing.trend(from), timing.said(from)
   local moves = trend and math.abs(trend) >= STEADY_MS
-  local value = ms and string.format('%s%.3f', sign, ms / 1000) or '-'
+  local value = said and sign .. said or '-'
   local good = moves and (trend < 0) == shrinkingIsGood
   local color = good and C.goodText or C.warnText
   -- The room of the arrow, drawn after.
@@ -67,8 +68,8 @@ local function racing(app, car)
     laps and (laps - lap > 0 and (laps - lap) .. ' TO GO' or 'LAST LAP')
       or left and left > 0 and string.format('%d:%02d LEFT', math.floor(left / 60000), math.floor(left / 1000) % 60) or nil)
   local front, back = timing.neighbour(car, -1), timing.neighbour(car, 1)
-  x = gapCell(x, WIDTHS.gap, 'AHEAD', front, timing.interval(car), timing.trend(car), '+', true)
-  x = gapCell(x, WIDTHS.gap, 'BEHIND', back, back and timing.interval(back), back and timing.trend(back), '-', false)
+  x = gapCell(x, WIDTHS.gap, 'AHEAD', front, car, '+', true)
+  x = gapCell(x, WIDTHS.gap, 'BEHIND', back, back, '-', false)
   local best = tv.lapTime(car.bestLapTimeMs)
   cell(x, WIDTHS.last, 'LAST LAP', car.previousLapTimeMs > 0 and tv.lapTime(car.previousLapTimeMs) or '-',
     best ~= '' and 'BEST ' .. best or nil)

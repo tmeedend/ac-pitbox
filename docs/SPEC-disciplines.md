@@ -547,7 +547,8 @@ la vraie pour un incident : chacun ralentit où il est, à la même vitesse, san
 regroupement ni file. Sa fin est annoncée, le feu vert tombe 12 s après, où que
 soit le premier. Un incident qui dure plus de 30 s fait sortir la vraie, et
 l'appel du joueur aussi. Le joueur allé plus loin que la vitesse imposée ne le
-permet (même marge que le premier derrière la vraie) prend un drive-through ;
+permet (même marge que le premier derrière la vraie, comptée après cinq secondes pour
+freiner, et plus après son arrivée) prend un drive-through ;
 les dépassements ne sont pas jugés un à un.
 
 **Une IA coincée hors de la piste abandonne** : moins de 15 m en 20 s, et elle
@@ -767,7 +768,7 @@ Ce que montre chaque fenêtre :
   **Un écart est le temps entre deux passages au même point**, et sa tendance
   ce qu'il a changé au dernier tour face à la même voiture : flèche vers le bas
   quand il fond, verte quand c'est bon pour le joueur, ambre sinon ; rien sous
-  0,05 s. **Sous voiture de sécurité**, réelle ou virtuelle : la place, le tour
+  0,05 s ; à un tour ou plus, le nombre de tours. **Sous voiture de sécurité**, réelle ou virtuelle : la place, le tour
   ou « IN THIS LAP » au dernier, et ce qu'il faut tenir (15 m derrière qui, ou
   la vitesse). **Il suit l'époque** : rien en permanence avant que le pilote
   ait des écarts en direct, par la radio ou au volant — Grand Prix 1994,

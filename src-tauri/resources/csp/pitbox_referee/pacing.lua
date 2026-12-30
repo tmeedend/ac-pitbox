@@ -41,6 +41,9 @@ local SLOWER_PERCENT = 35
 -- safety car comes out; its end is said this long before the green.
 local VIRTUAL_MS = 30000
 local VIRTUAL_END_MS = 12000
+-- The player's ground is counted this long after it is called: the time to
+-- react and brake from full speed.
+local VIRTUAL_BRAKE_MS = 5000
 -- An AI still stopped on the track this long after the safety car came out is
 -- taken away, as marshals would: the race would never restart.
 local MARSHALS_MS = 60000
@@ -67,9 +70,11 @@ local requested = false
 local YELLOW_LAPS = 1
 local yellowUntil = nil
 
+-- The laps run, the one under way as its share from where the counter ticks.
 local function progress(car)
   return car.lapCount + (car.splinePosition - (lineAt() or 0)) % 1
 end
+M.progress = progress
 
 local function setPace(i, kmh)
   if i ~= 0 and canAct and physics.setAITopSpeed then physics.setAITopSpeed(i, kmh) end
@@ -387,7 +392,6 @@ end
 local function virtualSafetyCar()
   startPacing('virtual', nil, 1, runningOrder())
   local me = ac.getCar(0)
-  paced.lead = { time = sim.currentSessionTime, progress = progress(me) }
   note(me, 'virtual_safety_car', { pace_kmh = paced.kmh })
   tell(me, 'Virtual safety car: hold ' .. (lex.speedText(paced.kmh)), 'warn', { said = 'virtual safety car', all = true })
 end
@@ -619,6 +623,8 @@ local function safetyCarOut()
       if i ~= 0 then retire(ac.getCar(i), 'stopped') end
     end
   end
+  -- Blocked again before the last lap is said: it stays out.
+  if #blocked > 0 and not paced.lastLapSaid then paced.green = nil end
   if not paced.green and #blocked == 0 then
     paced.green = queueLeader().lapCount + CAUTION_LAPS
     note(ac.getCar(0), 'track_clear', { green_lap = paced.green })
@@ -632,6 +638,13 @@ end
 -- Under the virtual one: its end said once the track is clear, the safety car
 -- itself when the incident lasts.
 local function virtualOut()
+  local me = ac.getCar(0)
+  if me.isRaceFinished then
+    -- Past the flag, the player is held to nothing.
+    paced.lead = nil
+  elseif not paced.lead and sim.currentSessionTime - paced.since >= VIRTUAL_BRAKE_MS then
+    paced.lead = { time = sim.currentSessionTime, progress = progress(me) }
+  end
   local clear = #blocking() == 0
   if clear and not paced.endAt then
     paced.endAt = sim.currentSessionTime + VIRTUAL_END_MS
