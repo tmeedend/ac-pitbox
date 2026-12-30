@@ -46,6 +46,7 @@ pub mod grid;
 mod heats;
 pub mod hierarchy;
 pub mod knockout;
+pub mod laps;
 pub mod lock;
 pub mod model;
 pub mod playoffs;

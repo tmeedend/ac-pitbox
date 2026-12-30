@@ -161,7 +161,7 @@ fn drop_formation_laps(lines: &mut [ResultLine], formation: usize) {
             l.lap_ends_ms = racing.into_iter().map(|t| t.saturating_sub(green)).collect();
         }
         let ends: Vec<Vec<u64>> = race.iter().map(|l| l.lap_ends_ms.clone()).collect();
-        for (l, led) in race.iter_mut().zip(crate::raceresult::laps_led(&ends)) {
+        for (l, led) in race.iter_mut().zip(pitbox_championship::laps::laps_led(&ends)) {
             l.laps_led = led;
         }
     }
