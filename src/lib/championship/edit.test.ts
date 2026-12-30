@@ -495,7 +495,7 @@ describe("templateOf", () => {
     const short = endurance.map((s) => ({ ...s, duration: 12 }));
     expect(templateNamed(short, templates, "endurance")).toBe("endurance");
     expect(templateNamed(short, templates, undefined)).toBe("grand_prix");
-    expect(templateNamed(endurance, templates, "grand_prix"), "the advice first, whatever the lengths").toBe("grand_prix");
+    expect(templateNamed(endurance, templates, "grand_prix"), "its own lengths say it").toBe("endurance");
     expect(templateNamed(short.slice(1), templates, "endurance"), "its practice dropped").toBe("endurance");
   });
 
@@ -516,6 +516,14 @@ describe("templateOf", () => {
       }
     }
     expect(templateNamed(of("practice", ...q), all, "endurance_by_driver")).toBe("endurance_by_driver");
+  });
+
+  // CHAMP§5.1: a format picked as it is keeps its name, whatever is advised.
+  it("names a Grand Prix with three practices picked under a Grand Prix ruleset what it is", () => {
+    const three: Session[] = [gp[0], gp[0], ...gp];
+    const all = { ...templates, grand_prix_three_practices: three };
+    expect(templateNamed(three, all, "grand_prix")).toBe("grand_prix_three_practices");
+    expect(templateNamed(three.map((s) => ({ ...s, duration: 12 })), all, "grand_prix"), "changed: the advice").toBe("grand_prix");
   });
 
   it("names no weekend whose sessions are the user's own", () => {

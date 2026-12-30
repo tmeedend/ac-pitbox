@@ -111,11 +111,11 @@ function advisedTemplate(advised: string, templates: Partial<Record<Template, Se
   return advised.startsWith("grand_prix_knockout") ? "grand_prix_knockout" : "grand_prix";
 }
 
-/** The template that names a weekend whose lengths were changed: the one the
- * ruleset advises (`advised`) when it has the same sessions, its practices
- * counted or not; else the one it is, else the first of the same sessions,
- * else of the same ones but for the practices. A name only: `templateOf` says
- * whether applying it would change anything. */
+/** The template that names a weekend, its lengths changed or not: the one it
+ * is, lengths included — the ruleset's advice (`advised`) first —; else the
+ * advice when it has the same sessions, its practices counted or not; else the
+ * first of the same sessions, else of the same ones but for the practices. A
+ * name only: `templateOf` says whether applying it would change anything. */
 export function templateNamed(
   sessions: Session[],
   templates: Partial<Record<Template, Session[]>>,
@@ -125,9 +125,11 @@ export function templateNamed(
     l.flatMap((s) => (practices || s.kind !== "practice" ? [s.kind] : [])).join();
   const same = (l: Session[] | undefined, practices: boolean) => !!l && kinds(l, practices) === kinds(sessions, practices);
   const first = advised === undefined ? null : advisedTemplate(advised, templates);
-  if (first && same(templates[first], false)) return first;
+  const advice = first && templates[first];
+  if (advice && sameWeekend(advice, sessions)) return first;
   const exact = templateOf(sessions, templates);
   if (exact) return exact;
+  if (advice && same(advice, false)) return first;
   const all = Object.entries(templates) as [Template, Session[]][];
   return (all.find(([, l]) => same(l, true)) ?? all.find(([, l]) => same(l, false)))?.[0] ?? null;
 }
