@@ -388,7 +388,7 @@
       </div>
     </div>
 
-    <TwoFoldersNote folded />
+    <TwoFoldersNote />
 
     {#if scanError}<p class="errbox">{scanError}</p>{/if}
     {#if index?.stale && !running}

@@ -1,55 +1,51 @@
 <script lang="ts">
-  // Why a mod shows in the library and in the game, and that it takes up its
-  // space once (§2): several users read the two folders as two copies. Said
-  // where the link type is chosen, and folded in Files › Game folder.
+  // Why a mod shows in the library and in the game (§2): several users read
+  // the two folders as two copies. Folded, for Files › Game folder; where the
+  // link type is chosen, `ConfigFields` says the same around its two choices.
+  import DeployModeText from "./DeployModeText.svelte";
   import { t } from "$lib/i18n/index.svelte";
-
-  let { folded = false }: { folded?: boolean } = $props();
 </script>
 
-{#snippet text()}
-  <p><strong>{t("settings.twoFoldersOnce")}</strong> {t("settings.twoFoldersHow")}</p>
-  <p>{t("settings.twoFoldersWhy")}</p>
-{/snippet}
-
-{#if folded}
-  <details class="note">
-    <summary>{t("settings.twoFoldersTitle")}</summary>
-    {@render text()}
-  </details>
-{:else}
-  <div class="note boxed">
-    <div class="title">{t("settings.twoFoldersTitle")}</div>
-    {@render text()}
+<details>
+  <summary>{t("settings.twoFoldersTitle")}</summary>
+  <p>{t("settings.twoFoldersIntro")}</p>
+  <div class="modes">
+    <div>
+      <div class="name">{t("settings.deployHardlink")}</div>
+      <DeployModeText mode="hardlink" />
+    </div>
+    <div>
+      <div class="name">{t("settings.deploySymlink")}</div>
+      <DeployModeText mode="symlink" />
+    </div>
   </div>
-{/if}
+  <p>{t("settings.twoFoldersDelete")}</p>
+</details>
 
 <style>
-  .note {
-    max-width: 75ch;
+  details {
     font-size: 12px;
     line-height: 1.5;
     color: var(--txt2);
-  }
-  .boxed {
-    margin: 4px 0 8px;
-    padding: 10px 12px;
-    background: var(--panel2);
-    border: 1px solid var(--line);
-  }
-  .title {
-    color: var(--txt);
-    font-weight: 600;
   }
   summary {
     cursor: pointer;
     color: var(--blue);
   }
   p {
-    margin: 6px 0 0;
+    max-width: 90ch;
+    margin: 6px 0;
   }
-  strong {
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+  }
+  .modes > div {
+    flex: 1 1 320px;
+  }
+  .name {
     color: var(--txt);
-    font-weight: 700;
+    font-weight: 600;
   }
 </style>
