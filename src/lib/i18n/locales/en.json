@@ -5206,6 +5206,7 @@
       "spaceLosesDates": "Every date not run is rewritten, the ones set by hand included.",
       "spaceLosesWeather": "The real weather already read for {rounds} is read again for the new dates.",
       "spaceKeepsRun": "Rounds already run keep their date.",
+      "spaceBlocked": "No room before a round already run for {rounds}: their dates stay.",
       "spaceUndo": "“Back to the real dates” brings them back."
     }
   },

@@ -106,7 +106,9 @@
 
   /** Every date not run is rewritten: what is lost is said first. */
   async function space() {
-    const unrun = c.rounds.filter((r) => !run.includes(r.id));
+    // Tried on a copy first: a round with no room keeps its date, and loses nothing.
+    const blocked = spaceDates($state.snapshot(c), first, cadence, run, calendar);
+    const unrun = c.rounds.filter((r) => !run.includes(r.id) && !blocked.includes(r.id));
     const realLost = unrun.filter((r) => real.get(r.id) === r.date).length;
     const weatherLost = unrun.filter((r) => currentReading(r, 0)).length;
     const lines = [
@@ -114,6 +116,7 @@
       realLost ? t("championship.settings.spaceLosesReal", { rounds: counted("rounds", realLost) }) : t("championship.settings.spaceLosesDates"),
       ...(weatherLost ? [t("championship.settings.spaceLosesWeather", { rounds: counted("rounds", weatherLost) })] : []),
       ...(run.length ? [t("championship.settings.spaceKeepsRun")] : []),
+      ...(blocked.length ? [t("championship.settings.spaceBlocked", { rounds: counted("rounds", blocked.length) })] : []),
       ...(realLost ? [t("championship.settings.spaceUndo")] : []),
     ];
     const ok = await confirm(lines.join("\n\n"), { title: t("championship.season.space"), kind: "warning" });

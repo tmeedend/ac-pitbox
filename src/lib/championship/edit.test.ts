@@ -391,7 +391,8 @@ describe("the calendar", () => {
     const { c, ids } = dated();
     const [first, second, third] = dates(c) as string[];
     // Run last: the first still fits ahead of it, the second does not.
-    spaceDates(c, addDays(third, -5), 7, [ids[2]]);
+    const blocked = spaceDates(c, addDays(third, -5), 7, [ids[2]]);
+    expect(blocked.sort(), "the dialog says which stay").toEqual([ids[0], ids[1]].sort());
     expect(c.rounds.map((r) => r.id), "same order").toEqual(ids);
     expect(dates(c), "no room for the first two").toEqual([first, second, third]);
     spaceDates(c, addDays(third, -10), 7, [ids[2]]);

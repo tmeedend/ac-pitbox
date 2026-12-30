@@ -391,14 +391,15 @@ function freeDay(date: string, taken: Set<string>): string {
  * each next one `cadenceDays` after the one before. A round already run
  * (`run`) keeps its date, and the order of the rounds never changes: one
  * ahead of a run round with no room left before it keeps its date too. The
- * real dates are kept to be put back. */
+ * real dates are kept to be put back. Returns the rounds left where they were
+ * for lack of room. */
 export function spaceDates(
   c: Championship,
   start: string,
   cadenceDays: number,
   run: readonly string[] = [],
   calendar: readonly string[] = [],
-): void {
+): string[] {
   const step = Math.max(1, Math.round(cadenceDays));
   const real = realDates(c, calendar);
   let previous: string | null = null;
@@ -408,12 +409,17 @@ export function spaceDates(
   });
   // Backwards, each round under the one after it.
   let ceiling: string | null = null;
+  const blocked: string[] = [];
   for (let i = c.rounds.length - 1; i >= 0; i--) {
     const r = c.rounds[i];
     if (real.has(r.id)) r.real_date = real.get(r.id);
-    if (!run.includes(r.id) && (ceiling === null || targets[i] < ceiling)) r.date = targets[i];
+    if (!run.includes(r.id)) {
+      if (ceiling === null || targets[i] < ceiling) r.date = targets[i];
+      else blocked.push(r.id);
+    }
     ceiling = r.date;
   }
+  return blocked;
 }
 
 /** The rounds « Back to the real dates » moves, with the date each takes:

@@ -5206,6 +5206,7 @@
       "spaceLosesDates": "Toutes les dates non courues sont réécrites, celles posées à la main comprises.",
       "spaceLosesWeather": "La météo réelle déjà lue pour {rounds} sera relue aux nouvelles dates.",
       "spaceKeepsRun": "Les manches déjà courues gardent leur date.",
+      "spaceBlocked": "Pas de place avant une manche déjà courue pour {rounds} : dates inchangées.",
       "spaceUndo": "« Revenir aux vraies dates » les rend."
     }
   },
