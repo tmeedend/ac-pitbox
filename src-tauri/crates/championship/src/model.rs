@@ -256,6 +256,11 @@ pub struct Round {
     /// proposed draft, kept to be shown beside the date given (CHAMP§5.5).
     #[serde(default)]
     pub date_note: Option<String>,
+    /// The date the real season ran the round, `YYYY-MM-DD`, kept so that
+    /// spaced dates can be put back (CHAMP§5.6). `None`: a round of no real
+    /// season, or one saved before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub real_date: Option<String>,
     /// The round's own name (« Australian GP »), when its author gave one.
     #[serde(default)]
     pub name: Option<String>,
@@ -308,6 +313,8 @@ struct RoundIn {
     #[serde(default)]
     date_note: Option<String>,
     #[serde(default)]
+    real_date: Option<String>,
+    #[serde(default)]
     name: Option<String>,
     #[serde(default)]
     overrides: ConditionOverrides,
@@ -344,6 +351,7 @@ impl From<RoundIn> for Round {
             track_layout: r.track_layout,
             date: r.date,
             date_note: r.date_note,
+            real_date: r.real_date,
             name: r.name,
             overrides: r.overrides,
             weather_seed: r.weather_seed,
@@ -615,5 +623,21 @@ impl Championship {
 
     pub fn player(&self) -> Option<&Entry> {
         self.entries.iter().find(|e| e.is_player)
+    }
+}
+
+#[cfg(test)]
+mod real_date_tests {
+    use super::Round;
+
+    /// CHAMP§5.6: a round saved before the real date was kept has none.
+    #[test]
+    fn a_round_saved_without_a_real_date_reads_as_before() {
+        let old = r#"{"id":"r1","track_id":"spa","date":"2026-03-08","weather_seed":"1","sessions":[]}"#;
+        let round: Round = serde_json::from_str(old).expect("the old format");
+        assert_eq!(round.real_date, None, "no real date invented");
+        assert_eq!(round.date.as_deref(), Some("2026-03-08"), "its date stays");
+        let written = serde_json::to_string(&round).unwrap();
+        assert!(!written.contains("real_date"), "and none is written");
     }
 }

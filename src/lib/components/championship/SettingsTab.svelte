@@ -4,6 +4,8 @@
   // music — and one line per setting. A round inherits the « every round » ones
   // until it sets its own, and the line says how many did.
   import { onMount } from "svelte";
+  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { currentReading } from "$lib/championship/realWeather";
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import type {
@@ -18,7 +20,10 @@
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import {
     applySeasonFormat,
-    regenerateDates,
+    onRealDates,
+    realDates,
+    restoreRealDates,
+    spaceDates,
     setCategoryShift,
     setSeasonCondition,
     templateOf,
@@ -80,14 +85,40 @@
   /** CHAMP§5.6: two weeks between rounds unless the season says otherwise. */
   const DEFAULT_CADENCE = 14;
   const cadence = $derived(c.settings.cadence_days ?? DEFAULT_CADENCE);
-  /** Every date is rewritten: asked twice, the hand-set ones included. */
-  let confirmRegenerate = $state(false);
-  function regenerate() {
-    confirmRegenerate = false;
-    void edit((x) =>
-      regenerateDates(x, x.settings.first_date ?? view.calendar_start, x.settings.cadence_days ?? DEFAULT_CADENCE),
-    );
+  const calendar = $derived(view.ruleset.real?.calendar.map((r) => r.date) ?? []);
+  const run = $derived(view.locks.started_rounds);
+  const real = $derived(realDates(c, calendar));
+  const isReal = $derived(onRealDates(c, calendar));
+  const offReal = $derived(c.rounds.some((r) => !run.includes(r.id) && real.has(r.id) && real.get(r.id) !== r.date));
+  const realName = $derived(t("championship.settings.realCalendar", { year: view.ruleset.season ?? "" }).trim());
+  const first = $derived(c.settings.first_date ?? view.calendar_start);
+  const datesRange = $derived(
+    c.rounds.length
+      ? t("championship.settings.datesRange", {
+          rounds: counted("rounds", c.rounds.length),
+          first: day(c.rounds[0].date ?? ""),
+          last: day(c.rounds.at(-1)!.date ?? ""),
+        })
+      : "",
+  );
+
+  /** Every date not run is rewritten: what is lost is said first. */
+  async function space() {
+    const unrun = c.rounds.filter((r) => !run.includes(r.id));
+    const realLost = unrun.filter((r) => real.get(r.id) === r.date).length;
+    const weatherLost = unrun.filter((r) => currentReading(r, 0)).length;
+    const lines = [
+      t("championship.settings.spaceAsk", { n: cadence, date: day(first) }),
+      realLost ? t("championship.settings.spaceLosesReal", { count: realLost }) : t("championship.settings.spaceLosesDates"),
+      ...(weatherLost ? [t("championship.settings.spaceLosesWeather", { count: weatherLost })] : []),
+      ...(run.length ? [t("championship.settings.spaceKeepsRun")] : []),
+      ...(realLost ? [t("championship.settings.spaceUndo")] : []),
+    ];
+    const ok = await confirm(lines.join("\n\n"), { title: t("championship.season.space"), kind: "warning" });
+    if (!ok) return;
+    await edit((x) => spaceDates(x, first, cadence, $state.snapshot(run), calendar));
   }
+  const backToReal = () => edit((x) => restoreRealDates(x, $state.snapshot(run), calendar));
 
   /** A launched season keeps its ruleset and its weekend format (CHAMP§3.2):
    * both stay shown, read-only, with the reason. */
@@ -306,16 +337,21 @@
       </SettingRow>
 
       <h2 class="lbl-sub">{t("championship.season.calendar")}</h2>
-      <SettingRow label={t("championship.settings.dates")} value={day(c.settings.first_date ?? view.calendar_start)}>
-        {#snippet note()}<span>{t("championship.settings.everyDays", { n: cadence })}</span>{/snippet}
+      <SettingRow label={t("championship.settings.dates")} value={isReal ? realName : t("championship.settings.chosenDates")}>
+        {#snippet note()}<span>{datesRange}</span>{/snippet}
+        {#snippet control()}
+          {#if offReal}
+            <button class="btn" type="button" onclick={() => void backToReal()}>{t("championship.season.backToReal")}</button>
+          {/if}
+          <button class="btn" type="button" disabled={c.rounds.length === 0} onclick={() => void space()}>
+            {t("championship.season.space")}
+          </button>
+        {/snippet}
         {#snippet editor()}
           <div class="row">
             <label
               ><span class="lbl">{t("championship.season.firstDate")}</span>
-              <DateInput
-                value={c.settings.first_date ?? view.calendar_start}
-                onchange={(d) => void edit((x) => (x.settings.first_date = d))}
-              /></label
+              <DateInput value={first} onchange={(d) => void edit((x) => (x.settings.first_date = d))} /></label
             >
             <div>
               <span class="lbl">{t("championship.season.cadence")}</span>
@@ -326,19 +362,6 @@
                 onchange={(n: number) => void edit((x) => (x.settings.cadence_days = n))}
               />
             </div>
-            {#if confirmRegenerate}
-              <div>
-                <span class="lbl">{t("championship.season.regenerateConfirm")}</span>
-                <span class="acts">
-                  <button class="btn btn-primary" type="button" onclick={regenerate}>{t("championship.season.regenerate")}</button>
-                  <button class="btn" type="button" onclick={() => (confirmRegenerate = false)}>{t("common.cancel")}</button>
-                </span>
-              </div>
-            {:else}
-              <button class="btn" type="button" disabled={c.rounds.length === 0} onclick={() => (confirmRegenerate = true)}>
-                {t("championship.season.regenerate")}
-              </button>
-            {/if}
           </div>
         {/snippet}
       </SettingRow>
@@ -565,10 +588,6 @@
   .reset:disabled {
     color: var(--faint);
     cursor: not-allowed;
-  }
-  .acts {
-    display: flex;
-    gap: 6px;
   }
   .row {
     display: flex;

@@ -4040,8 +4040,6 @@
       "calendar": "Calendar",
       "firstDate": "First round",
       "cadence": "Days between rounds",
-      "regenerate": "Regenerate the dates",
-      "regenerateConfirm": "Every round's date is rewritten, in the current order.",
       "name": "Name",
       "author": "Author",
       "dates": "Created on {created} · last modified on {updated}",
@@ -4069,7 +4067,9 @@
       "backToDraft": "Back to draft",
       "roundOf": "Round {n} of {count}",
       "categoryShift": "Driver category bands",
-      "more": "Picture, duplicate, export, delete"
+      "more": "Picture, duplicate, export, delete",
+      "space": "Space the rounds evenly…",
+      "backToReal": "Back to the real dates"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -5187,7 +5187,16 @@
       },
       "lengthsValue": "Practice {practice} min · qualifying {qualifying} min · race {laps} laps",
       "clockReal": "clock at real speed",
-      "clockFaster": "clock {n} times faster"
+      "clockFaster": "clock {n} times faster",
+      "realCalendar": "Real calendar {year}",
+      "chosenDates": "Your dates",
+      "datesRange": "{rounds}, {first} to {last}",
+      "spaceAsk": "Put a round every {n} days from {date}?",
+      "spaceLosesReal": "Lost: the real dates of {count} rounds.",
+      "spaceLosesDates": "Every date not run is rewritten, the ones set by hand included.",
+      "spaceLosesWeather": "The real weather already read for {count} rounds is read again for the new dates.",
+      "spaceKeepsRun": "Rounds already run keep their date.",
+      "spaceUndo": "“Back to the real dates” brings them back."
     }
   },
   "linkList": {

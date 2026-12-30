@@ -4040,8 +4040,6 @@
       "calendar": "Calendrier",
       "firstDate": "Première manche",
       "cadence": "Jours entre deux manches",
-      "regenerate": "Régénérer les dates",
-      "regenerateConfirm": "La date de chaque manche est réécrite, dans l'ordre actuel.",
       "name": "Nom",
       "author": "Auteur",
       "dates": "Créé le {created} · modifié le {updated}",
@@ -4069,7 +4067,9 @@
       "backToDraft": "Revenir au brouillon",
       "roundOf": "Manche {n} sur {count}",
       "categoryShift": "Plages des catégories de pilote",
-      "more": "Image, dupliquer, exporter, supprimer"
+      "more": "Image, dupliquer, exporter, supprimer",
+      "space": "Espacer les manches régulièrement…",
+      "backToReal": "Revenir aux vraies dates"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -5187,7 +5187,16 @@
       },
       "lengthsValue": "Essais {practice} min · qualification {qualifying} min · course {laps} tours",
       "clockReal": "horloge à vitesse réelle",
-      "clockFaster": "horloge {n} fois plus rapide"
+      "clockFaster": "horloge {n} fois plus rapide",
+      "realCalendar": "Calendrier réel {year}",
+      "chosenDates": "Vos dates",
+      "datesRange": "{rounds}, du {first} au {last}",
+      "spaceAsk": "Placer une manche tous les {n} jours à partir du {date} ?",
+      "spaceLosesReal": "Perdu : les vraies dates de {count} manche(s).",
+      "spaceLosesDates": "Toutes les dates non courues sont réécrites, celles posées à la main comprises.",
+      "spaceLosesWeather": "La météo réelle déjà lue pour {count} manche(s) sera relue aux nouvelles dates.",
+      "spaceKeepsRun": "Les manches déjà courues gardent leur date.",
+      "spaceUndo": "« Revenir aux vraies dates » les rend."
     }
   },
   "linkList": {

@@ -24,7 +24,9 @@ import {
   renameTable,
   originOf,
   readCondition,
-  regenerateDates,
+  onRealDates,
+  restoreRealDates,
+  spaceDates,
   resetRoundFormat,
   roundLaps,
   scaleLabel,
@@ -372,10 +374,36 @@ describe("the calendar", () => {
     expect(c.rounds.find((r) => r.id === ids[0])?.date).toBe("1991-03-10");
   });
 
-  it("regenerates the dates in the current order", () => {
+  it("spaces the dates in the current order", () => {
     const { c } = dated();
-    regenerateDates(c, "1991-04-28", 7);
+    spaceDates(c, "1991-04-28", 7);
     expect(dates(c)).toEqual(["1991-04-28", "1991-05-05", "1991-05-12"]);
+  });
+
+  it("never moves a round already run, and spaces the next ones after it", () => {
+    const { c, ids } = dated();
+    const first = c.rounds[0].date;
+    spaceDates(c, "1999-01-01", 7, [ids[0]]);
+    expect(dates(c)).toEqual([first, addDays(first!, 7), addDays(first!, 14)]);
+  });
+
+  it("puts the real dates back after spacing, on a season saved before they were kept", () => {
+    const { c } = dated();
+    const calendar = dates(c) as string[];
+    expect(onRealDates(c, calendar), "on them to begin with").toBe(true);
+    spaceDates(c, "1999-01-01", 7, [], calendar);
+    expect(onRealDates(c, calendar), "no longer").toBe(false);
+    restoreRealDates(c, [], calendar);
+    expect(dates(c)).toEqual(calendar);
+  });
+
+  it("invents no real date once the old season has left them", () => {
+    const { c } = dated();
+    const calendar = dates(c) as string[];
+    spaceDates(c, "1999-01-01", 7);
+    expect(onRealDates(c, calendar)).toBe(false);
+    restoreRealDates(c, [], calendar);
+    expect(dates(c)).toEqual(["1999-01-01", "1999-01-08", "1999-01-15"]);
   });
 
   it("adds days across a month and a year", () => {

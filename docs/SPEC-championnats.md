@@ -462,9 +462,16 @@ qui suit la dernière, et la supprimer ne déplace pas les autres.
   dans une saison 1991 donneraient une année des années 2010.
 - **La première manche tombe par défaut le deuxième dimanche de mars** de cette
   année ; les courses, le dimanche.
-- **« Régénérer les dates »** rééchelonne l'ordre courant à partir de ces deux
-  réglages : la première manche à la date de départ, chacune des suivantes une
-  cadence plus loin. L'ordre ne change pas, seules les dates.
+- **« Espacer les manches régulièrement… »** replace l'ordre courant à partir de
+  ces deux réglages : la première manche à la date de départ, chacune des
+  suivantes une cadence après la précédente. Il dit avant de le faire ce qui est
+  perdu — les vraies dates, la météo réelle déjà lue, les dates posées à la
+  main. **Une manche déjà courue ne change jamais de date.**
+- **Une manche garde sa date réelle** (`real_date`, facultatif) : la ligne des
+  réglages dit « Calendrier réel 2026 » quand les manches sont à leurs vraies
+  dates, et **« Revenir aux vraies dates »** les rend aux manches que la saison
+  réelle connaît. Une saison enregistrée avant ce champ n'en déduit une que
+  tant que toutes ses manches sont sur des dates du calendrier réel.
 
 ### 5.7 Déplacer une manche
 

@@ -153,6 +153,7 @@ async function fill(
     // A real round on its real date, an added one at the cadence; the others
     // are dated on save (CHAMP§5.6).
     round.date = roundDate(p);
+    round.real_date = p.real?.date ?? null;
     // The plan is the round's, drawn on its own seed (METEO§5.5).
     if (drawn) round.overrides.weather = drawn;
     const { metres } = await trackFacts(p.track.id_interne, p.layout);

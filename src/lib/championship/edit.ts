@@ -359,11 +359,66 @@ export function setRoundDate(c: Championship, id: string, date: string): DateCha
   return { taken: false, from, to: c.rounds.findIndex((r) => r.id === id) };
 }
 
-/** « Regenerate the dates » (CHAMP§5.6): the rounds in their order, the first
- * at `start`, each next one `cadenceDays` later. */
-export function regenerateDates(c: Championship, start: string, cadenceDays: number): void {
+/** The date the real season ran a round, `calendar` being its dates: the one
+ * kept on the round, else its own while every round still sits on a real date
+ * (a season saved before the real date was kept). */
+export function realDates(c: Championship, calendar: readonly string[]): Map<string, string> {
+  const known = new Set(calendar);
+  const untouched = c.rounds.every((r) => r.date !== null && known.has(r.date));
+  return new Map(
+    c.rounds.flatMap((r) => {
+      const real = r.real_date ?? (untouched ? r.date : null);
+      return real ? [[r.id, real] as const] : [];
+    }),
+  );
+}
+
+/** The dates are the real season's: every round it knows sits on its own. */
+export function onRealDates(c: Championship, calendar: readonly string[]): boolean {
+  const real = realDates(c, calendar);
+  return real.size > 0 && c.rounds.every((r) => !real.has(r.id) || real.get(r.id) === r.date);
+}
+
+/** A free day at or after `date`, two rounds never sharing one. */
+function freeDay(date: string, taken: Set<string>): string {
+  let day = date;
+  while (taken.has(day)) day = addDays(day, 1);
+  taken.add(day);
+  return day;
+}
+
+/** « Space the rounds evenly… » (CHAMP§5.6): the rounds in their order, the
+ * first at `start`, each next one `cadenceDays` after the one before. A round
+ * already run (`run`) keeps its date, and the real dates are kept to be put
+ * back. */
+export function spaceDates(
+  c: Championship,
+  start: string,
+  cadenceDays: number,
+  run: readonly string[] = [],
+  calendar: readonly string[] = [],
+): void {
   const step = Math.max(1, Math.round(cadenceDays));
-  c.rounds.forEach((r, i) => (r.date = addDays(start, i * step)));
+  const real = realDates(c, calendar);
+  const taken = new Set(c.rounds.flatMap((r) => (run.includes(r.id) && r.date ? [r.date] : [])));
+  let previous: string | null = null;
+  for (const r of c.rounds) {
+    if (real.has(r.id)) r.real_date = real.get(r.id);
+    if (!run.includes(r.id)) r.date = freeDay(previous ? addDays(previous, step) : start, taken);
+    previous = r.date;
+  }
+}
+
+/** « Back to the real dates » (CHAMP§5.6): every round not run that the real
+ * season knows takes its date back; the others keep theirs, a day later when
+ * a real one takes it. */
+export function restoreRealDates(c: Championship, run: readonly string[], calendar: readonly string[]): void {
+  const real = realDates(c, calendar);
+  const moves = (r: Round) => !run.includes(r.id) && real.has(r.id);
+  const taken = new Set(c.rounds.flatMap((r) => (run.includes(r.id) && r.date ? [r.date] : [])));
+  for (const r of c.rounds.filter(moves)) r.date = freeDay(real.get(r.id)!, taken);
+  for (const r of c.rounds.filter((r) => !moves(r) && !run.includes(r.id) && r.date)) r.date = freeDay(r.date!, taken);
+  c.rounds.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
 }
 
 /** A condition both the season and an override carry — the same names. */

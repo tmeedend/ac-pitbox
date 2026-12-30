@@ -524,6 +524,7 @@ pub(crate) mod tests {
             overrides: Default::default(),
             weather_seed: 1,
             real_weather: None,
+            real_date: None,
             format_overridden: false,
             days: Default::default(),
             sessions: crate::format::Template::GrandPrix.sessions(),
@@ -1282,7 +1283,10 @@ pub(crate) mod tests {
     /// CHAMP§9.3: a class's teams table holds the teams running in that class.
     #[test]
     fn a_class_table_lists_its_own_teams_only() {
-        let mut entries: Vec<Entry> = [("a", "one"), ("b", "two")].iter().map(|(id, team)| entry(id, Some(team))).collect();
+        let mut entries: Vec<Entry> = [("a", "one"), ("b", "two")]
+            .iter()
+            .map(|(id, team)| entry(id, Some(team)))
+            .collect();
         for (e, class) in entries.iter_mut().zip(["c1", "c2"]) {
             e.car_class = Some(class.into());
         }
@@ -1304,8 +1308,11 @@ pub(crate) mod tests {
             ..Ruleset::default()
         };
         let s = standings(&c, &race("r1", &["a", "b"]), &[], &r, false);
-        let teams: Vec<Vec<&str>> =
-            s.classes.iter().map(|t| t.teams.iter().map(|x| x.team_id.as_str()).collect()).collect();
+        let teams: Vec<Vec<&str>> = s
+            .classes
+            .iter()
+            .map(|t| t.teams.iter().map(|x| x.team_id.as_str()).collect())
+            .collect();
         assert_eq!(teams, [vec!["one"], vec!["two"]], "each class its own teams");
         assert_eq!(s.teams.len(), 2, "the overall table keeps them all");
     }
