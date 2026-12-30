@@ -387,10 +387,11 @@ function freeDay(date: string, taken: Set<string>): string {
   return day;
 }
 
-/** « Space the rounds evenly… » (CHAMP§5.6): the rounds in their order, the
- * first at `start`, each next one `cadenceDays` after the one before. A round
- * already run (`run`) keeps its date, and the real dates are kept to be put
- * back. */
+/** « Space the rounds evenly… » (CHAMP§5.6): the first round at `start`,
+ * each next one `cadenceDays` after the one before. A round already run
+ * (`run`) keeps its date, and the order of the rounds never changes: one
+ * ahead of a run round with no room left before it keeps its date too. The
+ * real dates are kept to be put back. */
 export function spaceDates(
   c: Championship,
   start: string,
@@ -400,12 +401,18 @@ export function spaceDates(
 ): void {
   const step = Math.max(1, Math.round(cadenceDays));
   const real = realDates(c, calendar);
-  const taken = new Set(c.rounds.flatMap((r) => (run.includes(r.id) && r.date ? [r.date] : [])));
   let previous: string | null = null;
-  for (const r of c.rounds) {
+  const targets = c.rounds.map((r) => {
+    previous = run.includes(r.id) && r.date ? r.date : previous ? addDays(previous, step) : start;
+    return previous;
+  });
+  // Backwards, each round under the one after it.
+  let ceiling: string | null = null;
+  for (let i = c.rounds.length - 1; i >= 0; i--) {
+    const r = c.rounds[i];
     if (real.has(r.id)) r.real_date = real.get(r.id);
-    if (!run.includes(r.id)) r.date = freeDay(previous ? addDays(previous, step) : start, taken);
-    previous = r.date;
+    if (!run.includes(r.id) && (ceiling === null || targets[i] < ceiling)) r.date = targets[i];
+    ceiling = r.date;
   }
 }
 

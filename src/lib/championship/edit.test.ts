@@ -387,6 +387,17 @@ describe("the calendar", () => {
     expect(dates(c)).toEqual([first, addDays(first!, 7), addDays(first!, 14)]);
   });
 
+  it("never changes the order around a round already run", () => {
+    const { c, ids } = dated();
+    const [first, second, third] = dates(c) as string[];
+    // Run last: the first still fits ahead of it, the second does not.
+    spaceDates(c, addDays(third, -5), 7, [ids[2]]);
+    expect(c.rounds.map((r) => r.id), "same order").toEqual(ids);
+    expect(dates(c), "no room for the first two").toEqual([first, second, third]);
+    spaceDates(c, addDays(third, -10), 7, [ids[2]]);
+    expect(dates(c), "both fit").toEqual([addDays(third, -10), addDays(third, -3), third]);
+  });
+
   it("puts the real dates back after spacing, on a season saved before they were kept", () => {
     const { c } = dated();
     const calendar = dates(c) as string[];

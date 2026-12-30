@@ -1039,9 +1039,7 @@ pastille `livery.png` ni de « dont N ajouté ».
       copie des données, à 1280, 1920 et 2560 px.
       **Vu en passant, non traité** :
       - les durées des réglages ne s'appliquent à aucune manche qui porte les
-        siennes : sur une saison réelle, la ligne le dit mais ne sert à rien ;
-      - espacer les dates alors qu'une manche non courue précède une manche
-        courue peut changer l'ordre des manches.
+        siennes : sur une saison réelle, la ligne le dit mais ne sert à rien .
       **Hors périmètre, à ne pas corriger en passant** : les six premières
       manches de 2005, l'Hyperpole, les week-ends mixtes du GT 2016.
 - [ ] **Refonte des écrans de championnat (2026-12-11).** Instruction :
