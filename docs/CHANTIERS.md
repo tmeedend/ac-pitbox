@@ -70,7 +70,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Fiche en showroom** | la mise en page des fiches voiture et circuit est adoptée ; reste à garder le focus dans les autres fenêtres de l'app | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Modes de CSP dans la galerie des types** | rien d'implémenté ; le format est lu dans le code de CM et de CSP (2026-12-30) ; à essayer d'abord : lancer un de ces modes par notre `presetFile` | SESSION§1.1, `docs/CHANTIERS.md` |
-| **Arrêts de l'IA et voiture de sécurité physique** | lot 1 fait (2026-12-30) : de quoi essayer les appels de CSP en jeu, boutons, trace et protocole ; E9 joué ; restent les essais E10 et E11, puis le lot 2 écrit d'après eux ; un doute sur `holdAI` | `docs/essais-championnats/README.md`, `docs/CHANTIERS.md` |
+| **Arrêts de l'IA et voiture de sécurité physique** | lot 1 fait (2026-12-30) : de quoi essayer les appels de CSP en jeu, boutons, trace et protocole ; E9 et E10 joués ; reste E11, puis le lot 2 écrit d'après eux ; un doute sur `holdAI` | `docs/essais-championnats/README.md`, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), deux étapes de l'assistant de création de championnat, et trois blocs de `pitbox_referee.lua` ; un essai en jeu de `pacing.lua` | `docs/CHANTIERS.md` |
 
 ---
@@ -83,11 +83,12 @@ jeu : le lot 1 ne livre que de quoi les essayer (`probes.lua`, dans la fenêtre
 de test, jamais dans une version livrée). Le comportement en course n'a pas
 changé.
 
-- [ ] **Les essais E10 et E11** (`docs/essais-championnats/README.md`) ;
+- [ ] **La fin de E10, et E11** (`docs/essais-championnats/README.md`) ;
       leurs résultats vont dans `csp-en-jeu.md`. E9 est joué (essai J) : appel
-      au stand, plein et gomme marchent. E10 est à
-      rejouer : demandée une fois, l'attente n'a pas retenu l'IA à son stand ;
-      trois façons renouvelées à chaque image l'attendent (`probes.lua`).
+      au stand, plein et gomme marchent. E10 aussi, pour
+      l'essentiel (essai K) : une IA attend à son stand en course et en sort
+      seule. Restent : les autres suivent-elles une voiture à 80 km/h, et une
+      attente de plusieurs tours tient-elle sans abandon ?
 - [ ] **Le doute sur `holdAI`** (DISC§12.3) : il appelle
       `overrideAIRequestedFuel(i, litres)` sans troisième argument, ce qui vaut
       « ravitailler après 10 000 tours ». Une IA du Groupe C pourrait ne plus
