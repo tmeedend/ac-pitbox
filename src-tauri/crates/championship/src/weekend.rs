@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::conditions::ConditionOverrides;
 use crate::format::SessionKind;
-use crate::model::{Placed, Round, SeasonSettings, Session};
+use crate::model::{Placed, ResultLine, Round, SeasonSettings, Session};
 
 /// One start of the game, deduced from the sessions. It has no id of its own:
 /// it is known by its first session.
@@ -45,6 +45,13 @@ impl Launch {
     /// Where the session of rank `rank` stands in this launch.
     pub fn position_of(&self, rank: usize) -> Option<usize> {
         self.sessions.iter().position(|s| *s == rank)
+    }
+
+    /// Whether this launch of round `round_id` has a result.
+    pub fn ran(&self, round_id: &str, results: &[ResultLine]) -> bool {
+        results
+            .iter()
+            .any(|x| x.round_id == round_id && self.position_of(x.session).is_some())
     }
 }
 

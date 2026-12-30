@@ -153,13 +153,7 @@ fn shown_round(champ: &Championship, lines: &[ResultLine]) -> Option<usize> {
     champ
         .rounds
         .iter()
-        .position(|r| {
-            r.launches(&champ.settings).last().is_none_or(|l| {
-                !lines
-                    .iter()
-                    .any(|x| x.round_id == r.id && l.position_of(x.session).is_some())
-            })
-        })
+        .position(|r| r.launches(&champ.settings).last().is_none_or(|l| !l.ran(&r.id, lines)))
         .or(champ.rounds.len().checked_sub(1))
 }
 

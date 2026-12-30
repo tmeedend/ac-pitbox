@@ -249,13 +249,10 @@ fn simulate_teammates(lines: &mut [ResultLine], champ: &Championship, ruleset: &
 /// screen counts it.
 pub fn season_complete(champ: &Championship, results: &[ResultLine]) -> bool {
     !champ.rounds.is_empty()
-        && champ.rounds.iter().all(|r| {
-            r.launches(&champ.settings).last().is_none_or(|l| {
-                results
-                    .iter()
-                    .any(|x| x.round_id == r.id && l.position_of(x.session).is_some())
-            })
-        })
+        && champ
+            .rounds
+            .iter()
+            .all(|r| r.launches(&champ.settings).last().is_none_or(|l| l.ran(&r.id, results)))
 }
 
 /// The seed the launch's weather was drawn from, as the journal kept it

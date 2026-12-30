@@ -502,9 +502,7 @@ fn round_views(
                                 && pitbox_championship::grid::game_builds(&champ.settings, r, rank)
                         })
                         .collect(),
-                    run: lines
-                        .iter()
-                        .any(|x| x.round_id == r.id && w.launch.position_of(x.session).is_some()),
+                    run: w.launch.ran(&r.id, lines),
                     passed: false,
                     sessions: w.launch.sessions,
                     day: w.launch.day,
