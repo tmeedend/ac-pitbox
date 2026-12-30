@@ -107,7 +107,7 @@
   {#if me}
     <div class="season">
       {t("championship.return.standing", { n: me.position, points: me.points })}
-      {#if me.moved}<MovedPlaces moved={me.moved} />{/if}
+      {#if me.moved}<span class="moved"><MovedPlaces moved={me.moved} /></span>{/if}
     </div>
   {/if}
 </SeasonBanner>
@@ -144,5 +144,10 @@
   }
   .season {
     font-size: 14px;
+  }
+  /* Red and green do not read on a photo: a ground of their own. */
+  .moved {
+    padding: 1px 5px;
+    background: rgb(0 0 0 / 0.8);
   }
 </style>

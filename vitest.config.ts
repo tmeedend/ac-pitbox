@@ -20,6 +20,8 @@ export default defineConfig({
     alias: { $lib: fileURLToPath(new URL("./src/lib", import.meta.url)) },
   },
   test: {
+    // A stylesheet imported `?raw` is empty without it (`bannerContrast.test.ts`).
+    css: true,
     include: ["src/**/*.test.ts"],
     environment: "node",
   },

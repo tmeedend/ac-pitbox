@@ -247,9 +247,11 @@
   .place :global(img.outline.in) {
     opacity: 0.35;
   }
+  /* Never lighter than what the text below needs over a white photo: 4.5:1,
+     held by `bannerContrast.test.ts`. */
   .shade {
     width: 100%;
-    background: linear-gradient(90deg, rgb(0 0 0 / 0.74), rgb(0 0 0 / 0.56) 34%, #000 60%);
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.76), rgb(0 0 0 / 0.66) 34%, #000 60%);
   }
   .card .shade {
     background: linear-gradient(90deg, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.4) 25%, #000 60%);
@@ -290,6 +292,9 @@
     gap: 6px;
     padding: 24px 28px;
     color: var(--txt);
+    /* The greys are made for the panels: over a photo they do not read. */
+    --muted: var(--txt2);
+    --faint: var(--txt2);
   }
   /* Too narrow for the two side by side: the text keeps its ground. */
   @container (max-width: 720px) {

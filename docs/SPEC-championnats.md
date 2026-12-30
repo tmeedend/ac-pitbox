@@ -1192,7 +1192,8 @@ manche est rejouable à l'identique.
 n'y est pas** : aucune illustration générique, rien de téléchargé. La liste,
 l'accueil d'une saison et le retour de course partagent **un seul bandeau** :
 le circuit à gauche, assombri et fondu vers le noir, la voiture du joueur à
-droite dans sa livrée, le texte par-dessus à gauche.
+droite dans sa livrée, le texte par-dessus à gauche. **Ce texte se lit sur
+toute photo**, même blanche : au moins 4,5:1 de contraste.
 
 - **La voiture** est l'image de l'onglet Plateau : la vignette régénérée quand
   l'option est allumée (`GRILLE§5.6`), sinon l'aperçu de sa livrée, sinon celui
