@@ -495,8 +495,27 @@ describe("templateOf", () => {
     const short = endurance.map((s) => ({ ...s, duration: 12 }));
     expect(templateNamed(short, templates, "endurance")).toBe("endurance");
     expect(templateNamed(short, templates, undefined)).toBe("grand_prix");
-    expect(templateNamed(endurance, templates, "grand_prix"), "its own lengths say it").toBe("endurance");
+    expect(templateNamed(endurance, templates, "grand_prix"), "the advice first, whatever the lengths").toBe("grand_prix");
     expect(templateNamed(short.slice(1), templates, "endurance"), "its practice dropped").toBe("endurance");
+  });
+
+  // CHAMP§5.1: a Grand Prix cut to one practice has the very sessions of an
+  // endurance qualified driver by driver.
+  it("names a knockout Grand Prix cut to one practice a Grand Prix, not an endurance", () => {
+    const of = (...kinds: Session["kind"][]): Session[] => kinds.map((kind) => ({ kind, duration: null, grid: null }));
+    const q = ["qualifying", "qualifying", "qualifying", "race"] as const;
+    const all = {
+      grand_prix: gp,
+      grand_prix_knockout: of("practice", "practice", "practice", ...q),
+      endurance_by_driver: of("practice", ...q).map((s) => ({ ...s, duration: 15 })),
+    };
+    for (const advised of ["grand_prix_knockout", "grand_prix_knockout_or_sprint"]) {
+      for (const practices of [0, 1, 2, 3]) {
+        const cut = [...of("practice", "practice", "practice").slice(0, practices), ...of(...q)];
+        expect(templateNamed(cut, all, advised), `${advised}, ${practices} practices`).toBe("grand_prix_knockout");
+      }
+    }
+    expect(templateNamed(of("practice", ...q), all, "endurance_by_driver")).toBe("endurance_by_driver");
   });
 
   it("names no weekend whose sessions are the user's own", () => {

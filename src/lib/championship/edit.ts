@@ -104,25 +104,32 @@ export function templateOf(sessions: Session[], templates: Partial<Record<Templa
   return found ? (found[0] as Template) : null;
 }
 
-/** The template that names a weekend whose lengths were changed: the one it is,
- * else one of the same sessions, else of the same ones but for the practices.
- * Among several, the one the ruleset advises (`advised`), else the first. A
- * name only: `templateOf` says whether applying it would change anything. */
+/** The template a ruleset's advised format (DISC§3) stands for, as the backend
+ * reads it: several say the same weekend, « or sprint » among them. */
+function advisedTemplate(advised: string, templates: Partial<Record<Template, Session[]>>): Template {
+  if (advised in templates) return advised as Template;
+  return advised.startsWith("grand_prix_knockout") ? "grand_prix_knockout" : "grand_prix";
+}
+
+/** The template that names a weekend whose lengths were changed: the one the
+ * ruleset advises (`advised`) when it has the same sessions, its practices
+ * counted or not; else the one it is, else the first of the same sessions,
+ * else of the same ones but for the practices. A name only: `templateOf` says
+ * whether applying it would change anything. */
 export function templateNamed(
   sessions: Session[],
   templates: Partial<Record<Template, Session[]>>,
   advised: string | undefined,
 ): Template | null {
+  const kinds = (l: Session[], practices: boolean) =>
+    l.flatMap((s) => (practices || s.kind !== "practice" ? [s.kind] : [])).join();
+  const same = (l: Session[] | undefined, practices: boolean) => !!l && kinds(l, practices) === kinds(sessions, practices);
+  const first = advised === undefined ? null : advisedTemplate(advised, templates);
+  if (first && same(templates[first], false)) return first;
   const exact = templateOf(sessions, templates);
   if (exact) return exact;
   const all = Object.entries(templates) as [Template, Session[]][];
-  const kinds = (l: Session[], practices: boolean) =>
-    l.flatMap((s) => (practices || s.kind !== "practice" ? [s.kind] : [])).join();
-  for (const practices of [true, false]) {
-    const same = all.filter(([, l]) => kinds(l, practices) === kinds(sessions, practices)).map(([id]) => id);
-    if (same.length) return same.find((id) => id === advised) ?? same[0];
-  }
-  return null;
+  return (all.find(([, l]) => same(l, true)) ?? all.find(([, l]) => same(l, false)))?.[0] ?? null;
 }
 
 /** Two weekends are the same by their sessions' kinds and lengths. */
