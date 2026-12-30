@@ -5182,7 +5182,6 @@
       "rules": "Règlement",
       "readSheet": "Lire la fiche",
       "dates": "Dates",
-      "everyDays": "Une manche tous les {n} jours",
       "bandsUnchanged": "Inchangées",
       "ownLengths": "Chaque manche a ses propres durées : elles se changent sur la manche, « Régler le week-end… ».",
       "levelAlike": "{n} %, tous pareils",

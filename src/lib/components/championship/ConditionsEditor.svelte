@@ -11,7 +11,7 @@
   // line under it, "inherited from the season" or "override", with the way
   // back. Without it nobody knows where the value they read comes from, which
   // is precisely what makes Content Manager's screen unreadable.
-  import { onMount, type Snippet } from "svelte";
+  import { onMount } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
   import {
     findTrackState,
@@ -36,7 +36,6 @@
     round = null,
     day = null,
     onchange,
-    blanketsOrigin,
     only = null,
   }: {
     /** The keys shown, a settings line's own group; all of them without it. */
@@ -48,9 +47,6 @@
     day?: ConditionOverrides | null;
     /** `undefined` clears an override (back to what is inherited). */
     onchange: (key: ConditionKey, value: ConditionOverrides[ConditionKey] | undefined) => void;
-    /** Where the season's tyre blankets come from, when its ruleset advises
-     * them (DISC§3). */
-    blanketsOrigin?: Snippet;
   } = $props();
 
   let states = $state<TrackStateOption[]>([]);
@@ -251,7 +247,6 @@
     {#if level !== "season" && blankets.value != null}
       <span class="origin mono">{t(originKey(blankets.from))}</span>
     {/if}
-    {#if level === "season"}{@render blanketsOrigin?.()}{/if}
   </div>
   {/if}
 
