@@ -66,6 +66,32 @@ pub fn left_races(champ: &Championship, results: &[ResultLine], round: usize) ->
         .collect()
 }
 
+/// The races of a round under way nobody can start, by rank: a repechage once
+/// the prefinals sent every car through (DISC§18.3). Judged once every race
+/// before has lines, or is one of them: until then its cars are not known.
+pub fn empty_races(
+    champ: &Championship,
+    ruleset: &Ruleset,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    round: usize,
+) -> Vec<usize> {
+    let r = &champ.rounds[round];
+    let ran = |rank: Option<usize>| {
+        results
+            .iter()
+            .any(|l| l.round_id == r.id && rank.is_none_or(|k| l.session == k))
+    };
+    if !ran(None) {
+        return Vec::new();
+    }
+    let sessions = r.weekend(&champ.settings);
+    (0..sessions.len())
+        .filter(|&k| sessions[k].kind.is_race() && !ran(Some(k)))
+        .take_while(|&k| grid_order(champ, results, penalties, ruleset, round, k).is_empty())
+        .collect()
+}
+
 /// The distance of the race at (`round`, `rank`), in laps.
 pub fn race_laps(champ: &Championship, round: usize, rank: usize) -> u32 {
     let r = &champ.rounds[round];
@@ -624,6 +650,38 @@ mod tests {
         let heat2 = simulate_race(&c, &modern(), &q, &[], 0, 3);
         assert!(heat2.iter().any(|l| l.entry_id == "me"), "the player's heat");
         assert_eq!(heat2.len(), 10);
+    }
+
+    /// DISC§18.3: a repechage has nobody once the prefinals sent every kart
+    /// through — said only then, not while its cars are not known yet, and
+    /// not when some are left to it.
+    #[test]
+    fn a_repechage_is_empty_once_the_prefinals_sent_everyone_through() {
+        let rules = builtin_by_id("builtin-karting-monotype").unwrap();
+        for (cars, expected) in [(10, vec![7]), (30, vec![])] {
+            let ids: Vec<String> = (0..cars).map(|i| format!("k{i:02}")).collect();
+            let mut c = champ(ids.iter().map(|id| entry(id, None)).collect(), vec![round("r1")]);
+            c.rounds[0].sessions = crate::format::Template::KartingMonotype.sessions();
+            let mut lines: Vec<ResultLine> = ids
+                .iter()
+                .enumerate()
+                .map(|(i, id)| quali(id, i as u32 + 1, 50_000))
+                .collect();
+            assert!(empty_races(&c, &rules, &[], &[], 0).is_empty(), "nothing run yet");
+            for rank in 2..7 {
+                assert!(
+                    empty_races(&c, &rules, &lines, &[], 0).is_empty(),
+                    "{cars} karts, before race {rank}: the repechage's cars are not known"
+                );
+                let drawn = simulate_race(&c, &rules, &lines, &[], 0, rank);
+                lines.extend(drawn);
+            }
+            assert_eq!(
+                empty_races(&c, &rules, &lines, &[], 0),
+                expected,
+                "{cars} karts, after the prefinals"
+            );
+        }
     }
 
     /// DISC§18.4: a heat the player does not run is drawn from its own

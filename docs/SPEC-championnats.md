@@ -1852,6 +1852,10 @@ manche d'autres groupes ou une finale qu'il n'a pas atteinte, tirée d'office
 - ou son résultat est **interrompu** — le premier n'a pas couvert la distance
   prévue : le jeu a été quitté avant le drapeau.
 
+Une course **simulée est courue**, même si personne n'en fait la distance. Une
+course **sans partant** — un repêchage quand les préfinales ont qualifié tout
+le monde (`DISC§18.3`) — est passée : elle n'est ni à courir ni à simuler.
+
 Elle se pose dans la barre d'action de la manche (§14.3), à l'écran de
 résultat comme sur la manche, tant qu'elle n'est pas tranchée. Deux voies :
 **Relancer la séance** ou **simuler** (« Simuler sans moi… » pour une course

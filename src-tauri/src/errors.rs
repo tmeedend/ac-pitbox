@@ -60,6 +60,8 @@ pub const CHAMPIONSHIP_ROUND_MISSING: &str = "errors.championshipRoundMissing";
 pub const CHAMPIONSHIP_LAUNCH_UNSUPPORTED: &str = "errors.championshipLaunchUnsupported";
 pub const CHAMPIONSHIP_NO_PLAYER: &str = "errors.championshipNoPlayer";
 pub const CHAMPIONSHIP_ROUND_BLOCKED: &str = "errors.championshipRoundBlocked";
+/// A race already run, drawn or without a starter: nothing to simulate.
+pub const CHAMPIONSHIP_RACE_NOT_LEFT: &str = "errors.championshipRaceNotLeft";
 pub const CHAMPIONSHIP_GAME_RUNNING: &str = "errors.championshipGameRunning";
 pub const CHAMPIONSHIP_NOT_A_CHAMP: &str = "errors.championshipNotAChamp";
 pub const CHAMPIONSHIP_RULESET_IN_USE: &str = "errors.championshipRulesetInUse";

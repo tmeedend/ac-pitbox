@@ -2079,6 +2079,7 @@
     "championshipFrozenRoundPlace": "This round has a result: its date and track stay.",
     "championshipFrozenSession": "This session was run: it keeps the length it had.",
     "championshipFrozenFinished": "The season is finished: only its name, description and music still change.",
+    "championshipRaceNotLeft": "Nothing to simulate: this race has already been run or has no starters.",
     "championshipGameRunning": "The game is running: close it first, its result is not written yet."
   },
   "pack": {

@@ -2079,6 +2079,7 @@
     "championshipFrozenRoundPlace": "Cette manche a un résultat : sa date et son circuit restent.",
     "championshipFrozenSession": "Cette séance a été courue : sa durée reste celle qu'elle a eue.",
     "championshipFrozenFinished": "La saison est terminée : seuls son nom, sa description et sa musique changent encore.",
+    "championshipRaceNotLeft": "Il n'y a rien à simuler : cette course est déjà courue ou n'a aucun partant.",
     "championshipGameRunning": "Le jeu tourne : ferme-le d'abord, son résultat n'est pas encore écrit."
   },
   "pack": {

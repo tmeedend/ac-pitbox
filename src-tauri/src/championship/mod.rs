@@ -456,6 +456,13 @@ fn launch_end(l: &LaunchWeather) -> f32 {
     l.start_hours + minutes * l.time_multiplier as f32 / 60.0
 }
 
+/// The races of a round nobody can start, and those still to run or to
+/// simulate, by rank (CHAMP§14.4ter).
+struct RoundRaces {
+    empty: Vec<usize>,
+    left: Vec<usize>,
+}
+
 fn round_views(
     champ: &Championship,
     ruleset: &Ruleset,
@@ -463,6 +470,7 @@ fn round_views(
     issues: &[ChampionshipIssue],
     standings: &Standings,
     timelines: Vec<Vec<LaunchWeather>>,
+    races: Vec<RoundRaces>,
 ) -> Vec<RoundView> {
     let player = champ.player().map(|p| p.id.clone());
     let me = player
@@ -473,8 +481,8 @@ fn round_views(
         .rounds
         .iter()
         .zip(timelines)
-        .enumerate()
-        .map(|(i, (r, timelines))| {
+        .zip(races)
+        .map(|((r, timelines), races)| {
             let mut launches: Vec<LaunchView> = timelines
                 .into_iter()
                 .map(|w| LaunchView {
@@ -505,7 +513,7 @@ fn round_views(
                 .collect();
             let gone = passed(&launches.iter().map(|l| l.run).collect::<Vec<_>>());
             for (l, gone) in launches.iter_mut().zip(gone) {
-                l.passed = gone;
+                l.passed = gone || l.sessions.iter().all(|k| races.empty.contains(k));
             }
             let run = !launches.is_empty() && launches.iter().all(|l| l.run || l.passed);
             let blocked = pitbox_championship::validate::blocks_round(issues, &r.id);
@@ -528,7 +536,7 @@ fn round_views(
                 player_position: score.and_then(|s| s.best_position),
                 player_points: score.map_or(0.0, |s| s.points),
                 drawn_reversals: drawn_reversals(champ, r),
-                left_races: pitbox_championship::simulate::left_races(champ, lines, i),
+                left_races: races.left,
                 session_rules,
                 knockouts: knockouts(champ, r),
                 grids: race_rules(&champ.settings, r),
@@ -644,7 +652,14 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         champ.state == ChampionshipState::Finished,
     );
     let previous = before_last_round(&classed, &lines, &penalties, &ruleset);
-    let rounds = round_views(&champ, &ruleset, &lines, &issues, &table, timelines);
+    let races = (0..champ.rounds.len())
+        .map(|i| {
+            let empty = pitbox_championship::simulate::empty_races(&classed, &ruleset, &lines, &penalties, i);
+            let left = results::races_left(&classed, &results, &empty, i);
+            RoundRaces { empty, left }
+        })
+        .collect();
+    let rounds = round_views(&champ, &ruleset, &lines, &issues, &table, timelines, races);
     let success_ballast = rounds
         .iter()
         .position(|r| r.state != RoundState::Run)
@@ -855,7 +870,8 @@ pub fn return_view(
     };
     let ruleset = season_ruleset(conn, &champ);
     let classed = classes::with_deduced(conn, &champ, &ruleset);
-    let lines = result_lines(conn, &champ.id)?;
+    let stored = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;
+    let lines: Vec<ResultLine> = stored.iter().map(|s| s.line.clone()).collect();
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
     let ran = detail.session_ranks();
     let earlier: Vec<ResultLine> = lines
@@ -875,7 +891,9 @@ pub fn return_view(
                 .collect()
         })
         .unwrap_or_default();
-    let next_grid = round_index.and_then(|i| next_grid(&classed, &lines, &penalties, &ruleset, i, &ran));
+    let next_grid = round_index
+        .and_then(|i| next_grid(&classed, &lines, &penalties, &ruleset, i, &ran))
+        .filter(|g| !results::drawn(&stored, &detail.round_id, g.race));
     let game = overlay::session_of_launch(conn, launch_id)
         .ok()
         .flatten()

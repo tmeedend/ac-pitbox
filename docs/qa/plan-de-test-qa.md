@@ -289,6 +289,7 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Deuxième course avec une pénalité non purgée : la ligne « Your race » l’explique.
 - [ ] Quitter le jeu : Pit Box ouvre le retour de course, avec le circuit et la voiture de la manche, la place, les places gagnées depuis la grille, les points et le classement mis à jour ; les noms sont ceux vus en jeu.
 - [ ] « Passer cette manche… » sur la manche suivante : le joueur y est « Non partant », sans point, et la saison avance d’une manche.
+- [ ] « Passer cette manche… » en karting monotype à 10 karts, puis en Groupe C 1982 à 4 voitures : la manche est « courue », le bouton disparaît, aucun message d’erreur. Le repêchage du karting, sans partant, est « passé ».
 
 ### J5 — Vraies données des voitures (5 min)
 

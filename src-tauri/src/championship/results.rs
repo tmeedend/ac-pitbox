@@ -411,11 +411,30 @@ fn keep(
     follow_state(conn, champ, now)
 }
 
+/// Whether the race at (`round_id`, `rank`) was drawn: run, even when no car
+/// covered its distance (CHAMP§14.4ter).
+pub(super) fn drawn(stored: &[StoredResult], round_id: &str, rank: usize) -> bool {
+    stored
+        .iter()
+        .any(|s| s.simulated && s.line.round_id == round_id && s.line.session == rank)
+}
+
+/// The races of round `round` still to run or to simulate (CHAMP§14.4ter), by
+/// rank: neither run to the end, nor drawn, nor without a starter (`empty`,
+/// from `simulate::empty_races`).
+pub(super) fn races_left(champ: &Championship, stored: &[StoredResult], empty: &[usize], round: usize) -> Vec<usize> {
+    let lines: Vec<ResultLine> = stored.iter().map(|s| s.line.clone()).collect();
+    pitbox_championship::simulate::left_races(champ, &lines, round)
+        .into_iter()
+        .filter(|k| !empty.contains(k) && !drawn(stored, &champ.rounds[round].id, *k))
+        .collect()
+}
+
 /// Completes the race at (`round_id`, `rank`) by a draw, on the player's
 /// choice (CHAMP§14.4ter): its lines replace what the race left, marked as
-/// simulated, and the season follows. Refused for a race run to the end.
+/// simulated, and the season follows. Refused for a race not left to run.
 pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: usize) -> Result<(), String> {
-    use pitbox_championship::simulate::{race_run, simulate_race, RaceRun};
+    use pitbox_championship::simulate::{empty_races, simulate_race};
     let champ = overlay::load_championship(conn, championship_id)
         .map_err(|e| e.to_string())?
         .ok_or(crate::errors::CHAMPIONSHIP_NOT_FOUND)?;
@@ -423,21 +442,16 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
         .rounds
         .iter()
         .position(|r| r.id == round_id)
-        .ok_or_else(|| format!("championship {championship_id}: no round {round_id}"))?;
-    let is_race = champ.rounds[round]
-        .weekend(&champ.settings)
-        .get(rank)
-        .is_some_and(|s| s.kind.is_race());
-    if !is_race {
-        return Err(format!("round {round_id}: session {rank} is not a race"));
-    }
+        .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
     let ruleset = super::season_ruleset(conn, &champ);
     let classed = super::classes::with_deduced(conn, &champ, &ruleset);
-    let results = super::result_lines(conn, &champ.id)?;
-    if race_run(&classed, &results, round, rank) == RaceRun::Complete {
-        return Err(format!("round {round_id}: race {rank} already run to the end"));
-    }
+    let before = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;
+    let results: Vec<ResultLine> = before.iter().map(|s| s.line.clone()).collect();
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
+    let empty = empty_races(&classed, &ruleset, &results, &penalties, round);
+    if !races_left(&classed, &before, &empty, round).contains(&rank) {
+        return Err(crate::errors::CHAMPIONSHIP_RACE_NOT_LEFT.into());
+    }
     let now = super::now();
     let stored: Vec<StoredResult> = simulate_race(&classed, &ruleset, &results, &penalties, round, rank)
         .into_iter()
@@ -459,7 +473,7 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
 /// or none. A round the game can't launch — a track too small, gone — is
 /// skipped like another: only entries at fault refuse it, the draw places them.
 pub fn skip_round(conn: &Connection, cfg: &AppConfig, championship_id: &str, round_id: &str) -> Result<(), String> {
-    use pitbox_championship::simulate::left_races;
+    use pitbox_championship::simulate::empty_races;
     use pitbox_championship::validate::{season_blocked, validate};
     let champ = super::load(conn, championship_id)?;
     let round = champ
@@ -474,13 +488,18 @@ pub fn skip_round(conn: &Connection, cfg: &AppConfig, championship_id: &str, rou
         return Err(crate::errors::CHAMPIONSHIP_ROUND_BLOCKED.into());
     }
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    let penalties = overlay::list_championship_penalties(conn, championship_id).map_err(|e| e.to_string())?;
     // Read again after each: a race drawn may have drawn those the player
-    // does not start (DISC§18.4).
-    while let Some(&rank) = left_races(&classed, &super::result_lines(conn, championship_id)?, round).first() {
+    // does not start (DISC§18.4). Each draw leaves one race less: one with a
+    // starter has lines from then on.
+    loop {
+        let stored = overlay::list_championship_results(conn, championship_id).map_err(|e| e.to_string())?;
+        let lines: Vec<ResultLine> = stored.iter().map(|s| s.line.clone()).collect();
+        let empty = empty_races(&classed, &ruleset, &lines, &penalties, round);
+        let Some(&rank) = races_left(&classed, &stored, &empty, round).first() else {
+            break;
+        };
         simulate(conn, championship_id, round_id, rank)?;
-        if left_races(&classed, &super::result_lines(conn, championship_id)?, round).first() == Some(&rank) {
-            return Err(format!("round {round_id}: race {rank} could not be drawn"));
-        }
     }
     tx.commit().map_err(|e| e.to_string())
 }
@@ -1252,6 +1271,135 @@ mod tests {
             ChampionshipState::Finished,
             "the last round skipped ends the season"
         );
+    }
+
+    /// A base in memory, with the car every entry drives.
+    fn base_in_memory() -> Connection {
+        let conn = overlay::open(Path::new(":memory:")).unwrap();
+        overlay::upsert_mod(&conn, "car", "Car", None, None, "h", None, "t").unwrap();
+        conn
+    }
+
+    /// A season of one round under `ruleset`, its advised weekend.
+    fn advised_season(conn: &Connection, ruleset: &Ruleset) -> Championship {
+        let mut champ = super::super::create(conn, "Season").unwrap();
+        champ.ruleset_id = ruleset.id.clone();
+        champ.settings = pitbox_championship::recommended::advised(ruleset);
+        champ.rounds = vec![round_of(pitbox_championship::format::Template::GrandPrix)];
+        champ.rounds[0].sessions = champ.settings.format.clone();
+        champ
+    }
+
+    /// The season's round emptied, then skipped with `cars` cars, spread over
+    /// the ruleset's classes, and `seed`: its results, or what went wrong.
+    fn skipped(
+        conn: &Connection,
+        champ: &mut Championship,
+        ruleset: &Ruleset,
+        cars: usize,
+        seed: u64,
+    ) -> Result<Vec<StoredResult>, String> {
+        let classes = &ruleset.car_classes;
+        champ.entries = (0..cars)
+            .map(|i| Entry {
+                car_class: (!classes.is_empty()).then(|| classes[i % classes.len()].id.clone()),
+                ..entry(&format!("e{i}"), i == 1, "", "car", &i.to_string())
+            })
+            .collect();
+        champ.rounds[0].weather_seed = seed;
+        overlay::save_championship(conn, champ, "t").unwrap();
+        let every: Vec<usize> = (0..champ.rounds[0].sessions.len()).collect();
+        overlay::replace_launch_results(conn, &champ.id, "rd", &every, &[]).unwrap();
+        skip_round(conn, &AppConfig::default(), &champ.id, "rd")?;
+        let stored = overlay::list_championship_results(conn, &champ.id).unwrap();
+        let left = left_now(conn, champ);
+        if !left.is_empty() || super::super::load(conn, &champ.id)?.state != ChampionshipState::Finished {
+            return Err(format!("races {left:?} left"));
+        }
+        Ok(stored)
+    }
+
+    /// The races the round still has, as its screen reads them.
+    fn left_now(conn: &Connection, champ: &Championship) -> Vec<usize> {
+        let ruleset = super::super::season_ruleset(conn, champ);
+        let stored = overlay::list_championship_results(conn, &champ.id).unwrap();
+        let lines = super::super::result_lines(conn, &champ.id).unwrap();
+        let empty = pitbox_championship::simulate::empty_races(champ, &ruleset, &lines, &[], 0);
+        races_left(champ, &stored, &empty, 0)
+    }
+
+    /// CHAMP§14.4bis: whatever the ruleset and the field, a round is skipped in
+    /// one go and nothing is left to run. A repechage every kart went past has
+    /// nobody to draw: it stops nothing.
+    #[test]
+    fn a_round_is_skipped_under_every_shipped_ruleset_from_4_to_40_cars() {
+        let rulesets = pitbox_championship::ruleset::builtins();
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+        let failed: Vec<String> = std::thread::scope(|s| {
+            let parts: Vec<_> = (0..threads)
+                .map(|part| {
+                    let mine = rulesets.iter().skip(part).step_by(threads);
+                    s.spawn(move || {
+                        let conn = base_in_memory();
+                        let mut failed = Vec::new();
+                        for ruleset in mine {
+                            let mut champ = advised_season(&conn, ruleset);
+                            for cars in 4..=40 {
+                                if let Err(e) = skipped(&conn, &mut champ, ruleset, cars, cars as u64) {
+                                    failed.push(format!("{}, {cars} cars: {e}", ruleset.id));
+                                }
+                            }
+                            // An entry's id is unique in a base.
+                            overlay::delete_championship(&conn, &champ.id).unwrap();
+                        }
+                        failed
+                    })
+                })
+                .collect();
+            parts.into_iter().flat_map(|p| p.join().unwrap()).collect()
+        });
+        assert!(failed.is_empty(), "{} rounds not skipped: {failed:#?}", failed.len());
+    }
+
+    /// CHAMP§14.4ter: a race drawn is run, even when a small old field loses
+    /// every car before the flag; one the player left before it is still theirs
+    /// to run again or to simulate, once.
+    #[test]
+    fn a_race_drawn_short_of_its_distance_is_run_and_one_left_is_not() {
+        for id in ["builtin-group-c-1982", "builtin-german-touring-1984"] {
+            let ruleset = pitbox_championship::ruleset::builtin_by_id(id).unwrap();
+            let conn = base_in_memory();
+            let mut champ = advised_season(&conn, &ruleset);
+            let mut short = None;
+            for seed in 0..60 {
+                let stored =
+                    skipped(&conn, &mut champ, &ruleset, 4, seed).unwrap_or_else(|e| panic!("{id}, seed {seed}: {e}"));
+                let race = stored.iter().map(|s| s.line.session).max().unwrap();
+                let laps = pitbox_championship::simulate::race_laps(&champ, 0, race);
+                let of: Vec<StoredResult> = stored.into_iter().filter(|s| s.line.session == race).collect();
+                if of.iter().all(|s| s.line.laps < laps) && of.iter().any(|s| s.line.laps > 0) {
+                    short = Some((race, of));
+                    break;
+                }
+            }
+            let (race, mut lines) = short.expect("some season loses its four cars");
+            assert_eq!(
+                simulate(&conn, &champ.id, "rd", race),
+                Err(crate::errors::CHAMPIONSHIP_RACE_NOT_LEFT.to_string()),
+                "{id}: drawn once"
+            );
+            for l in &mut lines {
+                l.simulated = false;
+            }
+            overlay::replace_launch_results(&conn, &champ.id, "rd", &[race], &lines).unwrap();
+            assert_eq!(
+                left_now(&conn, &champ),
+                [race],
+                "{id}: the same lines from the game: left"
+            );
+            simulate(&conn, &champ.id, "rd", race).unwrap();
+            assert!(left_now(&conn, &champ).is_empty(), "{id}: simulated, run");
+        }
     }
 
     /// DISC§18.4: once the qualifying is in, the heats the player does not
