@@ -196,7 +196,7 @@
   const trackValue = $derived(
     [
       ...(realWeather
-        ? [t("weatherPlan.liveFollows")]
+        ? [t("weatherPlan.liveFollows").replace(/\.$/, "")]
         : [
             `${t("championship.cond.air")} : ${degrees(conditions.ambient_c)}`,
             `${t("championship.cond.road")} : ${degrees(conditions.road_c)}`,

@@ -35,7 +35,7 @@
   <span class="act">
     {#if control}{@render control()}{/if}
     {#if editor}
-      <Frozen {reason}>
+      <Frozen {reason} align="right">
         <button class="btn" type="button" aria-expanded={open} disabled={!!reason} onclick={() => (open = !open)}>
           {open ? t("common.close") : t("championship.settings.change")}
         </button>

@@ -5,11 +5,17 @@ import { isSprintWeekend } from "./weekend";
 
 export type OwnKey = keyof ConditionOverrides;
 
+const LENGTH_KEYS: readonly OwnKey[] = ["practice_min", "qualifying_min", "race_laps"];
+
 /** The rounds with a value of their own for one of `keys`, on the round or on
- * one of its days. */
+ * one of its days; for the lengths, also a length set on a session, which the
+ * season's never reaches. */
 export function roundsWithOwn(rounds: readonly Round[], keys: readonly OwnKey[]): number {
   const has = (o: ConditionOverrides) => keys.some((k) => o[k] !== undefined);
-  return rounds.filter((r) => has(r.overrides) || Object.values(r.days).some(has)).length;
+  const timed = keys.some((k) => LENGTH_KEYS.includes(k));
+  return rounds.filter(
+    (r) => has(r.overrides) || Object.values(r.days).some(has) || (timed && r.sessions.some((s) => s.duration !== null)),
+  ).length;
 }
 
 /** The rounds with a weekend of their own, and whether they are all sprint

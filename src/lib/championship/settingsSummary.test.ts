@@ -17,6 +17,12 @@ describe("what the rounds keep of their own (CHAMP§5.3)", () => {
     expect(roundsWithOwn(rounds, ["weather"]), "none has its own sky").toBe(0);
   });
 
+  it("counts for the lengths a round whose sessions set their own", () => {
+    const timed = round({ sessions: [{ ...s("race"), duration: 168 }] });
+    expect(roundsWithOwn([timed, round({ sessions: [s("race")] })], ["race_laps"]), "one of two").toBe(1);
+    expect(roundsWithOwn([timed], ["time_hours"]), "not the hour").toBe(0);
+  });
+
   it("says sprint rounds when every own weekend is one", () => {
     const gp = [s("qualifying"), s("race")];
     const sprint = [s("qualifying"), s("sprint_race"), s("race")];

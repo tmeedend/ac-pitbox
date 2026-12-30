@@ -1625,7 +1625,7 @@ course, 107 %, météo, conditions) et **Musique** quand elle est allumée
 (§14.6). **Un réglage par ligne** : son nom, sa valeur en clair, d'où elle
 vient, puis de quoi le changer — un interrupteur reste dans la ligne, les
 autres contrôles s'ouvrent dessous. Sous « Chaque manche », la ligne dit
-combien de manches ont leur propre valeur. Un réglage figé garde sa raison.
+combien de manches ont leur propre valeur (pour les durées, une manche dont les séances portent les leurs compte : celles de la saison ne s’y appliquent pas). Un réglage figé garde sa raison.
 Les *Adversaires* (niveau et agressivité, chacun « centre ± écart ») sont ceux
 de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en
 donne pas d'autres.
