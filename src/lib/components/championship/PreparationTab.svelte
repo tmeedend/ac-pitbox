@@ -13,7 +13,7 @@
   import { readingFailed, realReadings } from "$lib/championship/realWeather";
   import { realReader, retryRealWeathers } from "$lib/championship/realWeatherReader.svelte";
   import { missingContent } from "$lib/championship/missing";
-  import { SESSION_KEYS, TEMPLATE_KEYS, issueKey, rulesetName, counted } from "$lib/championship/labels";
+  import { SESSION_KEYS, TEMPLATE_KEYS, issueText, rulesetName, counted } from "$lib/championship/labels";
   import { roundTag, templateNamed } from "$lib/championship/edit";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import Frozen from "./Frozen.svelte";
@@ -94,7 +94,7 @@
           return failure ? [{ round: tagOf(r.round_id), text: failure.error }] : [];
         }),
       );
-    return linesByText(check.issues.map((i) => ({ round: tagOf(i.round_id), text: t(issueKey(i), { subject: i.subject ?? "" }) })));
+    return linesByText(check.issues.map((i) => ({ round: tagOf(i.round_id), text: issueText(i) })));
   }
   const roundsOf = (issues: ChampionshipIssue[]) => [...new Set(issues.flatMap((i) => i.round_id ?? []))];
 

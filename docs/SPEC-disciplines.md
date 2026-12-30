@@ -869,7 +869,8 @@ astérisque chaque valeur non sourcée.
 | 1950–1990 | une minute ajoutée | aucune limite | aucune limite | place gagnée à rendre |
 | 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre |
 | 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | place gagnée à rendre |
-| 2002–2013 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
+| 2002–2008 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
+| 2009–2013 | drive-through ou stop-go de 10 s | drive-through | amende de 200 € par km/h, sans plafond | place gagnée à rendre |
 | 2014–2015 | drive-through ou stop-go de 10 s | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
 | 2016–2019 | drive-through ou stop-go de 10 s | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) ; place gagnée à rendre, sinon 5 s |
 | 2020–2023 | 5 s, 10 s ou drive-through | selon l'excès | idem | idem |
@@ -886,7 +887,8 @@ astérisque chaque valeur non sourcée.
 - **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
   jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
 - **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
-  là où il est sourcé, jamais inventé.
+  là où il est sourcé en euros, jamais inventé (en 2008, le règlement le
+  donne en dollars : il n'est pas dit).
 - **En qualification, le jeu juge seul les sorties de piste**, à toute
   époque : un tour est perdu là où il compte une coupe (§6.5), et Pit Box
   n'en annule ni n'en retire aucun autre.
@@ -919,7 +921,25 @@ astérisque chaque valeur non sourcée.
   | Stock-car 2004–, ovale court, Tourisme, GT, et toute série sans source | 3 tours* | celui du Grand Prix ; NASCAR laisse le moment à ses officiels |
 
   « Trois tours complets » se lit comme trois tours, celui de l'appel compris :
-  la même chose que la règle de 2010. Les séries de la FIA sans
+  la même chose que la règle de 2010.
+
+  **Les tours derrière la voiture de sécurité ne comptent pas dans ce délai**
+  là où un règlement lu le dit : une voiture qui passe la ligne sous elle
+  garde autant de tours pour purger.
+
+  | Séries | Tours hors délai | Source |
+  | --- | --- | --- |
+  | Grand Prix avant 2008 | aucun | aucun règlement lu |
+  | Grand Prix 2008–2015 | derrière la voiture de sécurité | règlements sportifs de la FIA de 2008 à 2015 |
+  | Grand Prix 2016– | derrière elle ou sous la voiture de sécurité virtuelle | ceux de 2016, 2017, 2020, 2021, 2022, 2025 et 2026 |
+  | Monoplaces américaines | derrière la voiture de sécurité | règlements IndyCar 2016 et 2026, règle 7.2.3 : une pénalité ne se purge que sous drapeau vert |
+  | Stock-car, Tourisme et GT à règlement propre | aucun | aucune |
+
+  Sous « Penalties: modern », la règle d'aujourd'hui vaut partout, sauf dans
+  les séries américaines, qui gardent la leur. L'app n'empêche pas de purger
+  sous la voiture de sécurité, ce que ces règlements interdisent.
+
+  Les séries de la FIA sans
   sanctions à elles suivent le Grand Prix de leur année, donc immédiat avant
   1991. Aucun règlement livré n'appelle de pénalité à purger là où le drapeau
   est immédiat : seul un règlement de l'utilisateur peut y mener. Sous
@@ -929,8 +949,8 @@ astérisque chaque valeur non sourcée.
   de son délai, le drapeau noir n'ayant pas eu le temps de tomber, ou
   après — devient du temps : 20 s pour un drive-through, 30 s pour un
   stop-go de 10 s, comme celle de l'arrêt obligatoire (§6.1). Ce temps est
-  dans les données de chaque saison : sourcé pour le Grand Prix de 2010 à
-  2012 et depuis 2014, et **25 s pour l'une comme pour l'autre en 2008 et
+  dans les données de chaque saison : sourcé pour le Grand Prix
+  depuis 2010, et **25 s pour l'une comme pour l'autre en 2008 et
   2009** (règlements sportifs de la FIA) ; ailleurs, 20 et 30 s avec un astérisque.
   Un stop-go d'une autre durée coûte la différence en plus ou en moins. Sous
   « Penalties: modern », 20 et 30 s partout. Les règlements ne l'appliquent
@@ -1672,6 +1692,17 @@ départ compte dans l'allocation.
   1 000 km, ramenés de même à la course jouée (arrondis au plus proche, au
   moins un). Un ravitaillement au-delà est refusé comme un ajout au-delà de
   l'allocation.
+
+**Une voiture qui ne peut pas finir est annoncée avant le départ.** À la
+préparation de la manche, Pit Box compare la consommation que donnent les
+fichiers de chaque voiture (`fuel_cons.ini`, kilomètres par litre) à son
+allocation sur la distance prévue, et au réservoir là où le ravitaillement est
+interdit : « Les IA en Lotus 98T tomberont en panne sèche vers le tour 59. »,
+une ligne par modèle, et une à part pour la voiture du joueur. Rien n'est
+corrigé et la course se lance. Le tour est une estimation : la consommation
+du fichier est une moyenne, et plus d'un mod y a laissé celle de la voiture
+dont il est parti. Une voiture dont les fichiers ne la donnent pas (une sur
+neuf environ) ne dit rien.
 
 Une course dont l'allocation n'est pas sourcée ne l'arbitre pas, et la
 fiche de la saison le dit : de 1986 à 1988, seules les 24 h ont la leur.

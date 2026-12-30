@@ -12,7 +12,7 @@
   import { goBackOr } from "$lib/shell/navHistory";
   import { installedTracks, type Round } from "$lib/championship/championship";
   import { sessionDays, templateNamed } from "$lib/championship/edit";
-  import { TEMPLATE_KEYS, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
+  import { TEMPLATE_KEYS, issueText, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { edit, opened } from "$lib/championship/open.svelte";
@@ -232,9 +232,7 @@
     {#each shown as i, k (k)}
       {@const at = i.session != null ? round.sessions[i.session] : undefined}
       <p class="warnbox">
-        {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)}{" · "}{/if}{t(issueKey(i), {
-          subject: i.subject ?? "",
-        })}
+        {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)}{" · "}{/if}{issueText(i)}
       </p>
     {/each}
 

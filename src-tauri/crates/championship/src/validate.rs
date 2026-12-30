@@ -87,6 +87,11 @@ pub enum IssueCode {
     /// undated track says nothing); its year in `subject`. Said, not
     /// refused: the season stays the player's (CHAMP§13).
     TrackOutOfEra,
+    /// On its fuel allocation (DISC§12.3), the AI cars of a model run dry
+    /// before the end; its name in `subject`, the lap in `lap`.
+    FuelShortAi,
+    /// And the player's own car.
+    FuelShortPlayer,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
@@ -108,6 +113,9 @@ pub struct ChampionshipIssue {
     /// The id the issue is about: the missing track, car or skin.
     #[serde(default)]
     pub subject: Option<String>,
+    /// The lap of the race the issue is about.
+    #[serde(default)]
+    pub lap: Option<u32>,
     #[serde(default)]
     pub weather: Option<WeatherPlanIssue>,
 }
@@ -121,6 +129,7 @@ impl ChampionshipIssue {
             session: None,
             entry_id: None,
             subject: None,
+            lap: None,
             weather: None,
         }
     }
@@ -153,6 +162,11 @@ impl ChampionshipIssue {
 
     pub fn subject(mut self, s: &str) -> Self {
         self.subject = Some(s.into());
+        self
+    }
+
+    pub fn lap(mut self, lap: u32) -> Self {
+        self.lap = Some(lap);
         self
     }
 }

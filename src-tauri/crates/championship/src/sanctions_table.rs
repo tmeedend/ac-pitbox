@@ -4,7 +4,7 @@
 //! `PITBOX_UPDATE_DOCS=1 cargo test -p pitbox-championship sanctions_table`.
 
 use crate::stewarding::{
-    sanctions, Cell, Fine, JumpStart, PitLanePenalty, Sanctions, StopSanction, Unsourced, JUMP_HEAVY_M,
+    sanctions, Cell, ExcludedLaps, Fine, JumpStart, PitLanePenalty, Sanctions, StopSanction, Unsourced, JUMP_HEAVY_M,
 };
 
 const DOC: &str = concat!(
@@ -47,14 +47,23 @@ fn outside_race(s: &Sanctions) -> String {
             per_kmh: Some(per),
             max: Some(max),
         }) => format!("amende de {per} € par km/h, {max} € au plus"),
+        Some(Fine {
+            per_kmh: Some(per),
+            max: None,
+        }) => format!("amende de {per} € par km/h"),
         Some(_) => "amende, sans montant".into(),
     }
 }
 
 fn black_flag(s: &Sanctions) -> String {
+    let excluded = match s.black_flag_laps_excluded {
+        None => "",
+        Some(ExcludedLaps::SafetyCar) => " hors voiture de sécurité",
+        Some(ExcludedLaps::SafetyCarOrVirtual) => " hors voiture de sécurité, réelle ou virtuelle",
+    };
     match s.black_flag_laps {
         0 => "immédiat".into(),
-        laps => format!("après {laps} tours"),
+        laps => format!("après {laps} tours{excluded}"),
     }
 }
 

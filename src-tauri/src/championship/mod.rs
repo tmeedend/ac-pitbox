@@ -20,6 +20,7 @@
 
 pub mod brief;
 pub mod classes;
+mod fuel;
 pub mod generator;
 pub mod import;
 pub mod journal;
@@ -373,9 +374,10 @@ struct LaunchWeather {
     open_length: bool,
 }
 
-/// The weather of every launch, validated once per launch (CHAMP§13): a plan
-/// set on the season is checked against each round's track and length.
-fn weather_issues(
+/// What only the disk tells of every launch (CHAMP§13): its weather, a plan
+/// set on the season checked against each round's track and length, and the
+/// cars short of fuel (DISC§12.3). `champ`: its entries in their class.
+fn launch_issues(
     conn: &Connection,
     places: &Places,
     champ: &Championship,
@@ -385,6 +387,7 @@ fn weather_issues(
 ) -> (Vec<ChampionshipIssue>, Vec<Vec<LaunchWeather>>) {
     let mut issues = Vec::new();
     let mut timelines = Vec::new();
+    let thirsts = fuel::Thirsts::new(conn, places.cfg);
     let plan_of = |id: &pitbox_weather::plan::WeatherPlanId| {
         let ac = places.cfg.ac_install_path.as_deref()?;
         crate::weather::plans::find_plan(places.config_dir, ac, id)
@@ -405,8 +408,8 @@ fn weather_issues(
                 &plan_of,
             )
             .ok()
-            .and_then(|(v, _)| serde_json::from_value::<crate::launch::RaceSetup>(v).ok());
-            let (Some(setup), Some(ac)) = (setup, places.cfg.ac_install_path.as_deref()) else {
+            .and_then(|(v, d)| Some((serde_json::from_value::<crate::launch::RaceSetup>(v).ok()?, d)));
+            let (Some((setup, detail)), Some(ac)) = (setup, places.cfg.ac_install_path.as_deref()) else {
                 per_launch.push(LaunchWeather {
                     launch: l,
                     start_hours,
@@ -427,6 +430,16 @@ fn weather_issues(
                     .into_iter()
                     .map(|i| ChampionshipIssue::weather(&round.id, l.first(), i)),
             );
+            // A race already run is past warning.
+            let run = |rank: usize| lines.iter().any(|r| r.round_id == round.id && r.session == rank);
+            if !detail.sessions.iter().any(|&(k, rank)| k.is_race() && run(rank)) {
+                let minutes = preview
+                    .timeline
+                    .iter()
+                    .rfind(|s| s.kind == pitbox_weather::plan::SessionKind::Race)
+                    .map(|s| s.duration_min);
+                issues.extend(thirsts.short(champ, ruleset, round, &detail, &setup, minutes));
+            }
             // CHAMP§6: a start typed before the previous launch of the day is
             // over is said, not refused — the game simply restarts. A real or
             // typical hour is a sky, not a promise: time running faster than
@@ -623,8 +636,9 @@ pub fn draft_issues(
 ) -> (Vec<ChampionshipIssue>, Vec<Vec<Vec<SessionSpan>>>) {
     let lib = AppLibrary::new(conn, places.cfg);
     let mut issues = validate(champ, &lib, ruleset, &[]);
-    let (weather, launches) = weather_issues(conn, places, champ, &[], &[], ruleset);
-    issues.extend(weather);
+    let classed = classes::with_deduced(conn, champ, ruleset);
+    let (of_launches, launches) = launch_issues(conn, places, &classed, &[], &[], ruleset);
+    issues.extend(of_launches);
     let timelines = launches
         .into_iter()
         .map(|round| round.into_iter().map(|l| l.timeline).collect())
@@ -645,8 +659,8 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let deduced_classes = classes::deduced(conn, &champ, &ruleset);
     let classed = classes::classed(&champ, &deduced_classes);
     let mut issues = validate(&classed, &lib, &ruleset, &lines);
-    let (weather, timelines) = weather_issues(conn, places, &champ, &lines, &penalties, &ruleset);
-    issues.extend(weather);
+    let (of_launches, timelines) = launch_issues(conn, places, &classed, &lines, &penalties, &ruleset);
+    issues.extend(of_launches);
     if let Some(ac) = places.cfg.ac_install_path.as_deref() {
         issues.extend(referee::csp_issue(ac, referee::app_needed(&ruleset, &champ)));
     }

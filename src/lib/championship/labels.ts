@@ -229,6 +229,8 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   playoffs_inconsistent: "championship.issue.playoffsInconsistent",
   playoffs_calendar_too_short: "championship.issue.playoffsCalendarTooShort",
   track_out_of_era: "championship.issue.trackOutOfEra",
+  fuel_short_ai: "championship.issue.fuelShortAi",
+  fuel_short_player: "championship.issue.fuelShortPlayer",
 };
 
 /** A season of a discipline, by its discipline (DISC§2). */
@@ -347,6 +349,9 @@ export function issueKey(i: ChampionshipIssue): string {
   if (i.code === "weather" && i.weather) return WEATHER_ISSUE_KEYS[i.weather.code];
   return ISSUE_KEYS[i.code as Exclude<IssueCode, "weather">] ?? "championship.issue.unknown";
 }
+
+/** An issue's text. */
+export const issueText = (i: ChampionshipIssue): string => t(issueKey(i), { subject: i.subject ?? "", lap: i.lap ?? "" });
 
 /** A discipline's own name (CHAMP§14.1bis). */
 export const disciplineName = (id: string): string =>

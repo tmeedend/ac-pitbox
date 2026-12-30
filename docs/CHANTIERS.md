@@ -1092,12 +1092,10 @@ pastille `livery.png` ni de « dont N ajouté ».
       1967, avec les voitures conseillées de ces quatre saisons. Ordre demandé
       pour la suite : 1997, 1979, 1994, sans vrai nom de pilote ni d'écurie.
       **2010 et 1986 ajoutés** (2026-12-30), 1986 avec ses 195 L d'essence par
-      voiture (DISC§12.3), pas encore essayés en jeu. Deux écarts de 2010
-      avec le règlement, non corrigés : les tours derrière la voiture de
-      sécurité comptent dans le délai d'une pénalité (l'article 16.4 b les en
-      retire), et l'amende de vitesse des essais y est dite sans montant
-      (200 € par km/h, article 30.12). Hockenheim 1990 et 1991 ne porte pas
-      `Old`, alors que c'est le tracé de 1986 et de 2000.
+      voiture (DISC§12.3), pas encore courus en jeu. Écarts connus avec les
+      règlements de la FIA : l'app laisse purger une pénalité sous la voiture
+      de sécurité (interdit depuis 2008), et l'amende des essais de 2008
+      (250 dollars par km/h) est dite sans montant, l'app n'ayant que l'euro.
       Piège payé : l'encart Wikipédia de Zandvoort 1970 dit 90 tours,
       la course en a fait 80 ; recouper les tours avec ceux du vainqueur.
       **Limites repérées, non corrigées** : un layout se porte par un mot

@@ -85,6 +85,47 @@ fn the_fuel_allocation_follows_the_consumption_rate() {
     assert_eq!(fuel(0.0), None, "no consumption, nothing to hold");
 }
 
+/// DISC§12.3: the lap a car runs dry on, from its consumption: held by km the
+/// lap's length is not needed, but where refuelling is banned its tank holds
+/// it too, and an amount for the race needs it.
+#[test]
+fn a_car_runs_dry_where_its_allocation_or_its_tank_ends() {
+    let by_km = |per_km| CarFuel {
+        litres: None,
+        per_km: Some(per_km),
+        refuels_per_km: None,
+    };
+    let f = by_km(0.75);
+    assert_eq!(
+        f.dry_lap(78, None, 1.0, 1.0, None),
+        Some(59),
+        "three quarters of the race"
+    );
+    assert_eq!(f.dry_lap(78, None, 2.0, 1.0, None), None, "it finishes");
+    assert_eq!(f.dry_lap(75, Some(4.0), 4.0 / 3.0, 1.0, None), None, "to the last drop");
+    assert_eq!(
+        f.dry_lap(75, Some(4.0), 1.5, 1.0, Some(100.0)),
+        Some(38),
+        "150 km on a tank of 100 L"
+    );
+    assert_eq!(
+        by_km(3.0).dry_lap(20, Some(4.0), 1.0, 4.0, None),
+        Some(16),
+        "at four times the consumption, both follow"
+    );
+    let whole = CarFuel {
+        litres: Some(300.0),
+        per_km: None,
+        refuels_per_km: None,
+    };
+    assert_eq!(whole.dry_lap(100, Some(5.0), 1.0, 1.0, None), Some(61));
+    assert_eq!(
+        whole.dry_lap(100, None, 1.0, 1.0, None),
+        None,
+        "a lap of unknown length"
+    );
+}
+
 fn all() -> Sanctions {
     sanctions(
         &Judged {
@@ -762,6 +803,19 @@ fn each_grand_prix_period_sanctions_its_own_way() {
     };
     assert_eq!(s.pit_lane_fine, Some(fine), "2015: the sourced fine");
     assert!(s.track_limits.is_none(), "2015: not counted yet");
+    for year in 2009..=2013 {
+        let fine = gp(year).pit_lane_fine.expect("a fine");
+        assert_eq!(
+            (fine.per_kmh, fine.max),
+            (Some(200), None),
+            "{year}: 200 euros, no ceiling"
+        );
+    }
+    assert_eq!(
+        gp(2008).pit_lane_fine,
+        Some(Fine::default()),
+        "2008: sourced in dollars, not said"
+    );
     assert!(gp(2016).track_limits.is_some(), "2016: counted");
     assert_eq!(
         gp(2024).jump_start,
@@ -799,6 +853,41 @@ fn the_laps_before_the_black_flag_are_the_seasons() {
         (3, true),
         "stock car today: three, starred"
     );
+}
+
+/// DISC§6.6: the laps behind the safety car do not count towards them where a
+/// season's regulations say so, nor those under the virtual one from 2016.
+#[test]
+fn the_laps_behind_the_safety_car_are_out_of_the_deadline_where_sourced() {
+    use ExcludedLaps::*;
+    for (year, want) in [
+        (1998, None),
+        (2007, None),
+        (2008, Some(SafetyCar)),
+        (2010, Some(SafetyCar)),
+        (2015, Some(SafetyCar)),
+        (2016, Some(SafetyCarOrVirtual)),
+        (2026, Some(SafetyCarOrVirtual)),
+    ] {
+        let s = gp(year);
+        assert_eq!(s.black_flag_laps_excluded, want, "{year}");
+        assert_eq!(
+            s.chosen(true).black_flag_laps_excluded,
+            Some(SafetyCarOrVirtual),
+            "{year}, today's"
+        );
+    }
+    let of = |id: &str| {
+        let r = crate::ruleset::builtin_by_id(id).expect("shipped");
+        let s = sanctions(&r.judged, r.season);
+        (s.black_flag_laps_excluded, s.chosen(true).black_flag_laps_excluded)
+    };
+    assert_eq!(
+        of("builtin-american-indianapolis"),
+        (Some(SafetyCar), Some(SafetyCar)),
+        "IndyCar: served under green only"
+    );
+    assert_eq!(of("builtin-stock-car-y2026"), (None, None), "stock car: not sourced");
 }
 
 /// A round launched before the seasons had their laps keeps the three it ran
@@ -975,7 +1064,7 @@ fn a_late_penalty_costs_the_seasons_time() {
         (2009, false),
         (2010, false),
         (2012, false),
-        (2013, true),
+        (2013, false),
         (2014, false),
     ] {
         assert_eq!(starred(year), expected, "{year}");

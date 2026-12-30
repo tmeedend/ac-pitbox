@@ -90,7 +90,7 @@ lex.setUnits(function() return ac.getUI().useImperialUnits end)
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
 local PERIOD_KEYS = { 'jump_start', 'jump_heavy_m', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
-  'black_flag', 'black_flag_laps', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'safety_car_stop_and_go',
+  'black_flag', 'black_flag_laps', 'black_flag_laps_excluded', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'safety_car_stop_and_go',
   'restart_disqualifies', 'late_penalty' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
@@ -241,6 +241,13 @@ end
 local blackFlag
 
 local function blackFlagLaps() return rules.black_flag_laps or BLACK_FLAG_LAPS end
+
+-- Whether the line crossed now is left out of them (DISC§6.6): behind the
+-- safety car, or under the virtual one, where the season says so.
+local function lapExcluded()
+  local which, how = rules.black_flag_laps_excluded, pacing.neutralised()
+  return which ~= nil and (how == 'safety_car' or how == 'virtual' and which == 'safety_car_or_virtual')
+end
 
 -- A period with no penalty served in the race (DISC§6.6): what would call
 -- one is the black flag at once. True once flagged.
@@ -1019,6 +1026,12 @@ end
 -- pass by the pits shows the pit board.
 local function watchLap(i, car, s, race, out)
   if car.lapCount ~= s.lapSeen then
+    if race and lapExcluded() then
+      -- A lap that does not count leaves as many to serve the penalty.
+      for _, list in ipairs({ s.pendingDue, s.stopAndGoDue }) do
+        for _, due in ipairs(list) do due.lap = due.lap + math.max(0, car.lapCount - s.lapSeen) end
+      end
+    end
     local at = wrap(car.splinePosition)
     -- Near the spline's start only: a counter that moved elsewhere is no line.
     if not line and car.lapCount == s.lapSeen + 1 and math.abs(at) < 0.15 then line = at end
@@ -1534,6 +1547,7 @@ local function choosePenalties()
     -- The black flag and the yellow flags are today's too.
     rules.pit_lane_penalty, rules.pit_lane_fine, rules.jump_heavy_m, rules.late_penalty = nil, nil, nil, nil
     rules.track_gain_seconds, rules.black_flag_laps = m.track_gain_seconds, m.black_flag_laps
+    rules.black_flag_laps_excluded = m.black_flag_laps_excluded
     rules.cut_stop_and_go, rules.safety_car_stop_and_go, rules.restart_disqualifies = false, false, false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end

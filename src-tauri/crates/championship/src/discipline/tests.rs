@@ -922,6 +922,18 @@ fn the_2000_grand_prix_has_four_practices_an_hour_of_qualifying_and_the_old_hock
     );
 }
 
+/// CHAMP§7: Hockenheim ran through the forest until 2001, in 1990 and 1991 as
+/// in 1986 and 2000.
+#[test]
+fn hockenheim_is_the_old_one_in_every_real_season_before_2002() {
+    for year in [1986, 1990, 1991, 2000] {
+        let real = gp_real(year);
+        let round = real.calendar.iter().find(|c| c.track == "Hockenheimring");
+        let layout = round.expect("a German round").layout.as_deref();
+        assert_eq!(layout, Some("Old"), "{year}");
+    }
+}
+
 /// CHAMP§7, DISC§2: the 2004 Grand Prix ran four free practices and a
 /// single-lap qualifying in two parts, read as ONE qualifying without a
 /// length (none is sourced); 18 rounds, ten teams of two cars.

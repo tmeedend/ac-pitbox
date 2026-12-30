@@ -84,6 +84,7 @@ case('speeding in the pit lane in qualifying is a fine, its amount only where so
   check(w.said('Pit lane speeding: €400 fine'), 'per km/h begun')
   check(#w.events('drive_through', 0) == 0, 'no penalty to serve')
   check(exit({ per_kmh = 100, max = 1000 }, 120).said('Pit lane speeding: €1000 fine'), 'at the most 1,000')
+  check(exit({ per_kmh = 200 }, 120).said('Pit lane speeding: €8000 fine'), 'no ceiling sourced (2009 to 2013): none applied')
   check(exit({}, 100).said('Pit lane speeding: fine$'), 'no amount sourced: no figure')
   local none = game({ sanctions = { pit_lane_speed = true } }, { sessions = qualifying, cars = { {} } })
   none.frame()
@@ -194,6 +195,43 @@ case('the laps before the black flag are the season\'s', function()
   check(#w.events('black_flag', 0) == 0, 'one lap on: still time to serve')
   w.frame(function() w.cars[0].lapCount = 2 end)
   check(#w.events('black_flag', 0) == 1, 'two laps on: the black flag')
+end)
+
+-- DISC§6.6: the line crossed behind the safety car does not count, where the
+-- season says so; under the virtual one from 2016 only.
+case('the laps behind the safety car do not count before the black flag, where the season says so', function()
+  local function flags(excluded, virtual)
+    local w = B.underway({ virtual = virtual }, { { 2, 0.48, 3 }, { 2, 0.5, 2 }, { 2, 0.6, 1 } }, nil,
+      { pit_lane_speed = true, black_flag = true, black_flag_laps = 3, black_flag_laps_excluded = excluded })
+    through(w, 120)
+    if virtual then
+      w.frame(function() w.cars[2].speedKmh = 0 end)
+      w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 11000 end)
+      w.frame()
+      check(#w.events('virtual_safety_car', 0) == 1, 'the virtual one is out')
+    else
+      w.call()
+      w.frame()
+      check(#w.events('safety_car', 0) == 1, 'the safety car is out')
+    end
+    local n = {}
+    for lap = 3, 5 do
+      w.frame(function() w.cars[0].lapCount = lap end)
+      n[#n + 1] = #w.events('black_flag', 0)
+    end
+    return table.concat(n), w
+  end
+  check(flags(nil) == '001', 'no source: every lap counts')
+  local n, w = flags('safety_car')
+  check(n == '000', 'behind it: none counts')
+  -- The green as the leader ends lap 4: the three laps run from there.
+  check(#w.events('green', 0) == 1, 'the race is green again')
+  w.frame(function() w.cars[0].lapCount = 6 end)
+  check(#w.events('black_flag', 0) == 0, 'two laps under green: still time to serve')
+  w.frame(function() w.cars[0].lapCount = 7 end)
+  check(#w.events('black_flag', 0) == 1, 'the third: the black flag')
+  check(flags('safety_car', true) == '001', 'under the virtual one in 2015: they count')
+  check(flags('safety_car_or_virtual', true) == '000', 'from 2016: they do not')
 end)
 
 case('with no penalty served in the race, the black flag falls at once, without a countdown', function()

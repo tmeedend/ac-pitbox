@@ -244,8 +244,10 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] Après le drapeau noir, plus aucun message ni pénalité pour le joueur.
    - [ ] Continuer de rouler malgré le drapeau noir (You drive car 0) : ni fenêtre Safety car ni fenêtre Pit lane ; passer la ligne en tête : Result ne s’ouvre pas. Il s’ouvre quand le premier classé passe la ligne, avec ses tours (5 sur 5) et « DQ You » en dernier.
    - [ ] « Call the safety car », puis doubler deux voitures sous elle : un seul « Stop-go 10 s: box within 3 laps ». En Grand Prix 2005, un seul « Drive-through: box within 3 laps ».
+   - [ ] Grand Prix 2010 : une pénalité à purger, puis « Call the safety car » ; le nombre de tours restants ne baisse pas derrière elle, et reprend au vert. En Grand Prix 2005, il baisse à chaque tour.
 3. **Hors course** (session **Qualifying**)
    - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans l’alerte, en bleu, sans pénalité.
+   - [ ] Grand Prix 2010, même chose : « Pit lane speeding: €N fine », 200 € par km/h entamé, sans plafond.
    - [ ] Grand Prix 1998, même chose : « Pit lane speeding: fine », sans montant.
 4. **Penalties: modern**
    - [ ] Settings montre « Penalties », sur **Period** ; une saison Trans-Am TA2 ne le montre pas.
@@ -424,6 +426,8 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Grand Prix 1986 : 16 manches, du 23 mars au 26 octobre, voiture conseillée Lotus 98T. Monaco part à 15:30, sans astérisque ; Detroit affiche 15:00* (une seule source).
 - [ ] Fiche du règlement 1986 : « Allocation de carburant pour la course », 195 L pour la course.
 - [ ] En jeu, 1986, Lotus 98T, course à 10 % de la distance, consommation à 100 % : au départ, l’essence est ramenée à 20 L environ et le message dit « Fuel allocation: start fuel cut to the allocation », puis ce qu’il reste. Les IA finissent sans panne.
+- [ ] Même saison, une IA en RSS Formula 2010 (1,1 km par litre) : l’écran de la manche et la Préparation disent « Les IA en … tomberont en panne sèche vers le tour N. » ; la course se lance quand même. La donner au joueur : « Votre … tombera en panne sèche vers le tour N, sauf à économiser l’essence. » Consommation à 0 % : plus d’avertissement. Avec des Lotus 98T seules : aucun.
+- [ ] Grand Prix 1990 et 1991 : Hockenheim demande l’ancien tracé (« Old »), comme en 1986 et en 2000.
 - [ ] Même course, vitesse du temps ×10 et « Suivent la vitesse du temps » : le plein de 195 L reste entier.
 
 ## Signaler un problème

@@ -307,7 +307,7 @@ fn at_circuit(car: Option<SafetyCar>, stock_car: bool, circuit: &[String; 3]) ->
 /// qualifying by driver (DISC§11.3), the qualifier a class imposes
 /// (DISC§12.2) and each car's fuel (DISC§12.3). `champ`: its entries in
 /// their class.
-fn sanctions_of(
+pub(super) fn sanctions_of(
     ruleset: &Ruleset,
     champ: &Championship,
     detail: &super::launch::LaunchDetail,

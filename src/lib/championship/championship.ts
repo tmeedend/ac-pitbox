@@ -815,6 +815,8 @@ export type IssueCode =
   | "playoffs_inconsistent"
   | "playoffs_calendar_too_short"
   | "track_out_of_era"
+  | "fuel_short_ai"
+  | "fuel_short_player"
   | "weather";
 
 export interface ChampionshipIssue {
@@ -825,6 +827,8 @@ export interface ChampionshipIssue {
   session: number | null;
   entry_id: string | null;
   subject: string | null;
+  /** The lap of the race it is about. */
+  lap: number | null;
   weather: WeatherPlanIssue | null;
 }
 

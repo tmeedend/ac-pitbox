@@ -48,7 +48,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true }
       ,
-        "period": { "black_flag_laps": 2, "black_flag_stops_scoring": true, "track_limits_counted": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "late_penalty"] }},
+        "period": { "black_flag_laps": 2, "black_flag_laps_excluded": "safety_car", "black_flag_stops_scoring": true, "track_limits_counted": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "late_penalty"] }},
       "unjudged": ["push_to_pass"]
     },
     {
@@ -71,7 +71,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true }
       ,
-        "period": { "black_flag_laps": 2, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
+        "period": { "black_flag_laps": 2, "black_flag_laps_excluded": "safety_car", "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
       "unjudged": ["four_lap_qualifying"]
     }
   ],
