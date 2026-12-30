@@ -68,6 +68,8 @@ export interface TrackSkinOption {
   name: string;
   image: string | null;
   active: boolean;
+  /** In the showcase, without its files (ESPACE§5.4): cannot be switched on. */
+  freed: boolean;
 }
 
 /** Skins de circuit avec image résolue, pour le sélecteur de la barre latérale (§8). */

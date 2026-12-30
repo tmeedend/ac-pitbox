@@ -964,7 +964,7 @@ Sur une install déjà moddée, les vrais dossiers de `content/` sont en majorit
 
 ### 8.5 Accès transversal : l'inventaire des compléments
 
-Skins, sons et couches sont trois valeurs de facette de l'inventaire (§7bis), regroupables **par hôte** ; l'accès par la fiche du mod n'a pas bougé. **Les skins de circuit fournis avec le mod** (reconnus dans `cm_skins/`, jamais importés à part) ne sont pas listés : rien de l'inventaire ne s'applique à eux, ils s'activent depuis la colonne de session ou la fiche du circuit. Les skins de voiture fournis avec le mod, eux, restent listés.
+Skins, sons et couches sont trois valeurs de facette de l'inventaire (§7bis), regroupables **par hôte** ; l'accès par la fiche du mod n'a pas bougé. **Les skins de circuit fournis avec le mod** (reconnus dans `cm_skins/`, jamais importés à part) ne sont pas listés : rien de l'inventaire ne s'applique à eux, ils s'activent depuis la colonne de session ou la fiche du circuit, qui montrent toujours la même sélection. Les skins de voiture fournis avec le mod, eux, restent listés.
 
 ---
 

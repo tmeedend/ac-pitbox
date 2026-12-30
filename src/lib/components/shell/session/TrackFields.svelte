@@ -10,7 +10,7 @@
   import TrackSkinChecklistDropdown from "./TrackSkinChecklistDropdown.svelte";
   import { nav, pickSession } from "$lib/shell/nav.svelte";
   import { previewSrc, type getModDetail } from "$lib/library/library";
-  import { libraryVersion } from "$lib/library/libraryVersion.svelte";
+  import { bumpLibraryVersion, libraryVersion } from "$lib/library/libraryVersion.svelte";
   import { setPreferredLayout } from "$lib/preferred";
   import { syncTrackSkins, listTrackSkinOptions, setTrackSkinActive, type TrackSkinOption } from "$lib/inventory/submods";
   import { t } from "$lib/i18n/index.svelte";
@@ -47,7 +47,7 @@
     (trackDetail?.track?.layouts ?? []).map((l) => ({ id: l.id, name: l.name, image: previewSrc(l.outline) })),
   );
   const trackSkinChecklist = $derived(
-    trackSkinOptions.map((o) => ({ name: o.name, image: previewSrc(o.image), active: o.active })),
+    trackSkinOptions.map((o) => ({ name: o.name, image: previewSrc(o.image), active: o.active, freed: o.freed })),
   );
 
   function pickTrackLayout(layoutId: string) {
@@ -73,6 +73,8 @@
     try {
       await setTrackSkinActive(trackId, name, active);
       trackSkinOptions = await listTrackSkinOptions(trackId);
+      // The track's sheet shows the same switches.
+      bumpLibraryVersion();
     } finally {
       trackSkinBusy = false;
     }

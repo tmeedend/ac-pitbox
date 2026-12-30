@@ -125,6 +125,8 @@ pub struct TrackSkinOption {
     pub name: String,
     pub image: Option<String>,
     pub active: bool,
+    /// In the showcase, without its files (ESPACE§5.4): cannot be switched on.
+    pub freed: bool,
 }
 
 /// Skins de circuit avec une image de prévisualisation résolue (§8),
@@ -139,10 +141,12 @@ pub fn list_track_skin_options(conn: &Connection, cfg: &AppConfig, track_id: &st
         .map(|s| {
             let image = crate::libpath::resolve(cfg.library_path.as_deref(), &s.library_path)
                 .and_then(|dir| find_preview_image(&dir));
+            let freed = s.is_skeleton();
             TrackSkinOption {
                 name: s.name,
                 image,
-                active: s.is_active,
+                active: s.is_active && !freed,
+                freed,
             }
         })
         .collect()
@@ -188,6 +192,13 @@ pub fn set_track_skin_active(
     skin_name: &str,
     active: bool,
 ) -> Result<(), String> {
+    // A skin in the showcase has nothing to lay (ESPACE§5.4).
+    let freed = overlay::find_sub(conn, "TRACK_SKIN", track_id, skin_name)
+        .map_err(|e| e.to_string())?
+        .is_some_and(|s| s.is_skeleton());
+    if active && freed {
+        return Err(crate::errors::CONTENT_FREED.into());
+    }
     overlay::set_track_skin_active(conn, track_id, skin_name, active).map_err(|e| e.to_string())?;
     recompose_track_skins(conn, cfg, track_id)
 }
@@ -618,6 +629,47 @@ mod tests {
             vec!["GP 1966".to_string()],
             "l'état de Pit Box doit refléter le marqueur, même modifié par CM"
         );
+    }
+
+    /// A skin in the showcase has no files to lay (ESPACE§5.4): the session
+    /// column let it be ticked, showed it on, and the game kept its own look.
+    #[test]
+    fn a_track_skin_in_the_showcase_is_said_and_cannot_be_switched_on() {
+        let base = crate::testutil::temp_dir("trkfreed");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig::default();
+        overlay::upsert_stock_mod(
+            &conn,
+            "ks_silverstone",
+            "Track",
+            None,
+            Some("Silverstone"),
+            "now",
+            false,
+        )
+        .unwrap();
+        overlay::insert_sub_mod(
+            &conn,
+            "s1",
+            "TRACK_SKIN",
+            "ks_silverstone",
+            "CF1",
+            "track_skins/ks_silverstone/CF1",
+            None,
+            "now",
+        )
+        .unwrap();
+        overlay::mark_sub_freed(&conn, "s1", "now").unwrap();
+
+        let on = set_track_skin_active(&conn, &cfg, "ks_silverstone", "CF1", true);
+        assert_eq!(on.err().as_deref(), Some(crate::errors::CONTENT_FREED), "refused");
+
+        // The tick an earlier version of the app let through.
+        overlay::set_track_skin_active(&conn, "ks_silverstone", "CF1", true).unwrap();
+        let options = list_track_skin_options(&conn, &cfg, "ks_silverstone");
+        assert!(options[0].freed, "said to be in the showcase");
+        assert!(!options[0].active, "never shown on without its files");
+        set_track_skin_active(&conn, &cfg, "ks_silverstone", "CF1", false).expect("can still be switched off");
     }
 
     #[test]

@@ -8,6 +8,7 @@
     name: string;
     image: string | null;
     active: boolean;
+    freed: boolean;
   }
 
   interface Props {
@@ -84,17 +85,18 @@
     <ul class="isd-list">
       {#each options as o (o.name)}
         <li>
-          <label class:on={o.active}>
+          <label class:on={o.active} class:freed={o.freed} title={o.freed ? t("showcase.explainAddon") : undefined}>
             <input
               type="checkbox"
               checked={o.active}
-              disabled={busy}
+              disabled={busy || o.freed}
               onchange={() => ontoggle(o.name, !o.active)}
             />
             <span class="isd-thumb">
               {#if o.image}<img src={o.image} alt="" />{:else}<span class="isd-noimg"></span>{/if}
             </span>
             <span class="isd-name">{o.name}</span>
+            {#if o.freed}<span class="isd-freed">{t("showcase.state")}</span>{/if}
           </label>
         </li>
       {/each}
@@ -201,6 +203,18 @@
   }
   .isd-list label.on {
     color: var(--rosso-bright);
+  }
+  .isd-list label.freed,
+  .isd-list label.freed .isd-name {
+    color: var(--muted);
+    cursor: default;
+  }
+  .isd-list label.freed:hover {
+    background: none;
+  }
+  .isd-freed {
+    flex: none;
+    font-size: 10px;
   }
   .isd-thumb {
     flex: none;
