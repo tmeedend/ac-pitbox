@@ -275,37 +275,11 @@ pub fn refill_layer(
 ) -> Result<(), String> {
     let dest =
         crate::libpath::resolve(Some(library), &layer.library_path).ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
-    // A stored path is a library path: anything else is not ours to empty.
-    if !dest.starts_with(library.join("layers")) {
-        return Err(format!("layer outside the library: {}", dest.display()));
-    }
-    // The old files step aside until the new ones are in: a full disk or a
-    // locked file must not leave the layer with neither.
-    let aside = dest.exists().then(|| importer::unique_dir(&dest));
-    if let Some(aside) = &aside {
-        std::fs::rename(&dest, aside).map_err(|e| e.to_string())?;
-    }
     let kind = HostKind::parse(&layer.parent_kind);
     let res_dir = resources::resources_dir_for(library, kind.category(), &[&layer.parent_id]);
-    let filed = resources::file_mod(src_dir, &dest, &res_dir, mode, move_files, resources::Source::ModFolder);
-    if let Err(e) = filed {
-        if let Some(aside) = &aside {
-            if dest.exists() {
-                if let Err(e) = std::fs::remove_dir_all(&dest) {
-                    log::warn!("refill_layer: half-written {} left: {e}", dest.display());
-                }
-            }
-            if let Err(e) = std::fs::rename(aside, &dest) {
-                log::warn!("refill_layer: {} not put back: {e}", aside.display());
-            }
-        }
-        return Err(e);
-    }
-    if let Some(aside) = &aside {
-        if let Err(e) = std::fs::remove_dir_all(aside) {
-            log::warn!("refill_layer: old files left in {}: {e}", aside.display());
-        }
-    }
+    swap_folder(&library.join("layers"), &dest, || {
+        resources::file_mod(src_dir, &dest, &res_dir, mode, move_files, resources::Source::ModFolder).map(|_| ())
+    })?;
     overlay::update_layer_content(
         conn,
         &layer.id,
@@ -315,6 +289,39 @@ pub fn refill_layer(
         &Local::now().to_rfc3339(),
     )
     .map_err(|e| e.to_string())
+}
+
+/// Runs `fill` to write new files into `dest`, a folder under `root`. The old
+/// ones step aside until the new ones are in, and come back if they cannot be:
+/// a full disk or a locked file must not leave the folder with neither.
+pub(crate) fn swap_folder(root: &Path, dest: &Path, fill: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    // A stored path is a library path: anything else is not ours to empty.
+    if !dest.starts_with(root) || dest == root {
+        return Err(format!("outside the library: {}", dest.display()));
+    }
+    let aside = dest.exists().then(|| importer::unique_dir(dest));
+    if let Some(aside) = &aside {
+        std::fs::rename(dest, aside).map_err(|e| e.to_string())?;
+    }
+    if let Err(e) = fill() {
+        if let Some(aside) = &aside {
+            if dest.exists() {
+                if let Err(e) = std::fs::remove_dir_all(dest) {
+                    log::warn!("swap_folder: half-written {} left: {e}", dest.display());
+                }
+            }
+            if let Err(e) = std::fs::rename(aside, dest) {
+                log::warn!("swap_folder: {} not put back: {e}", aside.display());
+            }
+        }
+        return Err(e);
+    }
+    if let Some(aside) = &aside {
+        if let Err(e) = std::fs::remove_dir_all(aside) {
+            log::warn!("swap_folder: old files left in {}: {e}", aside.display());
+        }
+    }
+    Ok(())
 }
 
 /// Turns a mod into a layer of another mod of the same kind (§4.3bis), and
