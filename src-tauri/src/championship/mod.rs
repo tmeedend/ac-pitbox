@@ -639,7 +639,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let ruleset = season_ruleset(conn, &champ);
     let results = overlay::list_championship_results(conn, id).map_err(|e| e.to_string())?;
     let penalties = overlay::list_championship_penalties(conn, id).map_err(|e| e.to_string())?;
-    let lines: Vec<ResultLine> = results.iter().map(|s| s.line.clone()).collect();
+    let lines = results::lines_in(&results);
     let lib = AppLibrary::new(conn, places.cfg);
     // Each entry in its class: a class's requirements hold for a deduced one.
     let deduced_classes = classes::deduced(conn, &champ, &ruleset);
@@ -877,7 +877,7 @@ pub fn return_view(
     let ruleset = season_ruleset(conn, &champ);
     let classed = classes::with_deduced(conn, &champ, &ruleset);
     let stored = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;
-    let lines: Vec<ResultLine> = stored.iter().map(|s| s.line.clone()).collect();
+    let lines = results::lines_in(&stored);
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
     let ran = detail.session_ranks();
     let earlier: Vec<ResultLine> = lines
