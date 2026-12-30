@@ -1,7 +1,9 @@
 -- The race strip (DISC§6.5; docs/essais-championnats/ux, the mockup
 -- RaceStrip, at 0.64 of its 1920 × 1080): one line for the whole race — the
 -- place, the laps, the gaps and where they are going, the last lap and the
--- best —; while the race is neutralised, what to hold instead.
+-- best —; while the race is neutralised, what to hold instead. At its end, a
+-- penalty to serve or the stop the player asked for, in place of the last lap:
+-- a longer strip would leave the screen at a large scale.
 
 local P = require('paint')
 local lex = require('lexicon')
@@ -54,11 +56,32 @@ local function gapCell(x, w, word, other, from, sign, shrinkingIsGood)
   return after
 end
 
+local CALL_SIZE = 18
+-- The tile at the strip's end: the penalty to serve and the laps left, red on
+-- the last before the black flag, else BOX once the player asked for a stop,
+-- until the pit lane. Nil with neither.
+local function call(app, car)
+  local due = app.due(car)
+  local s = due and lex.say(string.format('%s · %d LAP%s', due.kind:upper(), due.left, due.left == 1 and '' or 'S'))
+    or car.isRequestingPitStop and not car.isInPitlane and 'BOX'
+  if not s then return nil end
+  local last = due and due.last
+  return { s = s, w = P.width(s, CALL_SIZE, FIG) + 2 * PAD, fill = last and C.bad or C.warn,
+    ink = last and C.onBad or C.onWarn }
+end
+
+-- Draws it from `x`, `w` wide, its text in the middle.
+local function callTile(tile, x, w)
+  P.rect(x, 0, x + w, H, tile.fill)
+  P.text(tile.s, CALL_SIZE, x + (w - tile.w) / 2 + PAD, (H - CALL_SIZE * 1.2) / 2, tile.ink, FIG)
+end
+
 local WIDTHS = { place = 112, lap = 156, gap = 204, last = 206 }
 local function racing(app, car)
   H = 56
   local x = T.frame.bevel + 4
   local w = x + WIDTHS.place + WIDTHS.lap + 2 * WIDTHS.gap + WIDTHS.last
+  local tile = call(app, car)
   body(w)
   P.rect(w - WIDTHS.last, 0, w, H, C.header, T.frame.round)
   x = cell(x, WIDTHS.place, 'POSITION', 'P' .. car.racePosition, '/ ' .. app.sim.carsCount)
@@ -70,6 +93,10 @@ local function racing(app, car)
   local front, back = timing.neighbour(car, -1), timing.neighbour(car, 1)
   x = gapCell(x, WIDTHS.gap, 'AHEAD', front, car, '+', true)
   x = gapCell(x, WIDTHS.gap, 'BEHIND', back, back, '-', false)
+  if tile then
+    callTile(tile, x, WIDTHS.last)
+    return w
+  end
   local best = tv.lapTime(car.bestLapTimeMs)
   cell(x, WIDTHS.last, 'LAST LAP', car.previousLapTimeMs > 0 and tv.lapTime(car.previousLapTimeMs) or '-',
     best ~= '' and 'BEST ' .. best or nil)
@@ -92,20 +119,23 @@ local function neutralised(app, car, kind)
   local state = p and (p.last and 'IN THIS LAP' or p.ending and 'ENDING')
     or 'LAP ' .. lap .. (laps and ' / ' .. laps or '')
   local x0 = T.frame.bevel + 4
-  local tile = P.run(name, size, 0, 0, nil, FIG, 0.04) + 2 * PAD
+  local head = P.run(name, size, 0, 0, nil, FIG, 0.04) + 2 * PAD
   local what = hold(p)
   local cells = { 'P' .. car.racePosition .. ' / ' .. app.sim.carsCount, state, 'HOLD  ' .. what }
-  local w = x0 + tile
+  local w = x0 + head
   for _, s in ipairs(cells) do w = w + P.run(s, small, 0, 0, nil, FIG) + 2 * PAD end
-  body(w)
-  P.rect(x0, 0, x0 + tile, H, C.warn)
+  local tile = call(app, car)
+  local all = w + (tile and tile.w or 0)
+  body(all)
+  P.rect(x0, 0, x0 + head, H, C.warn)
   P.run(name, size, x0 + PAD, (H - size * 1.2) / 2, C.onWarn, FIG, 0.04)
-  local x = x0 + tile
+  local x = x0 + head
   for k, s in ipairs(cells) do
     if k > 1 then P.rect(x, 0, x + 1, H, C.line) end
     x = x + PAD + P.figure(s, small, x + PAD, (H - small * 1.2) / 2, k == 2 and p and p.last and C.warnText or C.txt) + PAD
   end
-  return w
+  if tile then callTile(tile, w, tile.w) end
+  return all
 end
 
 -- Draws the strip in the look `t`; returns its height and its width.

@@ -1266,24 +1266,36 @@ local REASON_SAID = {
   mandatory_stop = 'mandatory stop',
 }
 
--- The penalty to serve first, with its reason and the laps left before the
--- black flag: « Drive-through: pit lane speeding, within 3 laps »; nil
--- with none.
-local function dueText(car)
+-- The penalty to serve first, and its name; nil with none.
+local function firstDue(s)
+  local due, sg = s.pendingDue[1], s.stopAndGoDue[1]
+  if sg and (not due or sg.lap < due.lap) then return sg, string.format('Stop-and-go %d s', s.stopAndGo[1]) end
+  return due, 'Drive-through'
+end
+
+-- What the player has to serve: `kind`, its name, `why`, its reason, `left`,
+-- the laps left to serve it, this one included, never more than the race's,
+-- and `last` when the black flag falls at the next line; nil with none.
+local function dueOf(car)
   local s = was[car.index]
-  local due, kind = s.pendingDue[1], 'Drive-through'
-  local sg = s.stopAndGoDue[1]
-  if sg and (not due or sg.lap < due.lap) then due, kind = sg, string.format('Stop-and-go %d s', s.stopAndGo[1]) end
+  local due, kind = nil, nil
+  if s and not s.blackFlag then due, kind = firstDue(s) end
   if not due then return nil end
   local left = math.max(1, due.lap + BLACK_FLAG_LAPS - car.lapCount)
-  local why = REASON_SAID[due.rule] or (due.rule:gsub('_', ' '))
-  return string.format('%s: %s, within %d lap%s', kind, why, left, left == 1 and '' or 's')
+  local laps = ac.getSession(sim.currentSessionIndex).laps or 0
+  local race = laps > 0 and math.max(1, laps - car.lapCount) or math.huge
+  return {
+    kind = kind,
+    why = REASON_SAID[due.rule] or (due.rule:gsub('_', ' ')),
+    left = math.min(left, race),
+    -- Over the finish line, it turns into time instead.
+    last = rules.black_flag == true and left == 1 and race > 1,
+  }
 end
 
 local function watchBlackFlag(car, s)
   if s.blackFlag then return end
-  local due, sg = s.pendingDue[1], s.stopAndGoDue[1]
-  if sg and (not due or sg.lap < due.lap) then due = sg end
+  local due = firstDue(s)
   -- After the flag, too late: Pit Box turns it into time.
   if not due or car.isRaceFinished or car.lapCount < due.lap + BLACK_FLAG_LAPS then return end
   blackFlag(car, due.rule, 'Black flag: disqualified, ' .. due.rule:gsub('_', ' ') .. ' not served')
@@ -1730,9 +1742,7 @@ windows.install({
   formation = formationLaps,
   -- The player is to come in: a penalty to serve, or a mandatory stop in
   -- its window and not made.
-  dueText = function(car)
-    return was[car.index] and dueText(car)
-  end,
+  due = dueOf,
   stopDue = function(car)
     local s = was[car.index]
     if not s then return false end

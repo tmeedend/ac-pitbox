@@ -584,14 +584,15 @@ function windowPitboard()
   end
   if back then cell('P' .. (car.racePosition + 1) .. ' behind', seconds(back), true, Z.boardSmall) end
   if front or back then y = y + 12 + Z.boardSmall * 1.1 + 4 end
-  if app.stopDue(car) then
+  if app.stopDue(car) or car.isRequestingPitStop then
     rect(x, y + 4, W - G.side, y + 34, C.warn, 2)
     local bw = run('BOX', Z.boardSmall, 0, 0, nil, FIG, 0.2)
     run('BOX', Z.boardSmall, (W - bw) / 2, y + 19 - Z.boardSmall * 0.62, C.onWarn, FIG, 0.2)
     y = y + 38
     -- A penalty says what it is for and how long the car has.
-    local why = app.dueText(car)
-    if why then
+    local due = app.due(car)
+    if due then
+      local why = string.format('%s: %s, within %d lap%s', due.kind, due.why, due.left, due.left == 1 and '' or 's')
       for _, l in ipairs(wrap(lex.say(why), Z.body, W - 2 * G.side, SANS, 2)) do
         text(l, Z.body, x, y, C.badText)
         y = y + Z.body * 1.3

@@ -470,6 +470,7 @@ function toy.race(path, stand_in, profile, driver, opts)
   -- as its driver decides), called or low on fuel (an AI).
   local function enterLane(i, c, k)
     local go = false
+    if i == 0 then c.isRequestingPitStop = false end
     if i == 0 then
       local ask = race.ask
       go = ask ~= nil or driver.pits(race)

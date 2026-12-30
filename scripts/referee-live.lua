@@ -390,7 +390,10 @@ local commands = {
     if place then place.x, place.y = tonumber(x) or place.x, tonumber(y) or place.y end
   end,
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
-  pit = function(lim, stop) race.ask = { lim = lim ~= '0', stop = stop ~= '0' } end,
+  pit = function(lim, stop)
+    race.ask = { lim = lim ~= '0', stop = stop ~= '0' }
+    race.w.cars[0].isRequestingPitStop = race.ask.stop
+  end,
   carry = function() carryNext = true end,
   look = function(discipline, season, points)
     local scale = {}

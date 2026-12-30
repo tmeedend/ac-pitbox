@@ -775,7 +775,16 @@ Ce que montre chaque fenêtre :
   quand il fond, verte quand c'est bon pour le joueur, ambre sinon ; rien sous
   0,05 s ; à un tour ou plus, le nombre de tours. **Sous voiture de sécurité**, réelle ou virtuelle : la place, le tour
   ou « IN THIS LAP » au dernier, et ce qu'il faut tenir (15 m derrière qui, ou
-  la vitesse). **Il suit l'époque** : rien en permanence avant que le pilote
+  la vitesse). **Une pénalité à purger** se dit au bout du bandeau, à la place du
+  dernier tour (sous voiture de sécurité, en plus du reste), avec les tours qui
+  restent, celui en cours compris :
+  « DRIVE-THROUGH · 2 LAPS », « PASS-THROUGH » en stock-car, « STOP-AND-GO
+  10 S » aux saisons qui l'ont. Orange, puis rouge au dernier tour avant le
+  drapeau noir (§6.6) ; jamais plus de tours que n'en a la course, et jamais
+  rouge quand l'arrivée tombe avant le drapeau. De plusieurs, la première à
+  purger. Sans pénalité, « BOX » au même endroit, dès que le joueur a demandé
+  un arrêt et jusqu'à son entrée dans la voie. **Il suit l'époque** : rien en
+  permanence avant que le pilote
   ait des écarts en direct, par la radio ou au volant — Grand Prix 1994,
   stock-car et monoplaces américaines 1975, Tourisme 2000, GT et prototypes
   2003, les autres 1994, jamais en karting. Pourquoi ces années (sources :
@@ -816,8 +825,10 @@ Ce que montre chaque fenêtre :
   la place, l'écart à la voiture de devant et à celle de derrière pris au
   passage — celui de devant dit « closing » quand il a fondu depuis le
   passage précédent —, les tours restants,
-  et « BOX » quand une pénalité attend ou que la fenêtre d'arrêt est ouverte
-  sans l'arrêt fait. Fermée par le joueur, elle ne revient plus de la course.
+  et « BOX » quand une pénalité attend, que le joueur a demandé un arrêt ou que
+  la fenêtre d'arrêt est ouverte sans l'arrêt fait ; une pénalité dit sa raison
+  et les tours qui restent, comme le bandeau. Fermée par le
+  joueur, elle ne revient plus de la course.
 - **Arrêt obligatoire** (en course, quand il y en a un) : la fenêtre, en part
   de la course ou en temps, les pneus à changer, où en est le joueur, et
   l'arrêt « pas encore » (dans combien de tours il ouvre, ou à quelle heure

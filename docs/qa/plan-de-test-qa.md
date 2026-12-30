@@ -206,7 +206,10 @@ Réglages : **Grand Prix 2026**, session **Race**, **12** tours, **The scripted 
    - [ ] Pendant toute la neutralisation, la voiture de tête roule à la vitesse annoncée par Pace (132 km/h à Barcelone) ; aucune voiture ne s’échappe devant la file.
    - [ ] Pit board ne s’ouvre pas au passage de la ligne, et aucune fenêtre vide ne reste à l’écran. Race strip fermée à la main : Pit board la remplace.
    - [ ] « Pit lane too fast » : l’alerte nomme la sanction, « +5 s », « drive-through » ou « stop-go 10 s » selon l’excès, jamais « penalty » ; Pace dit la même.
-   - [ ] Settings, « Race strip : Never » : elle se ferme.
+   - [ ] « Pit lane too fast », « don't serve penalties » coché : une fois la sanction appelée, une case orange au bout de Race strip, à la place de LAST LAP, « DRIVE-THROUGH · 3 LAPS » (ou « STOP-AND-GO 10 S · 3 LAPS »), puis 2 ; rouge à « 1 LAP » ; le drapeau noir tombe au passage suivant de la ligne. Rien n’est coupé, Race strip ne change pas de largeur.
+   - [ ] « Call the safety car » pendant qu’elle attend : la case reste au bout du bandeau jaune.
+   - [ ] Sans pénalité, « Box next lap » avec « stop at the box » : « BOX » au même endroit, jusqu’à l’entrée dans la voie des stands.
+   - [ ] Settings, « Race strip : Never » : elle se ferme ; Pit board dit alors « BOX » et la pénalité au passage de la ligne.
 2. **TV moderne** (TV camera cochée)
    - [ ] Tour de classement à gauche, la ligne du joueur en blanc ; Race strip et les autres fenêtres effacées.
    - [ ] « Force a duel » : la carte du duel en bas à gauche, l’écart sous 1 s au centre.
@@ -289,6 +292,7 @@ Avant de commencer, noter la version de CSP, la résolution de l’écran et si 
 
 ### J2 — Masquage des fenêtres (10 min)
 
+- [ ] Demander un arrêt au stand comme on le fait dans le jeu : « BOX » apparaît au bout de Race strip (saison récente) ou sur Pit board au passage de la ligne, et disparaît à l’entrée des stands. À observer : le jeu ne le signale peut-être pas pour la voiture du joueur.
 - [ ] Demander un arrêt pour ouvrir Pit stop, puis passer en F3 : toutes les fenêtres Pit Box disparaissent, Race control (ouverte à la main) et Race strip comprises.
 - [ ] Ctrl+Maj+R ouvre et ferme Race control, Ctrl+Maj+C Championship ; les deux touches se changent dans les contrôles du jeu.
 - [ ] Revenir dans le cockpit : elles reviennent au même endroit, avec un fondu court visible.

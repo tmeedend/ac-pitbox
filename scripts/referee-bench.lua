@@ -1331,6 +1331,104 @@ case('the race strip says what to hold while the race is neutralised', function(
   check(window(windowPace):find('no overtaking', 1, true) ~= nil, 'and the pace window: ' .. window(windowPace))
 end)
 
+-- A penalty called, car 0 through the pit lane too fast and out.
+local function speeding(w)
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 200 end)
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = false, 180 end)
+end
+-- The text within the last rectangle drawn, its own tile.
+local function tileFits()
+  local tile, first, last
+  for _, item in ipairs(stand_in.draw(windowStrip)) do
+    if item[1] == 'rect' then tile, first, last = item, nil, nil end
+    if item[1] == 'dtext' then
+      first = first or item[4]
+      last = item[4] + stand_in.textWidth(item[2], item[3], item[7], item[8])
+    end
+  end
+  return first and first >= tile[2] and last <= tile[4]
+end
+-- The tile of the strip holding `s`: whether it is there, its fill, and
+-- whether it keeps to the window.
+local function stripTile(w, s)
+  -- Drawn, then the window sized to it.
+  window(windowStrip)
+  w.frame()
+  local fill, right
+  for _, item in ipairs(stand_in.draw(windowStrip)) do
+    if item[1] == 'rect' then fill, right = item[6], item[4] end
+  end
+  local color = fill == 'rgba(225,37,27,1.00)' and 'red' or fill == 'rgba(255,184,28,1.00)' and 'amber' or 'none'
+  local def = w.windows.strip
+  return stripTexts():find(s, 1, true) ~= nil, color,
+    right and right <= def.w + 1 and tileFits()
+end
+
+case('the race strip counts the laps left to serve a penalty, red on the last before the black flag', function()
+  local w = strip(2026, nil, { pit_lane_speed = true, black_flag = true, safety_car = {} })
+  local function at(lap, s, color)
+    w.frame(function() for i = 0, 2 do w.cars[i].lapCount = lap end end)
+    local there, fill, inside = stripTile(w, s)
+    check(there and fill == color and inside, 'lap ' .. lap .. ': ' .. s .. ' in ' .. color .. ': ' .. fill .. ', ' .. stripTexts())
+  end
+  check(not stripTexts():find('DRIVE', 1, true), 'nothing owed, no tile')
+  speeding(w)
+  at(0, 'DRIVE-THROUGH · 3 LAPS', 'amber')
+  at(1, 'DRIVE-THROUGH · 2 LAPS', 'amber')
+  at(2, 'DRIVE-THROUGH · 1 LAP', 'red')
+  w.frame(function() w.cars[0].isRequestingPitStop = true end)
+  check(not stripTexts():find('BOX', 1, true), 'the penalty before the stop asked for')
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 60 end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(not stripTexts():find('DRIVE', 1, true), 'served: gone')
+end)
+
+case('the race strip says the penalty in the series\' words, and under the safety car too', function()
+  local us = strip(2026, nil, { pit_lane_speed = true, black_flag = true, american = true, stock_car = true })
+  speeding(us)
+  check(stripTile(us, 'PASS-THROUGH · 3 LAPS'), 'stock car: ' .. stripTexts())
+  local sg = strip(1998, nil, { pit_lane_speed = true, pit_lane_penalty = 'stop_and_go', black_flag = true })
+  speeding(sg)
+  local said, _, fits = stripTile(sg, 'STOP-AND-GO 10 S · 3 LAPS')
+  check(said and fits, 'the stop-go of the period: ' .. stripTexts())
+  local sc = strip(2026, nil, { pit_lane_speed = true, black_flag = true, safety_car = {} })
+  speeding(sc)
+  ui.button = function() return true end
+  windowMain()
+  ui.button = nil
+  sc.frame()
+  local there, fill, inside = stripTile(sc, 'DRIVE-THROUGH · 3 LAPS')
+  check(stripTexts():find('SAFETY CAR', 1, true) and there and fill == 'amber' and inside, 'beside it: ' .. stripTexts())
+end)
+
+-- The race ends before the black flag: the penalty turns into time.
+case('a penalty of the last laps never counts more laps than the race, nor goes red for a flag that cannot fall', function()
+  local w = strip(2026, nil, { pit_lane_speed = true, black_flag = true })
+  w.frame(function() for i = 0, 2 do w.cars[i].lapCount = 7 end end)
+  stripTile(w, 'LAST LAP')
+  local wide = w.windows.strip.w
+  speeding(w)
+  w.frame(function() for i = 0, 2 do w.cars[i].lapCount = 9 end end)
+  local there, fill = stripTile(w, 'DRIVE-THROUGH · 1 LAP')
+  check(there and fill == 'amber' and w.windows.strip.w == wide, 'the last lap, the strip no wider: ' .. fill .. ', ' .. stripTexts())
+end)
+
+case('BOX shows once the player asked for a stop: in the strip, on the pit board without one', function()
+  local w = strip(2026)
+  local there = stripTile(w, 'BOX')
+  check(not there, 'not asked')
+  w.frame(function() w.cars[0].isRequestingPitStop = true end)
+  local shown, fill, inside = stripTile(w, 'BOX')
+  check(shown and fill == 'amber' and inside, 'asked: ' .. stripTexts())
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  check(not stripTile(w, 'BOX'), 'in the pit lane: said no more')
+  w = strip(1975)
+  w.frame(function() w.cars[0].isRequestingPitStop, w.cars[0].lapCount = true, 1 end)
+  w.frame()
+  check(not w.windows.strip.open and w.windows.pitboard.open and window(windowPitboard):find('BOX', 1, true) ~= nil,
+    'the period without a strip: the board: ' .. window(windowPitboard))
+end)
+
 case('the race strip follows the period, or the player\'s choice, and steps aside for the TV', function()
   check(not strip(1992).windows.strip.open, 'before live gaps in the car: the pit board alone')
   check(strip(1994).windows.strip.open, 'from 1994')
