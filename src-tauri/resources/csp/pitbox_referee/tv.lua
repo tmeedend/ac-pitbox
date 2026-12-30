@@ -5,7 +5,7 @@
 -- They show only while the player watches — a replay or track camera,
 -- another car followed —, never while driving from the car.
 --
--- The recent seasons' pieces are `tvmodern.lua`'s; the final result is common.
+-- The recent seasons' pieces are `tvmodern.lua`'s, but for the penalty card.
 -- Pieces of our own: never a logo, a brand or the copy of a real one.
 -- Sizes are the mockups' (docs/essais-championnats/ux, TV1994Duel,
 -- TV1994Results, TV8493) on a screen 1080 high, brought to the player's.
@@ -470,6 +470,7 @@ end
 
 -- The final result as the period's TV showed it.
 local function drawResult(W, r)
+  if B.modern then return modern.result(B, W, r, { name = nameOf, figure = M.figureOf }) end
   local rows = r.rows
   local x0, x1 = (W - 1260) / 2, (W + 1260) / 2
   local rowH = 44 * 1.2

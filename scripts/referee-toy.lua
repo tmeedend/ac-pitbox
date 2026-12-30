@@ -668,6 +668,8 @@ function toy.follow(race, v)
   local _, gap = race.ahead(0, true)
   local info = package.loaded.pacing.info(race.w.cars[0])
   local pace = info and info.target or 90
+  -- Under the virtual one, the pace where they are: closing up is a fault.
+  if info and info.kind == 'virtual' then return math.min(v, pace / 3.6) end
   v = (pace + (gap < math.huge and math.max(-pace / 3, math.min(pace * 4 / 9, (gap - 15) * 0.5)) or 0)) / 3.6
   local leader = race.w.cars[race.grid[1]]
   if race.s.rolling_start and leader.lapCount == 0 and leader.splinePosition > 0.985 then v = 150 / 3.6 end

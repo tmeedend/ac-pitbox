@@ -73,7 +73,7 @@ Les fenêtres s’ouvrent et se ferment d’elles-mêmes : le testeur n’a norm
 | Qualifying | En qualification | Type de qualification, meilleur tour, place, écart à la pole |
 | Championship | En qualification qui paie des points ; en course, sur la grille, dans la voie des stands, sous tour de formation ou voiture de sécurité, après l’arrivée, et dix secondes tous les 5 tours ; sinon barre rouge (ou Ctrl+Maj+C dans le jeu) | Le joueur et ses deux voisins, « if it ended now » |
 | Race strip | En course, selon l’époque (Grand Prix depuis 1994) | Place, tours restants, écarts devant et derrière avec leur tendance, dernier et meilleur tour ; ce qu’il faut tenir sous voiture de sécurité |
-| Pit board | En course | Le panneau du stand, au passage de la ligne |
+| Pit board | En course, dix secondes au passage de la ligne ; jamais quand Race strip est affichée | Le panneau du stand |
 | Pit stop | Quand un arrêt est demandé ou obligatoire | La fenêtre d’arrêt, « BOX » quand il faut rentrer |
 | Pace | Voie des stands, tour de formation, voiture de sécurité | La vitesse à tenir |
 | Alert | Quelques secondes, au centre | Ce qu’il ne faut pas manquer |
@@ -105,7 +105,7 @@ Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d
 
 1. **Départ**
    - [ ] Cinq feux rouges s’allument un par seconde puis s’éteignent.
-   - [ ] Sur la grille, Championship, Pit board et Pit stop sont ouvertes ; au départ, Championship se ferme. Race control et Qualifying restent fermées, et Race strip aussi (Tourisme d’avant 2000).
+   - [ ] Sur la grille, Championship et Pit stop sont ouvertes ; au départ, Championship se ferme. Pit board s’ouvre dix secondes à chaque passage de la ligne, puis se ferme. Race control et Qualifying restent fermées, et Race strip aussi (Tourisme d’avant 2000).
    - [ ] Championship revient dix secondes au cinquième tour (course plus longue), dans la voie des stands et sous « Call the safety car » : trois lignes, le joueur au milieu, les points qui le séparent des deux autres.
 2. **Départ anticipé** (bouton « Jump start »)
    - [ ] « Stop-go 10 s: box within 3 laps », et « STOP-AND-GO 10 S » en attente dans Race control.
@@ -168,7 +168,7 @@ Réglages : **Grand Prix**, **Grand Prix 1998**, **Monza**, session **Race**, **
 
 1. **En cockpit** (TV camera décochée)
    - [ ] Aucun élément TV ne s’affiche.
-2. **Masquage** (« Box next lap », attendre que Pit board et Pit stop s’ouvrent, puis cocher TV camera)
+2. **Masquage** (« Box next lap », attendre que Pit stop s’ouvre, puis cocher TV camera)
    - [ ] Toutes les fenêtres Pit Box s’effacent, Race strip et Race control (ouverte à la main) comprises.
    - [ ] Décocher TV camera : elles reviennent à la même place, Race control aussi.
    - [ ] Fermer une fenêtre à la main, passer en TV puis revenir : elle reste fermée.
@@ -203,6 +203,9 @@ Réglages : **Grand Prix 2026**, session **Race**, **12** tours, **The scripted 
    - [ ] Race strip au pied de l’écran : place, tour et tours restants, écarts AHEAD et BEHIND avec le nom, dernier et meilleur tour ; aucun chiffre coupé.
    - [ ] Un écart qui change d’un tour à l’autre porte une flèche et « S/LAP » ; vers le bas quand il fond, verte quand c’est bon pour le joueur.
    - [ ] « Call the safety car » : la variante jaune, « HOLD 15 M BEHIND … », puis « IN THIS LAP » au dernier tour ; Championship s’ouvre.
+   - [ ] Pendant toute la neutralisation, la voiture de tête roule à la vitesse annoncée par Pace (132 km/h à Barcelone) ; aucune voiture ne s’échappe devant la file.
+   - [ ] Pit board ne s’ouvre pas au passage de la ligne, et aucune fenêtre vide ne reste à l’écran. Race strip fermée à la main : Pit board la remplace.
+   - [ ] « Pit lane too fast » : l’alerte nomme la sanction, « +5 s », « drive-through » ou « stop-go 10 s » selon l’excès, jamais « penalty » ; Pace dit la même.
    - [ ] Settings, « Race strip : Never » : elle se ferme.
 2. **TV moderne** (TV camera cochée)
    - [ ] Tour de classement à gauche, la ligne du joueur en blanc ; Race strip et les autres fenêtres effacées.
@@ -210,7 +213,7 @@ Réglages : **Grand Prix 2026**, session **Race**, **12** tours, **The scripted 
    - [ ] Meilleur tour en violet en bas à droite quand il tombe.
    - [ ] « Wheels off until +5 s » : le bandeau jaune « RACE CONTROL » en haut, sans l’alerte.
    - [ ] « Call the safety car » : l’en-tête de la tour passe au jaune, plus de duel.
-   - [ ] Après le drapeau : la feuille de résultat dans le même style.
+   - [ ] Après le drapeau : la feuille de résultat dans le même style que la tour (couleurs d’écurie, ligne du joueur en blanc), sans numéro ni nationalité.
 
 ### B8 — Pénalités qui changent le classement (6 min)
 
@@ -286,7 +289,7 @@ Avant de commencer, noter la version de CSP, la résolution de l’écran et si 
 
 ### J2 — Masquage des fenêtres (10 min)
 
-- [ ] Demander un arrêt pour ouvrir Pit board ou Pit stop, puis passer en F3 : toutes les fenêtres Pit Box disparaissent, Race control (ouverte à la main) et Race strip comprises.
+- [ ] Demander un arrêt pour ouvrir Pit stop, puis passer en F3 : toutes les fenêtres Pit Box disparaissent, Race control (ouverte à la main) et Race strip comprises.
 - [ ] Ctrl+Maj+R ouvre et ferme Race control, Ctrl+Maj+C Championship ; les deux touches se changent dans les contrôles du jeu.
 - [ ] Revenir dans le cockpit : elles reviennent au même endroit, avec un fondu court visible.
 - [ ] Fermer une fenêtre à la main, passer en TV puis revenir : elle reste fermée.

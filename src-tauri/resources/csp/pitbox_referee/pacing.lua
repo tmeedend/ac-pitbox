@@ -38,7 +38,8 @@ local NO_LIMIT_KMH = 1e9
 -- ruleset sets none (`stewarding::SAFETY_CAR_SLOWER_PERCENT`).
 local SLOWER_PERCENT = 35
 -- The virtual safety car: past this, the incident is not a short one and the
--- safety car comes out; its end is said this long before the green.
+-- safety car comes out — not sourced: the race director decides (DISC§6.4) —;
+-- its end is said this long before the green, 10 to 15 s in the rules.
 local VIRTUAL_MS = 30000
 local VIRTUAL_END_MS = 12000
 -- The player's ground is counted this long after it is called: the time to
@@ -70,9 +71,21 @@ local requested = false
 local YELLOW_LAPS = 1
 local yellowUntil = nil
 
+-- The lap each car was on when last seen away from the line.
+local lapAway = {}
+local NEAR_LINE = 0.005
+local function lapShare(car)
+  return (car.splinePosition - (lineAt() or 0)) % 1
+end
+
 -- The laps run, the one under way as its share from where the counter ticks.
+-- A counter that ticks a frame before that point is not a lap more: the safety
+-- car called in that frame took the car for one a lap ahead, and let it run
+-- round the whole field at full speed (seen on the bench).
 local function progress(car)
-  return car.lapCount + (car.splinePosition - (lineAt() or 0)) % 1
+  local share = lapShare(car)
+  local early = share > 1 - NEAR_LINE and lapAway[car.index] == car.lapCount - 1
+  return car.lapCount + share - (early and 1 or 0)
 end
 M.progress = progress
 
@@ -188,8 +201,10 @@ end
 -- behind it on the track, lapped cars where they are. The lapped cars that
 -- take their lap back (`unlap`: all, `lucky_dog`: the first of them) go to
 -- the back of it instead, and drive round, past the leader, to get there. A
--- car ahead of the leader on the track joins the back too. Returns the order
--- and the laps each car keeps down.
+-- car ahead of the leader in the race, stopped or in the pit lane at the call,
+-- is last in the order but keeps its lead: under way again, it leads at the
+-- pace, where it once lapped the field at full speed. Returns the order and
+-- the laps each car keeps down.
 local function queueOrder(lapped)
   local race = runningOrder()
   local leader = ac.getCar(race[1])
@@ -205,8 +220,8 @@ local function queueOrder(lapped)
     if behind >= 1 and (lapped == 'unlap' or (lapped == 'lucky_dog' and #tail == 0)) then
       tail[#tail + 1] = i
     else
-      shift[i] = math.floor(behind)
-      rel[i] = behind - shift[i]
+      shift[i] = math.max(0, math.floor(behind))
+      rel[i] = behind % 1
       queue[#queue + 1] = i
     end
   end
@@ -236,13 +251,22 @@ local function startPacing(kind, green, files, order, shift)
 end
 
 -- The car `k` of the queue follows: the nearest one ahead in its file that is
--- still ahead on the track and, under the safety car, still running — a car
--- passed while stopped or in the pit lane is not waited for.
+-- still ahead on the track; under the safety car, the nearest one running — a
+-- car passed while stopped or in the pit lane is not waited for.
 local function followedBy(k)
+  if paced.kind == 'safety_car' then
+    -- Whatever its place in the queue: a car out of the pits joins it where
+    -- it comes out.
+    local best, mine = nil, queued(paced.order[k])
+    for _, f in ipairs(paced.order) do
+      if M.running(ac.getCar(f)) and queued(f) > mine and (not best or queued(f) < queued(best)) then best = f end
+    end
+    return best
+  end
   local j = k - paced.files
   while j >= 1 do
     local f = paced.order[j]
-    local ok = paced.kind ~= 'safety_car' or M.running(ac.getCar(f))
+    local ok = true
     -- A player who left their place on the formation lap is not chased.
     if f == 0 and paced.kind == 'formation' then
       ok = (queued(0) - queued(paced.order[k])) * sim.trackLengthM <= PACE_GAP_M + LEAD_MARGIN_M
@@ -278,13 +302,14 @@ local function gone(i)
     or s ~= nil and s.stoppedSince ~= nil and sim.currentSessionTime - s.stoppedSince >= M.STOPPED_MS
 end
 
--- The first of the queue still in it, whose laps count: a leader in its box
--- for good never gave the green, and the AI stayed held.
+-- The car furthest ahead of those still in the queue, whose laps count: a
+-- leader in its box for good never gave the green, and the AI stayed held.
 local function queueLeader()
+  local best
   for _, i in ipairs(paced.order) do
-    if not gone(i) then return ac.getCar(i) end
+    if not gone(i) and (not best or queued(i) > queued(best)) then best = i end
   end
-  return ac.getCar(paced.order[1])
+  return ac.getCar(best or paced.order[1])
 end
 
 -- The cars stopped on the track itself (`blockingSince`, the referee's).
@@ -657,6 +682,10 @@ end
 
 -- Once a frame of a race under way: pace, release, or start pacing.
 function M.update()
+  for i = 0, sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    if car and math.abs(lapShare(car) - 0.5) < 0.5 - NEAR_LINE then lapAway[i] = car.lapCount end
+  end
   announcePitRoad()
   if paced then
     incident, requested = false, false
@@ -790,7 +819,7 @@ end
 -- A session starts: nothing out, nothing run.
 function M.reset()
   if paced then releaseAll() end
-  measured = {}
+  measured, lapAway = {}, {}
   paced, formationDone, stagesDone, pitRoadShown = nil, false, 0, 'open'
   incident, requested = false, false
   yellowUntil = nil

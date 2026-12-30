@@ -156,6 +156,8 @@ case('modern TV: the final result in the same look, the tower gone', function()
   local screen = screenTexts():gsub('\n', ' ')
   check(screen:find('FINAL RESULT', 1, true) and screen:find('RIVAL', 1, true) and screen:find('YOU', 1, true), 'the sheet: ' .. screen)
   check(not screen:find('INTERVAL', 1, true), 'and no tower: ' .. screen)
+  check(screen:find('10 LAPS', 1, true) and screen:find('PTS', 1, true), 'the laps and the points: ' .. screen)
+  check(not screen:find('—', 1, true), 'none of the 1994 sheet\'s nations: ' .. screen)
 end)
 
 case('modern TV: a field longer than the tower keeps the player\'s line, an older season of no era has none', function()
@@ -226,7 +228,9 @@ local function opacity(items)
 end
 
 case('a TV moment hides the driver\'s windows, which come back at their place, fading in', function()
-  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 } })
+  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 }, stored = { strip = 'never' } })
+  lap(w, 0, 91800)
+  w.frame()
   local stop, board, rc = w.windows.stop, w.windows.pitboard, w.windows.race
   -- Race control is the player's to open.
   rc.open = true
@@ -246,12 +250,16 @@ case('a TV moment hides the driver\'s windows, which come back at their place, f
 end)
 
 case('a window the player closed stays closed after a TV moment, and the setting off hides nothing', function()
-  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 } })
+  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 }, stored = { strip = 'never' } })
+  lap(w, 0, 91800)
+  w.frame()
   w.windows.pitboard.open = false
   camera(w, 3)
   camera(w, 0)
   check(not w.windows.pitboard.open and w.windows.stop.open, 'only what showed comes back')
-  local off = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 }, stored = { tv_hide = false } })
+  local off = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 },
+    stored = { tv_hide = false, strip = 'never' } })
+  lap(off, 0, 91800)
   camera(off, 3)
   check(off.windows.stop.open and off.windows.pitboard.open, 'the setting off: the windows stay')
   local driver = broadcast(1998, { camera = 0, immersion = 'driver', sanctions = { mandatory_stop = STOP_1998 } })
@@ -439,23 +447,27 @@ case('at 100 %, the default layout puts no window over another, each as tall as 
     entries[k] = k == 1 and {} or { name = 'Driver ' .. k }
   end
   local context = { cars = cars, pay = { { places = { 10, 6, 4, 3, 2, 1 }, lap_led = 0 } } }
-  local w = game({ sessions = { { 'race', 4 } }, context = context,
-    sanctions = { mandatory_stop = STOP_1998, pit_lane_speed = true, track_limits = { warnings = 3, seconds = 5 } } },
-    { sessions = race, cars = entries, windows = true })
-  w.start()
-  local windows = package.loaded.windows
-  windows.tell('Track limits: warning 1 of 3', 'warn')
-  windows.tell('Drive-through: box within 3 laps', 'bad')
-  windows.tell('Mandatory stop: window open, 1 stop(s)')
-  w.frame(function() w.cars[0].lapCount = 3 end)
-  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
-  -- Race control as the player opened it.
-  w.windows.race.open = true
-  drawAll(w)
-  drawAll(w)
-  local over, open = overlaps(w)
-  check(open == 'alert pace pitboard race standings stop strip', 'the race\'s windows all open: ' .. open)
-  check(over == '', 'in a race: ' .. over)
+  local w, over, open
+  -- The pit board, then the strip: never both.
+  for _, choice in ipairs({ { 'never', 'alert pace pitboard race standings stop' }, { 'always', 'alert pace race standings stop strip' } }) do
+    w = game({ sessions = { { 'race', 4 } }, context = context,
+      sanctions = { mandatory_stop = STOP_1998, pit_lane_speed = true, track_limits = { warnings = 3, seconds = 5 } } },
+      { sessions = race, cars = entries, windows = true, stored = { strip = choice[1] } })
+    w.start()
+    local windows = package.loaded.windows
+    windows.tell('Track limits: warning 1 of 3', 'warn')
+    windows.tell('Drive-through: box within 3 laps', 'bad')
+    windows.tell('Mandatory stop: window open, 1 stop(s)')
+    w.frame(function() w.cars[0].lapCount = 3 end)
+    w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
+    -- Race control as the player opened it.
+    w.windows.race.open = true
+    drawAll(w)
+    drawAll(w)
+    over, open = overlaps(w)
+    check(open == choice[2], 'the race\'s windows all open: ' .. open)
+    check(over == '', 'in a race: ' .. over)
+  end
 
   -- Over the line: the result with what stays.
   for k = 0, 11 do

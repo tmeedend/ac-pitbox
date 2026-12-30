@@ -196,6 +196,38 @@ local function fastest(t, C, W, name, lapTime, p)
   text(line, 24, x + tw + 24, CARD_Y + 53, C.fastestText, t.fonts.name)
 end
 
+-- The final result (`tv.result`) as the tower's big sister: the places, the
+-- teams' colours, the names and the gaps, the player's line white; under it
+-- what Pit Box adds and the points.
+local SHEET_W, SHEET_Y, LINE_H = 900, 150, 54
+function M.result(t, W, r, s)
+  local C, bold, soft = t.colors, t.fonts.name, t.fonts.soft
+  local x0, x1 = (W - SHEET_W) / 2, (W + SHEET_W) / 2
+  local head, foot = 76, 60
+  rect(x0, SHEET_Y, x1, SHEET_Y + head + #r.rows * LINE_H + foot, C.band)
+  text('FINAL RESULT', 40, x0 + 24, SHEET_Y + 14, C.name, bold)
+  local where = (ac.getTrackName and ac.getTrackName() or ''):upper()
+  local laps = r.laps .. (r.laps == 1 and ' LAP' or ' LAPS')
+  local room = SHEET_W - 48 - width('FINAL RESULT', 40, bold) - 40
+  textRight(P.wrap(laps .. (where ~= '' and ' · ' .. where or ''), 22, room, soft, 1)[1], 22, x1 - 24, SHEET_Y + 28,
+    C.soft, soft)
+  rect(x0, SHEET_Y + head - 3, x1, SHEET_Y + head, C.rule)
+  local y = SHEET_Y + head
+  for _, row in ipairs(r.rows) do
+    local me = row.i == 0
+    local ink = me and C.onTile or C.name
+    if me then rect(x0, y, x1, y + LINE_H, C.tile) end
+    textRight(tostring(row.place), 30, x0 + 68, y + 9, ink, bold)
+    rect(x0 + 84, y + 10, x0 + 92, y + LINE_H - 10, teamColor(row.i))
+    text(s.name(row.i), 30, x0 + 110, y + 9, ink, bold)
+    textRight(s.figure(row), 28, x1 - 24, y + 10, me and C.onTile or C.soft, bold)
+    y = y + LINE_H
+  end
+  rect(x0, y, x1, y + 1, C.ruleSoft)
+  text(r.verdict, 24, x0 + 24, y + 16, C.soft, soft)
+  textRight(string.format('+%g PTS', r.points), 28, x1 - 24, y + 13, C.name, bold)
+end
+
 -- The race on screen: `t` the broadcast of the look, `s` what `tv.lua` knows —
 -- `name(i)`, `lapTime(ms)`, the car `focused`, the `fastest` lap to show.
 function M.draw(t, W, s)

@@ -531,8 +531,8 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 | Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation. « En piste » veut dire sur la piste elle-même : une voiture arrêtée hors de la piste n'y change rien |
 | Vitesse | un tour derrière elle dure 35 % de plus qu'au rythme de course mesuré des voitures (réglable dans les données) : une vitesse de pointe plafonnée, un virage pris moins vite ne ralentit pas. En stock-car, la vitesse que NASCAR publie pour le circuit ; un circuit absent de la liste en reçoit une selon sa longueur\*. Trop tôt pour avoir mesuré un rythme : 90 km/h |
 | Durée | tant que la piste n'est pas dégagée, puis la fin du tour du premier et un tour entier, annoncé « Safety car in this lap » ; deux tours après une fin d'étape. Une IA arrêtée sur la piste depuis une minute de neutralisation est retirée par les commissaires (retour au stand, abandon) ; la voiture du joueur, jamais |
-| Neutralisation | les IA tenues à cette vitesse derrière le premier, chacune à distance de la voiture qu'elle suit. Une IA n'attend pas une voiture arrêtée ou dans la voie des stands qu'elle a passée : elle suit la suivante qui roule |
-| File | menée par la première voiture qui roule (un premier arrêté ne la mène pas), puis les voitures dans l'ordre où elles roulent derrière elle ; une voiture devant elle sur la piste fait le tour pour rejoindre la fin de la file |
+| Neutralisation | faute de voiture réelle, **le premier roule lui-même à cette vitesse**, et les autres IA derrière lui, chacune à distance de la voiture qui roule juste devant elle. Une voiture arrêtée ou dans la voie des stands n'est pas attendue |
+| File | menée par la première voiture qui roule (un premier arrêté ne la mène pas), puis les voitures dans l'ordre où elles roulent derrière elle ; un retardé devant elle sur la piste fait le tour pour rejoindre la fin de la file. Une voiture mieux placée en course, arrêtée ou aux stands à la sortie, garde son avance : si elle repart devant, elle mène la file à la même vitesse |
 | Stands | ouverts, ou fermés jusqu'au premier passage du premier sur la ligne : le joueur qui y entre est averti et prend un drive-through, que ce passage ne purge pas ; les IA, que l'app appelle elle-même au stand, ne sont pas jugées |
 | Retardés | ils gardent leur place ; ou tous reprennent leur tour ; ou seul le premier d'entre eux. Celui qui reprend son tour fait le tour pour rejoindre la fin de la file |
 | Relance | lancée : **toutes** les IA relâchées ensemble, sans limite, quand le premier qui roule passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ. Le joueur qui mène la file tient lui-même l'allure : plus loin que la vitesse imposée ne le permet depuis la sortie (un dixième et 50 m de marge), il prend un drive-through à la relance |
@@ -545,11 +545,14 @@ Les vitesses NASCAR sont celles d'aujourd'hui, pour toutes les saisons.
 **La voiture de sécurité virtuelle** (Grand Prix dès 2015) sort à la place de
 la vraie pour un incident : chacun ralentit où il est, à la même vitesse, sans
 regroupement ni file. Sa fin est annoncée, le feu vert tombe 12 s après, où que
-soit le premier. Un incident qui dure plus de 30 s fait sortir la vraie, et
-l'appel du joueur aussi. Le joueur allé plus loin que la vitesse imposée ne le
-permet (même marge que le premier derrière la vraie, comptée après cinq secondes pour
-freiner, et plus après son arrivée) prend un drive-through ;
-les dépassements ne sont pas jugés un à un.
+soit le premier : le règlement sportif de la FIA dit entre 10 et 15 s (2015,
+art. 41.7 ; 2022, art. 56.7 ; 2026, section B). Un incident qui dure plus de
+30 s\* fait sortir la vraie, et l'appel du joueur aussi. Le joueur allé plus
+loin que la vitesse imposée ne le permet (même marge que le premier derrière la
+vraie, comptée après cinq secondes pour freiner, et plus après son arrivée)
+prend un drive-through ; les dépassements ne sont pas jugés un à un.
+
+\* Non sourcé : le règlement ne fixe aucun délai, la direction de course juge.
 
 **Une IA coincée hors de la piste abandonne** : moins de 15 m en 20 s, et elle
 rentre à son stand comme au drapeau noir, sans disqualification ni voiture de
@@ -671,7 +674,8 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   sous neutralisation. Le **meilleur tour** quand il tombe. Les mots de la
   direction de course en bandeau, en haut. La couleur est celle de l'écurie
   du championnat ; sans elle, une des nôtres par écurie du jeu.
-- *Résultat final*, une fois le joueur passé sous le drapeau : les six
+- *Résultat final*, dans le style de la période (la TV moderne : la feuille de sa
+  tour, sans numéro ni nationalité), une fois le joueur passé sous le drapeau : les six
   premiers, et s'il est plus loin la ligne du joueur et celle de la voiture
   juste devant lui, le temps de course du
   vainqueur et l'écart des autres (ou leurs tours de retard) ; puis ce que
@@ -747,7 +751,8 @@ Ce que montre chaque fenêtre :
   entier passant au rouge au-delà —, l'écart à la voiture suivie ou, en tête
   de file, à celle de derrière avec ce qui est permis, la ligne qui approche,
   et ce qu'il faut faire. **Un excès dans la voie des stands est dit au moment où il se
-  produit**, le drive-through restant appelé à la sortie. Elle se ferme
+  produit**, avec la sanction qu'il coûte — dans le barème de 2025, celle du
+  palier atteint, redite si l'excès en passe un autre —, appelée à la sortie. Elle se ferme
   quand le joueur passe sous le drapeau.
 - **Qualification** (en qualification) : le temps restant de la séance, où
   en est le tour (lancement, lancé, valide ou non), ce qui compte — le
@@ -773,7 +778,15 @@ Ce que montre chaque fenêtre :
   la vitesse). **Il suit l'époque** : rien en permanence avant que le pilote
   ait des écarts en direct, par la radio ou au volant — Grand Prix 1994,
   stock-car et monoplaces américaines 1975, Tourisme 2000, GT et prototypes
-  2003, les autres 1994, jamais en karting. Un réglage, *Race strip: Always /
+  2003, les autres 1994, jamais en karting. Pourquoi ces années (sources :
+  `docs/essais-championnats/ux/referentiel-hud-par-epoque.md`) : en Grand
+  Prix, la radio est courante et les écarts passent à la télévision en 1994 ;
+  sur ovale, la radio est courante au milieu des années 70 ; en Tourisme, elle
+  n'est que possible pendant le Super Touring, jusqu'en 2000 ; en GT et
+  prototypes, elle est constante et l'écran numérique arrive avec la période
+  2003–2016 ; le karting n'a ni l'une ni l'autre. **L'année exacte est notre
+  choix** : les sources donnent des périodes, pas une date, et les disciplines
+  sans source suivent le Grand Prix. Un réglage, *Race strip: Always /
   Period / Never* (*Period* par défaut), l'impose ou le retire.
 - **Championnat** (en qualification si elle paie des points ; en course,
   seulement quand le joueur a le temps de le lire : sur la grille, dans la
@@ -797,12 +810,14 @@ Ce que montre chaque fenêtre :
   bord droit, ne chevauche aucune autre fenêtre de la disposition par défaut.
   Les écarts sont ceux des passages de la ligne d'arrivée, jamais des sommes
   de tours.
-- **Panneau** (en course, jusqu'au drapeau du joueur) : au passage de la ligne, dix secondes, le tour,
+- **Panneau** (en course, jusqu'au drapeau du joueur, et **jamais avec le
+  bandeau de course**, qui dit la même chose) : au passage de la ligne, la
+  fenêtre s'ouvre dix secondes et se referme ; le tour,
   la place, l'écart à la voiture de devant et à celle de derrière pris au
   passage — celui de devant dit « closing » quand il a fondu depuis le
   passage précédent —, les tours restants,
   et « BOX » quand une pénalité attend ou que la fenêtre d'arrêt est ouverte
-  sans l'arrêt fait. Pas d'écart le reste du tour.
+  sans l'arrêt fait. Fermée par le joueur, elle ne revient plus de la course.
 - **Arrêt obligatoire** (en course, quand il y en a un) : la fenêtre, en part
   de la course ou en temps, les pneus à changer, où en est le joueur, et
   l'arrêt « pas encore » (dans combien de tours il ouvre, ou à quelle heure

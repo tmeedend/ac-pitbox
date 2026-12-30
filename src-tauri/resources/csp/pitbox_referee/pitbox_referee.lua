@@ -1103,22 +1103,30 @@ end
 -- called before it.
 -- What speeding in the pit lane costs in the race (DISC§6.6), by the
 -- period: a drive-through, a stop-and-go, or the 2025 scale by the excess.
-local PIT_PENALTY_SAID = { stop_and_go = 'stop-go 10 s', graduated = 'penalty' }
+local PIT_PENALTY_SAID = { stop_and_go = 'stop-go 10 s', drive_through = 'drive-through', seconds = '+5 s' }
+-- What an excess of `over` km/h costs: the period's one sanction, or its step
+-- of the 2025 scale.
+local function pitPenaltyKind(over)
+  local kind = rules.pit_lane_penalty
+  if kind ~= 'graduated' then return kind == 'stop_and_go' and kind or 'drive_through' end
+  if over > GRADUATED_STOP_AND_GO_KMH then return 'stop_and_go' end
+  return over < GRADUATED_DRIVE_THROUGH_KMH and 'seconds' or 'drive_through'
+end
 -- What speeding in the pit lane costs this session, as the alert and the
--- pace window both say it: the period's penalty in the race, its fine
--- outside; nil where nothing is judged.
-local function pitPenaltyWord()
+-- pace window both say it: the period's penalty in the race, by the top speed
+-- of this passage so far, its fine outside; nil where nothing is judged.
+local function pitPenaltyWord(s)
   if isRace() then
     if pacing.underCaution() then return rules.pit_lane_speed and 'tail of the field' or nil end
-    return rules.pit_lane_speed and (PIT_PENALTY_SAID[rules.pit_lane_penalty] or 'drive-through') or nil
+    return rules.pit_lane_speed and PIT_PENALTY_SAID[pitPenaltyKind(s.pitlaneTop - pitLimit())] or nil
   end
   return rules.pit_lane_fine and 'fine' or nil
 end
 local function pitLanePenalty(car, s, over)
-  local kind = rules.pit_lane_penalty
-  if kind == 'stop_and_go' or kind == 'graduated' and over > GRADUATED_STOP_AND_GO_KMH then
+  local kind = pitPenaltyKind(over)
+  if kind == 'stop_and_go' then
     stopAndGo(car, PERIOD_STOP_AND_GO_S, 'pit_lane_speed')
-  elseif kind == 'graduated' and over < GRADUATED_DRIVE_THROUGH_KMH then
+  elseif kind == 'seconds' then
     s.dueSeconds = s.dueSeconds + GRADUATED_PIT_LANE_S
     tell(car, string.format('Pit lane speeding: +%d s', GRADUATED_PIT_LANE_S), 'bad',
       { said = string.format('+%d s pit speeding', GRADUATED_PIT_LANE_S) })
@@ -1158,10 +1166,14 @@ local function watchPitLane(i, car, s, race)
   if car.isInPitlane then
     s.pitlaneTop = math.max(s.pitlaneTop, car.speedKmh)
     if car.speedKmh > pitLimit() + PIT_MARGIN_KMH then
-      -- Said as it happens; the drive-through itself is called on the way out.
-      if not s.speeding and race and rules.pit_lane_speed and canAct then
-        local what = pitPenaltyWord()
-        tell(car, 'Speeding in the pit lane: ' .. what, 'bad', { said = what .. ' · pit speeding' })
+      -- Said as it happens, again when a greater excess costs more; the
+      -- sanction itself is called on the way out.
+      if race and rules.pit_lane_speed and canAct then
+        local what = pitPenaltyWord(s)
+        if what ~= s.speedingSaid then
+          s.speedingSaid = what
+          tell(car, 'Speeding in the pit lane: ' .. what, 'bad', { said = what .. ' · pit speeding' })
+        end
       end
       s.speeding = true
     end
@@ -1192,7 +1204,7 @@ local function watchPitLane(i, car, s, race)
       driveThrough(car, s.enteredClosed)
     end
     s.enteredClosed = nil
-    s.pitlaneTop, s.speeding = 0, false
+    s.pitlaneTop, s.speeding, s.speedingSaid = 0, false, nil
   end
   s.inPitlane = car.isInPitlane
 end
@@ -1624,7 +1636,7 @@ pacing.install({
 })
 windows.install({
   -- What speeding in the pit lane costs now, as the alert says it.
-  pitPenalty = pitPenaltyWord,
+  pitPenalty = function() return was[0] and pitPenaltyWord(was[0]) end,
   -- The player out at the black flag, this session.
   out = function() return playerOut end,
   -- How the race is neutralised now, and whether a car is out of it.

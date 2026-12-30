@@ -813,6 +813,37 @@ case('the safety car queue adds no lap between the line and the spline start', f
   same(sc and sc.order or {}, { 0, 1, 2 }, 'the second, 100 m behind, is on the lead lap')
 end)
 
+-- Seen on the bench: called as a car crossed the line, it lapped the field at
+-- full speed, and led by 38 s at the restart.
+case('nobody runs ahead of the safety car queue at full speed', function()
+  local function last(w, i)
+    local s = w.calledWith('setAITopSpeed', i)
+    return s[#s]
+  end
+  -- The line, counted a little after the spline start.
+  local w = underway({ lapped = 'unlap' }, { { 1, 0.4, 4 }, { 1, 0.5, 1 }, { 1, 0.48, 2 }, { 1, 0.45, 3 } })
+  w.frame(function() w.cars[1].lapCount, w.cars[1].splinePosition = 2, 0.004 end)
+  -- The second over the start, its counter ticked, not yet at that point.
+  w.frame(function()
+    w.cars[1].splinePosition = 0.013
+    w.cars[2].lapCount, w.cars[2].splinePosition = 2, 0.003
+  end)
+  w.call()
+  w.frame()
+  same(w.events('safety_car', 0)[1].order, { 1, 2, 3, 0 }, 'the second is second, not a lap ahead')
+  w.frame(function() w.cars[2].splinePosition = 0.01 end)
+  w.frame()
+  same({ last(w, 1), last(w, 2) }, { 90, 90 }, 'the leader at the pace, the second 15 m behind it too')
+  -- The leader in the pit lane at the call, out again ahead of the field.
+  local p = underway({}, { { 2, 0.3, 4 }, { 2, 0.5, 1 }, { 2, 0.48, 2 }, { 2, 0.4, 3 } })
+  p.frame(function() p.cars[1].isInPitlane = true end)
+  p.call()
+  p.frame(function() p.cars[1].isInPitlane, p.cars[1].splinePosition = false, 0.52 end)
+  p.frame()
+  check(last(p, 1) == 90, 'out of the pits first, it leads at the pace: ' .. tostring(last(p, 1)))
+  check(last(p, 2) > 90, 'and the second closes up on it: ' .. tostring(last(p, 2)))
+end)
+
 case('the pits closed under the safety car until the leader crosses the line', function()
   local w = underway({ pits_closed = true }, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
   w.call()
@@ -1055,9 +1086,9 @@ case('the default layout opens the windows of the session', function()
   local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = { mandatory_stop = STOP_1998 } },
     { sessions = race, cars = { {}, {} }, windows = true })
   w.frame()
-  check(opened(w) == 'pitboard standings stop', 'on the grid of a race with a stop: ' .. opened(w))
+  check(opened(w) == 'standings stop', 'on the grid of a race with a stop: ' .. opened(w))
   w.start()
-  check(opened(w) == 'pitboard stop strip', 'racing: the strip in place of the championship: ' .. opened(w))
+  check(opened(w) == 'stop strip', 'racing: the strip in place of the championship: ' .. opened(w))
   local q = game({ sessions = { { 'qualifying', 2 } }, context = CONTEXT, sanctions = {} },
     { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })
   q.frame()
@@ -1070,12 +1101,46 @@ case('the default layout opens the windows of the session', function()
 end)
 
 case('a window the player closed stays closed while its phase lasts', function()
-  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = { mandatory_stop = STOP_1998 } },
     { sessions = race, cars = { {}, {} }, windows = true })
   w.start()
+  w.windows.stop.open = false
+  w.frame()
+  check(not w.windows.stop.open, 'not opened again')
+end)
+
+-- DISC§6.5: never a window left empty on the screen (seen on the bench).
+case('the pit board opens for its ten seconds only, never with the race strip', function()
+  local function pass(w, lap)
+    w.frame(function() w.cars[0].lapCount = lap end)
+    w.frame()
+  end
+  local function start(stored)
+    local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+      { sessions = race, cars = { {}, {} }, windows = true, stored = stored })
+    w.start()
+    return w
+  end
+  local w = start({ strip = 'never' })
+  check(not w.windows.pitboard.open, 'nothing to show yet: closed')
+  pass(w, 2)
+  check(w.windows.pitboard.open, 'the line passed: open')
+  w.wait(11)
+  check(not w.windows.pitboard.open, 'ten seconds on: closed')
+  pass(w, 3)
+  check(w.windows.pitboard.open, 'the next pass: open again')
   w.windows.pitboard.open = false
   w.frame()
-  check(not w.windows.pitboard.open, 'not opened again')
+  w.wait(11)
+  pass(w, 4)
+  check(not w.windows.pitboard.open, 'closed by the player: not opened again')
+  local s = start()
+  pass(s, 2)
+  check(s.windows.strip.open and not s.windows.pitboard.open, 'the strip says it already')
+  s.windows.strip.open = false
+  s.frame()
+  s.frame()
+  check(s.windows.pitboard.open, 'the strip closed by the player: the board in its place')
 end)
 
 -- DISC§6.5: race control on demand, by its key or the game's app bar.

@@ -547,14 +547,18 @@ end
 
 -- The pit board (DISC§6.5): what the pit wall tells the driver, shown as
 -- the player passes the pits and held a few seconds — the gaps of that
--- pass, as a board shows them, closing or not on the one before. The
--- window stays open and empty between two passes.
+-- pass, as a board shows them, closing or not on the one before.
 local BOARD_MS = 10000
 local board = { lap = -1, at = nil }
+local function boardShows()
+  -- Below 0: a pass of the session before.
+  local since = board.at and app.sim.currentSessionTime - board.at
+  return since ~= nil and since >= 0 and since <= BOARD_MS
+end
 function windowPitboard()
   if not (app and app.job) then return end
   local car = ac.getCar(0)
-  if not car or not board.at or app.sim.currentSessionTime - board.at > BOARD_MS then return end
+  if not car or not boardShows() then return end
   local W, y = begin('pitboard', 'Pit board')
   local x = G.side
   local lap, laps = app.racing(car)
@@ -927,7 +931,7 @@ end
 -- `a`: what the referee knows, read by the windows (`pitbox_referee.lua`).
 function M.install(a)
   app = a
-  layout.install(a, store)
+  layout.install(a, store, boardShows)
   alerts.install(a, {
     -- Whether the alert window shows what it is given, and whether race
     -- control does, saying each message in its list.

@@ -13,8 +13,10 @@ local L = {}
 -- What the referee exposes (`pitbox_referee.lua`), and the player's
 -- settings, kept by CSP (`windows.lua`'s `store`).
 local app, store = nil, nil
-function L.install(a, s)
-  app, store = a, s
+-- Whether the pit board has something to show now.
+local boardShows = nil
+function L.install(a, s, shows)
+  app, store, boardShows = a, s, shows
 end
 
 -- The windows, as the manifest names them, their width at scale 1 — their
@@ -151,7 +153,16 @@ local function wanted(def)
   if def.id == 'strip' then
     return race and not over and app.sim.isSessionStarted and app.neutralised() ~= 'formation' and stripOn()
   end
-  if def.id == 'pitboard' then return race and not over end
+  if def.id == 'pitboard' then
+    if not race or over then
+      def.shut = nil
+      return false
+    end
+    -- The strip says the same, all the time. Between two passes, no window
+    -- left empty; closed by the player, it stays so until the race ends.
+    local strip = byId.strip.access
+    return boardShows() and not def.shut and not (strip and strip:visible())
+  end
   if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil and not over end
   if def.id == 'pace' then return app.pace() ~= nil and not over end
   if def.id == 'alert' then return alerts.on() and not tv.moment() end
@@ -268,6 +279,7 @@ function L.update()
         a:move(placeOf(def, size))
         store['placed_' .. def.id] = true
       end
+      if def.id == 'pitboard' and store.auto and def.open and not def.away and not a:visible() then def.shut = true end
       local on = wanted(def)
       if AWAY[def.id] then away(def, a, on) end
       if not def.away then
