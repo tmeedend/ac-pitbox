@@ -345,7 +345,7 @@
           {#if offReal}
             <button class="btn" type="button" onclick={() => void backToReal()}>{t("championship.season.backToReal")}</button>
           {/if}
-          <button class="btn" type="button" disabled={c.rounds.length === 0} onclick={() => void space()}>
+          <button class="btn" type="button" disabled={c.rounds.every((r) => run.includes(r.id))} onclick={() => void space()}>
             {t("championship.season.space")}
           </button>
         {/snippet}
