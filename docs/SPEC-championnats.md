@@ -617,12 +617,15 @@ la frise le dit au survol de l'heure :
   programmé (un départ retardé le jour même garde l'heure prévue ; un départ
   déplacé avant le week-end prend la nouvelle) ; dans les séries américaines,
   l'heure est celle du drapeau vert, pas du début de l'émission ;
+- **horaire de la saison réelle, d'après une seule source** : elle ne dit pas
+  si l'heure est celle prévue ou celle observée ; un astérisque la suit ;
 - **horaire typique** : celui du modèle, poussé au besoin pour tenir entre les
   horaires sourcés du même jour (une séance sans durée y compte pour sa durée
-  par défaut) ;
+  par défaut) ; dans une saison réelle, un astérisque le suit, comme toute
+  valeur non sourcée ;
 - **sans mention** : réglé à la main.
 
-Les deux premiers obéissent à l'étalement de la saison, même dans une manche
+Les trois premiers obéissent à l'étalement de la saison, même dans une manche
 qui a son propre week-end ; un horaire réglé à la main s'applique toujours.
 Quand la saison n'étale pas, une séance court le jour de la course, ou le
 premier jour réglé à la main après elle.

@@ -396,10 +396,10 @@
             { "track": "Suzuka", "date": "1989-04-09" },
             { "track": "Dijon-Prenois", "date": "1989-05-21" },
             { "track": "Jarama", "date": "1989-06-25" },
-            { "track": "Brands Hatch", "date": "1989-07-23", "race_start": 14 },
-            { "track": "Nürburgring", "date": "1989-08-20", "race_start": 12 },
+            { "track": "Brands Hatch", "date": "1989-07-23", "race_start": 14, "race_start_unconfirmed": true },
+            { "track": "Nürburgring", "date": "1989-08-20", "race_start": 12, "race_start_unconfirmed": true },
             { "track": "Donington Park", "date": "1989-09-03" },
-            { "track": "Circuit de Spa-Francorchamps", "date": "1989-09-17", "race_start": 14 },
+            { "track": "Circuit de Spa-Francorchamps", "date": "1989-09-17", "race_start": 14, "race_start_unconfirmed": true },
             { "track": "Autódromo Hermanos Rodríguez", "date": "1989-10-29" }
           ]
         },

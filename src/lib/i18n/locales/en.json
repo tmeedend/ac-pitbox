@@ -4557,6 +4557,7 @@
       "sessionDay": "Day of the session",
       "typicalHour": "Typical time of day",
       "realHour": "Time of the real season",
+      "unconfirmedHour": "Time of the real season, from a single source: it may not be the scheduled one",
       "title": "Weekend",
       "dayOffset": "Day {n}",
       "pickDay": "Weather and conditions of this day",

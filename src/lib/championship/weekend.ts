@@ -3,7 +3,7 @@
 // hour of every session. The starts themselves are never deduced here — that
 // rule lives once, in the championship crate (`weekend::launches`); this only
 // lays them out. Pure, for Vitest.
-import type { GridRule, KnockoutStage, LaunchView, Session, SessionKind } from "./championship";
+import type { GridRule, KnockoutStage, LaunchView, Placed, Session, SessionKind } from "./championship";
 
 export interface AgendaDay {
   day: number;
@@ -19,6 +19,22 @@ export function agendaDays(launches: LaunchView[]): AgendaDay[] {
     else out.push({ day: l.day, launches: [l] });
   }
   return out;
+}
+
+/** Where a start nobody typed comes from (CHAMP§6.3), as an i18n key, and
+ * whether a real season stars it: an hour without a source, or whose only
+ * source does not say it is the scheduled one. */
+export function hourSource(placed: Placed | null | undefined, realSeason: boolean): { key: string; starred: boolean } | null {
+  switch (placed) {
+    case "sourced":
+      return { key: "championship.agenda.realHour", starred: false };
+    case "unconfirmed":
+      return { key: "championship.agenda.unconfirmedHour", starred: true };
+    case "typical":
+      return { key: "championship.agenda.typicalHour", starred: realSeason };
+    default:
+      return null;
+  }
 }
 
 /** When a session of a start runs on the game clock, in hours; `null`

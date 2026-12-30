@@ -4557,6 +4557,7 @@
       "sessionDay": "Jour de la séance",
       "typicalHour": "Horaire typique",
       "realHour": "Horaire de la saison réelle",
+      "unconfirmedHour": "Horaire de la saison réelle, d'après une seule source : ce n'est peut-être pas l'heure prévue",
       "title": "Week-end",
       "dayOffset": "Jour {n}",
       "pickDay": "Météo et conditions de ce jour",

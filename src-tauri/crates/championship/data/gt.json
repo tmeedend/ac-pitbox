@@ -215,13 +215,13 @@
         },
         "calendar": [
           { "track": "Hockenheimring", "date": "1997-04-13" },
-          { "track": "Silverstone Circuit", "date": "1997-05-11", "race_start": 12 },
+          { "track": "Silverstone Circuit", "date": "1997-05-11", "race_start": 12, "race_start_unconfirmed": true },
           { "track": "Helsinki Thunder", "date": "1997-05-25", "race_minutes": 180 },
           { "track": "Nürburgring", "date": "1997-06-29" },
           { "track": "Circuit de Spa-Francorchamps", "date": "1997-07-20" },
           { "track": "A1-Ring", "date": "1997-08-03" },
-          { "track": "Suzuka Circuit", "date": "1997-08-24", "race_km": 1000, "race_start": 12.5 },
-          { "track": "Donington Park", "date": "1997-09-14", "race_start": 13 },
+          { "track": "Suzuka Circuit", "date": "1997-08-24", "race_km": 1000, "race_start": 12.5, "race_start_unconfirmed": true },
+          { "track": "Donington Park", "date": "1997-09-14", "race_start": 13, "race_start_unconfirmed": true },
           { "track": "Mugello Circuit", "date": "1997-09-28" },
           { "track": "Sebring International Raceway", "date": "1997-10-18", "race_minutes": 180, "race_start": 15 },
           { "track": "Laguna Seca Raceway", "date": "1997-10-26", "race_minutes": 180 }
@@ -283,12 +283,12 @@
         },
         "calendar": [
           { "track": "Motopark Oschersleben", "date": "1998-04-12" },
-          { "track": "Silverstone Circuit", "date": "1998-05-17", "race_start": 12 },
+          { "track": "Silverstone Circuit", "date": "1998-05-17", "race_start": 12, "race_start_unconfirmed": true },
           { "track": "Hockenheimring", "date": "1998-06-28" },
           { "track": "Dijon-Prenois", "date": "1998-07-12" },
           { "track": "Hungaroring", "date": "1998-07-19" },
           { "track": "Suzuka Circuit", "date": "1998-08-23", "race_km": 1000 },
-          { "track": "Donington Park", "date": "1998-09-06", "race_start": 12 },
+          { "track": "Donington Park", "date": "1998-09-06", "race_start": 12, "race_start_unconfirmed": true },
           { "track": "A1-Ring", "date": "1998-09-20", "race_start": 13 },
           { "track": "Homestead-Miami Speedway", "date": "1998-10-18", "race_start": 13.25 },
           { "track": "Laguna Seca Raceway", "date": "1998-10-25", "weekend": [{ "kind": "practice" }, { "kind": "practice" }, { "kind": "practice" }, { "kind": "qualifying", "day": -1, "start": 10 }, { "kind": "qualifying", "day": -1, "start": 15.5 }, { "kind": "race", "day": 0, "start": 12.25 }] }
@@ -366,7 +366,7 @@
         },
         "calendar": [
           { "track": "Circuit de Barcelona-Catalunya", "date": "2003-04-06", "race_km": 500 },
-          { "track": "Circuit de Nevers Magny-Cours", "date": "2003-04-27", "race_km": 500, "race_start": 11.3333 },
+          { "track": "Circuit de Nevers Magny-Cours", "date": "2003-04-27", "race_km": 500, "race_start": 11.3333, "race_start_unconfirmed": true },
           { "track": "Pergusa", "date": "2003-05-11", "race_km": 500, "race_start": 11.3333 },
           { "track": "Brno", "date": "2003-05-25", "race_km": 500, "race_start": 11.3333 },
           { "track": "Donington Park", "layout": "Grand Prix", "date": "2003-06-29", "race_km": 500, "race_start": 11.1667 },

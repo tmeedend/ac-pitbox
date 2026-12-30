@@ -546,6 +546,10 @@ pub struct RealRound {
     /// When its race started, the track's clock, in hours.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub race_start: Option<f32>,
+    /// `race_start` has a single source, which does not say whether it is the
+    /// scheduled hour: shown with an asterisk (CHAMP§6.3).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub race_start_unconfirmed: bool,
     /// Its whole weekend, when it is not the season's — its hours, or other
     /// sessions (a sprint); a length left out is the season's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

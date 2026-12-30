@@ -152,8 +152,9 @@ export type ConditionOverrides = Partial<{
   tyre_blankets: boolean;
 }>;
 
-/** A template's usual hour, or the one the real season's source gives. */
-export type Placed = "typical" | "sourced";
+/** A template's usual hour, the one the real season's source gives, or one
+ * from a single source that does not say whether it is the scheduled hour. */
+export type Placed = "typical" | "sourced" | "unconfirmed";
 
 export interface Session {
   kind: SessionKind;
@@ -638,6 +639,7 @@ export interface RealRound {
   race_minutes?: number | null;
   race_km?: number | null;
   race_start?: number | null;
+  race_start_unconfirmed?: boolean;
   weekend?: RealSession[];
 }
 

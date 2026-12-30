@@ -1382,7 +1382,8 @@
             "name": "Dutch Grand Prix",
             "date": "1970-06-21",
             "race_km": 335,
-            "race_start": 13
+            "race_start": 13,
+            "race_start_unconfirmed": true
           },
           {
             "track": "Circuit de Charade",
@@ -1406,7 +1407,8 @@
             "layout": "Old",
             "date": "1970-08-02",
             "race_km": 340,
-            "race_start": 13
+            "race_start": 13,
+            "race_start_unconfirmed": true
           },
           {
             "track": "Österreichring",
@@ -1434,7 +1436,8 @@
             "name": "United States Grand Prix",
             "date": "1970-10-04",
             "race_km": 408,
-            "race_start": 14
+            "race_start": 14,
+            "race_start_unconfirmed": true
           },
           {
             "track": "Ciudad Deportiva Magdalena Mixhuca",
@@ -1715,7 +1718,8 @@
             "name": "South African Grand Prix",
             "date": "1975-03-01",
             "race_km": 320,
-            "race_start": 14
+            "race_start": 14,
+            "race_start_unconfirmed": true
           },
           {
             "track": "Montjuïc Circuit",

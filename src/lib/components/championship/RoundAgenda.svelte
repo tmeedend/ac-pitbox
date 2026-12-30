@@ -11,7 +11,7 @@
   import { gridOf, isRace, sessionLength } from "$lib/championship/edit";
   import { GRID_KEYS, SESSION_KEYS, dayLabel, sessionLabel, sessionName } from "$lib/championship/labels";
   import { sessionMark, type Bar, type SessionMark } from "$lib/championship/roundRun";
-  import { agendaDays, clock, dayBlocks, daysLater, type SessionClock, type SessionRow } from "$lib/championship/weekend";
+  import { agendaDays, clock, dayBlocks, daysLater, hourSource, type SessionClock, type SessionRow } from "$lib/championship/weekend";
   import { intentOf, skyIcon, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import { trackSun, type TrackSun } from "$lib/launch/launch";
   import { realSky, scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
@@ -109,8 +109,11 @@
   }
 
   /** Where a start nobody typed comes from. */
-  const hourHint = (l: LaunchView) =>
-    l.placed ? t(l.placed === "sourced" ? "championship.agenda.realHour" : "championship.agenda.typicalHour") : undefined;
+  const sourceOf = (l: LaunchView) => hourSource(l.placed, !!view.ruleset.real);
+  const hourHint = (l: LaunchView) => {
+    const source = sourceOf(l);
+    return source ? t(source.key) : undefined;
+  };
 
   /** The day's weather by name; a real weather, by the sky it starts under. */
   function skyLabel(w: WeatherChoice, first: LaunchView | undefined): string {
@@ -142,7 +145,7 @@
   }
 
   const hourOf = ({ at, launch, clock: ck }: SessionRow) =>
-    at === 0 ? clock(launch.start_hours) : `≈ ${ck.start === null ? "—" : clock(ck.start)}`;
+    at === 0 ? clock(launch.start_hours) + (sourceOf(launch)?.starred ? "*" : "") : `≈ ${ck.start === null ? "—" : clock(ck.start)}`;
   const hourTitle = ({ at, launch }: SessionRow) => (at === 0 ? hourHint(launch) : t("championship.agenda.computed"));
 
   /** Cars per group of a qualifying classified in groups (DISC§14.3). */

@@ -137,6 +137,25 @@ fn an_hour_is_sourced_or_said_typical() {
     );
 }
 
+/// CHAMP§6.3: an hour whose only source does not say it is the scheduled one
+/// is kept, never moved, and said unconfirmed; it cannot be flagged alone.
+#[test]
+fn an_hour_from_a_single_vague_source_is_said_unconfirmed() {
+    let mut rules = shipped("builtin-gp-1970");
+    let zandvoort = round_weekends(&rules)
+        .into_iter()
+        .find(|r| r.date == "1970-06-21")
+        .expect("Zandvoort 1970");
+    let race = zandvoort.sessions.last().unwrap();
+    assert_eq!((race.start_hours, race.placed), (Some(13.0), Some(Placed::Unconfirmed)));
+
+    let real = rules.real.as_mut().unwrap();
+    real.check_hours().expect("the shipped season holds");
+    real.calendar[0].race_start_unconfirmed = true;
+    real.calendar[0].race_start = None;
+    assert!(real.check_hours().is_err(), "no hour to be unsure of");
+}
+
 /// CHAMP§6.3: Q2 and Q3 keep their distance from a sourced Q1, a typical hour
 /// makes way for a sourced one, and a session without one runs after the last.
 #[test]
@@ -204,7 +223,7 @@ fn typical_hours_fit_around_the_sourced_ones() {
         &[practice, qualifying, real(Race)],
         &Template::Oval.sessions(),
         true,
-        Some(14.0),
+        Some((14.0, Placed::Sourced)),
     );
     assert_eq!(out[0].start_hours, Some(12.5));
 }
