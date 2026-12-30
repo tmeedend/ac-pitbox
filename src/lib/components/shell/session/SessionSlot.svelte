@@ -91,8 +91,8 @@
   >
     {#if slot === "picked"}
       {#if preview}
-        <img src={preview} alt="" />
         <div class="blurred"><ImageBackdrop src={preview} /></div>
+        <img src={preview} alt="" />
       {:else if !pending}<span class="thumb-ic">{isCar ? "🚗" : "🏁"}</span>{/if}
       {#if outline}<img class="outline" src={outline} alt="" />{/if}
       <!-- Le libellé n'est pas supprimé, il est différé (SPEC SESSION§1) : au
@@ -186,9 +186,25 @@
     display: block;
     width: 100%;
     height: auto;
+    /* The share of the free height `SessionColumn` measured. A photo cut short
+       stays whole, narrower, over its blurred double: never cropped. */
+    max-height: var(--photo-h, none);
+    object-fit: contain;
+    position: relative;
   }
-  /* The photo's double, for the low window below. */
+  .thumb.photo.pending {
+    max-height: var(--photo-h, none);
+  }
+  /* The photo's double: the sides of a photo cut short, or the whole backdrop
+     of the block in a low window (below). */
   .blurred {
+    --backdrop-grow: 1.08;
+    --backdrop-blur: 6px;
+    --backdrop-dim: 0.45;
+    --backdrop-saturate: 1;
+  }
+  /* A thumbnail with a mat is transparent: its double would show through. */
+  .thumb.matted .blurred {
     display: none;
   }
   /* The layout outline laid over the track photo (as on the detail page). It
@@ -221,17 +237,16 @@
      `SessionColumn`), so they paint above. A negative `z-index` would need a
      stacking context on `.blk`, which would trap the open lists of the track
      block under the car block.
-     `sidecol` is the container declared by `.side` in `SessionColumn`. */
-  @container sidecol (max-height: 960px) {
+     `low` is set by `SessionColumn`, once the photos have too little room. */
+  :global(.session.low) {
     .thumb.photo {
       position: absolute;
       inset: 0;
       border: none;
       pointer-events: none;
     }
-    .blurred {
+    .thumb.photo .blurred {
       display: block;
-      --backdrop-grow: 1.08;
       --backdrop-blur: 3px;
       --backdrop-dim: 0.38;
       --backdrop-saturate: 1;

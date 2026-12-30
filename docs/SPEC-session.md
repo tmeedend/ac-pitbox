@@ -48,11 +48,13 @@ le bouton (RESULTAT§9).
 
 **La colonne ne défile jamais**, y compris dans le cas le plus chargé (Course,
 ligne des adversaires affichée, 1920 × 1080). Deux dispositifs y
-suffisent : le repli `PERFORMANCE` et des **vignettes adaptatives** — sous un
-seuil de hauteur (une requête de conteneur à 960 px, jamais de média), les
-photos de voiture et de circuit passent **en fond de leur bloc**, assombries
-et floutées, sous le nom et les champs ; elles ne sont jamais rognées en
-bandeau. Seul le nom mène alors à la fiche. L'image du type de session, elle,
+suffisent : le repli `PERFORMANCE` et des **vignettes adaptatives** — les
+photos de voiture et de circuit se partagent à parts égales la hauteur que le
+reste de la colonne laisse libre. Avec assez de place, elles sont en pleine
+largeur ; avec moins, elles rétrécissent, **toujours entières**, leur double
+flouté sur les côtés. Trop basses pour être lisibles (64 px), elles passent
+**en fond de leur bloc**, assombries et floutées, sous le nom et les champs ;
+elles ne sont jamais rognées en bandeau. Seul le nom mène alors à la fiche. L'image du type de session, elle,
 reste à gauche de son texte à toutes les hauteurs.
 
 ### 1.1 La galerie des types et le bloc Session

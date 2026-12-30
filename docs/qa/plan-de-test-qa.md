@@ -405,6 +405,7 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Les six langues : aucun libellé du rail ni du bloc Session ne déborde.
 - [ ] 1080p, zoom 150 %, en fenêtre puis en Big Picture : le rail se resserre et montre toutes ses entrées sans défiler ; à 100 %, il garde ses marges.
 - [ ] Course, adversaires, un mod désactivé, Enregistrer et Charger affichés : la colonne ne défile pas.
+- [ ] Réduire peu à peu la hauteur de la fenêtre : les photos du circuit et de la voiture rétrécissent sans être rognées, puis passent en fond de leur bloc ; rien ne clignote. Déplier Performance : même chose.
 
 ## Signaler un problème
 
