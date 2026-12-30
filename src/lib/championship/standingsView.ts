@@ -15,6 +15,8 @@ export function penaltyValue(k: PenaltyKind): string {
       return ` +${k.places}`;
     case "points_deducted":
       return ` −${k.points}`;
+    case "laps_lost":
+      return ` −${k.laps}`;
     case "disqualified":
     case "not_scored":
       return "";

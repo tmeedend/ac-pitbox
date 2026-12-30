@@ -613,7 +613,8 @@ pub fn one_laps(
 
 /// The leader's lap each stage of a launch's races ended on, by the session's
 /// rank in the round (DISC§4.8): a caution near the end of a stage ends it
-/// where it comes out. `None` without a journal.
+/// where it comes out. The app counts the game's laps: the formation lap of a
+/// rolling start is taken off, as off the lines. `None` without a journal.
 pub fn stage_laps(
     data_dir: &Path,
     championship_id: &str,
@@ -623,6 +624,11 @@ pub fn stage_laps(
 ) -> Option<BTreeMap<usize, Vec<u32>>> {
     let journal = latest_journal(data_dir, championship_id, round_id, first, since_ms)?;
     let sessions = &journal.job.sessions;
+    let formation = if journal.job.sanctions.rolling_start {
+        stewarding::FORMATION_LAPS
+    } else {
+        0
+    };
     let mut out: BTreeMap<usize, Vec<u32>> = BTreeMap::new();
     // Events come in the order they happened, and the app notes a stage once.
     for e in journal.events.iter().filter(|e| e.car == 0) {
@@ -634,7 +640,7 @@ pub fn stage_laps(
             Some((_, rank)),
         ) = (&e.fact, sessions.get(e.session))
         {
-            out.entry(*rank).or_default().push(*lap);
+            out.entry(*rank).or_default().push(lap.saturating_sub(formation));
         }
     }
     Some(out)

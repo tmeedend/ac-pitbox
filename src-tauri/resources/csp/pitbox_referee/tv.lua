@@ -179,6 +179,8 @@ function M.update(t)
     end
     if car and seen and car.lapCount > seen and not race.done[i] then
       race.total[i] = (race.total[i] or 0) + math.max(car.previousLapTimeMs or 0, 0)
+      -- The green of a rolling start: the first over the line after it.
+      if car.lapCount == app.formation() then race.green = math.min(race.green or math.huge, race.total[i]) end
       if B and i == f and car.lapCount >= 1 and not car.isRaceFinished then crossed(car) end
     end
     if car then
@@ -329,26 +331,32 @@ end
 local CARD_MS = 4000
 
 -- A penalty as the card shows it: '+1 MIN', '+20 S', 'DISQUALIFIED',
--- 'NOT SCORED'.
-local function cardOf(seconds, dq, notScored)
-  if dq then return notScored and 'NOT SCORED' or 'DISQUALIFIED' end
+-- 'NOT SCORED', '-2 LAPS'.
+local function cardOf(own)
+  local seconds, lost = own.s, own.lost
+  if own.dq then return own.notScored and 'NOT SCORED' or 'DISQUALIFIED' end
+  if lost > 0 then
+    return string.format('-%d LAP%s', lost, lost == 1 and '' or 'S') .. (seconds > 0 and string.format(' +%d S', seconds) or '')
+  end
   if seconds % 60 == 0 then return string.format('+%d MIN', seconds / 60) end
   return string.format('+%d S', seconds)
 end
 
 -- The cars over the line in the order Pit Box will classify them
--- (DISC§6.6): the game's, a car with time added dropped behind the cars of
+-- (DISC§6.6): the game's, a car with laps lost unscored dropped behind those
+-- with more laps left, one with time added dropped behind the cars of
 -- its lap that crossed less than that after it, a disqualified one last.
--- `pen[i]`: `{ s = seconds, dq, notScored }`.
+-- `pen[i]`: `{ s = seconds, dq, notScored, lost = laps }`.
 local function corrected(over, pen)
-  local laps = function(i) return ac.getCar(i).lapCount end
+  local laps = function(i) return ac.getCar(i).lapCount - pen[i].lost end
+  local moved = function(i) return pen[i].s > 0 or pen[i].lost > 0 end
   local at = function(i) return (race.doneAt[i] or 0) + pen[i].s * 1000 end
   local out = {}
   for _, i in ipairs(over) do
-    if pen[i].s == 0 and not pen[i].dq then out[#out + 1] = i end
+    if not moved(i) and not pen[i].dq then out[#out + 1] = i end
   end
   for _, i in ipairs(over) do
-    if pen[i].s > 0 and not pen[i].dq then
+    if moved(i) and not pen[i].dq then
       local k = #out + 1
       for n, j in ipairs(out) do
         if laps(j) < laps(i) or laps(j) == laps(i) and at(j) > at(i) then
@@ -362,7 +370,7 @@ local function corrected(over, pen)
   for _, i in ipairs(over) do
     if pen[i].dq then out[#out + 1] = i end
   end
-  return out, at
+  return out, at, laps
 end
 
 -- The final result, once the player is over the line (nil before, and out
@@ -390,34 +398,35 @@ function M.result()
   local pen = {}
   for _, i in ipairs(over) do
     local o = app.owed(i)
-    pen[i] = { s = o and o.seconds or 0, dq = o ~= nil and o.dq, notScored = o ~= nil and o.notScored }
+    pen[i] = { s = o and o.seconds or 0, dq = o ~= nil and o.dq, notScored = o ~= nil and o.notScored,
+      lost = o and o.lapsLost or 0 }
   end
-  local order, at = corrected(over, pen)
+  local order, at, laps = corrected(over, pen)
   local winner = order[1]
   -- The disqualified last in the order: none classified over the line yet,
-  -- the sheet waits while one still runs.
+  -- the sheet waits while one still runs; so with the first, or the player,
+  -- laps down: those still running end ahead (seen on the bench, P2 then P8).
   if not winner then return nil end
-  if pen[winner].dq then
+  if pen[winner].dq or pen[winner].lost > 0 or pen[0].lost > 0 and not pen[0].dq then
     for i = 0, app.sim.carsCount - 1 do
       local o = not race.done[i] and app.owed(i)
-      if o and not o.dq then return nil end
+      if o and not o.dq and not app.retired(i) then return nil end
     end
   end
-  local leader = ac.getCar(winner)
   local rows, mine = {}, nil
   for n, i in ipairs(order) do
     if i == 0 then mine = n end
   end
   for n, i in ipairs(order) do
     if n <= ORDER_ROWS or mine and n >= mine - 1 and n <= mine then
-      local car = ac.getCar(i)
       local row = { i = i, place = n }
       if pen[i].dq then
         row.place, row.dq = pen[i].notScored and 'NS' or 'DQ', true
       elseif i == winner then
-        row.ms = (race.total[i] or 0) + pen[i].s * 1000
-      elseif car.lapCount < leader.lapCount then
-        row.down = leader.lapCount - car.lapCount
+        -- From the green, as Pit Box counts it (DISC§6.3).
+        row.ms = (race.total[i] or 0) - (race.green or 0) + pen[i].s * 1000
+      elseif laps(i) < laps(winner) then
+        row.down = laps(winner) - laps(i)
       else
         -- Between the two crossings of the line, as the TV timed it: summed
         -- lap times do not give it, the first lap of each car counting from
@@ -431,20 +440,25 @@ function M.result()
   local verdict
   if own.dq then
     verdict = own.notScored and 'Your race: not scored' or 'Your race: disqualified'
-  elseif own.s > 0 then
-    verdict = string.format('Your race: +%d s added, P%d', own.s, mine)
+  elseif own.s > 0 or own.lost > 0 then
+    local what = {}
+    if own.lost > 0 then what[1] = string.format('%d lap%s lost', own.lost, own.lost == 1 and '' or 's') end
+    if own.s > 0 then what[#what + 1] = string.format('+%d s added', own.s) end
+    verdict = string.format('Your race: %s, P%d', table.concat(what, ', '), mine)
   else
     verdict = 'Your race: no penalty'
   end
+  race.sheetAt = race.sheetAt or app.sim.currentSessionTime
   local pay = app.pay()
-  local card = (own.dq or own.s > 0) and app.sim.currentSessionTime - (race.doneAt[0] or race.doneAt[winner] or 0) < CARD_MS
+  local card = (own.dq or own.s > 0 or own.lost > 0) and app.sim.currentSessionTime - race.sheetAt < CARD_MS
   return {
     rows = rows,
-    laps = leader.lapCount,
+    -- The formation lap of a rolling start is no racing lap.
+    laps = math.max(laps(winner) - app.formation(), 0),
     verdict = verdict,
     points = not own.dq and pay and pay.places[mine] or 0,
     -- The player's penalty, shown alone first, then the corrected sheet.
-    card = card and cardOf(own.s, own.dq, own.notScored) or nil,
+    card = card and cardOf(own) or nil,
   }
 end
 

@@ -702,7 +702,12 @@ export type PenaltyKind =
   | { type: "grid_places"; places: number }
   | { type: "disqualified" }
   /** Scored no more: out of the classification, without a disqualification (DISC§6.6). */
-  | { type: "not_scored" };
+  | { type: "not_scored"; after?: number }
+  /** Laps run while the scoring was stopped, before it resumed (DISC§6.6). */
+  | { type: "laps_lost"; laps: number; after: number };
+
+/** What the player can give by hand. */
+export type ManualPenalty = Exclude<PenaltyKind, { type: "not_scored" | "laps_lost" }>;
 
 export interface Penalty {
   id: string;

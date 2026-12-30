@@ -58,14 +58,15 @@ end
 
 local CALL_SIZE = 18
 -- The tile at the strip's end: the penalty to serve and the laps left, red on
--- the last before the black flag, else BOX once the player asked for a stop,
--- until the pit lane. Nil with neither.
+-- the last before the black flag and while not scored, else BOX once the
+-- player asked for a stop, until the pit lane. Nil with neither.
 local function call(app, car)
   local due = app.due(car)
-  local s = due and lex.say(string.format('%s · %d LAP%s', due.kind:upper(), due.left, due.left == 1 and '' or 'S'))
+  local s = due and lex.say(due.kind:upper() .. ' · '
+      .. (due.unscored and 'NOT SCORED' or string.format('%d LAP%s', due.left, due.left == 1 and '' or 'S')))
     or car.isRequestingPitStop and not car.isInPitlane and 'BOX'
   if not s then return nil end
-  local last = due and due.last
+  local last = due and (due.last or due.unscored)
   return { s = s, w = P.width(s, CALL_SIZE, FIG) + 2 * PAD, fill = last and C.bad or C.warn,
     ink = last and C.onBad or C.onWarn }
 end

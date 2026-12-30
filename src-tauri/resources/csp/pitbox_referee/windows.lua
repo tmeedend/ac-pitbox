@@ -226,7 +226,10 @@ local function owedItems(s)
     if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.badText) end
     for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.badText) end
   end
-  if s.blackFlag then add(s.notScored and 'BLACK FLAG: NOT SCORED' or 'BLACK FLAG: DISQUALIFIED', C.badText) end
+  if s.blackFlag then add('BLACK FLAG: DISQUALIFIED', C.badText) end
+  if s.unscoredFrom then add('BLACK FLAG: NOT SCORED', C.badText) end
+  local lost = s.lapsLost or 0
+  if lost > 0 then add(string.format('%d LAP%s LOST', lost, lost == 1 and '' or 'S'), C.badText) end
   if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.badText) end
   if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.badText) end
   local stop = app.rules.mandatory_stop
@@ -441,12 +444,20 @@ end
 -- table of its own (the independents) says the player's place in it. A car
 -- to be disqualified scores nothing and takes nobody's place: the cars
 -- behind it on the road are paid one place up.
+-- Laps lost unscored (DISC§6.6) drop a car behind those with more laps left.
 local function classified(car)
   if app.disqualified(car.index) then return nil end
-  local place = car.racePosition
+  local lost = function(i) return (app.state(i) or {}).lapsLost or 0 end
+  local scored = function(c) return c.lapCount - lost(c.index) + c.splinePosition end
+  local place = 1
   for j = 0, app.sim.carsCount - 1 do
     local other = ac.getCar(j)
-    if other and other.racePosition < car.racePosition and app.disqualified(j) then place = place - 1 end
+    if other and j ~= car.index and not app.disqualified(j) then
+      local onRoad = lost(j) == lost(car.index)
+      if onRoad and other.racePosition < car.racePosition or not onRoad and scored(other) > scored(car) then
+        place = place + 1
+      end
+    end
   end
   return place
 end
@@ -591,7 +602,8 @@ function windowPitboard()
     -- A penalty says what it is for and how long the car has.
     local due = app.due(car)
     if due then
-      local why = string.format('%s: %s, within %d lap%s', due.kind, due.why, due.left, due.left == 1 and '' or 's')
+      local why = due.unscored and string.format('%s: %s, not scored until served', due.kind, due.why)
+        or string.format('%s: %s, within %d lap%s', due.kind, due.why, due.left, due.left == 1 and '' or 's')
       for _, l in ipairs(wrap(lex.say(why), Z.body, W - 2 * G.side, SANS, 2)) do
         text(l, Z.body, x, y, C.badText)
         y = y + Z.body * 1.3

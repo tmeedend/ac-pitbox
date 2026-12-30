@@ -37,10 +37,12 @@ pub struct Classified {
     pub points: f64,
 }
 
-/// The cars of one session, in their final order: time penalties among cars
-/// on the same lap, then places lost, then disqualified cars at the end.
+/// The cars of one session, in their final order: the laps not scored taken
+/// out, time penalties among cars on the same lap, then places lost, then
+/// disqualified cars at the end.
 pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified> {
-    let mut cars: Vec<&ResultLine> = lines.to_vec();
+    let scored = crate::laps::scored(lines, penalties);
+    let mut cars: Vec<&ResultLine> = scored.as_ref().map_or(lines.to_vec(), |s| s.iter().collect());
     cars.sort_by_key(|l| l.position);
     let added = |entry: &str| -> u64 {
         penalties
@@ -98,7 +100,17 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
         }
     }
     let given = |entry: &str, kind| penalties.iter().any(|p| p.entry_id == entry && p.kind == kind);
-    let disqualified = |entry: &str| given(entry, PenaltyKind::Disqualified) || given(entry, PenaltyKind::NotScored);
+    let not_scored = |entry: &str| {
+        penalties
+            .iter()
+            .any(|p| p.entry_id == entry && matches!(p.kind, PenaltyKind::NotScored { .. }))
+    };
+    let disqualified = |entry: &str| given(entry, PenaltyKind::Disqualified) || not_scored(entry);
+    // `scored` moves a car: its place in the game's own order.
+    let game_position = |l: &ResultLine| {
+        let own = lines.iter().find(|o| o.entry_id == l.entry_id);
+        own.map_or(l.position, |o| o.position)
+    };
     let (kept, out): (Vec<&ResultLine>, Vec<&ResultLine>) = order.into_iter().partition(|l| !disqualified(&l.entry_id));
     kept.into_iter()
         .chain(out)
@@ -106,13 +118,13 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
         .map(|(i, l)| Classified {
             entry_id: l.entry_id.clone(),
             position: i as u32 + 1,
-            game_position: l.position,
+            game_position: game_position(l),
             laps: l.laps,
             best_lap_ms: l.best_lap_ms,
             total_ms: l.total_ms + added(&l.entry_id),
             dnf: l.dnf,
             disqualified: disqualified(&l.entry_id),
-            not_scored: given(&l.entry_id, PenaltyKind::NotScored) && !given(&l.entry_id, PenaltyKind::Disqualified),
+            not_scored: not_scored(&l.entry_id) && !given(&l.entry_id, PenaltyKind::Disqualified),
             absent: l.absent,
             laps_led: l.laps_led,
             class_position: None,
@@ -144,7 +156,7 @@ mod tests {
     fn a_car_scored_no_more_is_last_and_said_so() {
         let lines = race("r1", &["a", "b", "c"]);
         let refs: Vec<&ResultLine> = lines.iter().collect();
-        let p = penalty("a", "r1", PenaltyKind::NotScored);
+        let p = penalty("a", "r1", PenaltyKind::NotScored { after: None });
         let out = classify(&refs, &[&p]);
         let a = out.last().unwrap();
         assert_eq!((a.entry_id.as_str(), a.disqualified, a.not_scored), ("a", true, true));

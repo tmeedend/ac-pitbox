@@ -111,6 +111,7 @@ describe("a penalty's value", () => {
     expect(penaltyValue({ type: "points_deducted", points: 3 })).toBe(" −3");
     expect(penaltyValue({ type: "disqualified" })).toBe("");
     expect(penaltyValue({ type: "not_scored" })).toBe("");
+    expect(penaltyValue({ type: "laps_lost", laps: 2, after: 3 })).toBe(" −2");
   });
 });
 

@@ -879,8 +879,8 @@ fn black_flag(not_scored: bool) -> Fact {
 }
 
 /// DISC§6.6: a penalty called too late costs the season's time: 25 s for
-/// either in 2008, 20 and 30 s from 2010 to 2012 and from 2014, the other
-/// seasons starred; today's under « Penalties: modern ».
+/// either in 2008 and 2009, 20 and 30 s from 2010 to 2012 and from 2014, the
+/// other seasons starred; today's under « Penalties: modern ».
 #[test]
 fn a_late_penalty_costs_the_seasons_time() {
     let late = |year: u16| {
@@ -902,7 +902,8 @@ fn a_late_penalty_costs_the_seasons_time() {
     };
     let time = |seconds| PenaltyKind::TimeAdded { seconds };
     assert_eq!(late(2008), [time(25), time(25)]);
-    for year in [2009, 2010, 2012, 2013, 2014, 2026] {
+    assert_eq!(late(2009), [time(25), time(25)]);
+    for year in [2007, 2010, 2012, 2013, 2014, 2026] {
         assert_eq!(late(year), [time(20), time(30)], "{year}");
     }
     let starred = |year: u16| {
@@ -912,7 +913,7 @@ fn a_late_penalty_costs_the_seasons_time() {
     for (year, expected) in [
         (2007, true),
         (2008, false),
-        (2009, true),
+        (2009, false),
         (2010, false),
         (2012, false),
         (2013, true),
@@ -925,6 +926,43 @@ fn a_late_penalty_costs_the_seasons_time() {
         LatePenalty::default(),
         "modern: today's"
     );
+}
+
+/// DISC§6.6: the scoring stopped resumes once the penalty is served: the
+/// laps run meanwhile are lost, the race counts; the formation lap the game
+/// counts is none of them; never resumed, the car is not scored.
+#[test]
+fn the_scoring_resumes_once_the_penalty_is_served() {
+    let s = Sanctions {
+        rolling_start: true,
+        ..gp(1998)
+    };
+    let lap = |lap, fact| Event { lap, ..at(0, 2, fact) };
+    let flag = lap(4, black_flag(true));
+    let resumed = |laps_lost| lap(6, Fact::ScoringResumed { laps_lost });
+    let kinds = |events: &[Event]| judge(&s, &WEEKEND, events).iter().map(|v| v.kind).collect::<Vec<_>>();
+    assert_eq!(
+        kinds(std::slice::from_ref(&flag)),
+        [PenaltyKind::NotScored { after: Some(3) }]
+    );
+    let lost = PenaltyKind::LapsLost { laps: 2, after: 3 };
+    assert_eq!(
+        kinds(&[flag.clone(), resumed(2)]),
+        [lost],
+        "resumed: classified, two laps down"
+    );
+    assert!(
+        kinds(&[flag.clone(), resumed(0)]).is_empty(),
+        "served within the lap: none lost"
+    );
+    let again = [flag.clone(), resumed(2), lap(9, black_flag(true))];
+    assert_eq!(
+        kinds(&again),
+        [lost, PenaltyKind::NotScored { after: Some(8) }],
+        "stopped again to the end"
+    );
+    let out = [lap(4, black_flag(false)), resumed(2)];
+    assert_eq!(kinds(&out), [PenaltyKind::Disqualified], "a disqualification stays");
 }
 
 /// DISC§6.6: in the American series a black flag ignored stops the scoring,
@@ -995,7 +1033,7 @@ fn period_sanctions_are_judged_on_the_way_back() {
     let v = judge(&gp(1998), &WEEKEND, &[at(0, 2, black_flag(true))]);
     assert_eq!(
         v[0].kind,
-        PenaltyKind::NotScored,
+        PenaltyKind::NotScored { after: Some(5) },
         "scoring stopped: not a disqualification"
     );
 

@@ -8,7 +8,8 @@ d'aujourd'hui ou d'une saison voisine, gardée en attendant le règlement de la
 saison. Toutes les disciplines, ces trois-ci comme les autres, ont le drapeau
 noir pour une pénalité non purgée dans le délai de la saison, le tour de
 l'appel compris (« immédiat » : aucune pénalité ne se purgeait en course ;
-« voiture plus comptée » : elle n'est plus classée, sans être disqualifiée),
+« voiture plus comptée » : elle n'est pas disqualifiée, mais n'est
+classée que si elle purge ensuite, moins les tours bouclés entre-temps),
 et les drapeaux jaunes faute de voiture de sécurité. Une pénalité tombée trop
 tard pour être purgée coûte le temps que donne le règlement de la saison ;
 sans règlement lu, celui de la F1 récente, avec un astérisque. Le seuil du faux départ selon l'avance
@@ -40,7 +41,7 @@ main. Des saisons consécutives identiques sont regroupées.
 | 2002–2006 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
 | 2007 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité, voie des stands fermée jusqu'au regroupement ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
 | 2008 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité, voie des stands fermée jusqu'au regroupement ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 25 s | aucun |
-| 2009 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
+| 2009 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 25 s | aucun |
 | 2010–2012 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 20 s ; 30 s pour un stop-go de 10 s | aucun |
 | 2013 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
 | 2014 | drive-through, stop-go de 10 s dès 5 m* d'avance | selon l'excès | amende de 100 € par km/h, 1000 € au plus | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité ; tour 35 % plus long* ; dépassement : drive-through | après 3 tours | 20 s ; 30 s pour un stop-go de 10 s | aucun |

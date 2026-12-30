@@ -19,6 +19,7 @@ import type {
   IssueCode,
   Judged,
   Penalty,
+  ManualPenalty,
   PenaltyKind,
   PlayoffReset,
   Playoffs,
@@ -181,9 +182,10 @@ export const PENALTY_KEYS: Record<PenaltyKind["type"], string> = {
   grid_places: "championship.penalty.gridPlaces",
   disqualified: "championship.penalty.disqualified",
   not_scored: "championship.penalty.notScored",
+  laps_lost: "championship.penalty.lapsLost",
 };
-/** What the player can give by hand: `not_scored` comes from the race only. */
-export const PENALTY_TYPES: PenaltyKind["type"][] = [
+/** What the player can give by hand: the stopped scoring comes from the race only. */
+export const PENALTY_TYPES: ManualPenalty["type"][] = [
   "time_added",
   "places_at_finish",
   "points_deducted",

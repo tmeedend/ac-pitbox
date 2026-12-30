@@ -551,9 +551,19 @@ pub enum PenaltyKind {
         places: u32,
     },
     Disqualified,
-    /// Scored no more (DISC§6.6): out of the classification as disqualified,
-    /// under the American series' own word.
-    NotScored,
+    /// Scored no more to the end (DISC§6.6): out of the classification as
+    /// disqualified, under the American series' own word. `after`: the laps
+    /// scored before; absent in a penalty of an earlier version.
+    NotScored {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        after: Option<u32>,
+    },
+    /// Laps run while the scoring was stopped (DISC§6.6), before it resumed:
+    /// not counted. `after`: the laps scored before them.
+    LapsLost {
+        laps: u32,
+        after: u32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]

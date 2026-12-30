@@ -1154,6 +1154,20 @@ mod tests {
             [vec![3, 7], vec![3, 7]],
             "the leader's lap each stage ended on, an ordinary caution not one of them"
         );
+
+        // DISC§6.3: the game counts the formation lap, the lines do not: read
+        // as noted, a stage was scored a lap after its end.
+        let file = journals.join("rd-s2-20261210-120000.json");
+        let rolling = std::fs::read_to_string(&file)
+            .unwrap()
+            .replace(r#""sanctions":{}"#, r#""sanctions":{"rolling_start":true}"#);
+        std::fs::write(&file, rolling).unwrap();
+        complete_stages(&conn, &dir, &launch).unwrap();
+        assert_eq!(
+            stages(&conn),
+            [vec![2, 6], vec![2, 6]],
+            "racing laps after a rolling start"
+        );
     }
 
     /// CHAMP§14.4ter: a race left without a lap, simulated on the player's

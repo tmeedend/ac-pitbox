@@ -963,6 +963,11 @@ pub enum Fact {
         #[serde(default)]
         not_scored: bool,
     },
+    /// The scoring stopped at the black flag resumes, the penalty served
+    /// (DISC§6.6): the laps completed meanwhile are lost.
+    ScoringResumed {
+        laps_lost: u32,
+    },
     /// A place gained off the track and not given back within the lap
     /// (DISC§6.6): the period's sanction, called in the race or, for a
     /// minute added, counted here.
@@ -1057,6 +1062,8 @@ struct Tally {
     stop_and_go_called: Vec<(u32, Rule)>,
     over_kmh: Vec<f64>,
     black_flag: Option<(Rule, PenaltyKind)>,
+    /// What each stop of the scoring cost, once resumed.
+    laps_lost: Vec<(Rule, PenaltyKind)>,
     places_kept: u32,
     /// The stints, in order: driver and length.
     stints: Vec<(usize, u64)>,
@@ -1116,11 +1123,27 @@ impl Tally {
             Fact::Speeding { over_kmh } => self.over_kmh.push(*over_kmh),
             Fact::BlackFlag { rule, not_scored } => {
                 let kind = if *not_scored {
-                    PenaltyKind::NotScored
+                    // The game counts the formation lap of a rolling start.
+                    let formation = if sanctions.rolling_start { FORMATION_LAPS } else { 0 };
+                    PenaltyKind::NotScored {
+                        after: Some(e.lap.saturating_sub(formation)),
+                    }
                 } else {
                     PenaltyKind::Disqualified
                 };
                 self.black_flag = self.black_flag.or(Some((*rule, kind)));
+            }
+            Fact::ScoringResumed { laps_lost } => {
+                if let Some((rule, PenaltyKind::NotScored { after })) = self.black_flag {
+                    self.black_flag = None;
+                    if *laps_lost > 0 {
+                        let kind = PenaltyKind::LapsLost {
+                            laps: *laps_lost,
+                            after: after.unwrap_or(0),
+                        };
+                        self.laps_lost.push((rule, kind));
+                    }
+                }
             }
             Fact::PlaceKept => self.places_kept += 1,
             Fact::Stint { driver, ms } => self.stints.push((*driver, *ms)),
@@ -1344,6 +1367,9 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
             session: sessions[game_session].1,
             out: &mut out,
         };
+        for &(rule, kind) in &t.laps_lost {
+            v.add(kind, rule);
+        }
         // Out of the race at the black flag: no time to add to it.
         if let Some((rule, kind)) = t.black_flag {
             v.add(kind, rule);

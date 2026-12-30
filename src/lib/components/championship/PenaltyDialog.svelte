@@ -4,7 +4,7 @@
   // shows in the standings under the driver's line.
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
-  import { addPenalty, type PenaltyKind } from "$lib/championship/championship";
+  import { addPenalty, type ManualPenalty } from "$lib/championship/championship";
   import { PENALTY_KEYS, PENALTY_TYPES } from "$lib/championship/labels";
   import Modal from "$lib/components/ui/Modal.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
@@ -30,12 +30,12 @@
     ondone: () => void;
   } = $props();
 
-  let type = $state<PenaltyKind["type"]>("time_added");
+  let type = $state<ManualPenalty["type"]>("time_added");
   let value = $state(5);
   let reason = $state("");
   let error = $state<string | null>(null);
 
-  function kind(): PenaltyKind {
+  function kind(): ManualPenalty {
     switch (type) {
       case "time_added":
         return { type, seconds: value };
@@ -45,7 +45,6 @@
       case "points_deducted":
         return { type, points: value };
       case "disqualified":
-      case "not_scored":
         return { type };
     }
   }

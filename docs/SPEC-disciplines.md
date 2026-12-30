@@ -677,8 +677,8 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
 - *Résultat final*, dans le style de la période (la TV moderne : la feuille de sa
   tour, sans numéro ni nationalité), une fois le joueur passé sous le drapeau : les six
   premiers, et s'il est plus loin la ligne du joueur et celle de la voiture
-  juste devant lui, le temps de course du
-  vainqueur et l'écart des autres (ou leurs tours de retard) ; puis ce que
+  juste devant lui, le nombre de tours et le temps de course du
+  vainqueur comptés du feu vert, sans le tour de formation, et l'écart des autres (ou leurs tours de retard) ; puis ce que
   Pit Box ajoute à la course du joueur et les points que paie sa place au
   barème de la saison. L'ordre est celui que Pit Box classera, pénalités
   comprises (§6.6).
@@ -686,10 +686,13 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
 - **La pénalité d'après l'arrivée** : un joueur à qui Pit Box ajoute du
   temps, ou qu'il disqualifie, voit d'abord quelques secondes son carton
   seul (« +1 MIN », « +20 S », « DISQUALIFIED », « NOT SCORED » dans les
-  séries américaines, §6.6), puis le résultat corrigé,
+  séries américaines, « -2 LAPS » pour des tours perdus, §6.6), puis le
+  résultat corrigé,
   en TV comme dans la fenêtre Result. Le classement corrigé part de l'ordre
   du jeu : une voiture pénalisée passe derrière celles de son tour arrivées
-  moins de ce temps après elle, une voiture disqualifiée (« DQ ») ou plus
+  moins de ce temps après elle, une voiture à qui des tours sont retirés
+  derrière celles qui en ont plus (le résultat attend alors que les autres
+  aient fini), une voiture disqualifiée (« DQ ») ou plus
   comptée (« NS ») en dernier, hors des places payées.
 
 **Pendant un moment spectateur** (une saison qui a une TV, immersion *TV
@@ -926,21 +929,24 @@ astérisque chaque valeur non sourcée.
   après — devient du temps : 20 s pour un drive-through, 30 s pour un
   stop-go de 10 s, comme celle de l'arrêt obligatoire (§6.1). Ce temps est
   dans les données de chaque saison : sourcé pour le Grand Prix de 2010 à
-  2012 et depuis 2014, et **25 s pour l'une comme pour l'autre en 2008**
-  (règlements sportifs de la FIA) ; ailleurs, 20 et 30 s avec un astérisque.
+  2012 et depuis 2014, et **25 s pour l'une comme pour l'autre en 2008 et
+  2009** (règlements sportifs de la FIA) ; ailleurs, 20 et 30 s avec un astérisque.
   Un stop-go d'une autre durée coûte la différence en plus ou en moins. Sous
   « Penalties: modern », 20 et 30 s partout. Les règlements ne l'appliquent
   qu'aux derniers tours (cinq jusqu'en 2012, trois ensuite) ; l'app, à toute
   pénalité dont le délai court encore à l'arrivée.
 - **Un drapeau noir ignoré ne disqualifie pas dans les séries américaines** :
-  il arrête le comptage de la voiture, qui n'est plus classée et ne marque
-  rien. Monoplaces américaines : règlement IndyCar, règle 7.2.4 (2015, 2016,
+  il arrête le comptage de la voiture, qui continue de rouler et n'est pas
+  retenue à son stand. **Purger la pénalité, même après le délai, fait
+  reprendre le comptage** ; les tours bouclés entre-temps sont perdus : la
+  voiture passe derrière celles qui en ont plus, et n'en a mené aucun (tours
+  menés, étapes). Jamais purgée, elle n'est pas classée et ne marque rien.
+  Si une autre pénalité reste due hors délai, le comptage attend celle-là
+  aussi. Monoplaces américaines : règlement IndyCar, règle 7.2.4 (2015, 2016,
   2026), drapeau noir à croix blanche. Stock-car : carte des pénalités de la
   voie des stands de NASCAR (2025, faute 27) et Kenseth, Atlanta 2016 ;
   sourcé de 2014 à 2025, astérisque sur les autres saisons. Il en va de même
-  sous « Penalties: modern ». Pit Box ne reprend pas le comptage si la
-  pénalité est purgée ensuite : la voiture est retenue à son stand, comme
-  ailleurs. Un arrêt obligatoire manqué ou une gomme non courue y
+  sous « Penalties: modern ». Un arrêt obligatoire manqué ou une gomme non courue y
   disqualifient toujours.
 - **Le Tourisme sanctionne comme ses vraies courses** (Super Touring et série
   allemande), relevées course par course : une règle connue d'une saison
@@ -987,16 +993,18 @@ couvre plusieurs années prend celle de la première.
   qui ne l'est pas dans le délai de la saison (ci-dessus) disqualifie la
   voiture sur le champ, ou arrête son comptage dans les séries américaines
   (« Black flag: no longer scored, pit road speed not served », « BLACK FLAG:
-  NOT SCORED » dans la direction de course, « Not scored » dans les résultats
-  du championnat). Là où il est immédiat, la faute qui appellerait une
+  NOT SCORED » dans la direction de course, puis « Scoring resumes: 2 laps
+  lost » et « 2 LAPS LOST » ; « Not scored » ou « Laps lost −2 » dans les
+  résultats du championnat). Là où il est immédiat, la faute qui appellerait une
   pénalité à purger montre le drapeau noir tout de suite, sans décompte
-  (« Black flag: disqualified, jump start »). Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
-  et la direction de course l'affiche. Disqualifiée ou plus comptée, elle n'est plus jugée :
+  (« Black flag: disqualified, jump start »). Une voiture disqualifiée est renvoyée à son stand et y reste ; le joueur est prévenu,
+  et la direction de course l'affiche. Elle n'est plus jugée :
   ni pénalité ni message après, ni fenêtre Pace (voie des stands, voiture de
   sécurité). Si elle roule quand même (le jeu ne la retient pas toujours),
   ce n'est pas elle qui finit la course pour l'app : le résultat attend le
   premier classé sur la ligne, ses tours font la distance, et elle y figure
-  en dernier, disqualifiée ou plus comptée. Toutes les disciplines l'appliquent,
+  en dernier, disqualifiée. Une voiture dont le comptage est arrêté reste
+  jugée, elle, et passe de même en dernier tant qu'elle n'a pas purgé. Toutes les disciplines l'appliquent,
   sous la période comme aujourd'hui ; seule une pénalité tombée trop tard
   devient du temps à l'arrivée (ci-dessus).
 - **Une IA qui abandonne** (coincée ou enlevée de la piste, §6.4) rentre au

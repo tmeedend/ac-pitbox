@@ -62,7 +62,9 @@ case('a black flag ignored stops the scoring in the American series, and is neve
     w.frame(function() w.cars[0].lapCount = 3 end)
     local owed = window(windowRace)
     w.frame(function()
-      w.cars[1].lapCount, w.cars[1].previousLapTimeMs, w.cars[1].isRaceFinished = 10, 90000, true
+      for i = 0, 1 do
+        w.cars[i].lapCount, w.cars[i].previousLapTimeMs, w.cars[i].isRaceFinished = 10, 90000, true
+      end
     end)
     local card = window(windowResult)
     w.wait(5)
@@ -80,6 +82,56 @@ case('a black flag ignored stops the scoring in the American series, and is neve
   rules.black_flag_stops_scoring = nil
   local dq = flagged(rules)
   check(not dq.events('black_flag', 0)[1].not_scored and dq.said('Black flag: disqualified'), 'elsewhere: disqualified')
+end)
+
+-- DISC§6.6: the scoring starts again once the penalty is served, the laps run
+-- meanwhile lost; the car is never held at its box. After a rolling start the
+-- Result counts the racing laps and the winner's time from the green (« 7
+-- LAPS » for a race of six, seen on the bench).
+case('the penalty served after the black flag, the scoring resumes and the laps run meanwhile are lost', function()
+  local w = game({ sessions = { { 'race', 6 } },
+    sanctions = { pit_lane_speed = true, american = true, stock_car = true, black_flag = true,
+      black_flag_stops_scoring = true, rolling_start = true },
+    context = { cars = { { name = 'Me', points = 0, position = 1 }, { name = 'Leader', points = 0, position = 2 } },
+      pay = { { places = { 10, 6 }, lap_led = 1 } } } },
+    { sessions = race, cars = { {}, { name = 'Leader' } }, windows = true })
+  w.start()
+  local function lap(n)
+    w.frame(function()
+      for i = 0, 1 do w.cars[i].lapCount, w.cars[i].previousLapTimeMs = n, n == 1 and 200000 or 90000 end
+    end)
+  end
+  lap(1)
+  through(w, 120)
+  for n = 2, 4 do lap(n) end
+  check(#w.events('black_flag', 0) == 1, 'flagged three laps on')
+  check(#w.calledWith('setAINoInput', 0) == 0, 'not held at its box')
+  check(window(windowPitboard):find('not%s+scored until') ~= nil, 'the pit board: ' .. window(windowPitboard))
+  lap(5)
+  check(#w.events('black_flag', 0) == 1, 'flagged once')
+  through(w, 60)
+  w.frame()
+  local back = w.events('scoring_resumed', 0)[1]
+  check(back and back.laps_lost == 1, 'the lap run meanwhile is lost')
+  check(w.said('Scoring resumes: 1 lap lost'), 'the player told')
+  local owed = window(windowRace)
+  check(owed:find('1 LAP LOST', 1, true) and not owed:find('NOT SCORED', 1, true), 'race control: ' .. owed)
+  lap(6)
+  local function finish(i)
+    w.frame(function() w.cars[i].lapCount, w.cars[i].previousLapTimeMs, w.cars[i].isRaceFinished = 7, 90000, true end)
+  end
+  finish(0)
+  check(w.said('1 lap lost'), 'said at the finish')
+  w.wait(5)
+  check(window(windowResult) == '', 'no place said while a car with more laps still runs')
+  finish(1)
+  check(window(windowResult):find('-1 LAP', 1, true) ~= nil, 'the card: ' .. window(windowResult))
+  w.wait(5)
+  local sheet = window(windowResult)
+  check(sheet:find('6 LAPS', 1, true) ~= nil, 'six racing laps, the formation lap not one: ' .. sheet)
+  check(sheet:find("9'00.000", 1, true) ~= nil, 'the winner timed from the green: ' .. sheet)
+  check(sheet:find('Your race: 1 lap lost, P2', 1, true) ~= nil, 'behind the car a lap ahead: ' .. sheet)
+  check(sheet:find('NS', 1, true) == nil, 'classified')
 end)
 
 -- DISC§6.5: the units are the player's, from the game's setting; the series

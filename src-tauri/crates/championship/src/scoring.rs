@@ -120,6 +120,8 @@ fn score_all(
                 .collect();
             let kind = lines[0].kind;
             let mut cars = classify(&lines, &pens);
+            let scored = crate::laps::scored(&lines, &pens);
+            let lines = scored.as_ref().map_or(lines, |s| s.iter().collect());
             let round = &champ.rounds[round_rank[round_id.as_str()]];
             let event = ruleset.event(round.event.as_deref());
             let races = round.sessions.iter().filter(|s| s.kind.is_race()).count();

@@ -981,14 +981,17 @@ pilote · session · type · valeur · motif · source
 ```
 
 Types : temps ajouté, places reculées à l'arrivée, points retirés au
-championnat, places de grille à la session suivante, disqualification, et
-comptage arrêté (`DISC§6.6`), qui ne vient que de la course, jamais de la main.
+championnat, places de grille à la session suivante, disqualification,
+comptage arrêté et tours perdus (`DISC§6.6`), ces deux-là ne venant que de la
+course, jamais de la main.
 Source : `manuel` ou `auto`.
 
 Comment une pénalité change l'arrivée : le temps ajouté ne reclasse qu'entre
 voitures arrivées dans le même tour ; les places perdues font descendre la
 voiture, jamais au-delà de la dernière ; une disqualification la met en fin
-de classement, sans points, comme un comptage arrêté, affiché « Non classé ».
+de classement, sans points, comme un comptage arrêté, affiché « Non classé » ;
+des tours perdus la font passer derrière celles qui en ont plus, et ses tours
+menés se recomptent sans eux.
 Sans pénalité de temps, l'ordre du jeu est gardé tel
 quel.
 
