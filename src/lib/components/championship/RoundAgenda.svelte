@@ -109,7 +109,7 @@
   }
 
   /** Where a start nobody typed comes from. */
-  const sourceOf = (l: LaunchView) => hourSource(l.placed, !!view.ruleset.real);
+  const sourceOf = (l: LaunchView) => hourSource(l.placed, !!round.real_date);
   const hourHint = (l: LaunchView) => {
     const source = sourceOf(l);
     return source ? t(source.key) : undefined;

@@ -22,16 +22,16 @@ export function agendaDays(launches: LaunchView[]): AgendaDay[] {
 }
 
 /** Where a start nobody typed comes from (CHAMP§6.3), as an i18n key, and
- * whether a real season stars it: an hour without a source, or whose only
- * source does not say it is the scheduled one. */
-export function hourSource(placed: Placed | null | undefined, realSeason: boolean): { key: string; starred: boolean } | null {
+ * whether a round of a real season stars it: an hour without a source, or
+ * whose only source does not say it is the scheduled one. */
+export function hourSource(placed: Placed | null | undefined, realRound: boolean): { key: string; starred: boolean } | null {
   switch (placed) {
     case "sourced":
       return { key: "championship.agenda.realHour", starred: false };
     case "unconfirmed":
       return { key: "championship.agenda.unconfirmedHour", starred: true };
     case "typical":
-      return { key: "championship.agenda.typicalHour", starred: realSeason };
+      return { key: "championship.agenda.typicalHour", starred: realRound };
     default:
       return null;
   }

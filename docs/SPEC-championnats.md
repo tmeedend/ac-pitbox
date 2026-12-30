@@ -621,8 +621,8 @@ la frise le dit au survol de l'heure :
   si l'heure est celle prévue ou celle observée ; un astérisque la suit ;
 - **horaire typique** : celui du modèle, poussé au besoin pour tenir entre les
   horaires sourcés du même jour (une séance sans durée y compte pour sa durée
-  par défaut) ; dans une saison réelle, un astérisque le suit, comme toute
-  valeur non sourcée ;
+  par défaut) ; dans une manche de la saison réelle, un astérisque le suit,
+  comme toute valeur non sourcée ;
 - **sans mention** : réglé à la main.
 
 Les trois premiers obéissent à l'étalement de la saison, même dans une manche
