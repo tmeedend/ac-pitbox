@@ -1038,14 +1038,6 @@ pastille `livery.png` ni de « dont N ajouté ».
       vraies dates gardées et rendues (CHAMP§5.6), assistant, choix des
       voitures, largeur unique et les défauts notés. Vu dans l'app sur une
       copie des données, à 1280, 1920 et 2560 px.
-      **Vu aux revues, non traité** :
-      - l'anglais affiche « Air : 20 » (espace à la française), dans les lignes
-        « Températures et piste », « Dégâts, carburant, usure » et les notes de
-        saison ;
-      - « 1 laps », « every 1 days » : deux phrases des réglages ne s'accordent
-        pas au singulier ;
-      - dans une ligne de réglage, deux mentions (« Figé : … », « Selon … ») se
-        suivent sur la même ligne sans séparation.
       **Hors périmètre, à ne pas corriger en passant** : les six premières
       manches de 2005, l'Hyperpole, les week-ends mixtes du GT 2016.
 - [ ] **Refonte des écrans de championnat (2026-12-11).** Instruction :

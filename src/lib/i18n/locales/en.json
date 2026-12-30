@@ -5195,18 +5195,19 @@
         "rates": "Damage, fuel, tyre wear",
         "blankets": "Tyre blankets"
       },
-      "lengthsValue": "Practice {practice} min · qualifying {qualifying} min · race {laps} laps",
+      "lengthsValue": "Practice {practice} min · qualifying {qualifying} min · race {laps}",
       "clockReal": "clock at real speed",
       "clockFaster": "clock {n} times faster",
       "realCalendar": "Real calendar {year}",
       "chosenDates": "Your dates",
       "datesRange": "{rounds}, {first} to {last}",
-      "spaceAsk": "Put a round every {n} days from {date}?",
+      "spaceAsk": "Put {days} between rounds, from {date}?",
       "spaceLosesReal": "Lost: the real dates of {rounds}.",
       "spaceLosesDates": "Every date not run is rewritten, the ones set by hand included.",
       "spaceLosesWeather": "The real weather already read for {rounds} is read again for the new dates.",
       "spaceKeepsRun": "Rounds already run keep their date.",
       "spaceBlocked": "No room before a round already run for {rounds}: their dates stay.",
+      "pair": "{label}: {value}",
       "spaceUndo": "“Back to the real dates” brings them back."
     }
   },

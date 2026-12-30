@@ -68,7 +68,11 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  /* Each mention on its own line: « frozen » and « advised by » never run on. */
   .note {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
     font-size: 12px;
     color: var(--muted);
   }

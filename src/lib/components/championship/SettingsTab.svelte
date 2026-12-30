@@ -67,6 +67,7 @@
   const conditions = $derived(c.settings.conditions);
   const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(i18n.locale, { dateStyle: "medium" }) : "—");
   const roundDay = (iso: string | null) => (iso ? calendarDate(iso) : "—");
+  const pair = (label: string, value: string) => t("championship.settings.pair", { label, value });
   const onOff = (on: boolean) => t(on ? "championship.cond.on" : "championship.cond.off");
 
   type Section = "season" | "rounds" | "music";
@@ -114,7 +115,7 @@
     const realLost = unrun.filter((r) => real.get(r.id) === r.date).length;
     const weatherLost = unrun.filter((r) => currentReading(r, 0)).length;
     const lines = [
-      t("championship.settings.spaceAsk", { n: cadence, date: roundDay(first) }),
+      t("championship.settings.spaceAsk", { days: counted("days", cadence), date: roundDay(first) }),
       realLost ? t("championship.settings.spaceLosesReal", { rounds: counted("rounds", realLost) }) : t("championship.settings.spaceLosesDates"),
       ...(weatherLost ? [t("championship.settings.spaceLosesWeather", { rounds: counted("rounds", weatherLost) })] : []),
       ...(run.length ? [t("championship.settings.spaceKeepsRun")] : []),
@@ -186,7 +187,7 @@
     t("championship.settings.lengthsValue", {
       practice: conditions.practice_min,
       qualifying: conditions.qualifying_min,
-      laps: conditions.race_laps,
+      laps: counted("laps", conditions.race_laps),
     }),
   );
   const timeValue = $derived(
@@ -204,8 +205,8 @@
       ...(realWeather
         ? [t("weatherPlan.liveFollows").replace(/\.$/, "")]
         : [
-            `${t("championship.cond.air")} : ${degrees(conditions.ambient_c)}`,
-            `${t("championship.cond.road")} : ${degrees(conditions.road_c)}`,
+            pair(t("championship.cond.air"), degrees(conditions.ambient_c)),
+            pair(t("championship.cond.road"), degrees(conditions.road_c)),
           ]),
       (conditions.track_state as { name?: string } | null)?.name ?? t("championship.cond.trackStateDefault"),
     ].join(" · "),
@@ -215,7 +216,7 @@
       ? t("championship.cond.fromSession")
       : SIMULATION_RATES.map((r) => {
           const v = conditions[r.key];
-          return `${t(r.label)} : ${v == null ? t("championship.cond.fromSession") : `${v}%`}`;
+          return pair(t(r.label), v == null ? t("championship.cond.fromSession") : `${v}%`);
         }).join(" · "),
   );
 
@@ -282,7 +283,7 @@
         label={t("championship.settings.authorDescription")}
         value={[c.author, c.description].filter(Boolean).join(" · ") || t("championship.settings.none")}
       >
-        {#snippet note()}{#if c.notes}<span>{t("championship.season.notes")} : {c.notes}</span>{/if}{/snippet}
+        {#snippet note()}{#if c.notes}<span>{pair(t("championship.season.notes"), c.notes)}</span>{/if}{/snippet}
         {#snippet editor()}
           <div class="stack">
             <label

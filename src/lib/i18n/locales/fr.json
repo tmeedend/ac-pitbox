@@ -5195,18 +5195,19 @@
         "rates": "Dégâts, carburant, usure",
         "blankets": "Couvertures chauffantes"
       },
-      "lengthsValue": "Essais {practice} min · qualification {qualifying} min · course {laps} tours",
+      "lengthsValue": "Essais {practice} min · qualification {qualifying} min · course {laps}",
       "clockReal": "horloge à vitesse réelle",
       "clockFaster": "horloge {n} fois plus rapide",
       "realCalendar": "Calendrier réel {year}",
       "chosenDates": "Vos dates",
       "datesRange": "{rounds}, du {first} au {last}",
-      "spaceAsk": "Placer une manche tous les {n} jours à partir du {date} ?",
+      "spaceAsk": "Placer les manches à {days} d'écart à partir du {date} ?",
       "spaceLosesReal": "Perdu : les vraies dates de {rounds}.",
       "spaceLosesDates": "Toutes les dates non courues sont réécrites, celles posées à la main comprises.",
       "spaceLosesWeather": "La météo réelle déjà lue pour {rounds} sera relue aux nouvelles dates.",
       "spaceKeepsRun": "Les manches déjà courues gardent leur date.",
       "spaceBlocked": "Pas de place avant une manche déjà courue pour {rounds} : dates inchangées.",
+      "pair": "{label} : {value}",
       "spaceUndo": "« Revenir aux vraies dates » les rend."
     }
   },
