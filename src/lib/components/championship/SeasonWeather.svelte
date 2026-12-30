@@ -116,7 +116,7 @@
 <div class="panel">
   {#if kind === "fixed"}
     <div class="fixed">
-      <div>
+      <div class="skies">
         <div class="lbl-key">{t("championship.wizard.fixedSky")}</div>
         <Seg items={weathers.options.map((o) => ({ value: o.weather ?? o.id, label: optionName(o) }))} value={fixedOption?.weather ?? ""} onselect={(v) => (sky = v)} />
       </div>
@@ -206,6 +206,13 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
+  }
+  /* Every sky in sight: they wrap rather than run over the sliders. */
+  .skies {
+    min-width: 0;
+  }
+  .skies :global(.seg) {
+    flex-wrap: wrap;
   }
   .draw {
     display: grid;

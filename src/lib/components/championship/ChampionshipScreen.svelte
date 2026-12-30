@@ -388,6 +388,12 @@
     flex-wrap: wrap;
     gap: 6px;
   }
+  /* A long points scale (karting) wraps in its chip instead of running under
+     the season's progress. */
+  .chips > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   .progress {
     flex: none;
     width: 220px;
