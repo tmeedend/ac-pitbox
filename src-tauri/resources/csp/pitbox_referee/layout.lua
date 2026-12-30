@@ -5,6 +5,7 @@
 
 local alerts = require('alerts')
 local tv = require('tv')
+local theme = require('theme')
 local now = alerts.now
 
 local L = {}
@@ -12,8 +13,10 @@ local L = {}
 -- What the referee exposes (`pitbox_referee.lua`), and the player's
 -- settings, kept by CSP (`windows.lua`'s `store`).
 local app, store = nil, nil
-function L.install(a, s)
-  app, store = a, s
+-- Whether the pit board has something to show now.
+local boardShows = nil
+function L.install(a, s, shows)
+  app, store, boardShows = a, s, shows
 end
 
 -- The windows, as the manifest names them, their width at scale 1 — their
@@ -36,11 +39,14 @@ L.WINDOWS = {
   -- At the foot of the right edge, under the pit board: over no other
   -- window of the default layout at 100 %, the default scale (`placeOf`).
   { id = 'result', title = 'Pit Box - Result', w = 380, h = 220, at = { 'br', 18, 40 }, added = true },
+  -- One line at the foot of the screen, the whole race.
+  { id = 'strip', title = 'Pit Box - Race strip', w = 902, h = 56, at = { 'bc', 0, 18 }, added = true },
 }
 -- The windows away during a TV moment and back, at their place, when the
 -- camera comes back to the car (`store.tv_hide`): every one but the alert
--- and the result, which the TV replaces (its band, its sheet).
-local AWAY = { race = true, qualifying = true, standings = true, pitboard = true, stop = true, pace = true }
+-- and the result, which the TV replaces (its band, its sheet). The race
+-- strip goes whatever the setting: the TV gives the same.
+local AWAY = { race = true, qualifying = true, standings = true, pitboard = true, stop = true, pace = true, strip = true }
 local FADE_MS = 300
 -- How opaque a window draws now: below 1 while it fades back in.
 function L.alphaOf(def)
@@ -101,19 +107,62 @@ local function paysPoints()
   return (pay.lap_led or 0) > 0
 end
 
+-- The championship's reminder in the race (DISC§6.5): ten seconds from the
+-- line, every so many laps (`store.standings_every`, 0 for never).
+local REMINDER_MS = 10000
+local line = {}
+local function reminded(car)
+  if car.lapCount ~= line.lap then
+    line.at = line.lap and car.lapCount > line.lap and now() or nil
+    line.lap = car.lapCount
+  end
+  local every, done = store.standings_every, car.lapCount - app.formation()
+  return every > 0 and done > 0 and done % every == 0 and line.at ~= nil and now() - line.at < REMINDER_MS
+end
+
+-- When a race leaves the player time to read the championship: on the grid, in
+-- the pit lane, neutralised, over the line, and the reminder.
+local function standingsTime(car)
+  local due = reminded(car)
+  local slow = app.neutralised()
+  return due or not app.sim.isSessionStarted or car.isInPitlane or car.isRaceFinished
+    or slow ~= nil and slow ~= 'yellow'
+end
+
+-- The race strip: from the season's first live gaps in the car, or as the
+-- player chose.
+local function stripOn()
+  return store.strip == 'always' or store.strip ~= 'never' and theme.liveGaps(app.job.context)
+end
+
 -- Whether each window's phase is on: what the session needs shown.
 local function wanted(def)
   local kind = app.kind()
   local race = kind == 'race' or kind == 'sprint_race'
   local qualifying = kind ~= nil and kind:find('qualifying') ~= nil
-  if def.id == 'race' then return race end
+  -- On demand: the alert says each message as it comes.
+  if def.id == 'race' then return false end
   if def.id == 'qualifying' then return qualifying end
   if def.id == 'standings' then
-    return #app.job.context.cars > 0 and kind ~= 'practice' and kind ~= nil and (not qualifying or paysPoints())
+    if #app.job.context.cars == 0 or kind == 'practice' or kind == nil then return false end
+    if race then return standingsTime(ac.getCar(0)) end
+    return not qualifying or paysPoints()
   end
   -- Over the line, nothing more to drive by: the result takes their place.
   local over = race and ac.getCar(0).isRaceFinished
-  if def.id == 'pitboard' then return race and not over end
+  if def.id == 'strip' then
+    return race and not over and app.sim.isSessionStarted and app.neutralised() ~= 'formation' and stripOn()
+  end
+  if def.id == 'pitboard' then
+    if not race or over then
+      def.shut = nil
+      return false
+    end
+    -- The strip says the same, all the time. Between two passes, no window
+    -- left empty; closed by the player, it stays so until the race ends.
+    local strip = byId.strip.access
+    return boardShows() and not def.shut and not (strip and strip:visible())
+  end
   if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil and not over end
   if def.id == 'pace' then return app.pace() ~= nil and not over end
   if def.id == 'alert' then return alerts.on() and not tv.moment() end
@@ -193,20 +242,29 @@ end
 -- showed, shown back as it ends — at the place it had, the player's
 -- choice kept — fading in. Its phase is not followed meanwhile.
 local function away(def, a, on)
-  local moment = store.tv_hide and tv.moment()
+  local moment = (store.tv_hide or def.id == 'strip') and tv.moment()
   if moment and not def.away then
     def.away, def.wasShown = true, a:visible()
     if def.wasShown then a:setVisible(false) end
   elseif not moment and def.away then
     def.away = false
-    if def.wasShown and (not store.auto or on) then a:setVisible(true) end
+    -- `def.open` is still the phase of when the moment came: shown out of it,
+    -- the window was the player's own to open.
+    if def.wasShown and (not store.auto or on or def.asked or not def.open) then a:setVisible(true) end
     def.fadeAt = now()
   end
 end
 
+-- The player's key for a window (`windows.lua`): shown, or hidden.
+function L.toggle(id)
+  local a = accessOf(byId[id])
+  if a and not byId[id].away then a:setVisible(not a:visible()) end
+end
+
 -- Each frame: the windows opened and closed with their phase — at its
 -- change only, so that a window the player closed stays closed until the
--- next —, resized to what they drew at their scale, kept on the screen.
+-- next, and one they had opened before it stays open
+-- after —, resized to what they drew at their scale, kept on the screen.
 function L.update()
   lookFor = math.max(0, lookFor - 1)
   if store.layout ~= LAYOUT then
@@ -221,10 +279,14 @@ function L.update()
         a:move(placeOf(def, size))
         store['placed_' .. def.id] = true
       end
+      if def.id == 'pitboard' and store.auto and def.open and not def.away and not a:visible() then def.shut = true end
       local on = wanted(def)
       if AWAY[def.id] then away(def, a, on) end
       if not def.away then
-        if store.auto and on ~= def.open then a:setVisible(on) end
+        if store.auto and on ~= def.open then
+          if on then def.asked = def.open == false and a:visible() end
+          if on or not def.asked then a:setVisible(on) end
+        end
         def.open = on
       end
       if not def.size or size.x ~= def.size.x or size.y ~= def.size.y then

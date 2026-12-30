@@ -1461,6 +1461,7 @@
     "subtitlePrefix": "Fügt der Bibliothek Mods hinzu. Eine importierte (oder aktualisierte) Mod wird ",
     "subtitleBold": "sofort aktiviert",
     "subtitleSuffix": " — kein eigener Schritt nötig, um sie zu fahren.",
+    "deleteMods": "Mods löschen:",
     "cmFoundTitle": "Content-Manager-Felder gefunden",
     "cmFoundHint": "In deinem Content-Manager-Ordner wurden {count} Starterfelder gefunden. Pit Box kann sie importieren, damit du sie nicht neu aufbauen musst — sie werden kopiert, nicht verknüpft.",
     "cmImport": "Prüfen und importieren",

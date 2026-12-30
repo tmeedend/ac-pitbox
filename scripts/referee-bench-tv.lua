@@ -38,7 +38,7 @@ end)
 local function broadcast(season, opts)
   opts = opts or {}
   local context = {
-    cars = { { name = 'Me', points = 0, position = 1 }, { name = 'Ayrton Rival', points = 0, position = 2 },
+    cars = { { name = 'Me', points = 0, position = 1 }, { name = 'Ayrton Rival', points = 0, position = 2, color = opts.color },
       { name = 'Nigel Third', points = 0, position = 3 } },
     pay = { { places = { 10, 6, 4, 3, 2, 1 }, lap_led = 0 } },
     discipline = 'grand_prix', season = season,
@@ -99,9 +99,85 @@ case('period TV: no duel when the cars are apart, nothing while driving or with 
   local driver = broadcast(1998, { immersion = 'driver' })
   lap(driver, 1, 91442)
   check(screenTexts() == '', 'the driver\'s immersion: nothing: ' .. screenTexts())
-  local modern = broadcast(2021)
-  lap(modern, 1, 91442)
-  check(screenTexts() == '', 'a season of today has no period TV yet: ' .. screenTexts())
+end)
+
+-- DISC§6.5: today's television, for the seasons since 2004.
+case('modern TV: the tower, the battle under a second, the fastest lap', function()
+  local w = broadcast(2026, { color = '#12ab34' })
+  w.cars[1].tyre, w.cars[2].tyre = 'S', 'H'
+  w.frame()
+  local screen = screenTexts():gsub('\n', ' ')
+  for _, s in ipairs({ 'LAP 1/10', 'INTERVAL', 'RIV', 'LEADER', 'YOU', '+0.900', 'THI' }) do
+    check(screen:find(s, 1, true) ~= nil, s .. ' on the tower: ' .. screen)
+  end
+  check(not screen:find('P2', 1, true), 'no battle on the first lap: ' .. screen)
+  local colors = {}
+  for _, item in ipairs(stand_in.draw(script.fullscreenTV)) do
+    if item[1] == 'rect' then colors[item[6]] = true end
+  end
+  check(colors['rgba(18,171,52,1.00)'], 'the colour of the driver\'s team in the championship')
+  for i = 0, 2 do lap(w, i, 91442 + i * 100) end
+  screen = screenTexts():gsub('\n', ' ')
+  check(screen:find('P1 RIVAL', 1, true) and screen:find('P2 YOU', 1, true), 'the battle for the lead: ' .. screen)
+  check(screen:find('FASTEST LAP', 1, true) and screen:find('1:31.442', 1, true), 'the fastest lap: ' .. screen)
+  w.frame(function() w.cars[1].splinePosition = 0.2 end)
+  w.wait(7)
+  screen = screenTexts():gsub('\n', ' ')
+  check(not screen:find('P2 YOU', 1, true) and not screen:find('FASTEST', 1, true), 'apart: the tower alone: ' .. screen)
+  w.frame(function() w.cars[2].isInPitlane = true end)
+  check(screenTexts():find('IN PIT', 1, true) ~= nil, 'a car in the pits')
+  w.frame(function() w.sim.cameraMode = 0 end)
+  check(screenTexts() == '', 'back in the car: nothing over the picture')
+end)
+
+case('modern TV: race control\'s word in its band, the tower\'s header yellow under the safety car', function()
+  local w = broadcast(2026, { sanctions = { safety_car = {} } })
+  package.loaded.windows.tell('Drive-through: box within 3 laps', 'bad', { said = 'Drive-through' })
+  w.frame()
+  local screen = screenTexts():gsub('\n', ' ')
+  check(screen:find('RACE CONTROL', 1, true) and screen:find('YOU · DRIVE-THROUGH', 1, true), 'the band: ' .. screen)
+  check(not w.windows.alert.open, 'not the alert')
+  w.wait(7)
+  ui.button = function() return true end
+  windowMain()
+  ui.button = nil
+  w.frame()
+  screen = screenTexts():gsub('\n', ' ')
+  check(screen:find('SAFETY CAR', 1, true) and not screen:find('INTERVAL', 1, true), 'the header: ' .. screen)
+  check(not screen:find('P2 YOU', 1, true), 'no battle behind it: ' .. screen)
+end)
+
+case('modern TV: the final result in the same look, the tower gone', function()
+  local w = broadcast(2026)
+  for _, i in ipairs({ 1, 0, 2 }) do
+    w.frame(function() w.cars[i].lapCount, w.cars[i].previousLapTimeMs, w.cars[i].isRaceFinished = 10, 90000, true end)
+    w.wait(1.5)
+  end
+  local screen = screenTexts():gsub('\n', ' ')
+  check(screen:find('FINAL RESULT', 1, true) and screen:find('RIVAL', 1, true) and screen:find('YOU', 1, true), 'the sheet: ' .. screen)
+  check(not screen:find('INTERVAL', 1, true), 'and no tower: ' .. screen)
+  check(screen:find('10 LAPS', 1, true) and screen:find('PTS', 1, true), 'the laps and the points: ' .. screen)
+  check(not screen:find('—', 1, true), 'none of the 1994 sheet\'s nations: ' .. screen)
+end)
+
+case('modern TV: a field longer than the tower keeps the player\'s line, an older season of no era has none', function()
+  local cars, entries = {}, {}
+  for k = 1, 20 do
+    cars[k], entries[k] = { name = 'Driver ' .. k, points = 0, position = k }, { name = 'Name' .. string.char(64 + k) }
+  end
+  local function field(discipline, season)
+    local w = game({ sessions = { { 'race', 4 } }, context = { cars = cars, pay = {}, discipline = discipline, season = season },
+      sanctions = {} }, { sessions = race, cars = entries, windows = true, stored = { immersion = 'tv' } })
+    w.start()
+    w.frame(function()
+      w.sim.cameraMode = 3
+      for i = 0, 19 do w.cars[i].racePosition = i == 0 and 15 or i < 15 and i or i + 1 end
+    end)
+    return screenTexts():gsub('\n', ' ')
+  end
+  local screen = field('gt', 2024)
+  check(screen:find('15 YOU', 1, true) and screen:find('+ 9 MORE', 1, true), 'eleven lines, the player\'s the last: ' .. screen)
+  check(field('touring', 1991) == '', 'a touring season of 1991: no television of its time yet')
 end)
 
 case('period TV before 1994: the lap, names only, the filmed driver, the fastest lap', function()
@@ -152,8 +228,12 @@ local function opacity(items)
 end
 
 case('a TV moment hides the driver\'s windows, which come back at their place, fading in', function()
-  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 } })
+  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 }, stored = { strip = 'never' } })
+  lap(w, 0, 91800)
+  w.frame()
   local stop, board, rc = w.windows.stop, w.windows.pitboard, w.windows.race
+  -- Race control is the player's to open.
+  rc.open = true
   check(stop.open and board.open and rc.open, 'from the car: the stop, the pit board, race control open')
   stop.x, stop.y = 640, 410
   camera(w, 3)
@@ -170,12 +250,16 @@ case('a TV moment hides the driver\'s windows, which come back at their place, f
 end)
 
 case('a window the player closed stays closed after a TV moment, and the setting off hides nothing', function()
-  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 } })
+  local w = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 }, stored = { strip = 'never' } })
+  lap(w, 0, 91800)
+  w.frame()
   w.windows.pitboard.open = false
   camera(w, 3)
   camera(w, 0)
   check(not w.windows.pitboard.open and w.windows.stop.open, 'only what showed comes back')
-  local off = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 }, stored = { tv_hide = false } })
+  local off = broadcast(1998, { camera = 0, sanctions = { mandatory_stop = STOP_1998 },
+    stored = { tv_hide = false, strip = 'never' } })
+  lap(off, 0, 91800)
   camera(off, 3)
   check(off.windows.stop.open and off.windows.pitboard.open, 'the setting off: the windows stay')
   local driver = broadcast(1998, { camera = 0, immersion = 'driver', sanctions = { mandatory_stop = STOP_1998 } })
@@ -202,11 +286,11 @@ case('during a TV moment a penalty shows in the period band, what can wait waits
   camera(w, 0)
   check(w.windows.alert.open and window(windowAlert):find('window open', 1, true) ~= nil,
     'back in the car, what waited shows: ' .. window(windowAlert))
-  local modern = broadcast(2021)
+  local modern = broadcast(2021, { immersion = 'driver' })
   modern.wait(4)
   package.loaded.windows.tell('Stop-go 10 s: box within 3 laps', 'bad', { said = '10 s stop-go' })
   modern.frame()
-  check(screenTexts() == '' and modern.windows.alert.open, 'a season of today: the alert as ever')
+  check(screenTexts() == '' and modern.windows.alert.open, 'the driver\'s immersion: the alert as ever')
 end)
 
 case('the final result from the car in a window, from the TV on the period sheet, never both', function()
@@ -352,7 +436,7 @@ end)
 -- Every window drawn, then a frame to size them.
 local function drawAll(w)
   for _, fn in ipairs({ windowRace, windowQualifying, windowStandings, windowPitboard, windowStop, windowPace,
-    windowAlert, windowResult }) do window(fn) end
+    windowAlert, windowResult, windowStrip }) do window(fn) end
   w.frame()
 end
 
@@ -363,21 +447,27 @@ case('at 100 %, the default layout puts no window over another, each as tall as 
     entries[k] = k == 1 and {} or { name = 'Driver ' .. k }
   end
   local context = { cars = cars, pay = { { places = { 10, 6, 4, 3, 2, 1 }, lap_led = 0 } } }
-  local w = game({ sessions = { { 'race', 4 } }, context = context,
-    sanctions = { mandatory_stop = STOP_1998, pit_lane_speed = true, track_limits = { warnings = 3, seconds = 5 } } },
-    { sessions = race, cars = entries, windows = true })
-  w.start()
-  local windows = package.loaded.windows
-  windows.tell('Track limits: warning 1 of 3', 'warn')
-  windows.tell('Drive-through: box within 3 laps', 'bad')
-  windows.tell('Mandatory stop: window open, 1 stop(s)')
-  w.frame(function() w.cars[0].lapCount = 3 end)
-  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
-  drawAll(w)
-  drawAll(w)
-  local over, open = overlaps(w)
-  check(open == 'alert pace pitboard race standings stop', 'the race\'s windows all open: ' .. open)
-  check(over == '', 'in a race: ' .. over)
+  local w, over, open
+  -- The pit board, then the strip: never both.
+  for _, choice in ipairs({ { 'never', 'alert pace pitboard race standings stop' }, { 'always', 'alert pace race standings stop strip' } }) do
+    w = game({ sessions = { { 'race', 4 } }, context = context,
+      sanctions = { mandatory_stop = STOP_1998, pit_lane_speed = true, track_limits = { warnings = 3, seconds = 5 } } },
+      { sessions = race, cars = entries, windows = true, stored = { strip = choice[1] } })
+    w.start()
+    local windows = package.loaded.windows
+    windows.tell('Track limits: warning 1 of 3', 'warn')
+    windows.tell('Drive-through: box within 3 laps', 'bad')
+    windows.tell('Mandatory stop: window open, 1 stop(s)')
+    w.frame(function() w.cars[0].lapCount = 3 end)
+    w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
+    -- Race control as the player opened it.
+    w.windows.race.open = true
+    drawAll(w)
+    drawAll(w)
+    over, open = overlaps(w)
+    check(open == choice[2], 'the race\'s windows all open: ' .. open)
+    check(over == '', 'in a race: ' .. over)
+  end
 
   -- Over the line: the result with what stays.
   for k = 0, 11 do

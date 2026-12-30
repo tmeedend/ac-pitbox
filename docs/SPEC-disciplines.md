@@ -371,8 +371,10 @@ paramètre qu'il ne fixe pas garde la valeur du tableau ci-dessus, celle de sa
 saison ; un paramètre fixé sur une règle éteinte n'arbitre rien.
 
 **Un drive-through** se purge au passage suivant dans la voie des stands — un
-drive-through appelé alors qu'on y est déjà ne s'y purge pas — : le
-joueur le reçoit du jeu, une IA est appelée à s'arrêter ; l'annonce dit
+drive-through appelé alors qu'on y est déjà ne s'y purge pas — : une IA est
+appelée à s'arrêter, et **Pit Box juge seul que le joueur l'a purgé**. L'app
+ne demande jamais de pénalité au jeu, dont la bannière n'a ni notre aspect ni
+celui de l'époque ; l'annonce dit
 lequel est purgé, un passage pouvant en purger un et en valoir un autre. Non
 purgé à la fin de la course, il devient 20 s ajoutées. **Seule la course est jugée** ; une
 qualification seule et sa course d'un tour ne le sont pas. **Les sanctions
@@ -526,13 +528,35 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 
 | Moment | Comportement |
 | --- | --- |
-| Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation |
-| Neutralisation | les IA tenues à 90 km/h derrière le premier, chacune à distance de la voiture qu'elle suit ; trois tours du premier après un incident ou un appel, deux après une fin d'étape. Une IA n'attend pas une voiture arrêtée ou dans la voie des stands qu'elle a passée : elle suit la suivante qui roule |
-| File | menée par la première voiture qui roule (un premier arrêté ne la mène pas), puis les voitures dans l'ordre où elles roulent derrière elle ; une voiture devant elle sur la piste fait le tour pour rejoindre la fin de la file |
+| Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation. « En piste » veut dire sur la piste elle-même : une voiture arrêtée hors de la piste n'y change rien |
+| Vitesse | un tour derrière elle dure 35 % de plus qu'au rythme de course mesuré des voitures (réglable dans les données) : une vitesse de pointe plafonnée, un virage pris moins vite ne ralentit pas. En stock-car, la vitesse que NASCAR publie pour le circuit ; un circuit absent de la liste en reçoit une selon sa longueur\*. Trop tôt pour avoir mesuré un rythme : 90 km/h |
+| Durée | tant que la piste n'est pas dégagée, puis la fin du tour du premier et un tour entier, annoncé « Safety car in this lap » ; deux tours après une fin d'étape. Une IA arrêtée sur la piste depuis une minute de neutralisation est retirée par les commissaires (retour au stand, abandon) ; la voiture du joueur, jamais |
+| Neutralisation | faute de voiture réelle, **le premier roule lui-même à cette vitesse**, et les autres IA derrière lui, chacune à distance de la voiture qui roule juste devant elle. Une voiture arrêtée ou dans la voie des stands n'est pas attendue |
+| File | menée par la première voiture qui roule (un premier arrêté ne la mène pas), puis les voitures dans l'ordre où elles roulent derrière elle ; un retardé devant elle sur la piste fait le tour pour rejoindre la fin de la file. Une voiture mieux placée en course, arrêtée ou aux stands à la sortie, garde son avance : si elle repart devant, elle mène la file à la même vitesse |
 | Stands | ouverts, ou fermés jusqu'au premier passage du premier sur la ligne : le joueur qui y entre est averti et prend un drive-through, que ce passage ne purge pas ; les IA, que l'app appelle elle-même au stand, ne sont pas jugées |
 | Retardés | ils gardent leur place ; ou tous reprennent leur tour ; ou seul le premier d'entre eux. Celui qui reprend son tour fait le tour pour rejoindre la fin de la file |
-| Relance | lancée : les IA relâchées ensemble quand le premier passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ. Le joueur qui mène la file tient lui-même l'allure : plus loin que 90 km/h ne le permet depuis la sortie (un dixième et 50 m de marge), il prend un drive-through à la relance |
+| Relance | lancée : **toutes** les IA relâchées ensemble, sans limite, quand le premier qui roule passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ. Le joueur qui mène la file tient lui-même l'allure : plus loin que la vitesse imposée ne le permet depuis la sortie (un dixième et 50 m de marge), il prend un drive-through à la relance |
 | Dépassement | le joueur qui passe la voiture qu'il suit prend la sanction de la période (un drive-through ; un stop-go de 10 s au Grand Prix jusqu'en 2001, §6.6), une seule fois par neutralisation, quel que soit le nombre de voitures passées ; passer une voiture arrêtée ou dans la voie des stands est libre. Les IA, tenues, ne sont pas jugées |
+
+\* Valeur non sourcée. Les 35 % sont ceux du Grand Prix (30 à 40 % dans les
+sources) : les autres séries les empruntent, faute de source.
+Les vitesses NASCAR sont celles d'aujourd'hui, pour toutes les saisons.
+
+**La voiture de sécurité virtuelle** (Grand Prix dès 2015) sort à la place de
+la vraie pour un incident : chacun ralentit où il est, à la même vitesse, sans
+regroupement ni file. Sa fin est annoncée, le feu vert tombe 12 s après, où que
+soit le premier : le règlement sportif de la FIA dit entre 10 et 15 s (2015,
+art. 41.7 ; 2022, art. 56.7 ; 2026, section B). Un incident qui dure plus de
+30 s\* fait sortir la vraie, et l'appel du joueur aussi. Le joueur allé plus
+loin que la vitesse imposée ne le permet (même marge que le premier derrière la
+vraie, comptée après cinq secondes pour freiner, et plus après son arrivée)
+prend un drive-through ; les dépassements ne sont pas jugés un à un.
+
+\* Non sourcé : le règlement ne fixe aucun délai, la direction de course juge.
+
+**Une IA coincée hors de la piste abandonne** : moins de 15 m en 20 s, et elle
+rentre à son stand comme au drapeau noir, sans disqualification ni voiture de
+sécurité.
 
 Sans accès à la physique, un incident ou un appel ne la fait pas sortir, et
 personne n'est tenu ni jugé à une fin d'étape. Une étape trop proche de
@@ -553,8 +577,7 @@ neutralisation de plus. Les tours courus derrière elle comptent comme les autre
 
 Aucune voiture de sécurité avant 1993 en Grand Prix, en Groupe C, en
 sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
-de marque ni en karting : des drapeaux jaunes à la place, partout (§6.6). La voiture de sécurité virtuelle (Grand Prix dès
-2015) reste hors v1 (§19).
+de marque ni en karting : des drapeaux jaunes à la place, partout (§6.6).
 
 ### 6.5 Les fenêtres en jeu
 
@@ -619,8 +642,9 @@ jusqu'à 1993 (aucun écart affiché dans le cockpit), puis de 1994 à 2003 ; le
 autres saisons et disciplines prennent le thème par défaut. Un règlement sans
 année prend le thème par défaut. Les réglages en jeu disent le thème en
 place et offrent l'**immersion** : *Pilote* (ce que voyait le pilote, par
-défaut) ou *TV d'époque* (les moments de télévision de l'époque en plus,
-seulement pour une saison qui a une époque).
+défaut) ou *TV d'époque* (les moments de télévision de l'époque en plus :
+celles du Grand Prix jusqu'en 2003, et la TV moderne de toute discipline
+à partir de 2004 ou d'un règlement sans année ; aucune pour les autres).
 
 **Les moments TV d'époque** (immersion *TV d'époque*, en course) se posent
 sur toute l'image, et **seulement quand le joueur regarde** — un replay, une
@@ -639,7 +663,19 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   leader, le tour et l'ordre des six premiers, les noms seuls ; le **meilleur
   tour** quand il tombe ; le **pilote filmé** (sa place, son nom, son numéro)
   quand la caméra vient à lui.
-- *Résultat final*, une fois le joueur passé sous le drapeau : les six
+- *TV moderne* : une **tour de classement** permanente — les onze premiers, la
+  ligne du joueur prenant la dernière place s'il est plus loin, puis le nombre
+  des autres —, chacun avec sa place, la couleur de son écurie, trois lettres
+  de son nom, son écart à la voiture de devant (ou « IN PIT », « OUT », ses
+  tours de retard) et l'initiale de son pneu ; l'en-tête, le tour du leader,
+  passe au **jaune sous voiture de sécurité**, réelle ou virtuelle. Le **duel**
+  de la voiture suivie quand une autre est à moins de 1 s, tant que l'écart
+  ne dépasse pas 1,2 s, avec ce qu'il perd par tour ; jamais au premier tour ni
+  sous neutralisation. Le **meilleur tour** quand il tombe. Les mots de la
+  direction de course en bandeau, en haut. La couleur est celle de l'écurie
+  du championnat ; sans elle, une des nôtres par écurie du jeu.
+- *Résultat final*, dans le style de la période (la TV moderne : la feuille de sa
+  tour, sans numéro ni nationalité), une fois le joueur passé sous le drapeau : les six
   premiers, et s'il est plus loin la ligne du joueur et celle de la voiture
   juste devant lui, le temps de course du
   vainqueur et l'écart des autres (ou leurs tours de retard) ; puis ce que
@@ -655,11 +691,11 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   moins de ce temps après elle, une voiture disqualifiée en dernier, hors
   des places payées.
 
-**Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
+**Pendant un moment spectateur** (une saison qui a une TV, immersion *TV
 d'époque*, dans toute séance) :
 
 - **Les fenêtres de Pit Box s'effacent** — direction de course, championnat,
-  qualification, arrêt obligatoire, panneau, allure ; l'alerte et le résultat
+  qualification, arrêt obligatoire, panneau, allure, bandeau de course ; l'alerte et le résultat
   laissent la place au bandeau et à la feuille de l'époque —, avant comme
   après le drapeau, et reviennent quand la caméra revient dans la
   voiture, à la place qu'elles avaient, dans un fondu de 0,3 s ; une fenêtre
@@ -676,13 +712,14 @@ d'époque*, dans toute séance) :
   peut attendre, à l'écran quand le moment commence, reprend sa place en tête
   de file.
 
-Une saison sans époque, ou l'immersion *Pilote*, ne connaît pas de moment
+Une saison sans TV, ou l'immersion *Pilote*, ne connaît pas de moment
 spectateur : rien de tout cela ne s'y applique.
 
 Ce que montre chaque fenêtre :
 
-- **Direction de course** (en course, et pendant une qualification sur un
-  tour, qui y annonce ses temps) : les derniers mots des commissaires, le
+- **Direction de course** (**fermée par défaut**, ouverte à la demande depuis la
+  barre d'apps ou par une touche, Ctrl+Maj+R, que le joueur change dans les
+  contrôles du jeu ; elle reste alors ouverte) : les derniers mots des commissaires, le
   plus récent en avant six secondes et en entier, sur deux lignes s'il le
   faut, les précédents sur une ; les limites de piste
   comptées contre les avertissements ; ce qui reste dû, tout ce qui l'est et
@@ -696,14 +733,13 @@ Ce que montre chaque fenêtre :
   direction de course la montre alors ainsi), ou sa disqualification ; en
   qualification, une fois le temps écoulé et son dernier tour fini, sa place
   et son temps ; sur un tour, son seul tour fini, et sans temps en fond de
-  grille. **Elle remplace la bannière de
-  CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
-  les messages qui ne sont pas une alerte, chacun six secondes, le suivant
-  attendant la fin du précédent.
+  grille. **Aucun message ne passe par la bannière de CSP** : fermée,
+  l'alerte dit aussi ceux qui n'ont pas de niveau, en information ; ouverte,
+  elle les montre seule.
 - **Alerte** (centrée sous la direction de course, le temps de son niveau) :
   toute pénalité, tout avertissement, toute levée et le feu vert, en grand —
   le niveau et le sujet au-dessus, le reste en grand —, la direction de
-  course ouverte ou non ; ils ne passent donc plus par la bannière. **Aucune alerte n'en
+  course ouverte ou non. **Aucune alerte n'en
   remplace une autre avant d'avoir été montrée** : elles attendent leur tour,
   une pénalité d'abord, puis une obligation (un geste attendu du joueur,
   comme le passage de relais), puis une information (le feu vert), la plus
@@ -711,11 +747,12 @@ Ce que montre chaque fenêtre :
   celle qui est montrée à deux secondes.
 - **Allure** (tour de formation, voiture de sécurité, voie des stands en
   course ; au-dessus de l'horizon) : la vitesse en barre et celle à tenir en
-  trait blanc — 90 km/h, ou la limite de la voie des stands, l'en-tête
+  trait blanc — celle de la neutralisation (§6.4), ou la limite de la voie des stands, l'en-tête
   entier passant au rouge au-delà —, l'écart à la voiture suivie ou, en tête
   de file, à celle de derrière avec ce qui est permis, la ligne qui approche,
   et ce qu'il faut faire. **Un excès dans la voie des stands est dit au moment où il se
-  produit**, le drive-through restant appelé à la sortie. Elle se ferme
+  produit**, avec la sanction qu'il coûte — dans le barème de 2025, celle du
+  palier atteint, redite si l'excès en passe un autre —, appelée à la sortie. Elle se ferme
   quand le joueur passe sous le drapeau.
 - **Qualification** (en qualification) : le temps restant de la séance, où
   en est le tour (lancement, lancé, valide ou non), ce qui compte — le
@@ -729,12 +766,38 @@ Ce que montre chaque fenêtre :
   grille est le meilleur des qualifications (§9.2), le temps, la place et
   la pole sont ceux de toutes les séances de qualification du lancement, et un
   temps d'une séance précédente le dit (« Q1 »).
-- **Championnat** (hors essais libres, et hors d'une qualification qui ne
-  paie aucun point) : le classement des pilotes si la
+- **Bandeau de course** (en course, du départ au drapeau du joueur, au pied de
+  l'écran ; ni pendant un tour de formation ni pendant un moment
+  spectateur) : la place, le tour et ceux qui restent (ou le temps), l'écart à
+  la voiture de devant et à celle de derrière, le dernier tour et le meilleur.
+  **Un écart est le temps entre deux passages au même point**, et sa tendance
+  ce qu'il a changé au dernier tour face à la même voiture : flèche vers le bas
+  quand il fond, verte quand c'est bon pour le joueur, ambre sinon ; rien sous
+  0,05 s ; à un tour ou plus, le nombre de tours. **Sous voiture de sécurité**, réelle ou virtuelle : la place, le tour
+  ou « IN THIS LAP » au dernier, et ce qu'il faut tenir (15 m derrière qui, ou
+  la vitesse). **Il suit l'époque** : rien en permanence avant que le pilote
+  ait des écarts en direct, par la radio ou au volant — Grand Prix 1994,
+  stock-car et monoplaces américaines 1975, Tourisme 2000, GT et prototypes
+  2003, les autres 1994, jamais en karting. Pourquoi ces années (sources :
+  `docs/essais-championnats/ux/referentiel-hud-par-epoque.md`) : en Grand
+  Prix, la radio est courante et les écarts passent à la télévision en 1994 ;
+  sur ovale, la radio est courante au milieu des années 70 ; en Tourisme, elle
+  n'est que possible pendant le Super Touring, jusqu'en 2000 ; en GT et
+  prototypes, elle est constante et l'écran numérique arrive avec la période
+  2003–2016 ; le karting n'a ni l'une ni l'autre. **L'année exacte est notre
+  choix** : les sources donnent des périodes, pas une date, et les disciplines
+  sans source suivent le Grand Prix. Un réglage, *Race strip: Always /
+  Period / Never* (*Period* par défaut), l'impose ou le retire.
+- **Championnat** (en qualification si elle paie des points ; en course,
+  seulement quand le joueur a le temps de le lire : sur la grille, dans la
+  voie des stands, sous tour de formation ou voiture de sécurité, réelle ou
+  virtuelle, après son arrivée ; un **rappel** de dix secondes tous les N
+  tours, 5 par défaut, réglable, 0 pour jamais ; et à la demande, Ctrl+Maj+C
+  ou la barre d'apps ; jamais en essais libres) : le classement des pilotes si la
   séance s'arrêtait là — les points d'avant le lancement, plus ce que paie la
   place de chacun, tour mené compris —, chaque pilote sous le nom que le jeu
-  lui donne, les places gagnées ou perdues une fois des points marqués, la
-  ligne du joueur toujours montrée,
+  lui donne, les places gagnées ou perdues une fois des points marqués,
+  **le joueur et ses deux voisins seulement**, avec les points qui les séparent,
   et sa place dans la table de sa catégorie quand le championnat en a
   plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon ;
   une voiture que Pit Box disqualifiera (arrêt manqué, deux gommes non
@@ -747,12 +810,14 @@ Ce que montre chaque fenêtre :
   bord droit, ne chevauche aucune autre fenêtre de la disposition par défaut.
   Les écarts sont ceux des passages de la ligne d'arrivée, jamais des sommes
   de tours.
-- **Panneau** (en course, jusqu'au drapeau du joueur) : au passage de la ligne, dix secondes, le tour,
+- **Panneau** (en course, jusqu'au drapeau du joueur, et **jamais avec le
+  bandeau de course**, qui dit la même chose) : au passage de la ligne, la
+  fenêtre s'ouvre dix secondes et se referme ; le tour,
   la place, l'écart à la voiture de devant et à celle de derrière pris au
   passage — celui de devant dit « closing » quand il a fondu depuis le
   passage précédent —, les tours restants,
   et « BOX » quand une pénalité attend ou que la fenêtre d'arrêt est ouverte
-  sans l'arrêt fait. Pas d'écart le reste du tour.
+  sans l'arrêt fait. Fermée par le joueur, elle ne revient plus de la course.
 - **Arrêt obligatoire** (en course, quand il y en a un) : la fenêtre, en part
   de la course ou en temps, les pneus à changer, où en est le joueur, et
   l'arrêt « pas encore » (dans combien de tours il ouvre, ou à quelle heure
@@ -883,8 +948,9 @@ couvre plusieurs années prend celle de la première.
   en dernier, disqualifiée. Toutes les disciplines l'appliquent,
   sous la période comme aujourd'hui ; seule une pénalité tombée trop tard
   devient du temps à l'arrivée (ci-dessus).
-- **L'amende** se dit dans la direction de course, à la sortie de la voie
-  des stands, en essais et en qualification. Là où la limite vaut hors
+- **Une IA qui abandonne** (coincée ou enlevée de la piste, §6.4) rentre au
+  stand et n'est plus jugée, elle non plus, mais n'est pas disqualifiée.
+- **L'amende** se dit en information, à la sortie de la voie des stands, en essais et en qualification. Là où la limite vaut hors
   course, la fenêtre Pit lane montre la limite dans ces séances aussi ;
   sans limite à l'époque, ni fenêtre, ni message, ni sanction.
 - **Les drapeaux jaunes faute de voiture de sécurité** : là où la saison
@@ -1093,13 +1159,13 @@ transposition (§4.1).
 | DRS à moins d'une seconde | 2011–2025 | app Pit Box |
 | Vitesse dans la voie des stands | 1994– | app Pit Box |
 | Limites de piste, faux départ | toutes | app Pit Box |
-| Voiture de sécurité | 1993– | app Pit Box (§6.4) |
+| Voiture de sécurité | 1993–, virtuelle dès 2015 | app Pit Box (§6.4) |
 | Couvertures chauffantes | 1985– | AC (oui ou non), sans réglage par type de pneu |
 | Slicks, pneus rainurés, aéro active et mode dépassement | selon la saison | voitures conseillées : ils viennent du mod |
 | Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
 
 **Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
-concernée : la voiture de sécurité virtuelle (2015–), la qualification sur un
+concernée : la qualification sur un
 tour (2003–2005, que le Tourisme a désormais, §13.2), courue comme une
 qualification unique, et les pneus de départ imposés aux qualifiés de la
 dernière partie.
@@ -2201,7 +2267,7 @@ Le faux départ est arbitré comme ailleurs (§6).
 
 ## 19. Hors v1
 
-Voiture de sécurité virtuelle ; qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
+Voiture de sécurité virtuelle en F2 et F3 ; qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points) ; la radio de l'équipe à la voix (DISC§6.5), par

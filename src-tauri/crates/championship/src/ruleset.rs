@@ -186,6 +186,10 @@ pub struct JudgedParams {
     pub safety_car_lapped: Option<crate::stewarding::Lapped>,
     /// Safety car: the lapped cars use the pit road after the lead lap's.
     pub safety_car_lapped_wait: Option<bool>,
+    /// Safety car: how much longer than at the race pace its lap takes.
+    pub safety_car_slower_percent: Option<u32>,
+    /// Safety car: a virtual one first, for a short incident.
+    pub virtual_safety_car: Option<bool>,
     /// Stages: the pit road closes this many laps before the end of each.
     pub stage_pits_closed_laps: Option<u32>,
     /// Stages: a caution within this many laps of the end of one ends it.
@@ -224,6 +228,8 @@ impl JudgedParams {
             safety_car_pits_closed,
             safety_car_lapped,
             safety_car_lapped_wait,
+            safety_car_slower_percent,
+            virtual_safety_car,
             stage_pits_closed_laps,
             stage_ends_at_caution_laps
         )

@@ -16,7 +16,7 @@ use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine, Round};
 use pitbox_championship::ruleset::{Judged, Ruleset};
 use pitbox_championship::scoring::{session_pay, SessionPay};
-use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, Sanctions, Seat};
+use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, SafetyCar, Sanctions, Seat};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -53,6 +53,18 @@ const APP: LuaApp = LuaApp {
             include_bytes!("../../resources/csp/pitbox_referee/paint.lua"),
         ),
         ("tv.lua", include_bytes!("../../resources/csp/pitbox_referee/tv.lua")),
+        (
+            "tvmodern.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/tvmodern.lua"),
+        ),
+        (
+            "timing.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/timing.lua"),
+        ),
+        (
+            "strip.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/strip.lua"),
+        ),
         (
             "alerts.lua",
             include_bytes!("../../resources/csp/pitbox_referee/alerts.lua"),
@@ -157,6 +169,9 @@ pub struct CarContext {
     /// Its points in the drivers' table before this launch, and its place there.
     pub points: f64,
     pub position: u32,
+    /// Its team's colour, `#rrggbb`, for the modern television (DISC§6.5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -236,13 +251,31 @@ pub fn before_launch(
         return false;
     };
     let earlier = earlier_results(conn, &champ, detail);
+    let sanctions = sanctions_of(&ruleset, &champ, detail, race_minutes);
+    let circuit = champ
+        .rounds
+        .iter()
+        .find(|r| r.id == detail.round_id)
+        .map_or_else(Default::default, |r| {
+            let name = super::library::AppLibrary::new(conn, cfg)
+                .track_label(&r.track_id)
+                .map(|t| t.name);
+            [
+                r.track_id.clone(),
+                r.track_layout.clone().unwrap_or_default(),
+                name.unwrap_or_default(),
+            ]
+        });
     let job = Job {
         championship_id: detail.championship_id.clone(),
         round_id: detail.round_id.clone(),
         first: detail.sessions.first().map_or(0, |(_, rank)| *rank),
         entries: detail.entries.clone(),
         sessions: detail.sessions.clone(),
-        sanctions: sanctions_of(&ruleset, &champ, detail, race_minutes),
+        sanctions: Sanctions {
+            safety_car: at_circuit(sanctions.safety_car, sanctions.stock_car, &circuit),
+            ..sanctions
+        },
         // `npm run tauri dev`: whoever runs it is testing; a shipped build never is.
         test: cfg!(debug_assertions),
         context: context_of(conn, cfg, &champ, &ruleset, detail, &earlier),
@@ -254,6 +287,15 @@ pub fn before_launch(
     // shortcut: a CSP whose manifest gives no build counts as none, as for the
     // RefereeWithoutCsp warning; read the extension folder if one ever shows up.
     crate::online::readiness::csp_build(ac).is_some()
+}
+
+/// The safety car at a circuit (its id, layout and name): stock car runs
+/// there at the published speed (DISC§6.4).
+fn at_circuit(car: Option<SafetyCar>, stock_car: bool, circuit: &[String; 3]) -> Option<SafetyCar> {
+    let mph = stock_car
+        .then(|| pitbox_championship::caution_speeds::mph(&circuit.each_ref().map(String::as_str)))
+        .flatten();
+    car.map(|c| SafetyCar { mph, ..c })
 }
 
 /// The sanctions of a launch, with what depends on its round, cars and
@@ -407,18 +449,22 @@ fn context_of(
         .unwrap_or_default();
     let table = pitbox_championship::standings::standings(champ, results, &penalties, ruleset, false);
     let names = super::names::driver_names(conn, cfg, champ, &Default::default());
+    let teams = overlay::list_teams(conn)
+        .inspect_err(|e| log::warn!("referee: teams unread ({e})"))
+        .unwrap_or_default();
     let cars = detail
         .entries
         .iter()
         .map(|id| {
+            let entry = champ.entries.iter().find(|e| &e.id == id);
             let standing = table.drivers.iter().find(|d| &d.entry_id == id);
             CarContext {
                 name: names.get(id).cloned().unwrap_or_default(),
-                category: champ
-                    .entries
-                    .iter()
-                    .find(|e| &e.id == id)
-                    .and_then(|e| e.category.clone()),
+                category: entry.and_then(|e| e.category.clone()),
+                color: entry
+                    .and_then(|e| e.team_id.as_ref())
+                    .and_then(|team| teams.iter().find(|t| &t.id == team))
+                    .map(|t| t.color.clone()),
                 points: standing.map_or(0.0, |d| d.points),
                 position: standing.map_or(0, |d| d.position),
             }
@@ -1143,6 +1189,17 @@ mod tests {
             "the GT3's Bronze teammate, the LMP2's own driver"
         );
         assert_eq!(q.index_by_session, vec![Some(0), None]);
+    }
+
+    /// DISC§6.4: a stock car round takes its circuit's published speed; the
+    /// other series run at the race pace measured.
+    #[test]
+    fn the_app_is_sent_the_circuits_caution_speed_in_stock_car_only() {
+        let circuit = ["ks_talladega".to_string(), String::new(), String::new()];
+        let car = Some(SafetyCar::default());
+        assert_eq!(at_circuit(car, true, &circuit).unwrap().mph, Some(70));
+        assert_eq!(at_circuit(car, false, &circuit).unwrap().mph, None);
+        assert_eq!(at_circuit(None, true, &circuit), None, "no safety car, none added");
     }
 
     /// DISC§12.3: each car is sent its class's allocation, nothing for a

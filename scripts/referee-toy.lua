@@ -243,10 +243,6 @@ function toy.race(path, stand_in, profile, driver, opts)
       elseif name == 'setAIStopCounter' then
         m[i].hold = v
         add('call', i, string.format('held %.1f s at the box', v))
-      elseif name == 'setCarPenalty' then
-        -- `MandatoryPits`: the player's next passage serves it.
-        race.dtPending = race.dtPending + 1
-        add('call', 0, 'pit penalty given by the game')
       elseif name == 'setCarDRS' then
         if not v and not m[i].drsShut then add('call', i, 'DRS shut') end
         if not v then m[i].drsShut, w.cars[i].drsActive = true, false end
@@ -291,6 +287,8 @@ function toy.race(path, stand_in, profile, driver, opts)
     local events = w.journal and w.journal.events or {}
     for k = seenEvents + 1, #events do
       local e = events[k]
+      -- Either penalty is served by the player's next passage.
+      if (e.kind == 'drive_through' or e.kind == 'stop_and_go') and e.car == 0 then race.dtPending = race.dtPending + 1 end
       if e.kind == 'race_start' and e.car == 0 then race.raceStart = w.sim.currentSessionTime end
       if e.kind == 'formation' then formation = true end
       if e.kind == 'green' and formation then race.raceStart, formation = e.time_ms, false end
@@ -668,7 +666,11 @@ end
 function toy.follow(race, v)
   if not race.anyHeld() then return v end
   local _, gap = race.ahead(0, true)
-  v = (90 + (gap < math.huge and math.max(-30, math.min(40, (gap - 15) * 0.5)) or 0)) / 3.6
+  local info = package.loaded.pacing.info(race.w.cars[0])
+  local pace = info and info.target or 90
+  -- Under the virtual one, the pace where they are: closing up is a fault.
+  if info and info.kind == 'virtual' then return math.min(v, pace / 3.6) end
+  v = (pace + (gap < math.huge and math.max(-pace / 3, math.min(pace * 4 / 9, (gap - 15) * 0.5)) or 0)) / 3.6
   local leader = race.w.cars[race.grid[1]]
   if race.s.rolling_start and leader.lapCount == 0 and leader.splinePosition > 0.985 then v = 150 / 3.6 end
   return v

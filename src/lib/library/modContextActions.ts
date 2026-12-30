@@ -8,7 +8,8 @@
 // Le menu agit sur une **sélection**, pas sur une carte : clic droit sur un
 // mod déjà sélectionné à plusieurs, et l'action porte sur tout le lot (§6.3ter).
 // C'est ce qui permet au panneau de sélection groupée de se limiter à ce qu'un
-// menu ne peut pas porter — un champ de saisie (catégorie, tag).
+// menu ne peut pas porter — un champ de saisie (catégorie, tag) —, plus
+// « Supprimer… », que le clic droit seul cachait trop.
 import { activateMod, deactivateMod, openModFolder } from "./library";
 import { openContentExport } from "$lib/share/pending.svelte";
 import { bulkActivate, bulkDeactivate, bulkExport } from "./bulkEdit";
@@ -58,6 +59,29 @@ async function reportError(e: unknown) {
  * dont l'un est irréversible. */
 function label(single: string, plural: string, n: number): string {
   return n > 1 ? t(plural, { count: n }) : t(single);
+}
+
+/** "Delete…" for a selection, or `null` when it holds nothing but base game
+ * content, which cannot be deleted. */
+export function deleteItem(targets: ModContextTarget[], onchange: () => void): ModContextItem | null {
+  const mods = targets.filter((m) => !m.is_stock);
+  if (!mods.length) return null;
+  // One gesture, and the confirmation offers the showcase or the complete
+  // deletion (ESPACE§5.1). Mods already in the showcase have only the second.
+  const allShowcase = mods.every((m) => m.showcase);
+  return {
+    label: allShowcase
+      ? label("showcase.deleteCompletelyMenu", "showcase.deleteCompletelyMenuN", mods.length)
+      : label("detail.deleteFromLibrary", "modpanel.ctxDeleteN", mods.length),
+    danger: true,
+    onclick: async () => {
+      try {
+        if (await deleteMods(mods)) onchange();
+      } catch (e) {
+        await reportError(e);
+      }
+    },
+  };
 }
 
 /**
@@ -187,22 +211,8 @@ export function buildModContextItems(
     });
   }
 
-  // One gesture, and the confirmation offers the showcase or the complete
-  // deletion (ESPACE§5.1). Mods already in the showcase have only the second.
-  const allShowcase = mods.every((m) => m.showcase);
-  items.push({
-    label: allShowcase
-      ? label("showcase.deleteCompletelyMenu", "showcase.deleteCompletelyMenuN", mods.length)
-      : label("detail.deleteFromLibrary", "modpanel.ctxDeleteN", mods.length),
-    danger: true,
-    onclick: async () => {
-      try {
-        if (await deleteMods(mods)) onchange();
-      } catch (e) {
-        await reportError(e);
-      }
-    },
-  });
+  const del = deleteItem(targets, onchange);
+  if (del) items.push(del);
 
   return items;
 }

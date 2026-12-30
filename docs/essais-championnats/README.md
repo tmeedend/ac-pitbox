@@ -150,14 +150,14 @@ exécuté d'abord.
 Les fenêtres du DISC§6.5, à voir pour la première fois dans le jeu :
 
 - [ ] en qualification, « Pit Box - Qualifying » et « Pit Box - Championship »
-      s'ouvrent seules, sans rien ouvrir à la main ; en course, « Race
-      control », « Championship », « Pit board » et « Pit stop » à leur
-      place, la qualification refermée ;
+      s'ouvrent seules, sans rien ouvrir à la main ; en course, « Pit
+      board » et « Pit stop » à leur place, « Championship » sur la grille
+      puis à la demande, la qualification refermée ;
 - [ ] **une capture d'écran de chaque fenêtre** : la taille du texte
       (l'unité de `ui.dwriteDrawText` est à confirmer), les polices, le fond
       sur la piste ;
-- [ ] une sortie de piste : le message dans « Race control », **pas de
-      bannière de CSP** ; la fenêtre fermée à la main, la bannière revient ;
+- [ ] une sortie de piste : le message dans l'alerte, **jamais de
+      bannière de CSP** ; « Race control » s'ouvre par Ctrl+Maj+R ;
 - [ ] le panneau au passage de la ligne, dix secondes, puis plus rien ;
       « BOX » dans la fenêtre d'arrêt (15–70 %) ;
 - [ ] la fenêtre « Pit Box - Settings » (à ouvrir à la main) : l'échelle

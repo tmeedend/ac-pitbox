@@ -1,6 +1,6 @@
 -- What the Pit Box app tells the player (DISC§6.5): the alert in the middle
--- of the screen, a queue by level; the game's banner when there is no
--- alert window; and during a TV moment, only what cannot wait, in the
+-- of the screen, a queue by level; the game's banner only when there is no
+-- alert window to show it; and during a TV moment, only what cannot wait, in the
 -- broadcast's band (`tv.lua`). The windows show it (`windows.lua`).
 
 local tv = require('tv')
@@ -116,20 +116,20 @@ function A.advance()
   end
 end
 
--- A message for the player: on the race control window when it is open, else
--- in the game's banner. With a `level` ('bad', 'warn', 'good', 'info') it
--- takes the alert window instead of the banner. Either waits its turn
--- (`A.advance`). With a `band`, `{ said, all }`, it cannot wait for the end of
+-- A message for the player, kept in race control's list. With a `level`
+-- ('bad', 'warn', 'good', 'info') it takes the alert window; without one too,
+-- as information, unless race control is open and shows it. The game's banner,
+-- of neither our look nor the period's, only without an alert window. Either
+-- waits its turn (`A.advance`). With a `band`, `{ said, all }`, it cannot wait for the end of
 -- a TV moment and shows there in the broadcast's band.
 function A.tell(text, level, band)
   text = lex.say(text)
   if band then band = { said = lex.say(band.said), all = band.all } end
   A.said[#A.said + 1] = { t = now(), text = text, level = level }
-  if level then
+  if not level and where.race() then return end
+  if where.alert() then
     waiting[#waiting + 1] = { text = text, level = level, band = band }
-    if where.alert() then return A.advance() end
-    -- No alert window to show it: the banner instead.
-    table.remove(waiting)
+    return A.advance()
   end
   if where.race() then return end
   banners[#banners + 1] = text

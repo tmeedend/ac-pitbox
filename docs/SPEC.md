@@ -751,6 +751,8 @@ Ranger la bibliothèque et gérer les fichiers sont deux métiers ; chaque ongle
 
 **L'onglet est `nav.section`, pas un état local** : tous les `requestSection("import")` de l'app atterrissent sur le bon onglet, la garde de navigation (§11) et l'historique (§7.2bis) restent valables. **L'onglet actif n'est pas mémorisé par l'entrée du rail**, qui vise son premier onglet ; seul le démarrage rouvre l'onglet quitté.
 
+**L'onglet Importer renvoie vers la suppression**, sans lister les mods une seconde fois : une ligne en tête mène aux listes Voitures, Circuits, Compléments et Apps, où l'on supprime.
+
 **Les préférences d'import** sont une **section repliable en pied de l'onglet Importer**, repliée par défaut, écrites immédiatement, un échec s'affichant.
 
 ### 7.2ter Barème de l'accent rouge
@@ -834,9 +836,11 @@ WebView2 donne ces boutons à **son** historique, qui quitterait la page : ils s
 
 **Sélection multiple** : Ctrl-clic, Maj-clic (plage dans l'ordre affiché), **Ctrl+A** (tout ce qui est **affiché**, jamais la bibliothèque entière ; dans la recherche, il sélectionne le texte).
 
+**La touche Suppr** ouvre la confirmation de suppression (§10) sur la sélection ou, sans sélection multiple, sur la carte surlignée. Elle ne fait rien dans un champ de saisie, ni quand une fiche, un menu ou une fenêtre couvre la liste. **On ne supprime que ce qui est affiché** : un mod sélectionné puis masqué par un filtre est épargné, et le décompte du bouton le dit. Le contenu de base est écarté.
+
 **Le menu contextuel agit sur la sélection** quand le clic droit tombe dedans, et son libellé porte le décompte (« Supprimer les 12 mods ») ; hors sélection, la sélection revient au seul mod visé. Le contenu de base est écarté des actions qui ne le concernent pas ; « ouvrir la fiche » et « ouvrir le dossier » sont réservés au mod unique. **« Définir comme adversaires » / « Ajouter comme adversaires »** (une voiture ou plusieurs) remplacent le plateau ou le complètent — un plateau vide est remplacé, jamais rempli d'office puis complété —, puis ouvrent **la page Adversaires**. En Course ou en Track day, le type ne change pas ; en Essais ou en Hotlap, qui n'ont pas de plateau, la session passe en Course, et une notification le dit avec de quoi revenir au type d'avant, le plateau restant intact.
 
-**Un panneau en bas, en surimpression**, dès deux mods sélectionnés, ne garde que **ce qu'un menu ne peut pas porter** : la catégorie, un champ de saisie (tag) et le favori. Les champs propres à une voiture ne sont pas proposés en masse. **La catégorie y est une décision** (§5, REGLES§3) : sur des voitures, la liste commune force la catégorie de chacune, avec la même règle « égale à la calculée, rien n'est stocké » ; sur des circuits, `Ajouter une catégorie` (la même liste) et `Retirer une catégorie` (celles que la sélection porte) écrivent les deltas ; un `↺` revient au calculé dans les deux cas.
+**Un panneau en bas, en surimpression**, dès deux mods sélectionnés, ne garde que **ce qu'un menu ne peut pas porter** : la catégorie, un champ de saisie (tag) et le favori — **plus « Supprimer… »**, le même qu'au clic droit, parce qu'on ne pensait pas à l'y chercher. Les champs propres à une voiture ne sont pas proposés en masse. **La catégorie y est une décision** (§5, REGLES§3) : sur des voitures, la liste commune force la catégorie de chacune, avec la même règle « égale à la calculée, rien n'est stocké » ; sur des circuits, `Ajouter une catégorie` (la même liste) et `Retirer une catégorie` (celles que la sélection porte) écrivent les deltas ; un `↺` revient au calculé dans les deux cas.
 
 **Les lots qui touchent au disque tournent hors du fil de la fenêtre et rendent des comptes** (activer, désactiver, supprimer, exporter) : progression et rapport dans la pile de notifications (§4.2bis), un bouton **Arrêter** qui interrompt **entre deux mods**, et un rapport qui dit qu'il a été arrêté. Favori, catégorie et tags restent synchrones.
 

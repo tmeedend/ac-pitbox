@@ -514,7 +514,7 @@ function drawWindows() {
       const line = document.createElement("div");
       if (kind === "button" || kind === "checkbox" || kind === "radio") {
         const mark = kind === "radio" ? (rest[0] ? "◉" : "○") : rest[0] ? "☑" : "☐";
-        const b = text(document.createElement("span"), kind === "button" ? s : `${mark} ${s}`);
+        const b = text(document.createElement("span"), kind === "button" ? s : `${mark} ${s.replace(/##.*/, "")}`);
         b.className = kind === "button" ? "btn" : "check";
         // The script sees the press the next time it draws the window, as in CSP.
         b.onpointerdown = (e) => { e.stopPropagation(); cmd(`press ${win.id} ${s}`); };
@@ -524,9 +524,11 @@ function drawWindows() {
         // The app's slider (ui.slider): its label, the value, its bounds.
         const [value, min, max] = rest;
         const name = s.replace(/##.*/, "");
+        // The scales are in percent, the championship's reminder in laps.
+        const unit = s === "##every" ? "" : " %";
         const input = Object.assign(document.createElement("input"), { type: "range", min, max, step: 1, value: Math.round(value) });
-        const shown = text(document.createElement("span"), ` ${Math.round(value)} %`);
-        input.oninput = () => text(shown, ` ${input.value} %`);
+        const shown = text(document.createElement("span"), ` ${Math.round(value)}${unit}`);
+        input.oninput = () => text(shown, ` ${input.value}${unit}`);
         input.onpointerdown = (e) => { e.stopPropagation(); sliding = true; };
         // The script sees the new value the next time it draws the window, as in CSP.
         input.onchange = () => cmd(`press ${win.id} ${s}=${input.value}`);

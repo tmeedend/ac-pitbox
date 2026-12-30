@@ -129,6 +129,31 @@ local BROADCAST = {
     },
     tiles = false,
   },
+  -- Today's (`tvmodern.lua`): a timing tower on dark panels, race control's
+  -- band in yellow, the fastest lap in violet.
+  modern = {
+    colors = {
+      tile = hex('ffffff'),
+      onTile = hex('0e0f14'),
+      band = hex('0e0f14', 0.9),
+      order = hex('0e0f14', 0.86),
+      disc = hex('0e0f14'),
+      sheet = hex('0e0f14', 0.86),
+      name = hex('ffffff'),
+      number = hex('a9aab3'),
+      figure = hex('ffffff'),
+      soft = hex('d6d8dd'),
+      rule = hex('e1251b'),
+      ruleSoft = hex('ffffff', 0.25),
+      flag = hex('f2c230'),
+      onFlag = hex('111111'),
+      closing = hex('19a35f'),
+      fastest = hex('7b2cf0'),
+      fastestText = hex('c9a6ff'),
+    },
+    tiles = true,
+    modern = true,
+  },
 }
 for _, b in pairs(BROADCAST) do
   b.fonts = { name = cond(ui.DWriteFont.Weight.Bold), soft = cond(ui.DWriteFont.Weight.SemiBold) }
@@ -154,6 +179,22 @@ function M.era(discipline, season)
   return nil
 end
 
+-- The first season whose television is today's, in every discipline: the one
+-- after the last era above. An older season without an era has none yet.
+local MODERN_TV = 2004
+
+-- The first season a driver reads live gaps in the car, by radio or on a
+-- screen, for the race strip (docs/essais-championnats/ux, the reference of
+-- the period HUDs): before it, the pit board alone. Karting never does.
+local LIVE_GAPS = {
+  grand_prix = 1994, stock_car = 1975, american_openwheel = 1975, touring = 2000, gt = 2003, prototypes = 2003,
+  sport_prototypes = 2003, karting = math.huge,
+}
+function M.liveGaps(context)
+  local season = context and context.season or 9999
+  return season >= (LIVE_GAPS[context and context.discipline] or 1994)
+end
+
 local chosen = {}
 
 -- The look of a session: `context` the job's (its `discipline` and
@@ -161,13 +202,14 @@ local chosen = {}
 -- and the period TV moments are read by the windows that differ by era.
 function M.pick(context, immersion)
   local era = M.era(context and context.discipline, context and context.season)
-  local key = (era and era.id or 'modern') .. ':' .. tostring(immersion)
+  local recent = not era and (context and context.season or MODERN_TV) >= MODERN_TV
+  local key = (era and era.id or recent and 'modern' or 'older') .. ':' .. tostring(immersion)
   if not chosen[key] then
     chosen[key] = setmetatable({
       era = era,
       name = era and era.name or 'Modern',
       -- The period's TV moments, when the player chose them and the era has some.
-      broadcast = era and immersion == 'tv' and BROADCAST[era.id] or nil,
+      broadcast = immersion == 'tv' and BROADCAST[era and era.id or recent and 'modern'] or nil,
     }, { __index = MODERN })
   end
   return chosen[key]

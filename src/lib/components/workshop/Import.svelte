@@ -21,7 +21,17 @@
     pickAndImportArchive,
     pickAndImportFolder,
   } from "$lib/workshop/importState.svelte";
+  import { requestSection } from "$lib/shell/nav.svelte";
   import { t } from "$lib/i18n/index.svelte";
+
+  /** Where each kind of mod is deleted: its own list. People look for it next
+   * to the import, so this screen leads there rather than listing mods twice. */
+  const DELETE_LISTS = [
+    { section: "cars", label: "rules.tabCars" },
+    { section: "tracks", label: "rules.tabTracks" },
+    { section: "others", label: "nav.others" },
+    { section: "apps", label: "nav.apps" },
+  ];
 
   // --- Préférences d'import (SPEC §7.2quater) -------------------------------
   //
@@ -113,6 +123,13 @@
   <header class="head">
     <p class="lbl-sub">
       {t("import.subtitlePrefix")}<b>{t("import.subtitleBold")}</b>{t("import.subtitleSuffix")}
+    </p>
+    <p class="hint delete-links">
+      {t("import.deleteMods")}
+      {#each DELETE_LISTS as list, i (list.section)}
+        {#if i > 0}<span aria-hidden="true">·</span>{/if}
+        <button type="button" onclick={() => void requestSection(list.section)}>{t(list.label)}</button>
+      {/each}
     </p>
   </header>
 
@@ -346,6 +363,21 @@
   /* Taille/graisse viennent de `.lbl-screen` (global, §chantier libellés). */
   .lbl-sub {
     max-width: 560px;
+  }
+  .delete-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .delete-links button {
+    background: none;
+    color: var(--txt2);
+    font-size: inherit;
+    text-decoration: underline;
+  }
+  .delete-links button:hover {
+    color: var(--txt);
   }
   h3 {
     font-size: 11px;

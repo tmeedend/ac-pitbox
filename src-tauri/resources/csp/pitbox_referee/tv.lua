@@ -5,11 +5,13 @@
 -- They show only while the player watches — a replay or track camera,
 -- another car followed —, never while driving from the car.
 --
+-- The recent seasons' pieces are `tvmodern.lua`'s, but for the penalty card.
 -- Pieces of our own: never a logo, a brand or the copy of a real one.
 -- Sizes are the mockups' (docs/essais-championnats/ux, TV1994Duel,
 -- TV1994Results, TV8493) on a screen 1080 high, brought to the player's.
 
 local P = require('paint')
+local modern = require('tvmodern')
 local rect, text, width, textRight = P.rect, P.text, P.width, P.textRight
 
 local M = {}
@@ -100,6 +102,8 @@ local function nationOf(i)
   return n and n ~= '' and n or '—'
 end
 
+M.nameOf = nameOf
+
 local function gap(ms) return string.format('%.3f', ms / 1000) end
 
 local function lapTime(ms)
@@ -107,6 +111,8 @@ local function lapTime(ms)
   local s = ms / 1000
   return string.format('%d:%06.3f', math.floor(s / 60), s % 60)
 end
+
+M.lapTime = lapTime
 
 -- A race time or a gap as the results sheet writes them: 1:18'40.885,
 -- 1'08.229, 16.664.
@@ -139,7 +145,7 @@ end
 -- The car followed crossed the line: a duel when the car ahead or behind
 -- is within `DUEL_GAP_MS` (only with live gaps, from 1994).
 local function crossed(car)
-  if not B.tiles then return end
+  if not B.tiles or B.modern then return end
   local ahead, behind = app.gapAhead(car), app.gapBehind(car)
   local front, back, ms
   if ahead and ahead < DUEL_GAP_MS and (not behind or ahead <= behind) then
@@ -185,12 +191,14 @@ function M.update(t)
       local best = car.bestLapTimeMs or 0
       if best > 0 and (not race.fastest or best < race.fastest.ms) then
         race.fastest = { ms = best, i = i }
-        if B and not B.tiles then show('right', { kind = 'fastest', ms = FASTEST_MS, i = i, lap = best }) end
+        if B and (B.modern or not B.tiles) then
+          show('right', { kind = 'fastest', ms = FASTEST_MS, i = i, lap = best, n = car.lapCount - app.formation() })
+        end
       end
     end
   end
   if leader and leader.lapCount ~= race.leaderLap then
-    if B and race.leaderLap and leader.lapCount >= 1 and not leader.isRaceFinished then order() end
+    if B and not B.modern and race.leaderLap and leader.lapCount >= 1 and not leader.isRaceFinished then order() end
     race.leaderLap = leader.lapCount
   end
   if M.waiting and not on('main') then
@@ -462,6 +470,7 @@ end
 
 -- The final result as the period's TV showed it.
 local function drawResult(W, r)
+  if B.modern then return modern.result(B, W, r, { name = nameOf, figure = M.figureOf }) end
   local rows = r.rows
   local x0, x1 = (W - 1260) / 2, (W + 1260) / 2
   local rowH = 44 * 1.2
@@ -515,6 +524,7 @@ local function drawBand(W)
   else
     return
   end
+  if B.modern then return modern.band(B, C, W, said, you) end
   local size, h = 40, 12 + 40 * 1.2
   local tile = you and (36 + width('YOU', size, B.fonts.name)) or 0
   local bw = 44 + width(said, size, B.fonts.name)
@@ -549,6 +559,9 @@ function M.draw()
     return
   end
   drawBand(W)
+  if B.modern then
+    return modern.draw(B, W, { name = nameOf, lapTime = lapTime, focused = focused(), fastest = on('right') })
+  end
   local main = on('main')
   if main and main.kind == 'duel' then drawDuel(main, W) end
   if main and main.kind == 'order' then drawOrder() end
@@ -561,6 +574,7 @@ end
 function M.install(a)
   app = a
   race = nil
+  modern.install(a)
 end
 
 return M

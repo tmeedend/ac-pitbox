@@ -358,10 +358,14 @@ fn the_seasons_carry_their_rules() {
     assert_eq!(s(2025).fastest_lap_points, 0, "no fastest lap point from 2025");
     assert!(s(1984).judged.refuelling_banned && !s(1994).judged.refuelling_banned);
     assert!(s(2011).judged.drs_one_second && !s(2026).judged.drs_one_second);
-    assert!(
-        s(2016).unjudged.iter().any(|u| u == "virtual_safety_car"),
-        "the virtual one waits"
-    );
+    let virtual_first = |r: &Ruleset| {
+        crate::stewarding::sanctions(&r.judged, r.season)
+            .safety_car
+            .is_some_and(|c| c.virtual_first)
+    };
+    for y in 1993..=2027 {
+        assert_eq!(virtual_first(&s(y)), y >= 2015, "{y}: the virtual safety car from 2015");
+    }
     assert_eq!(
         s(1990).recommended.as_ref().unwrap().grid,
         "best_of_two_qualifying",

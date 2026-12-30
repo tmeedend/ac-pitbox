@@ -57,7 +57,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1997–1999, Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) fusionné dans `main` le 2026-12-13, sa suite (décalage des plages enregistré) aussi ; textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
 | **Arbitrage en piste** | la revue des championnats est terminée et fusionnée dans `main` (lots 1 à 9, le 2026-12-30) ; il ne reste que l'arbitrage en piste, un lot à part | `docs/CHANTIERS.md` |
 | **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent) et leurs saisons réelles 2021 (héritées de leur période, 2026-12-19 ; `mod_names` sans entrée sourcée, Hyperion 2020 hors stock-car, layouts d'ovale : voir le détail)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; GT mondial 1997 et 1998 (2026-12-19 ; week-end 1997 non sourcé, brides et temps de conduite non arbitrés) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
-| **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux bleus, dépassement sous drapeau jaune non jugé — les jaunes eux-mêmes, avant la voiture de sécurité, sont faits : voir « Sanctions d'époque », pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
+| **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle de F2 et F3, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux bleus, dépassement sous drapeau jaune non jugé — les jaunes eux-mêmes, avant la voiture de sécurité, sont faits : voir « Sanctions d'époque », pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
 | **Saison à week-ends de formats différents** | en partie : une manche réelle porte son week-end (sprints 2021 et 2026) ; reste le mélange de formats et d'engagés ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
@@ -143,9 +143,7 @@ pastille `livery.png` ni de « dont N ajouté ».
       en course ; le journal est jugé dans le fil de fin de session, avant que
       la fenêtre l'apprenne, pour que l'écran de résultat trouve les
       pénalités ; bloc Incidents sur l'écran de résultat) — **rien n'en est
-      vu en jeu**. À vérifier en plus des quatre points : la pénalité
-      « MandatoryPits » de CSP tient-elle alors que les pénalités d'AC sont
-      coupées, l'IA appelée par `setAIPitStopRequest` s'arrête-t-elle (et
+      vu en jeu**. À vérifier en plus des quatre points : l'IA appelée par `setAIPitStopRequest` s'arrête-t-elle (et
       change-t-elle de pneus, ce qui la pénaliserait), `setCarFuel` à la
       sortie des stands, le faux départ (AC immobilise-t-il les voitures
       avant le feu ?), l'écart DRS mesuré à l'ouverture plutôt qu'au point de
@@ -488,10 +486,14 @@ pastille `livery.png` ni de « dont N ajouté ».
         de formation, les fenêtres d'arrêt non ; **la voiture de sécurité**
         (DISC§6.4) par la même mécanique : la file qui se forme derrière le
         premier (les IA à la traîne remontent à +40 km/h au plus : la file
-        est-elle formée en trois tours ?), un retardé qui fait le tour pour
+        est-elle formée au vert ?), un retardé qui fait le tour pour
         rejoindre la fin de la file, une voiture arrêtée que l'IA d'AC
         dégage d'elle-même avant 10 s (alors jamais de sortie), le bouton
-        « Call the safety car » dans la fenêtre de l'app ;
+        « Call the safety car » dans la fenêtre de l'app ; depuis le
+        2026-12-30, **la relâche de toutes les IA** (à Imola elles semblaient
+        encore rouler lentement : seules celles de la file étaient relâchées,
+        à 1 000 km/h au lieu du 1e9 documenté), la vitesse mesurée, la
+        virtuelle, l'IA coincée qui abandonne ;
       - **une manche de l'éliminatoire** qui change de nombre de courses
         avec le calendrier : la part transposée est arrondie, à vérifier sur
         de vrais calendriers courts.
@@ -508,14 +510,13 @@ pastille `livery.png` ni de « dont N ajouté ».
         Groupe C et les coupes de marque, laissés sans voiture de sécurité ;
       - **un choc fort** ne la fait sortir que s'il laisse la voiture
         arrêtée : la violence d'un choc ne se mesure pas sans ambiguïté ;
-      - **les durées** : trois tours après un incident ou un appel, deux
-        après une étape ; un incident pendant une neutralisation ne la
-        prolonge pas ;
+      - **les durées** : jusqu'à la piste dégagée, puis un tour entier ; deux
+        tours après une étape ;
       - **la relance** ne juge plus le faux départ, même après une étape
         (avant, la neutralisation d'étape le jugeait) : un dépassement avant
         la ligne est jugé pendant la neutralisation, une fois par voiture ;
         le joueur en tête est jugé sur l'allure tenue depuis la sortie
-        (90 km/h, un dixième et 50 m de marge), pas sur l'écart à la voiture
+        (la vitesse imposée, un dixième et 50 m de marge), pas sur l'écart à la voiture
         suivante, que la file n'a peut-être pas fini de combler ;
       - **les stands fermés** ne jugent que le joueur : l'app appelle
         elle-même les IA au stand (drive-through, arrêt obligatoire, relais).
@@ -571,9 +572,17 @@ pastille `livery.png` ni de « dont N ajouté ».
       `manifest.ini` : chez nous, le dossier de l'app est une jonction vers
       les données de Pit Box, à ne pas réécrire depuis le jeu. Pour ouvrir une
       fenêtre, le SDK de CSP donne `setVisible` sur l'accès à la fenêtre.
+      **Bandeau de course, TV moderne, Race control et Championship à la
+      demande** (2026-12-30, retours de l'essai F1 2026 à Imola ; vus sur le
+      banc en direct, **pas en jeu**). À vérifier en jeu : les deux touches
+      (`ac.ControlButton` avec Ctrl+Maj, jamais essayé), ce que rendent
+      `ac.getTyresName` et `ac.getDriverTeam` sur de vrais mods, la fermeture
+      de Race control laissée ouverte par une version d'avant. Les seuils
+      d'époque du bandeau viennent du référentiel des HUD d'époque ; ceux du
+      Tourisme, du GT et des prototypes sont à confirmer.
       L'inventaire des fenêtres, par mécanisme :
       - **allure** (départ lancé, voiture de sécurité, fin d'étape, voie des
-        stands) : vitesse et écart en barres autour de 90 km/h et 15 m, la
+        stands) : vitesse et écart en barres autour de l'allure et de 15 m, la
         ligne ; construite, restent les stands fermés ;
       - **qualification** : la règle de la séance en tête, et ce qui fait la
         grille selon le format — un tour (maquettée), meilleur tour, deuxième
@@ -680,7 +689,8 @@ pastille `livery.png` ni de « dont N ajouté ».
         une interdiction, carburant et composé qui changent à l'arrêt, contacts
         enregistrés. Référence de l'API :
         `<racine AC>/extension/internal/lua-sdk/ac_apps/lib.lua`. Une sanction
-        en course ne s'impose qu'au joueur (`physics.setCarPenalty`) ; pour une
+        en course se juge par Pit Box, joueur compris (`physics.setCarPenalty`
+        affichait la bannière du jeu : retiré le 2026-12-30) ; pour une
         IA, `physics.setAIPitStopRequest`, ou un temps ajouté au retour.
         `physics.allowCarDRS` est marqué obsolète au profit de
         `physics.setCarDRS` ;
@@ -753,9 +763,9 @@ pastille `livery.png` ni de « dont N ajouté ».
 - [ ] **Disciplines et règlements — reste à faire (2026-12-09).** Ce que
       la v1 laisse de côté, une case par point ; la spec (DISC§19) n'en
       garde que la liste. Hors v1 :
-      - [ ] **Voiture de sécurité virtuelle** (Grand Prix dès 2015, F2 et F3) :
-            une vitesse imposée à tous sans regroupement. Piste : la
-            mécanique de la voiture de sécurité (DISC§6.4), sans file.
+      - [ ] **Voiture de sécurité virtuelle en F2 et F3** : faite pour le
+            Grand Prix (DISC§6.4) ; il reste à sourcer leurs saisons et à
+            poser `virtual_safety_car` sur leurs règlements.
       - [ ] **Hyperpole des prototypes** (qualification éliminatoire et ses
             pilotes imposés) : le Grand Prix a la sienne (DISC§9.4), le
             format des prototypes (deux parties, un pilote imposé) reste à

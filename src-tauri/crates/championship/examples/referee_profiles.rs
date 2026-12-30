@@ -268,6 +268,9 @@ fn variants(s: &Sanctions) -> Vec<String> {
     if let Some(sc) = &s.safety_car {
         v.push(format!("Safety car, pits closed: {}", sc.pits_closed));
         v.push(format!("Safety car, lapped: {:?}", sc.lapped));
+        if sc.virtual_first {
+            v.push("Virtual safety car".to_owned());
+        }
     }
     if let Some(Some(f)) = s.fuel.as_ref().and_then(|f| f.first()) {
         v.push(format!(
@@ -462,7 +465,8 @@ fn describe(s: &Sanctions) -> Vec<String> {
             Lapped::LuckyDog => "the first lapped takes its lap back",
         };
         r.push(format!(
-            "Safety car: pits {}, {lapped}",
+            "Safety car{}: pits {}, {lapped}",
+            if sc.virtual_first { ", virtual first" } else { "" },
             if sc.pits_closed { "closed" } else { "open" }
         ));
     }
