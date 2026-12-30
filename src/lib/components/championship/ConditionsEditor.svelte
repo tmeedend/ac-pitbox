@@ -26,10 +26,20 @@
     SeasonConditions,
     WeatherChoice,
   } from "$lib/championship/championship";
-  import { originLabelKey, readCondition, timeFactor, type ConditionKey, type ConditionLevel } from "$lib/championship/edit";
+  import {
+    originLabelKey,
+    readCondition,
+    wearAt,
+    wearChoice,
+    WEAR_KEYS,
+    type ConditionKey,
+    type ConditionLevel,
+    type WearSource,
+  } from "$lib/championship/edit";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import Seg from "$lib/components/ui/Seg.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
-  import { RATE_NORMAL, SIMULATION_RATES, rateDisplay } from "$lib/launch/simulationRates";
+  import { RATE_NORMAL, SIMULATION_RATES, type RateDef } from "$lib/launch/simulationRates";
 
   let {
     season,
@@ -77,7 +87,26 @@
   const realWeather = $derived((read("weather").value as WeatherChoice).type === "real");
 
   const mult = $derived(read("time_multiplier"));
-  const follows = $derived(read("wear_follows_time"));
+  const wear = $derived(wearAt(season, round, day));
+  /** The nearest level that sets one of the three keys. */
+  const wearFrom = $derived(
+    (["day", "round"] as const).find((l) => WEAR_KEYS.some((key) => read(key).from === l)) ?? "season",
+  );
+  const WEAR_LABELS: Record<WearSource, string> = {
+    session: "championship.cond.wearSession",
+    own: "championship.cond.wearOwn",
+    time: "championship.cond.wearTime",
+  };
+  /** A round cannot give back to the player a rate its season sets: an absent
+   * override is an inherited one. */
+  const wearSources = $derived(
+    (["session", "own", "time"] as const).filter(
+      (s) => s !== "session" || level === "season" || (season.fuel_rate == null && season.tyre_wear == null),
+    ),
+  );
+  function setWear(values: Partial<ConditionOverrides>) {
+    for (const key of WEAR_KEYS) onchange(key, values[key]);
+  }
   const ts = $derived(read("track_state"));
   const blankets = $derived(read("tyre_blankets"));
 
@@ -89,8 +118,6 @@
   // The simulation's rates (CHAMP§5.3), on the session screen's sliders. An
   // unset rate is the player's own, which this screen does not know: its
   // slider rests on the normal rate and says where the value will come from.
-  // Only the time factor is read here: the rates beside it are the sliders'.
-  const factor = $derived(timeFactor(season, round, day));
 
   const current = $derived(findTrackState(states, (ts.value as TrackStateRef | null) ?? null));
 
@@ -176,56 +203,45 @@
   </div>
   {/if}
 
-  <!-- Wear and fuel following the clock (SESSION§3.3): only meaningful once
-       the clock runs faster, so shown with it. The rates it multiplies follow
-       it below. -->
+  {#each SIMULATION_RATES.filter((x) => !x.follows && shows(x.key)) as r (r.key)}
+    {@render rate(r)}
+  {/each}
+
+  <!-- One source at a time (CHAMP§5.3): a rate and "follow the time speed"
+       side by side read as two settings for the same thing. -->
   {#if shows("wear_follows_time")}
-  <div class="cell" title={t("launch.wearFollowsTimeHint")}>
-    <label class="check">
-      <input
-        type="checkbox"
-        checked={(follows.value as boolean | null) ?? false}
-        onchange={(e) => onchange("wear_follows_time", e.currentTarget.checked)}
+  <div class="cell full">
+    <span class="lbl">{t("championship.round.wearAndFuel")}</span>
+    <div class="source">
+      <Seg
+        items={wearSources.map((s) => ({
+          value: s,
+          label: t(WEAR_LABELS[s]),
+          title: s === "time" ? t("launch.wearFollowsTimeHint") : undefined,
+        }))}
+        value={wear.source}
+        onselect={(s) => {
+          if (s !== wear.source) setWear(wearChoice(s as WearSource));
+        }}
       />
-      <span class="lbl">{t("launch.wearFollowsTime")}</span>
-    </label>
+      {#if wear.source === "time"}
+        <span>{SIMULATION_RATES.filter((r) => r.follows).map((r) => `${t(r.label)} ${wear[r.key as "fuel_rate" | "tyre_wear"]}%`).join(" · ")}</span>
+      {/if}
+    </div>
     {#if level !== "season"}
       <span class="origin mono">
-        {t(originKey(follows.from))}{#if follows.from === level}
-          <button class="reset" type="button" onclick={() => onchange("wear_follows_time", undefined)}
-            >{t("championship.origin.reset")}</button
+        {t(originKey(wearFrom))}{#if wearFrom === level}
+          <button class="reset" type="button" onclick={() => setWear({})}>{t("championship.origin.reset")}</button
           >{/if}
       </span>
     {/if}
   </div>
+  {#if wear.source === "own"}
+    {#each SIMULATION_RATES.filter((x) => x.follows) as r (r.key)}
+      {@render rate(r)}
+    {/each}
   {/if}
-
-  {#each SIMULATION_RATES.filter((x) => shows(x.key)) as r (r.key)}
-    {@const v = read(r.key)}
-    {@const set = dragged[r.key] ?? (v.value as number | null)}
-    <div class="cell">
-      <Slider
-        label={t(r.label)}
-        value={set ?? RATE_NORMAL}
-        min={0}
-        max={r.max}
-        display={set == null ? "—" : rateDisplay(r, set, factor)}
-        oninput={(x) => (dragged[r.key] = x)}
-        oncommit={(x) => {
-          delete dragged[r.key];
-          onchange(r.key, x);
-        }}
-        resetTo={RATE_NORMAL}
-        resetLabel="{RATE_NORMAL}%"
-      />
-      <span class="origin mono">
-        {#if set == null}{t("championship.cond.fromSession")}{:else if level !== "season"}{t(originKey(v.from))}{/if}
-        {#if v.from === level && set != null}
-          <button class="reset" type="button" onclick={() => onchange(r.key, undefined)}>{t("championship.origin.reset")}</button>
-        {/if}
-      </span>
-    </div>
-  {/each}
+  {/if}
 
   <!-- Three states and not a box: unset is the player's own, which may be
        either. -->
@@ -275,17 +291,47 @@
   {/if}
 </div>
 
+{#snippet rate(r: RateDef)}
+  {@const v = read(r.key)}
+  {@const set = dragged[r.key] ?? (v.value as number | null)}
+  <div class="cell">
+    <Slider
+      label={t(r.label)}
+      value={set ?? RATE_NORMAL}
+      min={0}
+      max={r.max}
+      display={set == null ? "—" : `${set}%`}
+      oninput={(x) => (dragged[r.key] = x)}
+      oncommit={(x) => {
+        delete dragged[r.key];
+        onchange(r.key, x);
+      }}
+      resetTo={RATE_NORMAL}
+      resetLabel="{RATE_NORMAL}%"
+    />
+    <span class="origin mono">
+      {#if set == null}{t("championship.cond.fromSession")}{:else if level !== "season" && !r.follows}{t(originKey(v.from))}{/if}
+      <!-- Wear and fuel go back together, by their source above. -->
+      {#if v.from === level && set != null && !r.follows}
+        <button class="reset" type="button" onclick={() => onchange(r.key, undefined)}>{t("championship.origin.reset")}</button>
+      {/if}
+    </span>
+  </div>
+{/snippet}
+
 <style>
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 14px 18px;
   }
-  .check {
+  .source {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    cursor: pointer;
+    gap: 6px 12px;
+    font-size: 11px;
+    color: var(--txt2);
   }
   .cell {
     display: flex;
@@ -298,6 +344,9 @@
   }
   .wide {
     grid-column: span 2;
+  }
+  .full {
+    grid-column: 1 / -1;
   }
   .origin {
     font-size: 9px;

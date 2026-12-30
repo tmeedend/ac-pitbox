@@ -4,8 +4,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Round } from "$lib/championship/championship";
   import type { RoundScope } from "$lib/championship/roundScope.svelte";
-  import { timeFactor, readCondition, type ConditionKey } from "$lib/championship/edit";
-  import { SIMULATION_RATES, rateDisplay } from "$lib/launch/simulationRates";
+  import { readCondition, wearAt, type ConditionKey } from "$lib/championship/edit";
   import ConditionsEditor from "./ConditionsEditor.svelte";
   import RoundBlock from "./RoundBlock.svelte";
 
@@ -14,16 +13,13 @@
   const season = $derived(view.championship.settings.conditions);
   const read = (key: ConditionKey) => readCondition(season, round, scope.dayEdited, key).value;
   const rows = $derived.by((): [string, string][] => {
-    const factor = timeFactor(season, round, scope.dayEdited);
+    const wear = wearAt(season, round, scope.dayEdited);
     // Unset, a value is the player's own, which this screen does not know.
-    const rates = SIMULATION_RATES.filter((r) => r.follows).map((r) => {
-      const set = read(r.key) as number | null;
-      return set === null ? t("championship.cond.fromSession") : rateDisplay(r, set, factor);
-    });
+    const rates = [wear.tyre_wear, wear.fuel_rate].map((n) => (n === null ? t("championship.cond.fromSession") : `${n}%`));
     const blankets = read("tyre_blankets") as boolean | null;
     return [
       [t("championship.cond.timeMultiplier"), `×${(read("time_multiplier") as number | null) ?? 1}`],
-      [t("championship.round.wearAndFuel"), [...new Set(rates.reverse())].join(" · ")],
+      [t("championship.round.wearAndFuel"), [...new Set(rates)].join(" · ")],
       [
         t("launch.tyreBlankets"),
         t(blankets === null ? "championship.cond.fromSession" : blankets ? "championship.cond.on" : "championship.cond.off"),

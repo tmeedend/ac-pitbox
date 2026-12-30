@@ -12,6 +12,7 @@
   import { sessionCarPhoto } from "$lib/launch/sessionPhoto";
   import SessionBlock from "./SessionBlock.svelte";
   import { sessionNav } from "$lib/shell/sessionNav.svelte";
+  import { photoLayout } from "$lib/shell/sessionPhotos";
   import { gridMods } from "$lib/launch/gridMods.svelte";
   import { gameSession } from "$lib/launch/gameSession.svelte";
   import { savedSessions } from "$lib/launch/savedSessionList.svelte";
@@ -98,6 +99,35 @@
       widest = Math.max(widest, (child as HTMLElement).getBoundingClientRect().width / f);
     }
     labelWidth = Math.min(88, Math.max(60, Math.ceil(widest)));
+  });
+
+  // --- The photos share the height left over (SESSION§1) ---
+  let sideEl = $state<HTMLElement | null>(null);
+  let sessionEl = $state<HTMLElement | null>(null);
+  let photoHeight = $state(160);
+  let low = $state(false);
+  $effect(() => {
+    const side = sideEl;
+    const session = sessionEl;
+    if (!side || !session) return;
+    const measure = () => {
+      const f = zoomFactor();
+      const height = (el: Element) => el.getBoundingClientRect().height / f;
+      const room = height(side);
+      if (room === 0) return; // hidden: measured again on return
+      const thumbs = [...session.querySelectorAll(".thumb")];
+      // A backdrop is out of the flow: it takes no height of its own.
+      const taken = thumbs
+        .filter((el) => getComputedStyle(el).position !== "absolute")
+        .reduce((sum, el) => sum + height(el), 0);
+      const layout = photoLayout(room - (height(session) - taken), low);
+      low = layout.low;
+      photoHeight = layout.height;
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(side);
+    observer.observe(session);
+    return () => observer.disconnect();
   });
 
   /** The library of that kind, or the gallery of types, is on display with no
@@ -340,7 +370,7 @@
 
 <!-- Zone parcourue par les gâchettes hautes de la manette (§7.4bis), comme
      l'écran actif de l'autre côté. -->
-<aside class="side" data-gp-region="sidebar" hidden={!shown}>
+<aside class="side" data-gp-region="sidebar" hidden={!shown} bind:this={sideEl}>
   <!-- La colonne répond à une seule question — « qu'est-ce que je
        lance ? » — et les trois blocs ont la même anatomie : ce qu'on a
        choisi, avec son image, puis ce qu'on règle dessus. Plus de
@@ -350,7 +380,12 @@
        qu'on y emmène, puis le genre de séance qu'on y fait — et le bouton
        de lancement tombe juste sous le bloc de la session, le dernier
        choix avant de partir. -->
-  <div class="session" style="--sess-lblw:{labelWidth}px">
+  <div
+    class="session"
+    class:low
+    style="--sess-lblw:{labelWidth}px; --photo-h:{photoHeight}px"
+    bind:this={sessionEl}
+  >
     <div class="nsec">
       {t("session.trackTag")}
       {#if trackSlot === "picked"}{@render change("tracks", t("session.changeTrack"))}{/if}
@@ -488,26 +523,8 @@
     background: var(--bg);
     border-right: 1px solid var(--line);
     overflow-y: auto;
-    /* **La colonne ne doit jamais défiler** (L5§2.3), et ce qu'on réduit
-       quand le compte n'y est pas, ce sont les deux vignettes : elles passent
-       en fond de leur bloc, sous le nom et les champs. Le seuil est
-       donc une requête de CONTENEUR et non de média : une `@media
-       (max-height)` interroge la fenêtre, que le zoom d'interface ne touche
-       pas — à 150 %, une fenêtre de 1080 px n'offre plus que 720 px de mise en
-       page et la règle ne se déclencherait pas. Le conteneur, lui, mesure la
-       hauteur réellement disponible.
-       960 et non les 900 de la spec : c'est une **mesure**, pas un nombre rond
-       — la colonne la plus chargée (Course, ligne des adversaires affichée,
-       replis fermés) faisait un millier de pixels, relevés à l'écran par
-       bissection du seuil jusqu'à ce qu'il bascule, et le départ du bandeau de
-       marque vers la barre de titre lui en a rendu une cinquantaine. En dessous
-       de ce seuil elle n'a plus de marge, et c'est exactement là qu'il faut
-       réagir : 900 l'aurait laissée déborder de quelques pixels — le bas de la
-       colonne passe alors sous le bord de la fenêtre — avant que la règle ne se
-       déclenche. Une fenêtre de 1920 × 1080 au zoom d'origine offre 1044 px à
-       la colonne : elle garde ses vignettes entières, ce que la spec demande.
-       La règle elle-même vit avec les vignettes, dans `SessionSlot`. */
-    container: sidecol / size;
+    /* **The column never scrolls** (SESSION§1): what gives way is the height of
+       the two photos, measured in the script above. */
   }
   /* Titres de section de la colonne : mono, majuscules espacées, séparateur.
      Plus rouges depuis le barème de l'accent (SPEC §7.2ter) : un titre de section est de la
@@ -811,7 +828,7 @@
      behind the name.
      Last in the sheet: it overrides `.field` and the `.pick + *` gap, which
      weigh the same. */
-  @container sidecol (max-height: 960px) {
+  .session.low {
     .blk > :global(:not(.pick)) {
       position: relative;
     }

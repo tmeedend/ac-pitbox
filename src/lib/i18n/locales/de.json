@@ -3820,6 +3820,9 @@
       "timeMultiplier": "Zeitfaktor",
       "weather": "Wetter",
       "trackState": "Streckenzustand",
+      "wearSession": "Sitzungsbildschirm",
+      "wearOwn": "Eigene Werte",
+      "wearTime": "Folgen dem Zeitraffer",
       "trackStateDefault": "Auto (nach Wetter)"
     },
     "calendar": {

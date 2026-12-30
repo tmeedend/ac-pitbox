@@ -54,8 +54,9 @@ pub struct SeasonConditions {
     /// How long the weather runs when a race has no known length, in minutes
     /// (METEO§2.2, CHAMP§5.5). `None`: an hour.
     pub weather_minutes: Option<u32>,
-    /// Tyre wear and fuel consumption multiplied by the time multiplier
-    /// (CHAMP§5.3, SESSION§3.3). `None`: they are not.
+    /// Tyre wear and fuel consumption are the real ones multiplied by the time
+    /// multiplier (CHAMP§5.3): `fuel_rate` and `tyre_wear` are then not read.
+    /// `None`: they do not follow it.
     pub wear_follows_time: Option<bool>,
     /// The simulation's rates in percent and the tyre blankets, as the
     /// session screen sets them (CHAMP§5.3). `None`: the player's own, read
@@ -93,9 +94,11 @@ impl SeasonConditions {
     /// What a new season starts with beyond the defaults read from older ones
     /// (CHAMP§5.3): wear and fuel follow the time multiplier, so a shortened
     /// race keeps its pit strategy. Not in `Default`: a season saved before
-    /// the setting existed reads as it ran.
+    /// the setting existed reads as it ran. A rate already chosen is kept: following
+    /// the time would leave it unread.
     pub fn for_new_season(mut self) -> Self {
-        self.wear_follows_time.get_or_insert(true);
+        let chosen = self.fuel_rate.is_some() || self.tyre_wear.is_some();
+        self.wear_follows_time.get_or_insert(!chosen);
         self
     }
 }
@@ -273,6 +276,15 @@ mod tests {
             chosen.for_new_season().wear_follows_time,
             Some(false),
             "an explicit choice is kept"
+        );
+        let rate = SeasonConditions {
+            fuel_rate: Some(50),
+            ..Default::default()
+        };
+        assert_eq!(
+            rate.for_new_season().wear_follows_time,
+            Some(false),
+            "a rate chosen is not silenced"
         );
     }
 
