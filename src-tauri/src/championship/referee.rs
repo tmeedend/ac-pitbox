@@ -53,9 +53,18 @@ const APP: LuaApp = LuaApp {
             include_bytes!("../../resources/csp/pitbox_referee/paint.lua"),
         ),
         ("tv.lua", include_bytes!("../../resources/csp/pitbox_referee/tv.lua")),
-        ("tvmodern.lua", include_bytes!("../../resources/csp/pitbox_referee/tvmodern.lua")),
-        ("timing.lua", include_bytes!("../../resources/csp/pitbox_referee/timing.lua")),
-        ("strip.lua", include_bytes!("../../resources/csp/pitbox_referee/strip.lua")),
+        (
+            "tvmodern.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/tvmodern.lua"),
+        ),
+        (
+            "timing.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/timing.lua"),
+        ),
+        (
+            "strip.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/strip.lua"),
+        ),
         (
             "alerts.lua",
             include_bytes!("../../resources/csp/pitbox_referee/alerts.lua"),
