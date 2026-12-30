@@ -1442,6 +1442,7 @@
     "subtitlePrefix": "Aggiunge mod alla libreria. Una mod importata (o aggiornata) viene ",
     "subtitleBold": "attivata subito",
     "subtitleSuffix": " — nessun passaggio separato per poterla guidare.",
+    "deleteMods": "Elimina mod:",
     "cmFoundTitle": "Griglie di Content Manager trovate",
     "cmFoundHint": "Nella tua cartella di Content Manager sono state trovate {count} griglie di gara. Pit Box può importarle così non devi ricostruirle — vengono copiate, non collegate.",
     "cmImport": "Esamina e importa",

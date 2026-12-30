@@ -743,6 +743,8 @@ Ranger la bibliothèque et gérer les fichiers sont deux métiers ; chaque ongle
 
 **L'onglet est `nav.section`, pas un état local** : tous les `requestSection("import")` de l'app atterrissent sur le bon onglet, la garde de navigation (§11) et l'historique (§7.2bis) restent valables. **L'onglet actif n'est pas mémorisé par l'entrée du rail**, qui vise son premier onglet ; seul le démarrage rouvre l'onglet quitté.
 
+**L'onglet Importer renvoie vers la suppression**, sans lister les mods une seconde fois : une ligne en tête mène aux listes Voitures, Circuits, Compléments et Apps, où l'on supprime.
+
 **Les préférences d'import** sont une **section repliable en pied de l'onglet Importer**, repliée par défaut, écrites immédiatement, un échec s'affichant.
 
 ### 7.2ter Barème de l'accent rouge

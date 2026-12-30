@@ -1442,6 +1442,7 @@
     "subtitlePrefix": "Añade mods a la biblioteca. Un mod importado (o actualizado) se ",
     "subtitleBold": "activa al instante",
     "subtitleSuffix": " — sin un paso aparte para poder conducirlo.",
+    "deleteMods": "Eliminar mods:",
     "cmFoundTitle": "Parrillas de Content Manager encontradas",
     "cmFoundHint": "Se han encontrado {count} parrillas de carrera en tu carpeta de Content Manager. Pit Box puede importarlas para que no tengas que rehacerlas — se copian, no se vinculan.",
     "cmImport": "Revisar e importar",

@@ -1527,6 +1527,7 @@
     "subtitlePrefix": "Adds mods to the library. An imported (or updated) mod is ",
     "subtitleBold": "activated right away",
     "subtitleSuffix": " — no separate step needed to drive it.",
+    "deleteMods": "Delete mods:",
     "cmFoundTitle": "Content Manager grids found",
     "cmFoundHint": "{count} race grids were found in your Content Manager folder. Pit Box can import them so you do not have to rebuild them — they are copied, not linked.",
     "cmImport": "Review and import",
