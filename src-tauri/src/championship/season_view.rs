@@ -23,6 +23,7 @@ use serde::Serialize;
 use super::library::{AppLibrary, CarLabel, TrackLabel};
 use super::{brief, classes, fuel, launch, load, names, referee, results, season_ruleset, team_origins};
 use crate::config::AppConfig;
+use crate::launch::RaceSetup;
 use crate::overlay::{self, StoredResult};
 
 /// What the season screen paints a round with (CHAMP§5.1).
@@ -156,6 +157,101 @@ struct LaunchWeather {
     open_length: bool,
 }
 
+/// A season whose launches are read one by one. `champ`: its entries in their
+/// class.
+struct Launches<'a> {
+    conn: &'a Connection,
+    places: &'a Places<'a>,
+    champ: &'a Championship,
+    lines: &'a [ResultLine],
+    penalties: &'a [Penalty],
+    ruleset: &'a Ruleset,
+    thirsts: fuel::Thirsts<'a>,
+}
+
+impl Launches<'_> {
+    /// Launch `l` of round `ri` as the game would get it; `None` when it
+    /// cannot be built, which validation says.
+    fn setup(&self, ri: usize, l: &Launch) -> Option<(RaceSetup, launch::LaunchDetail)> {
+        let plan_of = |id: &pitbox_weather::plan::WeatherPlanId| {
+            let ac = self.places.cfg.ac_install_path.as_deref()?;
+            crate::weather::plans::find_plan(self.places.config_dir, ac, id)
+        };
+        let (setup, detail) = launch::build_setup(
+            self.champ,
+            self.lines,
+            self.penalties,
+            self.ruleset,
+            ri,
+            l.first(),
+            serde_json::json!({}),
+            &plan_of,
+        )
+        .ok()?;
+        Some((serde_json::from_value(setup).ok()?, detail))
+    }
+
+    /// Launch `l` of round `ri`, its issues added to `issues`; `prev`: the
+    /// launch before it on the same day.
+    fn read(
+        &self,
+        ri: usize,
+        l: Launch,
+        prev: Option<&LaunchWeather>,
+        issues: &mut Vec<ChampionshipIssue>,
+    ) -> LaunchWeather {
+        let round = &self.champ.rounds[ri];
+        let cond = round.conditions_of(&self.champ.settings, &l);
+        let mut read = LaunchWeather {
+            start_hours: cond.time_hours.value,
+            time_multiplier: cond.time_multiplier.value.unwrap_or(1),
+            launch: l,
+            timeline: Vec::new(),
+            found: true,
+            slots: None,
+            open_length: false,
+        };
+        let l = &read.launch;
+        let (Some((setup, detail)), Some(ac)) = (self.setup(ri, l), self.places.cfg.ac_install_path.as_deref()) else {
+            return read;
+        };
+        let preview =
+            crate::weather::plans::preview_for(self.conn, ac, self.places.config_dir, &setup, PlanUsage::Championship);
+        issues.extend(
+            preview
+                .issues
+                .into_iter()
+                .map(|i| ChampionshipIssue::weather(&round.id, l.first(), i)),
+        );
+        // A race already run is past warning.
+        let run = |rank: usize| self.lines.iter().any(|r| r.round_id == round.id && r.session == rank);
+        if !detail.sessions.iter().any(|&(k, rank)| k.is_race() && run(rank)) {
+            let minutes = estimated_race(&preview.timeline, preview.open_length);
+            issues.extend(
+                self.thirsts
+                    .short(self.champ, self.ruleset, round, &detail, &setup, minutes),
+            );
+        }
+        // CHAMP§6: a start typed before the previous launch of the day is
+        // over is said, not refused — the game simply restarts. A real or
+        // typical hour is a sky, not a promise: time running faster than
+        // the day overruns it on every round.
+        let typed = l.start_hours.is_some() && l.placed.is_none();
+        if typed && prev.is_some_and(|p| read.start_hours < launch_end(p)) {
+            issues.push(
+                ChampionshipIssue::new(IssueCode::StartBeforePreviousEnds, Severity::Info)
+                    .round(&round.id)
+                    .at_session(l.first()),
+            );
+        }
+        read.found = preview.found || !matches!(cond.weather.value, WeatherChoice::Plan { .. });
+        read.timeline = preview.timeline;
+        read.slots = preview.slots;
+        read.open_length = preview.open_length;
+        read
+    }
+}
+
 /// What only the disk tells of every launch (CHAMP§13): its weather, a plan
 /// set on the season checked against each round's track and length, and the
 /// cars short of fuel (DISC§12.3). `champ`: its entries in their class.
@@ -167,79 +263,23 @@ fn launch_issues(
     penalties: &[Penalty],
     ruleset: &Ruleset,
 ) -> (Vec<ChampionshipIssue>, Vec<Vec<LaunchWeather>>) {
+    let season = Launches {
+        conn,
+        places,
+        champ,
+        lines,
+        penalties,
+        ruleset,
+        thirsts: fuel::Thirsts::new(conn, places.cfg),
+    };
     let mut issues = Vec::new();
     let mut timelines = Vec::new();
-    let thirsts = fuel::Thirsts::new(conn, places.cfg);
-    let plan_of = |id: &pitbox_weather::plan::WeatherPlanId| {
-        let ac = places.cfg.ac_install_path.as_deref()?;
-        crate::weather::plans::find_plan(places.config_dir, ac, id)
-    };
     for (ri, round) in champ.rounds.iter().enumerate() {
         let mut per_launch: Vec<LaunchWeather> = Vec::new();
         for l in round.launches(&champ.settings) {
-            let cond = round.conditions_of(&champ.settings, &l);
-            let (start_hours, time_multiplier) = (cond.time_hours.value, cond.time_multiplier.value.unwrap_or(1));
-            let setup = launch::build_setup(
-                champ,
-                lines,
-                penalties,
-                ruleset,
-                ri,
-                l.first(),
-                serde_json::json!({}),
-                &plan_of,
-            )
-            .ok()
-            .and_then(|(v, d)| Some((serde_json::from_value::<crate::launch::RaceSetup>(v).ok()?, d)));
-            let (Some((setup, detail)), Some(ac)) = (setup, places.cfg.ac_install_path.as_deref()) else {
-                per_launch.push(LaunchWeather {
-                    launch: l,
-                    start_hours,
-                    time_multiplier,
-                    timeline: Vec::new(),
-                    found: true,
-                    slots: None,
-                    open_length: false,
-                });
-                continue;
-            };
-            let preview =
-                crate::weather::plans::preview_for(conn, ac, places.config_dir, &setup, PlanUsage::Championship);
-            let is_plan = matches!(cond.weather.value, WeatherChoice::Plan { .. });
-            issues.extend(
-                preview
-                    .issues
-                    .into_iter()
-                    .map(|i| ChampionshipIssue::weather(&round.id, l.first(), i)),
-            );
-            // A race already run is past warning.
-            let run = |rank: usize| lines.iter().any(|r| r.round_id == round.id && r.session == rank);
-            if !detail.sessions.iter().any(|&(k, rank)| k.is_race() && run(rank)) {
-                let minutes = estimated_race(&preview.timeline, preview.open_length);
-                issues.extend(thirsts.short(champ, ruleset, round, &detail, &setup, minutes));
-            }
-            // CHAMP§6: a start typed before the previous launch of the day is
-            // over is said, not refused — the game simply restarts. A real or
-            // typical hour is a sky, not a promise: time running faster than
-            // the day overruns it on every round.
-            if let Some(prev) = per_launch.last().filter(|p| p.launch.day == l.day) {
-                if l.start_hours.is_some() && l.placed.is_none() && start_hours < launch_end(prev) {
-                    issues.push(
-                        ChampionshipIssue::new(IssueCode::StartBeforePreviousEnds, Severity::Info)
-                            .round(&round.id)
-                            .at_session(l.first()),
-                    );
-                }
-            }
-            per_launch.push(LaunchWeather {
-                launch: l,
-                start_hours,
-                time_multiplier,
-                timeline: preview.timeline,
-                found: preview.found || !is_plan,
-                slots: preview.slots,
-                open_length: preview.open_length,
-            });
+            let prev = per_launch.last().filter(|p| p.launch.day == l.day);
+            let read = season.read(ri, l, prev, &mut issues);
+            per_launch.push(read);
         }
         timelines.push(per_launch);
     }
