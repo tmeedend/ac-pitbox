@@ -264,6 +264,14 @@ fn is_protected_model(path: &Path) -> bool {
     }
 }
 
+#[cfg(test)]
+impl Part {
+    /// A sound mod is on and the car's own is nowhere.
+    pub(crate) fn lose_original_sound(&mut self) {
+        self.original_sfx = Some(PathBuf::from("gone"));
+    }
+}
+
 impl Part {
     /// Its own files, by their path inside its folder; `None` without them.
     fn files(&self) -> Option<Vec<(String, PathBuf)>> {
@@ -326,6 +334,12 @@ impl Part {
             .filter(|f| !f.iter().any(|(_, p)| is_protected_model(p)))
             .ok_or_else(not_exportable)?;
         let mut warnings = Vec::new();
+        if self.original_sfx.as_ref().is_some_and(|sfx| !sfx.is_dir()) {
+            warnings.push(Warning {
+                key: "sound",
+                name: self.name.clone(),
+            });
+        }
         let mut beside: Vec<(String, PathBuf)> = Vec::new();
         if let Some(extras) = self.extras.as_deref().filter(|d| d.is_dir()) {
             beside.extend(files_of(extras));

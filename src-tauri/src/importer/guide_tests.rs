@@ -257,6 +257,15 @@ fn a_declared_layer_names_the_mod_it_lacks() {
     assert!(b.layers("car_x", HostKind::Car).is_empty(), "asked first");
     let r = b.import(&out, &answer(&r.mods[0], "park"));
     assert_eq!(b.layers("car_x", HostKind::Car).len(), 1, "{}", r.mods[0].outcome);
+
+    // Its next version, the car still missing: it takes its place.
+    write(&out, "content/cars/car_x/extension/night.ini", "2");
+    let r = b.import(&out, &[]);
+    assert_eq!(r.mods[0].outcome, "PARKED");
+    let layers = b.layers("car_x", HostKind::Car);
+    assert_eq!(layers.len(), 1, "one layer waits, not two");
+    let dir = b.cfg.library_path.as_ref().unwrap().join(&layers[0].library_path);
+    assert_eq!(std::fs::read_to_string(dir.join("extension/night.ini")).unwrap(), "2");
 }
 
 /// A declared car is that car's next version, by the same author; another
@@ -329,9 +338,10 @@ fn a_declared_other_mod_is_recognised_and_its_manifest_left_out() {
     let out = a.export("flags", &[(a.part(EntityKind::Other, &id, by("Fay")), false)]);
 
     let b = Pc::new();
+    let game = b.cfg.ac_install_path.clone().unwrap();
+    write(&game, "content/texture/clouds/a.dds", "GAME");
     let r = b.import(&out, &[]);
     assert_eq!(r.others.len(), 1, "{:?}", r.error);
-    let game = b.cfg.ac_install_path.clone().unwrap();
     assert!(game.join("content/texture/flags/fr.png").is_file(), "laid");
     assert!(!game.join("pitbox.json").exists());
 
@@ -349,6 +359,87 @@ fn a_declared_other_mod_is_recognised_and_its_manifest_left_out() {
         "22"
     );
     assert!(b.import(&out, &[]).others[0].already_here);
+
+    // A version that now replaces a file of the game waits for the answer.
+    write(&out, "content/texture/clouds/a.dds", "MOD");
+    let r = b.import(&out, &[]);
+    assert_eq!((r.others[0].optional, r.others[0].game_files_replaced), (true, 1));
+    let in_game = || std::fs::read_to_string(game.join("content/texture/clouds/a.dds")).unwrap();
+    assert_eq!(in_game(), "GAME");
+
+    // Once accepted, the next version is not asked about again.
+    crate::others::activate_other(&b.conn, &b.cfg, &r.others[0].id).unwrap();
+    write(&out, "content/texture/clouds/a.dds", "MOD 2");
+    assert!(!b.import(&out, &[]).others[0].optional);
+    assert_eq!(in_game(), "MOD 2");
+}
+
+/// The name and the address come from a file anyone can edit (PITBOX§2.2): the
+/// name never leads out of its folder, nor into another mod's, whatever its
+/// case; an address that is not a web page is dropped.
+#[test]
+fn a_manifest_cannot_name_its_way_into_another_folder() {
+    let pc = Pc::new();
+    let declare = |archive: &str, item: serde_json::Value, file: &str, content: &str| {
+        let src = pc.base.join(archive);
+        write(&src, file, content);
+        let manifest = serde_json::json!({ "format": 1, "app_version": "1", "exported_at": "", "items": [item] });
+        write(&src, "pitbox.json", &manifest.to_string());
+        pc.import(&src, &[])
+    };
+    let other = |name: &str| serde_json::json!({ "kind": "other", "id": name, "name": name, "version": 1, "path": "" });
+    let library = pc.cfg.library_path.clone().unwrap();
+    for (i, name) in ["..", "", "...zip"].iter().enumerate() {
+        declare(&format!("o{i}"), other(name), "content/texture/x/a.png", name);
+    }
+    for row in overlay::list_other_mods(&pc.conn).unwrap() {
+        let dir = library.join(&row.library_path);
+        assert_eq!(dir.parent().unwrap(), library.join("others"), "{}", row.id);
+        assert!(row.id.starts_with("Pit Box"), "{}", row.id);
+    }
+
+    let skin = |uid: &str, name: &str| {
+        serde_json::json!({
+            "kind": "skin", "id": uid, "name": name, "version": 1,
+            "path": format!("content/cars/car_x/skins/{name}/"),
+            "original": { "kind": "car", "id": "car_x", "name": "Car X", "url": "file:///c:/x" },
+        })
+    };
+    declare(
+        "s1",
+        skin("u1", "Red"),
+        "content/cars/car_x/skins/Red/livery.dds",
+        "ONE",
+    );
+    declare(
+        "s2",
+        skin("u2", "red"),
+        "content/cars/car_x/skins/red/livery.dds",
+        "TWO",
+    );
+    let subs = overlay::list_subs_for_parent(&pc.conn, "car_x").unwrap();
+    let files: std::collections::BTreeSet<_> = subs
+        .iter()
+        .map(|s| std::fs::read_to_string(library.join(&s.library_path).join("livery.dds")).unwrap())
+        .collect();
+    assert_eq!(files.len(), 2, "each keeps its own files: {files:?}");
+    let about = overlay::content_about(&pc.conn, EntityKind::SubMod, &subs[0].id).unwrap();
+    assert_eq!(about.original.unwrap().url, None);
+}
+
+/// A car whose own sound was lost is exported, and the report says it is mute.
+#[test]
+fn a_car_exported_without_its_sound_says_so() {
+    let a = Pc::new();
+    a.import(&a.car("car", "A"), &[]);
+    let mut part = a.part(EntityKind::Mod, "car_x", by("Ann"));
+    part.lose_original_sound();
+    let report = pack::write_archive(&a.cfg, &[(part, false)], &a.base.join("mute.zip")).unwrap();
+    assert!(
+        report.warnings.iter().any(|w| w.key == "sound"),
+        "{:?}",
+        report.warnings
+    );
 }
 
 /// A sound replaced by its next version stays the one the car plays.

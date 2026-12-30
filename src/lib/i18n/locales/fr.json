@@ -5625,6 +5625,7 @@
       "packedData": "{name} n’a pas pu être lu : il manque peut-être un pilote ou une police.",
       "driver": "Pilote introuvable : {name}",
       "crew": "Équipe de stand introuvable : {name}",
+      "sound": "Son d’origine introuvable, voiture exportée sans son : {name}",
       "protected": "Fichier protégé, laissé de côté : {name}"
     }
   },

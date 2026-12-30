@@ -298,10 +298,12 @@ racine, ou sous les dossiers qui ne font que l'envelopper.
 - **Un contenu du jeu de base n'est jamais remplacé** : ce qui le vise devient
   un layer (§4.3).
 - Un layer dont la voiture ou le circuit manque pose la question ordinaire
-  (SPEC §4.3bis), en nommant celui qu'il attend ; un son ou un skin est rangé en
+  (SPEC §4.3bis), en nommant celui qu'il attend, sauf s'il attend déjà : sa
+  nouvelle version prend alors sa place ; un son ou un skin est rangé en
   attente et le rapport le dit.
 - **Ce qui est optionnel, ou remplace des fichiers du jeu, n'est jamais posé
-  d'office** : il est rangé, inactif, et le rapport d'import demande.
+  d'office** : il est rangé, inactif, et le rapport d'import demande. Une mise à
+  jour ne redemande que si elle remplace d'autres fichiers du jeu qu'avant.
 - Une fiche plus récente que ce que l'app sait lire, ou qui liste des éléments
   propres à Pit Box, fait refuser l'archive entière avant toute écriture. Un
   `pitbox.json` qui n'est pas une fiche est ignoré.

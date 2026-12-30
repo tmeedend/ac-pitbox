@@ -5625,6 +5625,7 @@
       "packedData": "{name} could not be read: a driver or a font may be missing.",
       "driver": "Driver not found: {name}",
       "crew": "Pit crew not found: {name}",
+      "sound": "Original sound not found, car exported without one: {name}",
       "protected": "Protected file, left out: {name}"
     }
   },

@@ -4294,6 +4294,7 @@
       "packedData": "No se pudo leer {name}: puede faltar un piloto o una fuente.",
       "driver": "Piloto no encontrado: {name}",
       "crew": "Equipo de boxes no encontrado: {name}",
+      "sound": "Sonido original no encontrado, coche exportado sin sonido: {name}",
       "protected": "Archivo protegido, omitido: {name}"
     }
   }

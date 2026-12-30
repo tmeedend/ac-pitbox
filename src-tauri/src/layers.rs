@@ -277,7 +277,7 @@ pub fn refill_layer(
         crate::libpath::resolve(Some(library), &layer.library_path).ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
     let kind = HostKind::parse(&layer.parent_kind);
     let res_dir = resources::resources_dir_for(library, kind.category(), &[&layer.parent_id]);
-    swap_folder(&library.join("layers"), &dest, || {
+    swap_folder(&library.join("layers"), &dest, move_files, || {
         resources::file_mod(src_dir, &dest, &res_dir, mode, move_files, resources::Source::ModFolder).map(|_| ())
     })?;
     overlay::update_layer_content(
@@ -293,8 +293,15 @@ pub fn refill_layer(
 
 /// Runs `fill` to write new files into `dest`, a folder under `root`. The old
 /// ones step aside until the new ones are in, and come back if they cannot be:
-/// a full disk or a locked file must not leave the folder with neither.
-pub(crate) fn swap_folder(root: &Path, dest: &Path, fill: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+/// a full disk or a locked file must not leave the folder with neither. When
+/// they are `moved` rather than copied, those already in are nowhere else: a
+/// failure leaves them beside.
+pub(crate) fn swap_folder(
+    root: &Path,
+    dest: &Path,
+    moved: bool,
+    fill: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
     // A stored path is a library path: anything else is not ours to empty.
     if !dest.starts_with(root) || dest == root {
         return Err(format!("outside the library: {}", dest.display()));
@@ -306,7 +313,14 @@ pub(crate) fn swap_folder(root: &Path, dest: &Path, fill: impl FnOnce() -> Resul
     if let Err(e) = fill() {
         if let Some(aside) = &aside {
             if dest.exists() {
-                if let Err(e) = std::fs::remove_dir_all(dest) {
+                let cleared = if moved {
+                    let kept = importer::unique_dir(dest);
+                    log::warn!("swap_folder: the files already moved are in {}", kept.display());
+                    std::fs::rename(dest, kept)
+                } else {
+                    std::fs::remove_dir_all(dest)
+                };
+                if let Err(e) = cleared {
                     log::warn!("swap_folder: half-written {} left: {e}", dest.display());
                 }
             }
@@ -928,5 +942,30 @@ mod tests {
             library.join("tracks").join("guest").join("1.0").is_dir(),
             "no file moved"
         );
+    }
+
+    /// §4.3: a replacement that stops half way puts the old files back, and
+    /// what was moved out of the user's folder is still somewhere.
+    #[test]
+    fn a_failed_swap_loses_neither_the_old_files_nor_the_moved_ones() {
+        let base = crate::testutil::temp_dir("swap");
+        let dest = base.join("layer");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("old.ini"), "OLD").unwrap();
+        for moved in [true, false] {
+            let failed = swap_folder(&base, &dest, moved, || {
+                std::fs::create_dir_all(&dest).unwrap();
+                std::fs::write(dest.join("new.ini"), "NEW").unwrap();
+                Err("full".into())
+            });
+            assert!(failed.is_err());
+            assert!(dest.join("old.ini").is_file() && !dest.join("new.ini").exists());
+            let beside = std::fs::read_dir(&*base)
+                .unwrap()
+                .flatten()
+                .filter(|e| e.path() != dest);
+            let kept = beside.filter(|e| e.path().join("new.ini").is_file()).count();
+            assert_eq!(kept, 1, "kept when moved, nothing more left when copied ({moved})");
+        }
     }
 }

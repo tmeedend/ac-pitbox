@@ -108,7 +108,10 @@ pub fn learn_about(conn: &Connection, kind: EntityKind, id: &str, item: &crate::
             page_url: said.page_url.or(known.about.page_url),
             update_url: said.update_url.or(known.about.update_url),
         };
-        let original = item.original.clone().or(known.original);
+        let original = item.original.clone().or(known.original).map(|o| Original {
+            url: crate::share::web_address(o.url),
+            ..o
+        });
         set_content_about(conn, kind, id, &ContentAbout { uid, about, original })
     };
     if let Err(e) = learn() {

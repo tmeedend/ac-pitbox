@@ -83,10 +83,16 @@ pub fn import_declared(
     } else {
         // The name may be taken by another work, which stays.
         let mut n = 2;
-        while let Some(row) = find(&name)?.filter(|r| !r.is_skeleton()) {
-            if same_files(&row) {
-                overlay::learn_about(conn, EntityKind::SubMod, &row.id, item);
-                return Ok(done(&row.name, SubChange::AlreadyHere));
+        loop {
+            match find(&name)? {
+                Some(row) if row.is_skeleton() => break,
+                Some(row) if same_files(&row) => {
+                    overlay::learn_about(conn, EntityKind::SubMod, &row.id, item);
+                    return Ok(done(&row.name, SubChange::AlreadyHere));
+                }
+                // Windows ignores the case the base does not: the folder too.
+                None if !library.join(root).join(&host.id).join(&name).exists() => break,
+                _ => {}
             }
             name = format!("{base} ({n})");
             n += 1;
@@ -132,7 +138,7 @@ fn replace_files(
     let dest =
         crate::libpath::resolve(Some(library), &row.library_path).ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
     let res_dir = resources::resources_dir_for(library, root, &[&row.parent_id, &row.name]);
-    crate::layers::swap_folder(library, &dest, || {
+    crate::layers::swap_folder(library, &dest, !copy, || {
         resources::file_mod(dir, &dest, &res_dir, mode, !copy, Source::ModFolder).map(|_| ())
     })?;
     // The junction of a skin leads to `dest` still; what was copied from the

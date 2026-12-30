@@ -377,6 +377,17 @@ impl Filing<'_> {
     fn fragment_without_host(&self, incoming: &Incoming) -> Result<Option<ImportedMod>, String> {
         match &incoming.host {
             Host::Missing(host_id) => {
+                // The next version of a layer that already waits (PITBOX§6.2).
+                if let Some(layer) = self
+                    .known_layer(host_id)?
+                    .filter(|_| self.decision != Some("standalone"))
+                {
+                    self.refill(incoming, &layer, None)?;
+                    return Ok(Some(ImportedMod {
+                        host_id: Some(host_id.clone()),
+                        ..incoming.fragment_report("PARKED")
+                    }));
+                }
                 let park = match self.decision {
                     Some("standalone") => false,
                     Some("park") => true,
@@ -642,12 +653,7 @@ impl Filing<'_> {
         let mut likely = likely;
         if let Some(item) = self.declared_layer() {
             let text = |e: rusqlite::Error| e.to_string();
-            let known = crate::overlay::known_as(self.conn, EntityKind::Layer, item).map_err(text)?;
-            let layer = crate::overlay::list_layers(self.conn, id_interne, kind)
-                .map_err(text)?
-                .into_iter()
-                .find(|l| known.as_ref() == Some(&l.id));
-            if let Some(layer) = layer {
+            if let Some(layer) = self.known_layer(id_interne)? {
                 self.refill(incoming, &layer, diff)?;
                 return Ok(about("LAYER_REPLACE", diff));
             }
@@ -689,6 +695,19 @@ impl Filing<'_> {
         })
     }
 
+    /// The layer of `host` whose identifier the manifest gives this one.
+    fn known_layer(&self, host: &str) -> Result<Option<crate::overlay::LayerRow>, String> {
+        let text = |e: rusqlite::Error| e.to_string();
+        let Some(item) = self.declared_layer() else {
+            return Ok(None);
+        };
+        let Some(id) = crate::overlay::known_as(self.conn, EntityKind::Layer, item).map_err(text)? else {
+            return Ok(None);
+        };
+        let layers = crate::overlay::list_layers(self.conn, host, self.fm.kind.into()).map_err(text)?;
+        Ok(layers.into_iter().find(|l| l.id == id))
+    }
+
     /// New files for a layer of the host, which keeps its id, name, notes,
     /// place in the order and switch.
     fn refill(
@@ -708,6 +727,10 @@ impl Filing<'_> {
             !self.copy,
         )?;
         self.learn_layer(&layer.id);
+        // A host that is not here has nothing to lay it on.
+        if matches!(incoming.host, Host::Missing(_)) {
+            return Ok(());
+        }
         self.recompose(&incoming.id_interne);
         Ok(())
     }

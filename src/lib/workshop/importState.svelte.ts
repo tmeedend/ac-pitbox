@@ -609,15 +609,21 @@ export function importSummary(report: ArchiveResult[]): string {
   // « 6 éléments importés » juste après que l'utilisateur ait répondu six fois
   // « ne pas importer » — le titre démentait la fenêtre (signalé à l'usage,
   // même défaut que celui qui avait motivé `WROTE_NOTHING` pour les mods).
-  const subsWritten = (a: ArchiveResult) => (a.subs ?? []).filter((s) => !s.awaiting_decision);
+  const subsWritten = (a: ArchiveResult) =>
+    (a.subs ?? []).filter((s) => !s.awaiting_decision && s.change !== "already_here");
+  const othersWritten = (a: ArchiveResult) => (a.others ?? []).filter((o) => !o.already_here);
   const n = report.reduce(
-    (acc, a) => acc + written(a).length + subsWritten(a).length + (a.apps?.length ?? 0) + (a.others?.length ?? 0),
+    (acc, a) => acc + written(a).length + subsWritten(a).length + (a.apps?.length ?? 0) + othersWritten(a).length,
     0,
   );
   // Dit dans le titre pourquoi le compte est plus bas qu'attendu ; le détail
   // (lequel, et pourquoi) est dans le corps du rapport, juste en dessous.
   const skipped = report.reduce(
-    (acc, a) => acc + (a.mods.length - written(a).length) + ((a.subs?.length ?? 0) - subsWritten(a).length),
+    (acc, a) =>
+      acc +
+      (a.mods.length - written(a).length) +
+      ((a.subs?.length ?? 0) - subsWritten(a).length) +
+      ((a.others?.length ?? 0) - othersWritten(a).length),
     0,
   );
   const errs = report.filter((a) => a.error).length;
@@ -653,11 +659,13 @@ function natureBreakdown(report: ArchiveResult[]): string | null {
       add(mod.kind === "Track" ? "track" : "car");
     }
     for (const sub of archive.subs ?? []) {
-      if (sub.awaiting_decision) continue;
+      if (sub.awaiting_decision || sub.change === "already_here") continue;
       add(sub.sub_type === "SOUND" ? "sound" : "skin");
     }
     for (const _app of archive.apps ?? []) add("app");
-    for (const other of archive.others ?? []) add(`other:${other.categories?.[0] ?? "other"}`);
+    for (const other of archive.others ?? []) {
+      if (!other.already_here) add(`other:${other.categories?.[0] ?? "other"}`);
+    }
   }
   if (counts.size === 0) return null;
   const parts = [...counts].map(([key, n]) =>

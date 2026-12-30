@@ -35,6 +35,7 @@ struct Deps<'a> {
 impl Deps<'_> {
     /// Takes the file `rel` of the game; false when it is not there.
     fn file(&mut self, rel: String) -> bool {
+        let Some(rel) = inside_game(&rel) else { return false };
         let src = self.ac.join(&rel);
         let there = src.is_file();
         if there {
@@ -44,7 +45,8 @@ impl Deps<'_> {
     }
 
     fn dir(&mut self, rel: &str) -> bool {
-        let src = self.ac.join(rel);
+        let Some(rel) = inside_game(rel) else { return false };
+        let src = self.ac.join(&rel);
         for e in WalkDir::new(&src).into_iter().filter_map(Result::ok) {
             if let (true, Ok(inside)) = (e.file_type().is_file(), e.path().strip_prefix(&src)) {
                 let inside = inside.to_string_lossy().replace('\\', "/");
@@ -57,6 +59,14 @@ impl Deps<'_> {
     fn missing(&mut self, key: &'static str, name: impl Into<String>) {
         self.warnings.push(Warning { key, name: name.into() });
     }
+}
+
+/// `rel` as an archive names it, `/` between its folders. `None` when it leaves
+/// the game: the names come from the mod's own files, and `..` would hand on
+/// whatever it points at.
+fn inside_game(rel: &str) -> Option<String> {
+    let parts: Vec<&str> = rel.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
+    parts.iter().all(|p| crate::share::plain_id(p)).then(|| parts.join("/"))
 }
 
 /// The dependencies of the car stored in `lib_car`. Best-effort: one that is
@@ -279,5 +289,20 @@ mod tests {
         assert_eq!(brought("custom_driver").0, ["content/driver/custom_driver.kn5"]);
         assert!(brought("driver").0.is_empty(), "the game has its own");
         assert_eq!(brought("ghost").1[0].key, "driver", "a missing one is said");
+
+        // Names as mods write them: tidied, and never out of the game.
+        let suit = |suit: &str, file: PathBuf| {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"x").unwrap();
+            std::fs::create_dir_all(car.join("skins/red")).unwrap();
+            std::fs::write(car.join("skins/red/skin.ini"), format!("[CREW]\nSUIT={suit}\n")).unwrap();
+            brought("driver").0
+        };
+        let ac = cfg.ac_install_path.clone().unwrap();
+        assert_eq!(
+            suit("\\mine\\", ac.join("content/texture/crew_suit/mine/a.dds")),
+            ["content/texture/crew_suit/mine/a.dds"]
+        );
+        assert!(suit("\\..\\..\\..\\..\\private", base.join("private/a.txt")).is_empty());
     }
 }

@@ -89,10 +89,20 @@ fn other_id(source_name: &str) -> String {
                 .iter()
                 .any(|a| a.eq_ignore_ascii_case(ext))
         {
-            return stem.trim().to_string();
+            return folder_or_default(stem.trim());
         }
     }
-    sanitized.to_string()
+    folder_or_default(sanitized)
+}
+
+/// `..`, dots or nothing would be the folder of all the "other" mods, or the
+/// library itself: the name may come from a manifest anyone can edit.
+fn folder_or_default(name: &str) -> String {
+    if name.trim_end_matches(['.', ' ']).is_empty() {
+        "Pit Box".into()
+    } else {
+        name.into()
+    }
 }
 
 /// Importe un dossier non reconnu comme « autre mod » (§7.3) : stocké tel
@@ -187,13 +197,13 @@ pub fn import_declared(
             already_here: !updated,
         }
     };
-    let replaced = game_files_replaced(conn, cfg, root);
 
     let known = match overlay::known_as(conn, EntityKind::Other, item).map_err(text)? {
         Some(id) => overlay::get_other_mod(conn, &id).map_err(text)?,
         None => None,
     };
-    let mut name = item.name.clone();
+    let base = other_id(&item.name);
+    let mut name = base.clone();
     if let Some(row) = known {
         if row.is_skeleton() {
             name = row.id;
@@ -206,32 +216,44 @@ pub fn import_declared(
             if row.is_active {
                 deactivate_other(conn, cfg, &row.id)?;
             }
+            // Counted once it is out: its own files are not the game's.
+            let accepted = replaced_in_game(conn, cfg, &dest);
+            let replaced = replaced_in_game(conn, cfg, root);
             let res_dir = resources::resources_dir_for(library, "others", &[&row.id]);
-            let swapped = crate::layers::swap_folder(library, &dest, || {
+            let swapped = crate::layers::swap_folder(library, &dest, !copy, || {
                 resources::file_mod(root, &dest, &res_dir, mode, !copy, resources::Source::BesideMod).map(|_| ())
             });
             drop_manifest(&dest);
-            if row.is_active {
+            // More of the game replaced than before: asked in the report first.
+            let ask = row.is_active && !replaced.is_subset(&accepted) && swapped.is_ok();
+            if row.is_active && !ask {
                 activate_other(conn, cfg, &row.id)?;
             }
             swapped?;
-            return Ok(here(row, true));
+            return Ok(OtherImported {
+                optional: ask,
+                game_files_replaced: if ask { replaced.len() } else { 0 },
+                ..here(row, true)
+            });
         }
     } else {
         // The name may be taken by another work, which stays.
         let mut n = 2;
-        while let Some(row) = overlay::get_other_mod(conn, &other_id(&name)).map_err(text)? {
-            if row.is_skeleton() {
-                break;
+        loop {
+            let id = other_id(&name);
+            match overlay::get_other_mod(conn, &id).map_err(text)? {
+                Some(row) if row.is_skeleton() => break,
+                Some(row) if same_files(&row) => return Ok(here(row, false)),
+                // Windows ignores the case the base does not: the folder too.
+                None if !library.join("others").join(&id).exists() => break,
+                _ => {}
             }
-            if same_files(&row) {
-                return Ok(here(row, false));
-            }
-            name = format!("{} ({n})", item.name);
+            name = format!("{base} ({n})");
             n += 1;
         }
     }
 
+    let replaced = game_files_replaced(conn, cfg, root);
     let mut other =
         import_other(conn, library, &name, root, copy, mode).ok_or(crate::errors::NOTHING_TO_IMPORT_IN_ARCHIVE)?;
     drop_manifest(&library.join("others").join(&other.id));
@@ -399,33 +421,33 @@ fn relocate_bare_wardrobe(dest: &Path) {
 /// **aucun** chemin de jeu et serait donc compté à zéro — soit exactement
 /// l'inverse de ce que ce décompte doit détecter.
 pub fn game_files_replaced(conn: &Connection, cfg: &AppConfig, dir: &Path) -> usize {
+    replaced_in_game(conn, cfg, dir).len()
+}
+
+/// Those files, by their path in the game.
+fn replaced_in_game(conn: &Connection, cfg: &AppConfig, dir: &Path) -> std::collections::HashSet<PathBuf> {
     let Some(ac) = cfg.ac_install_path.as_ref() else {
-        return 0;
+        return Default::default();
     };
     let dir = &crate::acpath::effective_root(dir);
     WalkDir::new(dir)
         .into_iter()
         .flatten()
         .filter(|e| e.file_type().is_file())
-        .filter(|e| {
-            let Ok(rel) = e.path().strip_prefix(dir) else {
-                return false;
-            };
-            if !crate::acpath::is_ac_relative(rel) {
-                return false;
-            }
+        .filter_map(|e| {
+            let rel = e.path().strip_prefix(dir).ok()?;
             let target = ac.join(rel);
-            if !target.exists() {
-                return false;
-            }
+            (crate::acpath::is_ac_relative(rel) && target.exists()).then_some(target)
+        })
+        .filter(|target| {
             // Réclamé par un mod, ou déjà remplacé par nous : l'original est
             // déjà sous notre garde, ce n'est plus « du jeu de base ».
             let claimed = overlay::extra_claimants(conn, &target.to_string_lossy())
                 .map(|c| !c.is_empty())
                 .unwrap_or(false);
-            !claimed && !crate::gamebackup::is_replaced(conn, &target)
+            !claimed && !crate::gamebackup::is_replaced(conn, target)
         })
-        .count()
+        .collect()
 }
 
 /// Chemins relatifs de tous les fichiers stockés d'un mod « autre », comptés

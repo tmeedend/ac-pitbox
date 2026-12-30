@@ -4294,6 +4294,7 @@
       "packedData": "{name} konnte nicht gelesen werden: Ein Fahrer oder eine Schrift fehlt vielleicht.",
       "driver": "Fahrer nicht gefunden: {name}",
       "crew": "Boxencrew nicht gefunden: {name}",
+      "sound": "Originalsound nicht gefunden, Auto ohne Sound exportiert: {name}",
       "protected": "Geschützte Datei, ausgelassen: {name}"
     }
   }

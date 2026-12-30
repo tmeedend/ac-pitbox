@@ -469,9 +469,10 @@ pub(crate) fn read_manifest(zip: &mut Archive) -> Option<Manifest> {
     parse_manifest(&raw)
 }
 
-/// A folder name of `content/`: nothing that could climb out.
+/// A folder name of `content/`: nothing that could climb out, nor that Windows
+/// would rewrite by dropping its last dots and spaces.
 pub(crate) fn plain_id(id: &str) -> bool {
-    !id.is_empty() && id != "." && id != ".." && !id.contains(['/', '\\', ':'])
+    !id.is_empty() && !id.ends_with(['.', ' ']) && !id.contains(['/', '\\', ':'])
 }
 
 /// Whether a content item says a path it may have (PITBOX§4): inside the zip,
