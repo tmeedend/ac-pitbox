@@ -124,6 +124,7 @@ pub fn mark_other_refilled(conn: &Connection, id: &str) -> rusqlite::Result<()> 
 }
 
 pub fn delete_other_mod(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    delete_content_about(conn, crate::usermeta::EntityKind::Other, id)?;
     conn.execute("DELETE FROM other_mods WHERE id = ?1", [id])?;
     clear_forced_extras(conn, id)?;
     Ok(())

@@ -783,10 +783,7 @@
     "showroom": "Open in AC Showroom",
     "showroomLaunching": "Launching…",
     "showroomLoading": "Opening AC Showroom…",
-    "exporting": "Exporting…",
-    "export": "⤓ Export",
     "openFolder": "⤴ Open folder",
-    "exportSuccess": "✓ Archive created: {count} item(s) included.",
     "uninstallConfirm": "Uninstall pack \"{pack}\"? The {count} mods in this pack will be deleted (files + library). This cannot be undone.",
     "uninstallTitle": "Uninstall pack",
     "exportDirTitle": "Export folder",
@@ -1619,7 +1616,7 @@
     "soundCount": "{count} sound(s)",
     "subsAttached": "+ {parts} attached",
     "optionalTitle": "Optional components",
-    "optionalNote": "Shipped separately by the author, and they replace base game files.",
+    "optionalNote": "Shipped separately by the author, left off.",
     "optionalReplaces": "replaces {count} game file(s)",
     "optionalInstall": "Install",
     "optionalSkip": "Skip",
@@ -1718,7 +1715,9 @@
     "fragmentRest": "{count} more to decide",
     "summarySkipped": ", {skipped} skipped",
     "outcomeRehydrated": "Files recovered",
-    "rehydratedMissing": "{count} expected file(s) missing"
+    "rehydratedMissing": "{count} expected file(s) missing",
+    "addonsUpdated": "Updated: {count} sound(s), skin(s) or other mod(s)",
+    "addonsSame": "Already here, identical: {count} sound(s), skin(s) or other mod(s)"
   },
   "bulkImport": {
     "analyzing": "Analyzing folder…",
@@ -1994,7 +1993,6 @@
     "modNotFound": "Mod not found.",
     "modUnknown": "Unknown mod.",
     "noActiveVersion": "No active version.",
-    "noActiveVersionToExport": "No active version to export.",
     "noContentInArchive": "No car or track content found in the source archive.",
     "noKeptArchive": "No source archive was kept for this mod.",
     "notADirectory": "This path is not a directory.",
@@ -2107,7 +2105,9 @@
     "championshipHasResults": "A session already has a result: the season can no longer go back to a draft.",
     "championshipFrozenRoundPlace": "This round has a result: its date and track stay.",
     "championshipFrozenSession": "This session was run: it keeps the length it had.",
-    "championshipFrozenFinished": "The season is finished: only its name, description and music still change."
+    "championshipFrozenFinished": "The season is finished: only its name, description and music still change.",
+    "shareProtected": "This mod is protected by its author: it can’t be exported.",
+    "archiveIsPitbox": "This archive holds items only Pit Box reads (championship, grid…). Import it as a .pitbox file."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -5587,7 +5587,11 @@
       "profile": "Profile",
       "thumbPreset": "Thumbnail preset",
       "car": "Car",
-      "track": "Track"
+      "track": "Track",
+      "layer": "Layer",
+      "sound": "Sound",
+      "skin": "Skin",
+      "other": "Other mod"
     },
     "outcome": {
       "added": "added",
@@ -5605,7 +5609,24 @@
     },
     "rights": "I may share these mods: their authors allow it.",
     "exporting": "Exporting…",
-    "saveFirst": "Save the changes first"
+    "saveFirst": "Save the changes first",
+    "contentTitle": "Export as .zip",
+    "contentExtras": "Export with it, each on its own",
+    "contentDone": "Archive created: {count} item(s) included.",
+    "version": "Version",
+    "pageUrl": "Mod page",
+    "updateUrl": "Update link",
+    "madeFor": "Made for",
+    "optional": "Optional: installed only once turned on",
+    "aboutTitle": "Author and links",
+    "rightsConfirm": "Are you allowed to share these mods? Their authors must permit it.",
+    "warn": {
+      "noGame": "No game folder set: drivers, fonts and configurations were not looked for.",
+      "packedData": "{name} could not be read: a driver or a font may be missing.",
+      "driver": "Driver not found: {name}",
+      "crew": "Pit crew not found: {name}",
+      "protected": "Protected file, left out: {name}"
+    }
   },
   "carType": {
     "race": "Race car",

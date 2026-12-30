@@ -810,9 +810,10 @@ fn a_bulk_import_keeps_both_look_alike_layers_and_says_so() {
     let source = ArchiveSource {
         kept: None,
         origin: None,
+        declared: None,
     };
     let library = cfg.library_path.as_ref().unwrap();
-    let fm = &scan_mods(&conn, &b)[0];
+    let fm = &modscan::scan(&b)[0];
     let m = process_found(
         &conn,
         &cfg,

@@ -28,6 +28,8 @@
   } from "$lib/library/library";
   import FicheHeader from "./FicheHeader.svelte";
   import NoteBlock from "./NoteBlock.svelte";
+  import AboutBlock from "$lib/components/share/AboutBlock.svelte";
+  import { openContentExport } from "$lib/share/pending.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
 
   interface Props {
@@ -157,6 +159,7 @@
         disabled: busy,
       },
       { label: t("detail.openFolder"), onclick: () => void openLayerFolder(layer.id) },
+      { label: t("share.export"), onclick: () => openContentExport("LAYER", layer.id) },
       { label: t("common.delete"), onclick: remove, disabled: busy, danger: true },
     ]}
   />
@@ -243,6 +246,8 @@
         </div>
       </section>
     {/if}
+
+    <AboutBlock entity="LAYER" id={layer.id} />
 
     <NoteBlock value={layer.notes_user} onsave={saveNote} />
   {/if}

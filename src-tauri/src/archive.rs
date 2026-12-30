@@ -154,34 +154,6 @@ fn parse_percent(update: &str) -> Option<u8> {
     digits.parse::<u8>().ok().map(|p| p.min(100))
 }
 
-/// Crée une archive `.7z` à partir du **contenu** de `src_dir` (chemins relatifs
-/// préservés), via `7z a`. Utilisé par l'export autonome (§10).
-pub fn create_7z(sevenzip: &Path, src_dir: &Path, archive: &Path) -> Result<(), String> {
-    if archive.exists() {
-        let _ = std::fs::remove_file(archive);
-    }
-    let mut cmd = Command::new(sevenzip);
-    cmd.current_dir(src_dir)
-        .arg("a")
-        .arg("-t7z")
-        .arg(archive)
-        .arg("*")
-        .arg("-y");
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-
-    let output = cmd.output().map_err(|e| format!("impossible de lancer 7-Zip : {e}"))?;
-    if output.status.success() {
-        Ok(())
-    } else {
-        Err(format!(
-            "7-Zip a échoué (code {:?}) : {}",
-            output.status.code(),
-            String::from_utf8_lossy(&output.stderr).trim()
-        ))
-    }
-}
-
 /// Octets copiés, signalés fichier par fichier. Permet à la barre de progression
 /// d'avancer pendant la copie d'un mod de plusieurs Go, qui est autrement une
 /// seule opération opaque (§4.2bis).

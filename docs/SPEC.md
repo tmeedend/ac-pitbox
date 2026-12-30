@@ -982,7 +982,7 @@ Skins, sons et couches sont trois valeurs de facette de l'inventaire (§7bis), r
 
 **Transférer la bibliothèque** (`transfer/`, écran Maintenance et dernière étape de l'assistant) : un fichier `.pitbox` de quelques Mo, sans aucun fichier jouable ni chemin de la machine ; l'import le refait, chaque mod en vitrine, et fusionne dans une bibliothèque qui en a déjà. Le détail est dans `SPEC-export-bibliotheque.md` (`EXPORT§`).
 
-**Export d'archive autonome** : repackager un mod avec ses dépendances éparpillées (pilotes 3D, polices). Seule fonction qui lit le `data.acd` par QuickBMS, isolée dans le module d'export, jamais sur le chemin d'import ou d'activation.
+**Export d'un mod** (`PITBOX§7.1`) : un `.zip` rangé comme le jeu, avec les dépendances éparpillées du mod (pilotes 3D, polices) et une fiche `pitbox.json` qui dit ce qu'il contient, de qui, et pour quoi. Seule fonction qui lit le `data.acd` par QuickBMS, isolée dans le module d'export, jamais sur le chemin d'import ou d'activation.
 
 **Nettoyage** : détection assistée des mods cassés (voitures sans `ui/`, circuits sans contenu valide, liens orphelins). Supprimer un mod cassé passe par la même confirmation qu'ailleurs, vitrine comprise. Un mod en vitrine n'est jamais listé comme cassé.
 

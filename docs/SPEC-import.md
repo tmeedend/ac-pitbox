@@ -47,6 +47,10 @@ Rien n'est jamais supprimé sans une réponse explicite de l'utilisateur.
 
 ## 2. Phase 1 — reconnaissance
 
+**Une archive qui a une fiche `pitbox.json` n'est pas devinée** : ce qu'elle
+déclare est pris au mot (`PITBOX§6.2`), et les balayages ci-dessous ne portent
+que sur ce qu'elle ne nomme pas.
+
 Trois balayages **indépendants et disjoints** sur tout l'arbre extrait. Un
 dossier reconnu n'est jamais exploré plus profond.
 

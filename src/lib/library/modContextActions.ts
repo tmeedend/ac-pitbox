@@ -10,13 +10,13 @@
 // C'est ce qui permet au panneau de sélection groupée de se limiter à ce qu'un
 // menu ne peut pas porter — un champ de saisie (catégorie, tag).
 import { activateMod, deactivateMod, openModFolder } from "./library";
-import { exportMod } from "$lib/workshop/maintenance";
+import { openContentExport } from "$lib/share/pending.svelte";
 import { bulkActivate, bulkDeactivate, bulkExport } from "./bulkEdit";
 import { exportToReport, runBulkOp } from "./bulkState.svelte";
 import { deleteMods, isPlayable } from "./showcase.svelte";
 import { recoverMods } from "./recovery.svelte";
 import { canStartUpdate } from "./modUpdates.svelte";
-import { open, message } from "@tauri-apps/plugin-dialog";
+import { confirm, open, message } from "@tauri-apps/plugin-dialog";
 import { nav, requestSection, queueOpponentsAction } from "$lib/shell/nav.svelte";
 import { t } from "$lib/i18n/index.svelte";
 
@@ -171,14 +171,15 @@ export function buildModContextItems(
     items.push({
       label: label("modpanel.exportFull", "modpanel.exportFullN", exportable.length),
       onclick: async () => {
+        if (exportIds.length === 1) return openContentExport("MOD", exportIds[0]);
         try {
+          // Same word asked of the sharer as in the dialog (PITBOX§5.9).
+          if (!(await confirm(t("share.rightsConfirm"), { title: t("share.contentTitle") }))) return;
           const dir = await open({ directory: true, multiple: false, title: t("detail.exportDirTitle") });
           if (!dir || typeof dir !== "string") return;
-          if (exportIds.length === 1) await exportMod(exportIds[0], dir);
-          else
-            await runBulkOp("export", exportIds.length, async () =>
-              exportToReport(await bulkExport(exportIds, dir), exportIds.length),
-            );
+          await runBulkOp("export", exportIds.length, async () =>
+            exportToReport(await bulkExport(exportIds, dir), exportIds.length),
+          );
         } catch (e) {
           await reportError(e);
         }

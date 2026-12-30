@@ -697,6 +697,19 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
         -- longer stands. `text` NULL: the mod's text already is in `lang`.
         -- No foreign key, deliberately: `source` makes a row safe to find
         -- again after a deletion followed by a reimport.
+        -- What the content says of itself in a pitbox.json (PITBOX§2.2).
+        CREATE TABLE IF NOT EXISTS content_about (
+            entity_type TEXT NOT NULL,
+            entity_id   TEXT NOT NULL,
+            uid         TEXT,
+            author      TEXT,
+            version     TEXT,
+            page_url    TEXT,
+            update_url  TEXT,
+            original    TEXT,
+            PRIMARY KEY (entity_type, entity_id)
+        );
+
         CREATE TABLE IF NOT EXISTS description_translations (
             mod_id TEXT NOT NULL,
             lang   TEXT NOT NULL,

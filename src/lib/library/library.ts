@@ -295,6 +295,10 @@ export interface ImportedMod {
   /** LAYER_TWIN: the layer it may be an update of. EXTENSION: the one it was
    * laid beside, nobody being there to ask (bulk import). */
   twin?: LikelyTwin;
+  /** EXTENSION, PARKED: the new layer, and whether its author ships it as an
+   * option: filed, left off until the report's answer (PITBOX§6.2). */
+  layer_id?: string;
+  optional?: boolean;
 }
 
 /** A layer of the same host that shares its archive name or its files (§4.3). */
@@ -359,6 +363,8 @@ export interface SubImported {
   /** Rien n'a été rangé : l'hôte manque et l'utilisateur n'a pas encore tranché
    * (§4.3bis). Même question, et même réponse, que pour une couche sans sa base. */
   awaiting_decision?: boolean;
+  /** Its `pitbox.json` recognised one already here (PITBOX§6.2). */
+  change: "added" | "updated" | "already_here";
 }
 
 /** Une couche rangée sur une app pendant cet import (§8.4). */
@@ -406,6 +412,9 @@ export interface OtherImported {
   game_files_replaced?: number;
   /** It was without its files and got them back (ESPACE§5.6). */
   rehydrated: boolean;
+  /** Its `pitbox.json` recognised one already here (PITBOX§6.2). */
+  updated: boolean;
+  already_here: boolean;
 }
 
 export interface ArchiveResult {
@@ -568,7 +577,7 @@ export interface BulkMod {
 /** A skin pack, sound or app the execution will file (§8.3, §8.4). `target`:
  *  the car or track it attaches to, or the app's own name. */
 export interface BulkAddon {
-  kind: "skin" | "sound" | "app";
+  kind: "skin" | "sound" | "app" | "layer" | "other";
   target: string;
 }
 

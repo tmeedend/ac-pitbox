@@ -30,6 +30,7 @@ use crate::activation;
 use crate::config::AppConfig;
 use crate::overlay::{self, OtherModRow};
 use crate::resources::{self, ExtractionMode};
+use crate::usermeta::EntityKind;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct OtherImported {
@@ -53,6 +54,10 @@ pub struct OtherImported {
     pub game_files_replaced: usize,
     /// It was in the showcase and got its files back (ESPACE§5.6).
     pub rehydrated: bool,
+    /// Its `pitbox.json` named one already here: its files are new, or the
+    /// same (PITBOX§6.2).
+    pub updated: bool,
+    pub already_here: bool,
 }
 
 /// Id à partir du nom d'archive/dossier importé (pas du dossier temp
@@ -143,7 +148,113 @@ pub fn import_other(
         optional: false,
         game_files_replaced: 0,
         rehydrated: false,
+        updated: false,
+        already_here: false,
     })
+}
+
+/// Files an "other" mod its `pitbox.json` declares (PITBOX§6.2), from `root`.
+/// The same identifier gets the new files in its own row, on or off as it was;
+/// anything else is added, beside one of the same name. Laid in the game at
+/// once unless it is an option or replaces files of the game: those wait for
+/// the user's answer, in the report.
+pub fn import_declared(
+    conn: &Connection,
+    cfg: &AppConfig,
+    library: &Path,
+    item: &crate::share::Item,
+    root: &Path,
+    copy: bool,
+    mode: ExtractionMode,
+) -> Result<OtherImported, String> {
+    let text = |e: rusqlite::Error| e.to_string();
+    let stored = |row: &OtherModRow| crate::libpath::resolve(Some(library), &row.library_path);
+    let same_files = |row: &OtherModRow| {
+        stored(row).is_some_and(|d| matches!(crate::identity::content_differs(root, &d), Ok(false)))
+    };
+    let here = |row: OtherModRow, updated: bool| {
+        overlay::learn_about(conn, EntityKind::Other, &row.id, item);
+        OtherImported {
+            categories: stored(&row)
+                .map(|d| categories_of(&relative_files(&d)))
+                .unwrap_or_default(),
+            id: row.id,
+            resources_extracted: 0,
+            optional: false,
+            game_files_replaced: 0,
+            rehydrated: false,
+            updated,
+            already_here: !updated,
+        }
+    };
+    let replaced = game_files_replaced(conn, cfg, root);
+
+    let known = match overlay::known_as(conn, EntityKind::Other, item).map_err(text)? {
+        Some(id) => overlay::get_other_mod(conn, &id).map_err(text)?,
+        None => None,
+    };
+    let mut name = item.name.clone();
+    if let Some(row) = known {
+        if row.is_skeleton() {
+            name = row.id;
+        } else if same_files(&row) {
+            return Ok(here(row, false));
+        } else {
+            let dest = stored(&row).ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
+            // Out of the game before its files go: they are what proves the
+            // laid ones ours.
+            if row.is_active {
+                deactivate_other(conn, cfg, &row.id)?;
+            }
+            let res_dir = resources::resources_dir_for(library, "others", &[&row.id]);
+            let swapped = crate::layers::swap_folder(library, &dest, || {
+                resources::file_mod(root, &dest, &res_dir, mode, !copy, resources::Source::BesideMod).map(|_| ())
+            });
+            drop_manifest(&dest);
+            if row.is_active {
+                activate_other(conn, cfg, &row.id)?;
+            }
+            swapped?;
+            return Ok(here(row, true));
+        }
+    } else {
+        // The name may be taken by another work, which stays.
+        let mut n = 2;
+        while let Some(row) = overlay::get_other_mod(conn, &other_id(&name)).map_err(text)? {
+            if row.is_skeleton() {
+                break;
+            }
+            if same_files(&row) {
+                return Ok(here(row, false));
+            }
+            name = format!("{} ({n})", item.name);
+            n += 1;
+        }
+    }
+
+    let mut other =
+        import_other(conn, library, &name, root, copy, mode).ok_or(crate::errors::NOTHING_TO_IMPORT_IN_ARCHIVE)?;
+    drop_manifest(&library.join("others").join(&other.id));
+    overlay::learn_about(conn, EntityKind::Other, &other.id, item);
+    other.game_files_replaced = replaced;
+    other.optional = item.optional || replaced > 0;
+    if !other.optional {
+        if let Err(e) = activate_other(conn, cfg, &other.id) {
+            log::warn!("auto_activate_other {}: {e}", other.id);
+        }
+    }
+    Ok(other)
+}
+
+/// An "other" mod alone in its archive sits at the root, beside the manifest:
+/// the library copy must not carry it into the game.
+fn drop_manifest(dir: &Path) {
+    let path = dir.join(crate::share::MANIFEST);
+    if path.is_file() {
+        if let Err(e) = std::fs::remove_file(&path) {
+            log::warn!("others: {} not removed: {e}", path.display());
+        }
+    }
 }
 
 /// The files of an "other" mod in the showcase come back into its folder,
@@ -199,6 +310,8 @@ fn refill(
         optional: false,
         game_files_replaced: 0,
         rehydrated: true,
+        updated: false,
+        already_here: false,
     })
 }
 

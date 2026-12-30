@@ -11,6 +11,7 @@ import { confirm, message, open } from "@tauri-apps/plugin-dialog";
 import { activateSound } from "$lib/inventory/submods";
 import { t } from "$lib/i18n/index.svelte";
 import { errorText } from "$lib/errors";
+import { openContentExport } from "$lib/share/pending.svelte";
 import { activateMod, deactivateMod, openModFolder, type ModDetail } from "$lib/library/library";
 import { deleteMods } from "$lib/library/showcase.svelte";
 import { openNativeShowroom } from "$lib/launch/launch";
@@ -19,10 +20,8 @@ import { showInGameFolder } from "$lib/gamestate/gameFolder.svelte";
 import {
   deleteModVersion,
   deletePack,
-  exportMod,
   profilesUsingVersion,
   reinstallFromArchive,
-  type ExportReport,
 } from "$lib/workshop/maintenance";
 
 /** Asks what becomes of the sound mod on when the car switches to `version`:
@@ -84,11 +83,9 @@ export class DetailActions {
   deleteBusy = $state(false);
   reinstallBusy = $state(false);
   packBusy = $state(false);
-  exporting = $state(false);
   /** The native 3D preview (acShowroom.exe) is starting. */
   showroomBusy = $state(false);
   reinstallOk = $state(false);
-  exportResult = $state<ExportReport | null>(null);
   /** What became of a deleted version (§10) — recycle bin or permanent
    * deletion. A notice, not an error. */
   versionNotice = $state("");
@@ -258,23 +255,6 @@ export class DetailActions {
     }
   }
 
-  async export() {
-    const d = this.#host.detail;
-    if (!d || this.exporting) return;
-    const dir = await open({ directory: true, multiple: false, title: t("detail.exportDirTitle") });
-    if (!dir || typeof dir !== "string") return;
-    this.exporting = true;
-    this.#host.setError("");
-    this.exportResult = null;
-    try {
-      this.exportResult = await exportMod(d.id_interne, dir);
-    } catch (e) {
-      this.#fail(e);
-    } finally {
-      this.exporting = false;
-    }
-  }
-
   /** The native 3D preview (acShowroom.exe), started as an **independent
    * process** over the app, with the game's video settings; the user closes
    * it to come back. Embedding its window in the page was tried and dropped
@@ -347,9 +327,8 @@ export class DetailActions {
     items.push({ label: t("detail.showInGameFolder"), onclick: () => this.showInGameFolder() });
     if (!d.is_stock && !d.showcase) {
       items.push({
-        label: this.exporting ? t("detail.exporting") : t("detail.export"),
-        onclick: () => void this.export(),
-        disabled: this.exporting,
+        label: t("share.export"),
+        onclick: () => openContentExport("MOD", d.id_interne),
       });
     }
     if (!d.is_stock) {

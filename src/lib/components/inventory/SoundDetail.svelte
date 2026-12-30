@@ -19,6 +19,8 @@
   import InlineEdit from "$lib/components/ui/InlineEdit.svelte";
   import FicheHeader from "$lib/components/detail/FicheHeader.svelte";
   import NoteBlock from "$lib/components/detail/NoteBlock.svelte";
+  import AboutBlock from "$lib/components/share/AboutBlock.svelte";
+  import { openContentExport } from "$lib/share/pending.svelte";
   import EngineRevControls from "$lib/components/detail/EngineRevControls.svelte";
   import { engineState, stopEngine, toggleEngine } from "$lib/detail/enginePlayer.svelte";
 
@@ -108,7 +110,10 @@
       subtitle={d.displayNameUser ? d.name : undefined}
       rename={{ original: d.name, overridden: !!d.displayNameUser, onsave: rename }}
       deployment={{ active: d.isActive }}
-      actions={ondelete ? [{ label: t("common.delete"), onclick: ondelete, danger: true }] : undefined}
+      actions={[
+        ...(d.removable ? [{ label: t("share.export"), onclick: () => openContentExport("SUB_MOD", d.id) }] : []),
+        ...(ondelete ? [{ label: t("common.delete"), onclick: ondelete, danger: true }] : []),
+      ]}
     >
       {#snippet control()}
         <IgnitionKey state={engineState(d.parentId, d.id)} onclick={listen} />
@@ -148,6 +153,8 @@
         <dd>{new Date(detail.importedAt).toLocaleString()}</dd>
       </div>
     </dl>
+
+    <AboutBlock entity="SUB_MOD" id={detail.id} />
 
     <!-- L'auteur se saisit à la main : aucun fichier de mod ne le porte, et le
          lire dans une notice serait une devinette sur du texte libre. -->

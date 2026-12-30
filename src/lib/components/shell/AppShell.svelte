@@ -19,6 +19,7 @@
   import PendingDialog from "$lib/components/workshop/PendingDialog.svelte";
   import DeleteDialog from "$lib/components/library/DeleteDialog.svelte";
   import ShareImport from "$lib/components/share/ShareImport.svelte";
+  import ContentExportDialog from "$lib/components/share/ContentExportDialog.svelte";
   import ShellToasts from "$lib/components/toasts/ShellToasts.svelte";
   import ControllerSetup from "$lib/components/settings/ControllerSetup.svelte";
   import { nav, carPage, closeCarPage, inSessionZone, rememberScreen, tabGroupOf, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
@@ -257,6 +258,7 @@
 <PendingDialog />
 <DeleteDialog />
 <ShareImport />
+<ContentExportDialog />
 
 <ShellToasts />
 {#if controllers.setupOpen}

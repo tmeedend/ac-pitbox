@@ -1,4 +1,4 @@
-# Pit Box — le fichier `.pitbox`
+# Pit Box — les fichiers `.pitbox` et les archives de mods
 
 *Un fichier qui dit exactement ce qu'il contient : un championnat, un règlement,
 un plan météo, une grille, une session, un profil, un preset de vignettes, les
@@ -6,10 +6,13 @@ règles de classement, des mods, ou la bibliothèque entière. Il sert à partag
 quelque chose avec quelqu'un d'autre, ou à le mettre de côté.*
 
 > **Étiquette de renvoi : `PITBOX§`.** Code : `src-tauri/src/share/` (le
-> conteneur, l'aiguillage `land.rs` et les mods `mods.rs`), chaque type chez
+> conteneur, l'aiguillage `land.rs`, les mods joints `mods.rs`, l'export des
+> mods et de ce qui s'y greffe `pack.rs`), `importer/guide.rs` (l'import guidé
+> par la fiche), chaque type chez
 > son domaine (`championship/share.rs`, `rules_share.rs`, `saved_grids.rs`,
 > `sessionpreset.rs`, `profiles.rs`, `thumb_presets.rs`, `transfer/` pour la
-> bibliothèque), `src/lib/share/`, `ExportDialog.svelte`, `ShareImport.svelte`.
+> bibliothèque), `src/lib/share/`, `ExportDialog.svelte`,
+> `ContentExportDialog.svelte`, `AboutBlock.svelte`, `ShareImport.svelte`.
 >
 > **Livré (2026-12-06)** : tous les types de §5, en export et en import. Les
 > championnats et règlements restant cachés dans les builds livrés, ils ne se
@@ -28,6 +31,12 @@ lui-même : un règlement exporté seul est un fichier d'un élément.
 **La bibliothèque est un élément comme les autres**, mais toujours **seule dans
 son fichier** : son parcours, ses parties et ses arbitrages sont ceux
 d'`EXPORT§`. L'import la reconnaît au manifeste et lui ouvre son dialogue.
+
+**Deux extensions, un seul format.** Une archive qui ne porte que des mods et ce
+qui s'y greffe est un **`.zip` ordinaire**, rangé comme le jeu : n'importe qui
+peut s'en servir, avec ou sans Pit Box. Un **`.pitbox`** porte au moins un
+élément que seul Pit Box comprend. Le manifeste et le rangement (§3) sont les
+mêmes.
 
 ---
 
@@ -50,14 +59,23 @@ d'`EXPORT§`. L'import la reconnaît au manifeste et lui ouvre son dialogue.
         "items":    [{ "kind": "ruleset", "id": "rs-…" }] } },
     { "kind": "ruleset", "id": "rs-…", "name": "Mon barème", "version": 1,
       "path": "items/ruleset-rs-…/" },
-    { "kind": "car", "id": "rss_formula_90", "name": "Formula 90", "version": 1,
-      "path": "items/car-rss_formula_90/" }
+    { "kind": "car", "id": "rss_formula_90", "name": "Formula 90", "version": 2,
+      "path": "content/cars/rss_formula_90/",
+      "about": { "author": "…", "version": "1.2",
+                 "page_url": "https://…", "update_url": "https://…" },
+      "also": ["content/driver/rss_driver.kn5"] },
+    { "kind": "layer", "id": "3f0c…", "name": "Livrée 1991", "version": 1,
+      "path": "Options/Livrée 1991/content/cars/rss_formula_90/",
+      "optional": true,
+      "original": { "kind": "car", "id": "rss_formula_90", "name": "Formula 90",
+                    "author": "…", "version": "1.2", "url": "https://…" } }
   ]
 }
 ```
 
 - **`kind`** : `library`, `championship`, `ruleset`, `weather_plan`, `rules`,
-  `grid`, `session`, `profile`, `thumb_preset`, `car`, `track`.
+  `grid`, `session`, `profile`, `thumb_preset`, et les **contenus** : `car`,
+  `track`, `layer`, `sound`, `skin`, `other`.
 - **`requires`** dit ce qu'il faut à l'élément pour fonctionner : les voitures
   (et leurs skins) et les circuits (et leurs layouts), **déclarés, qu'ils
   voyagent ou non** ; les règlements livrés, par leur id, que tout Pit Box
@@ -65,14 +83,39 @@ d'`EXPORT§`. L'import la reconnaît au manifeste et lui ouvre son dialogue.
 - **`app_version`** dit quel Pit Box l'a écrit, sans rien décider : ce sont
   les numéros de version de §3 qui décident.
 
+### 2.2 Ce qu'un contenu dit de lui
+
+- **`id`** : le nom de dossier pour une voiture ou un circuit. Pour le reste,
+  un **identifiant créé au premier export** et gardé ensuite, à l'import
+  compris : c'est lui qui fait reconnaître une nouvelle version, quels que
+  soient le nom de l'archive et ses fichiers.
+- **`about`** : l'auteur, la version, la **page du mod** et, à part, l'adresse
+  où **télécharger la mise à jour**. Une adresse qui n'est pas en `http(s)` est
+  ignorée. Pit Box garde ces informations, les montre sur la fiche et les
+  repropose à l'export suivant ; il ne consulte pas l'adresse de mise à jour.
+- **`original`**, pour un layer, un son ou un skin : la voiture ou le circuit
+  pour lequel il est fait, avec son nom, son auteur, sa version et sa page.
+- **`optional`** : rangé à l'arrivée, mais laissé inactif jusqu'à la réponse de
+  l'utilisateur.
+- **`also`** : les fichiers du mod hors de son dossier (pilote, polices).
+
 ---
 
 ## 3. Un élément, un dossier
 
-Chaque élément a son dossier, `items/<type>-<id>/`, qui contient
-**`item.json`** — l'objet tel que Pit Box le connaît — et ses fichiers à lui
-(l'image d'une saison, les logos de ses écuries, le dossier d'un mod). Le nom
-du dossier vient de l'id, réduit à `[A-Za-z0-9_-]`.
+**Ce que seul Pit Box comprend** a son dossier, `items/<type>-<id>/`, qui
+contient **`item.json`** — l'objet tel que Pit Box le connaît — et ses fichiers
+à lui (l'image d'une saison, les logos de ses écuries). Le nom du dossier vient
+de l'id, réduit à `[A-Za-z0-9_-]`. `items/` n'existe que s'il y en a un.
+
+**Un contenu est rangé comme dans le jeu**, sans `item.json` : `content/cars/…`
+ou `content/tracks/…` depuis la racine du zip, un « autre mod » à ses propres
+chemins. Dans une archive de mods, le premier élément est à la racine et chacun
+des autres dans son dossier, `Options/<nom>/content/…`.
+
+Un `.pitbox` écrit avant ce rangement, avec ses mods sous `items/car-…/<id>/`
+(`version` 1), se lit toujours. À l'inverse, un Pit Box plus ancien refuse un
+fichier rangé ainsi en demandant sa mise à jour (§4).
 
 **Deux numéros de version** : `format` est celui du conteneur, et ne bouge que
 si un Pit Box plus ancien ne pouvait plus lire le zip lui-même ; `version`,
@@ -91,8 +134,9 @@ Un fichier est **refusé entier, avant toute écriture**, quand :
 - son `format`, un type d'élément ou une `version` d'élément sont inconnus ou
   plus récents que ce que l'app sait lire — le message dit de mettre Pit Box à
   jour ;
-- le dossier d'un élément n'a pas la forme de §3, ou l'id d'un mod n'est pas un
-  nom de dossier : Pit Box ne l'a pas écrit.
+- le dossier d'un élément n'a pas la forme de §3, l'id d'un mod n'est pas un
+  nom de dossier, ou un layer, un son ou un skin ne dit pas pour quoi il est
+  fait : Pit Box ne l'a pas écrit.
 
 Jamais d'import à moitié. Un fichier qui contient des championnats ou des
 règlements est refusé, avec la raison, par un build où ils sont cachés.
@@ -174,7 +218,13 @@ proposent que les mods qui peuvent partir :
   format) dit que son auteur ne l'a pas voulu transmissible ;
 - jamais un mod sans ses fichiers (en vitrine, ou absent).
 
-Le mod part comme le dossier de sa version active, entier. À l'arrivée, **un
+Le mod part comme le dossier de sa version active, entier, avec ce qu'il lui
+faut hors de ce dossier : ses ajouts au jeu et, pour une voiture, ses pilotes,
+polices, équipes de stand et sa configuration CSP — jamais ceux du jeu. Une
+voiture dont un mod de son est actif part avec **son propre son** ; un circuit,
+sans les skins que l'utilisateur lui a ajoutés.
+
+Dans un `.pitbox`, à l'arrivée, **un
 mod que la bibliothèque a déjà n'est jamais remplacé**, quelle que soit sa
 version : il est « déjà là ». Un mod qu'elle n'a pas est extrait dans un dossier
 d'attente de Pit Box puis passe par **l'import ordinaire**, celui d'un dossier déposé, qui le déplace
@@ -182,12 +232,18 @@ dans la bibliothèque avec ses règles, son rapport et ses arbitrages. Ce qui
 reste en attente (un import refusé) est effacé au démarrage suivant. Si un
 autre import tournait, le dialogue le dit, et réimporter le fichier suffit.
 
-Un mod seul ne s'exporte pas en `.pitbox` : sa fiche a déjà son export en
-archive autonome (§10), qui embarque ses dépendances et s'importe partout.
+Un mod seul ne s'exporte pas en `.pitbox` mais en `.zip` (§7.1).
 
 ### 5.10 Bibliothèque
 
 Voir `EXPORT§` : seule dans son fichier, sous `items/library-main/`.
+
+### 5.11 Layer, son, skin et autre mod
+
+Chacun s'exporte seul, depuis sa fiche, ou avec sa voiture ou son circuit
+(§7.1), et dit pour quoi il est fait. Un layer ou un autre mod inactif est
+proposé comme option. Les refus de §5.9 valent pour eux. Ne s'exportent pas :
+une app et ses layers, un skin livré avec son mod (il part déjà avec lui).
 
 ---
 
@@ -221,6 +277,35 @@ machine : elles se fusionnent (§5.4).
   échoue. Les mods s'extraient **en dernier** : un import qui échoue avant
   n'en laisse aucun en attente.
 
+### 6.2 Importer une archive qui a une fiche
+
+Une archive de mods (`.zip`, `.7z`, `.rar`, dossier) qui a un `pitbox.json`
+passe par l'import ordinaire, qui **croit la fiche au lieu de deviner** ; ce
+que la fiche ne nomme pas est reconnu comme d'habitude. Elle est cherchée à la
+racine, ou sous les dossiers qui ne font que l'envelopper.
+
+| Élément | Déjà là, fichiers identiques | Déjà là, fichiers différents | Absent |
+| --- | --- | --- | --- |
+| voiture, circuit | rien | nouvelle version, sans question | ajouté |
+| layer, son, skin, autre mod | rien | **remplacé** sans question s'il a le même identifiant ; il garde son nom, sa note et son état actif ou non | ajouté |
+
+- **Un autre auteur** pour le même identifiant n'est pas une mise à jour : la
+  question est posée pour une voiture, un circuit ou un layer qui ressemble à
+  celui d'ici, et le reste est ajouté à côté.
+- Deux identifiants différents sont **deux œuvres**, même si leurs fichiers se
+  ressemblent ; un son, un skin ou un autre mod dont le nom est déjà pris reçoit
+  un numéro.
+- **Un contenu du jeu de base n'est jamais remplacé** : ce qui le vise devient
+  un layer (§4.3).
+- Un layer dont la voiture ou le circuit manque pose la question ordinaire
+  (SPEC §4.3bis), en nommant celui qu'il attend ; un son ou un skin est rangé en
+  attente et le rapport le dit.
+- **Ce qui est optionnel, ou remplace des fichiers du jeu, n'est jamais posé
+  d'office** : il est rangé, inactif, et le rapport d'import demande.
+- Une fiche plus récente que ce que l'app sait lire, ou qui liste des éléments
+  propres à Pit Box, fait refuser l'archive entière avant toute écriture. Un
+  `pitbox.json` qui n'est pas une fiche est ignoré.
+
 ---
 
 ## 7. Où
@@ -242,9 +327,26 @@ machine : elles se fusionnent (§5.4).
 
 ---
 
+### 7.1 Exporter un mod ou ce qui s'y greffe
+
+« Exporter… » sur la fiche d'une voiture, d'un circuit, d'un layer, d'un son,
+d'un skin ou d'un autre mod, et dans le menu d'une carte de la bibliothèque,
+écrit un **`.zip`**. Pour une voiture ou un circuit, le dialogue propose aussi
+ses layers, sons, skins et autres mods, décochés, chacun embarqué à part. On y
+remplit l'auteur, la version, la page et le lien de mise à jour de chacun, et
+l'export demande d'affirmer qu'on a le droit de partager. Il dit ensuite ce qui
+n'a pas pu être embarqué.
+
+L'export de **plusieurs mods** écrit un `.zip` par mod dans le dossier choisi,
+sans rien d'autre que le mod, avec ce que Pit Box sait de lui, et sans jamais
+écraser un fichier.
+
+---
+
 ## 8. Hors périmètre
 
 - **Remplacer** un élément d'ici par la version du fichier (une correction
   renvoyée par son auteur) : aujourd'hui elle arrive en copie.
-- **Les autres mods** (apps, autres mods, couches) comme éléments : un profil
-  les nomme sans les porter.
+- **Les apps** comme éléments, et les autres mods d'un profil : il les nomme
+  sans les porter.
+- **Chercher une mise à jour** à l'adresse que donne la fiche.

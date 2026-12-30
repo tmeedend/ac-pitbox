@@ -772,10 +772,7 @@
     "showroom": "Abrir no AC Showroom",
     "showroomLaunching": "Iniciando…",
     "showroomLoading": "Abrindo o AC Showroom…",
-    "exporting": "Exportando…",
-    "export": "⤓ Exportar",
     "openFolder": "⤴ Abrir a pasta",
-    "exportSuccess": "✓ Arquivo criado: {count} item(ns) incluído(s).",
     "uninstallConfirm": "Desinstalar o pack « {pack} »? Os {count} mods deste pack serão excluídos (arquivos + biblioteca). Isso não pode ser desfeito.",
     "uninstallTitle": "Desinstalar o pack",
     "exportDirTitle": "Pasta de exportação",
@@ -1526,7 +1523,7 @@
     "soundCount": "{count} som(ns)",
     "subsAttached": "+ {parts} vinculados",
     "optionalTitle": "Componentes opcionais",
-    "optionalNote": "Entregues à parte pelo autor, e substituem arquivos do jogo base.",
+    "optionalNote": "Entregues à parte pelo autor, deixados inativos.",
     "optionalReplaces": "substitui {count} arquivo(s) do jogo",
     "optionalInstall": "Instalar",
     "optionalSkip": "Pular",
@@ -1609,7 +1606,9 @@
     "fragmentRest": "mais {count} a decidir",
     "summarySkipped": ", {skipped} ignorados",
     "outcomeRehydrated": "Arquivos recuperados",
-    "rehydratedMissing": "{count} arquivo(s) esperado(s) ausente(s)"
+    "rehydratedMissing": "{count} arquivo(s) esperado(s) ausente(s)",
+    "addonsUpdated": "Atualizados: {count} som(ns), skin(s) ou outro(s) mod(s)",
+    "addonsSame": "Já presentes, idênticos: {count} som(ns), skin(s) ou outro(s) mod(s)"
   },
   "bulkImport": {
     "analyzing": "Analisando a pasta…",
@@ -1884,7 +1883,6 @@
     "modNotFound": "Mod não encontrado.",
     "modUnknown": "Mod desconhecido.",
     "noActiveVersion": "Nenhuma versão ativa.",
-    "noActiveVersionToExport": "Nenhuma versão ativa para exportar.",
     "noContentInArchive": "Nenhum conteúdo de carro ou pista encontrado no arquivo de origem.",
     "noKeptArchive": "Nenhum arquivo de origem foi mantido para este mod.",
     "notADirectory": "Este caminho não é uma pasta.",
@@ -1984,7 +1982,9 @@
     "championshipHasResults": "Uma sessão já tem um resultado: a temporada não volta mais a rascunho.",
     "championshipFrozenRoundPlace": "Esta etapa tem um resultado: a data e o circuito ficam.",
     "championshipFrozenSession": "Esta sessão já foi corrida: mantém a duração que teve.",
-    "championshipFrozenFinished": "A temporada terminou: só o nome, a descrição e a música ainda mudam."
+    "championshipFrozenFinished": "A temporada terminou: só o nome, a descrição e a música ainda mudam.",
+    "shareProtected": "Este mod é protegido pelo autor: não pode ser exportado.",
+    "archiveIsPitbox": "Este arquivo contém itens próprios do Pit Box (campeonato, grid…). Importe-o como arquivo .pitbox."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -4271,5 +4271,30 @@
     "dismiss": "Ignorar",
     "busy": "Uma lista está sendo baixada: espere terminar antes de abrir outra.",
     "fileFilter": "Arquivo de texto"
+  },
+  "share": {
+    "kind": {
+      "layer": "Layer",
+      "sound": "Som",
+      "skin": "Skin",
+      "other": "Outro mod"
+    },
+    "contentTitle": "Exportar como .zip",
+    "contentExtras": "Exportar com ele, cada um à parte",
+    "contentDone": "Arquivo criado: {count} elemento(s) incluído(s).",
+    "version": "Versão",
+    "pageUrl": "Página do mod",
+    "updateUrl": "Link de atualização",
+    "madeFor": "Feito para",
+    "optional": "Opcional: instalado só ao ativar",
+    "aboutTitle": "Autor e links",
+    "rightsConfirm": "Você pode compartilhar estes mods? Os autores precisam permitir.",
+    "warn": {
+      "noGame": "Pasta do jogo não configurada: pilotos, fontes e configurações não foram procurados.",
+      "packedData": "Não foi possível ler {name}: pode faltar um piloto ou uma fonte.",
+      "driver": "Piloto não encontrado: {name}",
+      "crew": "Equipe de box não encontrada: {name}",
+      "protected": "Arquivo protegido, deixado de fora: {name}"
+    }
   }
 }

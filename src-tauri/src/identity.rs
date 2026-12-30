@@ -173,7 +173,10 @@ pub fn same_content(a: &Path, b: &Path) -> std::io::Result<bool> {
 /// caller keeps the signature's answer then - nothing to compare is no reason
 /// to turn a re-import into an update.
 pub fn content_differs(incoming: &Path, existing: &Path) -> std::io::Result<bool> {
-    maps_differ(&files_by_rel(incoming)?, &files_by_rel(existing)?)
+    let mut incoming = files_by_rel(incoming)?;
+    // The archive's description, not its content: the library drops it.
+    incoming.remove(crate::share::MANIFEST);
+    maps_differ(&incoming, &files_by_rel(existing)?)
 }
 
 /// [`content_differs`] for a car whose `sfx/` holds a sound mod's files: what

@@ -17,6 +17,8 @@
   import { setEntityDisplayName, setEntityNote } from "$lib/detail/userMeta";
   import FicheHeader from "./FicheHeader.svelte";
   import NoteBlock from "./NoteBlock.svelte";
+  import AboutBlock from "$lib/components/share/AboutBlock.svelte";
+  import { openContentExport } from "$lib/share/pending.svelte";
 
   interface Props {
     subId: string;
@@ -82,6 +84,7 @@
     const out: { label: string; onclick: () => void; danger?: boolean }[] = [];
     out.push({ label: t("skins.openFolder"), onclick: () => void openSkinFolder(subId) });
     if (onopenHost) out.push({ label: t("inventory.openHost"), onclick: onopenHost });
+    if (detail?.removable) out.push({ label: t("share.export"), onclick: () => openContentExport("SUB_MOD", subId) });
     if (ondelete) out.push({ label: t("common.delete"), onclick: ondelete, danger: true });
     return out;
   });
@@ -147,6 +150,8 @@
         <dd>{new Date(d.importedAt).toLocaleString()}</dd>
       </div>
     </dl>
+
+    <AboutBlock entity="SUB_MOD" id={subId} />
 
     {#if shot}
       <section class="blk">

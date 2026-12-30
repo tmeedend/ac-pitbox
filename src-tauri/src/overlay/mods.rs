@@ -1036,6 +1036,7 @@ pub fn delete_mod(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     // a complete deletion is the one gesture that removes them.
     conn.execute("DELETE FROM tech_user WHERE mod_id = ?1", [id])?;
     conn.execute("DELETE FROM category_user WHERE mod_id = ?1", [id])?;
+    delete_content_about(conn, crate::usermeta::EntityKind::Mod, id)?;
     conn.execute("DELETE FROM mods WHERE id_interne = ?1", [id])?;
     Ok(())
 }

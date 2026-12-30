@@ -14,7 +14,7 @@ use super::{mods, Kind, Landed, Outgoing, Package};
 pub struct Context<'a> {
     pub conn: &'a Connection,
     pub config_dir: &'a Path,
-    pub library: Option<&'a Path>,
+    pub cfg: &'a crate::config::AppConfig,
     /// Our folder of saved sessions, beside Content Manager's presets.
     pub sessions_dir: &'a Path,
     pub catalog: &'a crate::rules::Rules,
@@ -81,7 +81,7 @@ pub fn needs(ctx: &Context, req: &Request) -> Result<Vec<mods::Located>, String>
     }
     let mut seen = std::collections::HashSet::new();
     ids.retain(|id| seen.insert(id.clone()));
-    mods::locate(ctx.conn, ctx.library, &ids)
+    mods::locate(ctx.conn, ctx.cfg, &ids)
 }
 
 /// An export read from the base, to write once the base is let go: the mods
@@ -95,15 +95,15 @@ pub struct Prepared {
 pub fn prepare(ctx: &Context, req: &Request, carried: &[String]) -> Result<Prepared, String> {
     Ok(Prepared {
         items: items_of(ctx, req)?,
-        carried: mods::locate(ctx.conn, ctx.library, carried)?,
+        carried: mods::locate(ctx.conn, ctx.cfg, carried)?,
     })
 }
 
 impl Prepared {
     /// Writes the export into a new `.pitbox` at `path`.
-    pub fn write(self, path: &Path, app_version: &str) -> Result<(), String> {
+    pub fn write(self, cfg: &crate::config::AppConfig, path: &Path, app_version: &str) -> Result<(), String> {
         let mut items = self.items;
-        items.extend(mods::export_items(&self.carried)?);
+        items.extend(mods::export_items(cfg, &self.carried)?);
         super::write(path, app_version, items)
     }
 }
@@ -166,7 +166,15 @@ pub fn import(ctx: &Context, pkg: &mut Package) -> Result<(Imported, Vec<mods::P
     let (thumb_landed, thumb_presets) = crate::thumb_presets::land(ctx.config_dir, thumbs);
     landed.extend(thumb_landed);
     // The mods last: nothing is extracted for an import that failed before.
-    let (here, pending) = mods::decide(ctx.conn, pkg, &of(&[Kind::Car, Kind::Track]))?;
+    let (here, pending) = mods::decide(
+        ctx.conn,
+        pkg,
+        &items
+            .iter()
+            .filter(|i| i.kind.is_content())
+            .cloned()
+            .collect::<Vec<_>>(),
+    )?;
     landed.extend(here);
     let imported = Imported {
         landed,
@@ -212,6 +220,7 @@ mod tests {
         std::fs::create_dir_all(&there).unwrap();
         let a = overlay::open(&here.join("a.sqlite")).unwrap();
         mods::tests::car(&a, &library, "x", b"sc6969 model");
+        let cfg = mods::tests::library_at(&library);
         crate::saved_grids::save_to(
             &crate::saved_grids::file_in(&here),
             &serde_json::json!({ "G": grid(&["x"]) }),
@@ -221,7 +230,7 @@ mod tests {
         let ctx = Context {
             conn: &a,
             config_dir: &here,
-            library: Some(&library),
+            cfg: &cfg,
             sessions_dir: &here.join("sessions"),
             catalog: &catalog,
         };
@@ -229,13 +238,16 @@ mod tests {
         let needs = needs(&ctx, &req).unwrap();
         assert_eq!(mods::candidates(&needs).len(), 1, "the grid's car is offered");
         let file = base.join("g.pitbox");
-        prepare(&ctx, &req, &["x".into()]).unwrap().write(&file, "1").unwrap();
+        prepare(&ctx, &req, &["x".into()])
+            .unwrap()
+            .write(&cfg, &file, "1")
+            .unwrap();
 
         let b = overlay::open(&there.join("b.sqlite")).unwrap();
         let ctx = Context {
             conn: &b,
             config_dir: &there,
-            library: None,
+            cfg: &Default::default(),
             sessions_dir: &there.join("sessions"),
             catalog: &catalog,
         };
@@ -284,7 +296,7 @@ mod tests {
         let ctx = Context {
             conn: &conn,
             config_dir: &base,
-            library: None,
+            cfg: &Default::default(),
             sessions_dir: &base.join("sessions"),
             catalog: &catalog,
         };

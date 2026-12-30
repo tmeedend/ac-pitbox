@@ -13,9 +13,9 @@
     soundKey,
   } from "$lib/workshop/importState.svelte";
   import { activateOther } from "$lib/inventory/others";
-  import { activateMod } from "$lib/library/library";
+  import { activateMod, setLayerActive } from "$lib/library/library";
   import { errorText } from "$lib/errors";
-  import type { ArchiveResult, OtherImported, SubImported } from "$lib/library/library";
+  import type { ArchiveResult, SubImported } from "$lib/library/library";
   import { PENDING_ACTION_LABEL, type PendingAction } from "$lib/workshop/pending";
 
   interface Props {
@@ -77,8 +77,20 @@
   //
   // Ne rien décider est une réponse valable : le composant reste en
   // bibliothèque, activable depuis l'écran « Autres mods » quand on veut.
-  const optionals = $derived<OtherImported[]>(
-    report.flatMap((a) => (a.others ?? []).filter((o) => o.optional)),
+  type Optional = { id: string; name: string; replaces: number; activate: () => Promise<unknown> };
+  const optionals = $derived<Optional[]>(
+    report.flatMap((a) => [
+      ...(a.others ?? [])
+        .filter((o) => o.optional)
+        .map((o) => ({ id: o.id, name: o.id, replaces: o.game_files_replaced ?? 0, activate: () => activateOther(o.id) })),
+      // A layer its author ships as an option (PITBOX§6.2).
+      ...a.mods.flatMap((m) => {
+        const layer = m.optional ? m.layer_id : undefined;
+        return layer
+          ? [{ id: layer, name: m.source_name ?? m.id_interne, replaces: 0, activate: () => setLayerActive(layer, true) }]
+          : [];
+      }),
+    ]),
   );
 
   /** État local par composant — le rapport vit en mémoire, ces choix aussi. */
@@ -86,11 +98,11 @@
   let installing = $state<string | null>(null);
   let optionalError = $state<string | null>(null);
 
-  async function install(o: OtherImported) {
+  async function install(o: Optional) {
     installing = o.id;
     optionalError = null;
     try {
-      await activateOther(o.id);
+      await o.activate();
       settled = { ...settled, [o.id]: "installed" };
     } catch (e) {
       optionalError = errorText(e);
@@ -138,7 +150,7 @@
     // Un sous-élément en attente de décision n'a **rien** rangé : le compter
     // ferait annoncer au rapport une livrée qui n'existe nulle part. Il vit
     // dans la fenêtre d'arbitrage, pas ici.
-    for (const s of subs.filter((x) => !x.awaiting_decision)) {
+    for (const s of subs.filter((x) => !x.awaiting_decision && x.change === "added")) {
       const g = groups.get(s.parent_id) ?? {
         id: s.parent_id,
         kind: s.sub_type === "TRACK_SKIN" ? "Track" : "Car",
@@ -180,8 +192,8 @@
     <p class="opt-note">{t("importOverlay.optionalNote")}</p>
     {#each optionals as o (o.id)}
       <div class="opt-row">
-        <span class="opt-nm mono">{o.id}</span>
-        <span class="opt-n">{t("importOverlay.optionalReplaces", { count: o.game_files_replaced ?? 0 })}</span>
+        <span class="opt-nm mono">{o.name}</span>
+        {#if o.replaces}<span class="opt-n">{t("importOverlay.optionalReplaces", { count: o.replaces })}</span>{/if}
         {#if settled[o.id] === "installed"}
           <span class="opt-done">{t("importOverlay.optionalInstalled")}</span>
         {:else if settled[o.id] === "skipped"}
@@ -206,7 +218,7 @@
 
 {#each report as a}
   {#if a.error}
-    <div class="r-line err">⚠ {a.archive} — {a.error}</div>
+    <div class="r-line err">⚠ {a.archive} — {errorText(a.error)}</div>
   {/if}
   {#each a.mods as m}
     {@const chip = outcomeChip(m.outcome)}
@@ -340,7 +352,7 @@
   <!-- What came back from the showcase (ESPACE§5.6) is counted apart from
        what is new: one app recovered is not also "one app imported". -->
   {@const newApps = (a.apps ?? []).filter((x) => !x.rehydrated).length}
-  {@const newOthers = (a.others ?? []).filter((x) => !x.rehydrated).length}
+  {@const newOthers = (a.others ?? []).filter((x) => !x.rehydrated && !x.updated && !x.already_here).length}
   {#if newApps}
     <div class="r-line shared">
       <button class="r-open" type="button" onclick={() => openSection("apps")}>
@@ -355,7 +367,17 @@
       </button>
     </div>
   {/if}
-  {@const addonsBack = (a.apps ?? []).length - newApps + (a.others ?? []).length - newOthers}
+  {@const addonsBack = [...(a.apps ?? []), ...(a.others ?? [])].filter((x) => x.rehydrated).length}
+  {@const addonsUpdated =
+    (a.subs ?? []).filter((s) => s.change === "updated").length + (a.others ?? []).filter((o) => o.updated).length}
+  {@const addonsSame =
+    (a.subs ?? []).filter((s) => s.change === "already_here").length + (a.others ?? []).filter((o) => o.already_here).length}
+  {#if addonsUpdated}
+    <div class="r-line shared">{t("importOverlay.addonsUpdated", { count: addonsUpdated })}</div>
+  {/if}
+  {#if addonsSame}
+    <div class="r-line shared">{t("importOverlay.addonsSame", { count: addonsSame })}</div>
+  {/if}
   {#if addonsBack}
     <!-- Back in their own rows: names and notes kept. -->
     <div class="r-line shared">{t("importOverlay.addonsRehydrated", { count: addonsBack })}</div>

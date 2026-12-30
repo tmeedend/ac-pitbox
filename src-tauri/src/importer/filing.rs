@@ -29,6 +29,8 @@ use crate::modscan::{self, ModKind};
 use crate::overlay::ModRow;
 use crate::resources::ExtractionMode;
 use crate::rules::Rules;
+use crate::share::{Item, Kind};
+use crate::usermeta::EntityKind;
 use crate::{harmonize, identity, inspect, layers, uijson};
 
 /// The answers to "is it an update of that layer?" (§4.3): lay it beside, or
@@ -132,14 +134,40 @@ pub(super) fn process_found(
         source,
         on_progress,
     };
-    let key = incoming_name(&fm.dir, archive_name);
-    filing.file().map(|done| ImportedMod {
+    let key = match filing.declared_layer() {
+        Some(item) => item.id.clone(),
+        None => incoming_name(&fm.dir, archive_name),
+    };
+    let done = filing.file()?;
+    if let (Some(item), "IMPORT" | "UPDATE_REPLACE" | "DUPLICATE" | "REHYDRATED") =
+        (filing.declared_mod(), done.outcome.as_str())
+    {
+        crate::overlay::learn_about(conn, EntityKind::Mod, &done.id_interne, item);
+    }
+    Ok(ImportedMod {
         decision_key: Some(key),
         ..done
     })
 }
 
 impl Filing<'_> {
+    /// The manifest's line on this folder, when it is a car or a track
+    /// (PITBOX§6.2): a whole mod, no matter what it looks like.
+    fn declared_mod(&self) -> Option<&Item> {
+        self.source.declared.filter(|i| i.kind != Kind::Layer)
+    }
+
+    /// Same, when it is a layer: its host is written, never guessed.
+    fn declared_layer(&self) -> Option<&Item> {
+        self.source.declared.filter(|i| i.kind == Kind::Layer)
+    }
+
+    /// What a layer is remembered under: its own name when it is declared, or
+    /// the archive's, all the extras of one archive having the same.
+    fn label(&self) -> &str {
+        self.declared_layer().map_or(self.archive_name, |i| &i.name)
+    }
+
     fn file(&self) -> Result<ImportedMod, String> {
         let incoming = self.read_incoming()?;
         if let Some(done) = self.fragment_without_host(&incoming)? {
@@ -246,7 +274,18 @@ impl Filing<'_> {
         // circuit de plus, que le jeu ne peut pas charger faute de géométrie.
         // `fragment::resolve` répond d'abord à la vraie question — ce dossier
         // tient-il debout seul ? — avant celle de son identité.
-        let host = crate::fragment::resolve(self.conn, self.cfg, fm.kind, &fm.dir);
+        let host = match self.source.declared {
+            Some(Item {
+                kind: Kind::Layer,
+                original: Some(o),
+                ..
+            }) => match crate::overlay::mod_exists(self.conn, &o.id).map_err(|e| e.to_string())? {
+                true => Host::Known(o.id.clone()),
+                false => Host::Missing(o.id.clone()),
+            },
+            Some(_) => Host::SelfStanding,
+            None => crate::fragment::resolve(self.conn, self.cfg, fm.kind, &fm.dir),
+        };
         let is_fragment = host != Host::SelfStanding;
         // Un fragment rattaché prend l'identité de son hôte : c'est ce qui le fait
         // entrer dans le chemin « couche » plus bas, au lieu de créer une entrée.
@@ -254,13 +293,21 @@ impl Filing<'_> {
             Host::Known(id) => id.clone(),
             _ => folder_name.clone(),
         };
-        let source_name = is_fragment.then(|| folder_name.clone());
+        let source_name = is_fragment.then(|| match self.declared_layer() {
+            Some(item) => item.name.clone(),
+            None => folder_name.clone(),
+        });
 
-        let ui = match fm.kind {
+        let mut ui = match fm.kind {
             ModKind::Car => uijson::read_car(&fm.dir),
             ModKind::Track => uijson::read_track(&fm.dir),
         }
         .unwrap_or_default();
+        // Many authors leave these out of `ui_*.json`: the manifest says them.
+        if let Some(item) = self.declared_mod() {
+            ui.author = ui.author.or_else(|| item.about.author.clone());
+            ui.version = ui.version.or_else(|| item.about.version.clone());
+        }
 
         let kind_str = format!("{:?}", fm.kind); // "Car" | "Track"
         let brand = ui.brand.clone().unwrap_or_default();
@@ -350,29 +397,33 @@ impl Filing<'_> {
                         host_id,
                         self.fm.kind.into(),
                         &self.fm.dir,
-                        self.archive_name,
+                        self.label(),
                     )? {
                         if !l.is_skeleton() {
+                            self.learn_layer(&l.id);
                             return Ok(Some(ImportedMod {
                                 host_id: Some(host_id.clone()),
                                 ..incoming.fragment_report("PARKED")
                             }));
                         }
                     }
-                    let (_, resources_extracted) = layers::store_layer(
+                    let (layer_id, resources_extracted) = layers::store_layer(
                         self.conn,
                         self.library,
                         host_id,
                         self.fm.kind.into(),
-                        &layer_name(self.fm, self.archive_name),
+                        &self.layer_folder(),
                         &self.fm.dir,
                         self.copy,
                         &DiffStats::default(),
-                        self.archive_name,
+                        self.label(),
                         incoming.res_mode,
                     )?;
+                    let optional = self.settle_layer(&layer_id)?;
                     return Ok(Some(ImportedMod {
                         resources_extracted,
+                        optional,
+                        layer_id: Some(layer_id),
                         host_id: Some(host_id.clone()),
                         ..incoming.fragment_report("PARKED")
                     }));
@@ -456,6 +507,15 @@ impl Filing<'_> {
             Some("extension") => ImportClass::Extension,
             // Asked about a layer already here: a layer it is.
             Some(d) if d == LAYER_ADD_DECISION || d.starts_with(LAYER_REPLACE_DECISION) => ImportClass::Extension,
+            // The manifest says it is that mod's next version (PITBOX§6.2) —
+            // unless someone else signs it. Base content is never replaced.
+            _ if self.declared_mod().is_some() && !existing.is_stock => {
+                if self.same_author_as_active(incoming, existing)? {
+                    ImportClass::Update
+                } else {
+                    ImportClass::Ambiguous
+                }
+            }
             _ => class,
         };
         // Sauf pour un fragment (§4.3bis) : **jamais** de mise à jour. Il n'a
@@ -482,6 +542,18 @@ impl Filing<'_> {
             // Import en masse : défaut sûr = extension (jamais destructif).
             ImportClass::Ambiguous => self.as_layer(incoming, diff).map(Some),
         }
+    }
+
+    fn same_author_as_active(&self, incoming: &Incoming, existing: &ModRow) -> Result<bool, String> {
+        let version = match &existing.active_version_id {
+            Some(id) => crate::overlay::get_version(self.conn, id).map_err(|e| e.to_string())?,
+            None => None,
+        };
+        let known = version.and_then(|v| v.author);
+        Ok(crate::overlay::same_author(
+            known.as_deref(),
+            incoming.ui.author.as_deref(),
+        ))
     }
 
     /// The incoming files compared with the base game's own folder for this
@@ -547,14 +619,7 @@ impl Filing<'_> {
             source_name: incoming.source_name.clone(),
             ..incoming.counted(outcome, diff)
         };
-        let twin = layers::twin_of(
-            self.conn,
-            self.library,
-            id_interne,
-            kind,
-            &self.fm.dir,
-            self.archive_name,
-        )?;
+        let twin = layers::twin_of(self.conn, self.library, id_interne, kind, &self.fm.dir, self.label())?;
         let likely = match twin {
             // It followed its host into the showcase and comes back into its
             // own row (ESPACE§7.5): same id, name, notes, place in the order
@@ -564,10 +629,37 @@ impl Filing<'_> {
                 self.refill(incoming, &layer, diff)?;
                 return Ok(about("LAYER_REHYDRATED", None));
             }
-            Twin::Same(_) => return Ok(about("LAYER_DUPLICATE", None)),
+            Twin::Same(layer) => {
+                self.learn_layer(&layer.id);
+                return Ok(about("LAYER_DUPLICATE", None));
+            }
             Twin::Likely(l) => Some(l),
             Twin::None => None,
         };
+        // Same identifier in the manifest: that layer's next version, whatever
+        // its files and its name became (PITBOX§6.2). Two identifiers: two
+        // works, however alike.
+        let mut likely = likely;
+        if let Some(item) = self.declared_layer() {
+            let text = |e: rusqlite::Error| e.to_string();
+            let known = crate::overlay::known_as(self.conn, EntityKind::Layer, item).map_err(text)?;
+            let layer = crate::overlay::list_layers(self.conn, id_interne, kind)
+                .map_err(text)?
+                .into_iter()
+                .find(|l| known.as_ref() == Some(&l.id));
+            if let Some(layer) = layer {
+                self.refill(incoming, &layer, diff)?;
+                return Ok(about("LAYER_REPLACE", diff));
+            }
+            if let Some(l) = &likely {
+                let uid = crate::overlay::content_about(self.conn, EntityKind::Layer, &l.layer_id)
+                    .map_err(text)?
+                    .uid;
+                if uid.is_some_and(|uid| uid != item.id) {
+                    likely = None;
+                }
+            }
+        }
         if let Some(target) = self.decision.and_then(|d| d.strip_prefix(LAYER_REPLACE_DECISION)) {
             let layer = crate::overlay::list_layers(self.conn, id_interne, kind)
                 .map_err(|e| e.to_string())?
@@ -583,12 +675,15 @@ impl Filing<'_> {
                 ..about("LAYER_TWIN", diff)
             });
         }
-        let (_, resources_extracted) = self.store_layer(incoming, diff)?;
+        let (layer_id, resources_extracted) = self.store_layer(incoming, diff)?;
+        let optional = self.settle_layer(&layer_id)?;
         // Couche active par défaut : composer tout de suite pour qu'elle
         // apparaisse en jeu (§4.4). Best-effort, comme auto_activate.
         self.recompose(id_interne);
         Ok(ImportedMod {
             resources_extracted,
+            optional,
+            layer_id: Some(layer_id),
             twin: likely.filter(|_| !self.block_ambiguous),
             ..about("EXTENSION", diff)
         })
@@ -608,12 +703,37 @@ impl Filing<'_> {
             layer,
             &self.fm.dir,
             &diff.unwrap_or_default(),
-            self.archive_name,
+            self.label(),
             incoming.res_mode,
             !self.copy,
         )?;
+        self.learn_layer(&layer.id);
         self.recompose(&incoming.id_interne);
         Ok(())
+    }
+
+    fn learn_layer(&self, layer_id: &str) {
+        if let Some(item) = self.declared_layer() {
+            crate::overlay::learn_about(self.conn, EntityKind::Layer, layer_id, item);
+        }
+    }
+
+    /// Keeps what the manifest says of a new layer, and leaves an option off
+    /// until the user turns it on. Returns whether it is one.
+    fn settle_layer(&self, layer_id: &str) -> Result<bool, String> {
+        self.learn_layer(layer_id);
+        let optional = self.declared_layer().is_some_and(|i| i.optional);
+        if optional {
+            crate::overlay::set_layer_active(self.conn, layer_id, false).map_err(|e| e.to_string())?;
+        }
+        Ok(optional)
+    }
+
+    fn layer_folder(&self) -> String {
+        match self.declared_layer() {
+            Some(item) => crate::share::pack::file_name(&item.name),
+            None => layer_name(self.fm, self.archive_name),
+        }
     }
 
     fn recompose(&self, id: &str) {
@@ -630,11 +750,11 @@ impl Filing<'_> {
             self.library,
             &incoming.id_interne,
             self.fm.kind.into(),
-            &layer_name(self.fm, self.archive_name),
+            &self.layer_folder(),
             &self.fm.dir,
             self.copy,
             diff.as_ref().unwrap_or(&DiffStats::default()),
-            self.archive_name,
+            self.label(),
             incoming.res_mode,
         )
     }

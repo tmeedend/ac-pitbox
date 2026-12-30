@@ -202,6 +202,7 @@ pub fn sub_exists(conn: &Connection, sub_type: &str, parent_id: &str, name: &str
 }
 
 pub fn delete_sub_mod(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    delete_content_about(conn, crate::usermeta::EntityKind::SubMod, id)?;
     conn.execute("DELETE FROM sub_mods WHERE id = ?1", [id])?;
     Ok(())
 }

@@ -199,6 +199,7 @@ pub fn set_layer_priority(conn: &Connection, id: &str, priority: i64) -> rusqlit
 }
 
 pub fn delete_layer(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    delete_content_about(conn, crate::usermeta::EntityKind::Layer, id)?;
     conn.execute("DELETE FROM layers WHERE id = ?1", [id])?;
     Ok(())
 }

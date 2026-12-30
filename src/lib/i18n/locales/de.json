@@ -772,10 +772,7 @@
     "showroom": "In AC Showroom öffnen",
     "showroomLaunching": "Wird gestartet…",
     "showroomLoading": "AC Showroom wird geöffnet…",
-    "exporting": "Wird exportiert…",
-    "export": "⤓ Exportieren",
     "openFolder": "⤴ Ordner öffnen",
-    "exportSuccess": "✓ Archiv erstellt: {count} Element(e) enthalten.",
     "uninstallConfirm": "Pack „{pack}“ deinstallieren? Die {count} Mods dieses Packs werden gelöscht (Dateien + Bibliothek). Das lässt sich nicht rückgängig machen.",
     "uninstallTitle": "Pack deinstallieren",
     "exportDirTitle": "Exportordner",
@@ -1526,7 +1523,7 @@
     "soundCount": "{count} Sound(s)",
     "subsAttached": "+ {parts} zugeordnet",
     "optionalTitle": "Optionale Komponenten",
-    "optionalNote": "Vom Autor getrennt geliefert, und sie ersetzen Dateien des Basisspiels.",
+    "optionalNote": "Vom Autor separat geliefert, inaktiv gelassen.",
     "optionalReplaces": "ersetzt {count} Spieldatei(en)",
     "optionalInstall": "Installieren",
     "optionalSkip": "Überspringen",
@@ -1609,7 +1606,9 @@
     "fragmentRest": "{count} weitere zu entscheiden",
     "summarySkipped": ", {skipped} übersprungen",
     "outcomeRehydrated": "Dateien wiederhergestellt",
-    "rehydratedMissing": "{count} erwartete Datei(en) fehlen"
+    "rehydratedMissing": "{count} erwartete Datei(en) fehlen",
+    "addonsUpdated": "Aktualisiert: {count} Sound(s), Skin(s) oder andere Mod(s)",
+    "addonsSame": "Bereits vorhanden, identisch: {count} Sound(s), Skin(s) oder andere Mod(s)"
   },
   "bulkImport": {
     "analyzing": "Ordner wird analysiert…",
@@ -1884,7 +1883,6 @@
     "modNotFound": "Mod nicht gefunden.",
     "modUnknown": "Unbekannte Mod.",
     "noActiveVersion": "Keine aktive Version.",
-    "noActiveVersionToExport": "Keine aktive Version zum Exportieren.",
     "noContentInArchive": "Im Quellarchiv wurde kein Fahrzeug- oder Streckeninhalt gefunden.",
     "noKeptArchive": "Für diese Mod wurde kein Quellarchiv aufbewahrt.",
     "notADirectory": "Dieser Pfad ist kein Ordner.",
@@ -1984,7 +1982,9 @@
     "championshipHasResults": "Eine Session hat bereits ein Ergebnis: Die Saison wird kein Entwurf mehr.",
     "championshipFrozenRoundPlace": "Dieser Lauf hat ein Ergebnis: Datum und Strecke bleiben.",
     "championshipFrozenSession": "Diese Session wurde gefahren: Sie behält ihre Dauer.",
-    "championshipFrozenFinished": "Die Saison ist beendet: Nur Name, Beschreibung und Musik lassen sich noch ändern."
+    "championshipFrozenFinished": "Die Saison ist beendet: Nur Name, Beschreibung und Musik lassen sich noch ändern.",
+    "shareProtected": "Dieser Mod ist von seinem Autor geschützt: Er lässt sich nicht exportieren.",
+    "archiveIsPitbox": "Dieses Archiv enthält Elemente, die nur Pit Box liest (Meisterschaft, Starterfeld…). Importiere es als .pitbox-Datei."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -4271,5 +4271,30 @@
     "dismiss": "Ignorieren",
     "busy": "Eine Liste wird heruntergeladen: warte, bis sie fertig ist, bevor du eine andere öffnest.",
     "fileFilter": "Textdatei"
+  },
+  "share": {
+    "kind": {
+      "layer": "Layer",
+      "sound": "Sound",
+      "skin": "Skin",
+      "other": "Anderer Mod"
+    },
+    "contentTitle": "Als .zip exportieren",
+    "contentExtras": "Mit exportieren, jeweils für sich",
+    "contentDone": "Archiv erstellt: {count} Element(e) enthalten.",
+    "version": "Version",
+    "pageUrl": "Mod-Seite",
+    "updateUrl": "Update-Link",
+    "madeFor": "Gemacht für",
+    "optional": "Optional: erst nach dem Aktivieren installiert",
+    "aboutTitle": "Autor und Links",
+    "rightsConfirm": "Darfst du diese Mods weitergeben? Ihre Autoren müssen es erlauben.",
+    "warn": {
+      "noGame": "Kein Spielordner eingestellt: Fahrer, Schriften und Konfigurationen wurden nicht gesucht.",
+      "packedData": "{name} konnte nicht gelesen werden: Ein Fahrer oder eine Schrift fehlt vielleicht.",
+      "driver": "Fahrer nicht gefunden: {name}",
+      "crew": "Boxencrew nicht gefunden: {name}",
+      "protected": "Geschützte Datei, ausgelassen: {name}"
+    }
   }
 }

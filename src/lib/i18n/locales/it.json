@@ -772,10 +772,7 @@
     "showroom": "Apri in AC Showroom",
     "showroomLaunching": "Avvio…",
     "showroomLoading": "Apertura di AC Showroom…",
-    "exporting": "Esportazione…",
-    "export": "⤓ Esporta",
     "openFolder": "⤴ Apri la cartella",
-    "exportSuccess": "✓ Archivio creato: {count} elementi inclusi.",
     "uninstallConfirm": "Disinstallare il pack « {pack} »? Le {count} mod di questo pack verranno eliminate (file + libreria). L'operazione è irreversibile.",
     "uninstallTitle": "Disinstalla il pack",
     "exportDirTitle": "Cartella di esportazione",
@@ -1526,7 +1523,7 @@
     "soundCount": "{count} suoni",
     "subsAttached": "+ {parts} collegati",
     "optionalTitle": "Componenti facoltativi",
-    "optionalNote": "Forniti a parte dall'autore, e sostituiscono file del gioco base.",
+    "optionalNote": "Forniti a parte dall’autore, lasciati inattivi.",
     "optionalReplaces": "sostituisce {count} file del gioco",
     "optionalInstall": "Installa",
     "optionalSkip": "Salta",
@@ -1609,7 +1606,9 @@
     "fragmentRest": "altri {count} da decidere",
     "summarySkipped": ", {skipped} saltati",
     "outcomeRehydrated": "File recuperati",
-    "rehydratedMissing": "{count} file attesi mancanti"
+    "rehydratedMissing": "{count} file attesi mancanti",
+    "addonsUpdated": "Aggiornati: {count} suono/i, skin o altro/i mod",
+    "addonsSame": "Già presenti, identici: {count} suono/i, skin o altro/i mod"
   },
   "bulkImport": {
     "analyzing": "Analisi della cartella…",
@@ -1884,7 +1883,6 @@
     "modNotFound": "Mod non trovata.",
     "modUnknown": "Mod sconosciuta.",
     "noActiveVersion": "Nessuna versione attiva.",
-    "noActiveVersionToExport": "Nessuna versione attiva da esportare.",
     "noContentInArchive": "Nessun contenuto auto o circuito trovato nell'archivio di origine.",
     "noKeptArchive": "Per questa mod non è stato conservato alcun archivio di origine.",
     "notADirectory": "Questo percorso non è una cartella.",
@@ -1984,7 +1982,9 @@
     "championshipHasResults": "Una sessione ha già un risultato: la stagione non torna più in bozza.",
     "championshipFrozenRoundPlace": "Questa tappa ha un risultato: data e circuito restano.",
     "championshipFrozenSession": "Questa sessione è stata corsa: mantiene la sua durata.",
-    "championshipFrozenFinished": "La stagione è finita: cambiano solo nome, descrizione e musica."
+    "championshipFrozenFinished": "La stagione è finita: cambiano solo nome, descrizione e musica.",
+    "shareProtected": "Questo mod è protetto dal suo autore: non si può esportare.",
+    "archiveIsPitbox": "Questo archivio contiene elementi propri di Pit Box (campionato, griglia…). Importalo come file .pitbox."
   },
   "pack": {
     "tabMembers": "Mod",
@@ -4271,5 +4271,30 @@
     "dismiss": "Ignora",
     "busy": "Un elenco è in download: attendi la fine prima di aprirne un altro.",
     "fileFilter": "File di testo"
+  },
+  "share": {
+    "kind": {
+      "layer": "Layer",
+      "sound": "Suono",
+      "skin": "Skin",
+      "other": "Altro mod"
+    },
+    "contentTitle": "Esporta come .zip",
+    "contentExtras": "Esporta insieme, ciascuno a parte",
+    "contentDone": "Archivio creato: {count} elemento/i incluso/i.",
+    "version": "Versione",
+    "pageUrl": "Pagina del mod",
+    "updateUrl": "Link di aggiornamento",
+    "madeFor": "Fatto per",
+    "optional": "Opzionale: installato solo dopo l’attivazione",
+    "aboutTitle": "Autore e link",
+    "rightsConfirm": "Puoi condividere questi mod? I loro autori devono permetterlo.",
+    "warn": {
+      "noGame": "Cartella del gioco non impostata: piloti, font e configurazioni non sono stati cercati.",
+      "packedData": "Impossibile leggere {name}: potrebbe mancare un pilota o un font.",
+      "driver": "Pilota non trovato: {name}",
+      "crew": "Squadra ai box non trovata: {name}",
+      "protected": "File protetto, escluso: {name}"
+    }
   }
 }

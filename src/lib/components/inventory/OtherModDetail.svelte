@@ -14,6 +14,8 @@
   import ResourcesBlock from "$lib/components/detail/ResourcesBlock.svelte";
   import FicheHeader from "$lib/components/detail/FicheHeader.svelte";
   import NoteBlock from "$lib/components/detail/NoteBlock.svelte";
+  import AboutBlock from "$lib/components/share/AboutBlock.svelte";
+  import { openContentExport } from "$lib/share/pending.svelte";
   import { bodyThumb, requestBodyThumb } from "$lib/driver/driverThumbs.svelte";
   import { splitProvenance } from "$lib/detail/provenance";
   import AddonShowcaseBanner from "./AddonShowcaseBanner.svelte";
@@ -106,6 +108,7 @@
         onclick: ontoggle,
         disabled: busy || freed,
       },
+      { label: t("share.export"), onclick: () => openContentExport("OTHER", row.id), disabled: freed },
       { label: t("common.delete"), onclick: ondelete, disabled: busy, danger: true },
     ]}
   />
@@ -145,6 +148,8 @@
   {/if}
 
   <NoteBlock value={row.notes_user} onsave={onnote} />
+
+  <AboutBlock entity="OTHER" id={row.id} />
 
   <dl class="meta">
     <div>

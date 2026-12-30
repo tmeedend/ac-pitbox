@@ -16,10 +16,12 @@
 //! asking before storing an element whose host is missing (§4.3bis), where a
 //! host's folders are, and removal.
 
+mod declared;
 mod skins;
 mod sounds;
 mod track_skins;
 
+pub use declared::import_declared;
 pub(crate) use skins::project_attached;
 pub use skins::{repair_projections, skin_detail, skin_folder, RepairReport, SkinDetail};
 pub use sounds::{activate_sound, recover_interrupted_swaps, restore_sound, settle_sound_versions, SoundOff};
@@ -78,6 +80,17 @@ pub struct SubImported {
     pub awaiting_decision: bool,
     /// Fichiers annexes redirigés vers le dossier ressources (§4.5.2).
     pub resources_extracted: usize,
+    pub change: SubChange,
+}
+
+/// What an import did of a skin or a sound. Only one a `pitbox.json` declares
+/// is recognised as anything else than added (PITBOX§6.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SubChange {
+    Added,
+    Updated,
+    AlreadyHere,
 }
 
 /// Ce que l'import a le droit de ranger quand l'hôte d'un sous-élément manque
