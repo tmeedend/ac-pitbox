@@ -276,9 +276,9 @@ seul un dossier dont le nom n'en porte aucune s'affiche tel qu'il est écrit.
 ### 5.2 Les anomalies remontent
 
 Une manche dont le circuit a été désinstallé, dont la voiture manque, ou dont le
-plan météo ne tient pas (§13) porte sa marque **sur sa carte**, et l'entrée du
-championnat dans le rail porte la marque de la première. On ne découvre pas au
-lancement qu'une manche est impossible.
+plan météo ne tient pas (§13) porte sa marque **sur sa carte**, et la liste des
+championnats dit ce qui bloque (§14.1). On ne découvre pas au lancement qu'une
+manche est impossible. L'entrée du rail, elle, n'en dit rien.
 
 **Le contenu manquant se liste une fois, au niveau du championnat** : chaque
 circuit, layout, voiture et livrée absents de la bibliothèque, avec le nombre
@@ -1229,10 +1229,8 @@ toute photo**, même blanche : au moins 4,5:1 de contraste.
 
 ### 14.1 L'entrée
 
-La marque de l'entrée dans le rail se calcule sans la météo : elle ne lit aucun
-contexte de lancement. Un championnat terminé ne la porte pas.
-
-`Championnats` dans le rail, sous `Session`. **La saison en
+`Championnats` dans le rail, sous `Session`, sans pastille d'alerte : sa seule
+marque est celle d'une saison en piste (§14.4). **La saison en
 cours** ouvre la liste, dans le bandeau (§14) : la prochaine manche, son circuit, ses jours et
 leur ciel ; la place du joueur, ses points, son écart au premier de la table
 qu'il suit (celle de sa classe en multiclasse) ; le dernier résultat d'une

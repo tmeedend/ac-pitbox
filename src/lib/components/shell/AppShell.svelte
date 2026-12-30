@@ -38,7 +38,7 @@
   import { getConfig, validateConfig } from "$lib/config";
   import { storyUnlocked } from "$lib/story/access";
   import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
-  import { championshipAlert, refreshChampionships } from "$lib/championship/state.svelte";
+  import { refreshChampionships } from "$lib/championship/state.svelte";
   import { liveLaunch, refreshLive } from "$lib/championship/live.svelte";
   import { gameSession } from "$lib/launch/gameSession.svelte";
 
@@ -110,14 +110,14 @@
       .then((rows) => (othersAlert = rows.some((o) => o.conflicts.length > 0)))
       .catch(() => (othersAlert = false));
   });
-  // A season under way with a round that cannot run (CHAMP§5.2): a track
-  // removed from the library, a car gone. Read again when the library changes.
+  // What blocks a season follows the library (CHAMP§5.2): a track removed, a
+  // car gone. The list is read again when it changes.
   $effect(() => {
     libraryVersion();
     untrack(() => void refreshChampionships());
   });
   $effect(() => {
-    alerts = { others: othersAlert, championships: FEATURE_CHAMPIONSHIPS && championshipAlert() };
+    alerts = { others: othersAlert };
   });
   // A championship start in the game (CHAMP§14.4): read from the journal at
   // each change of the game's phase, marked on the rail's entry.
