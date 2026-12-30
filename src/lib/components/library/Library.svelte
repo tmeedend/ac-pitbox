@@ -51,7 +51,7 @@
   import { carPicture, wantsGridThumb } from "$lib/gridthumbs/gridThumbs.svelte";
   import { CardThumbs, queueBehind } from "$lib/gridthumbs/cardThumbs";
   import { gridThumbsOn, presetFor, renderTemplate } from "$lib/gridthumbs/gridThumbPrefs.svelte";
-  import { buildModContextItems, type ModContextItem } from "$lib/library/modContextActions";
+  import { buildModContextItems, deleteItem, type ModContextItem } from "$lib/library/modContextActions";
   import { canRenderInGame, requestInGame, type InGameCar } from "$lib/gridthumbs/inGame.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
@@ -448,7 +448,8 @@
   }
   // Le menu porte sur toute la sélection quand le mod visé en fait partie
   // (§6.3ter). C'est le chemin principal des actions groupées : le panneau du
-  // bas ne garde que ce qu'un menu ne peut pas porter — un champ de saisie.
+  // bas ne garde que ce qu'un menu ne peut pas porter — un champ de saisie —,
+  // plus « Supprimer… ».
   const contextTargets = $derived.by(() => {
     if (!ctxMenu) return [];
     if (selectedIds.size >= 2 && selectedIds.has(ctxMenu.card.id_interne)) {
@@ -792,6 +793,38 @@
     window.addEventListener("keydown", onSelectAll);
     return () => window.removeEventListener("keydown", onSelectAll);
   });
+
+  /** "Delete…" for the group selection. Only what is displayed: a mod hidden
+   * by a filter since it was selected is never deleted unseen. */
+  const selectionDeletion = $derived(
+    deleteItem(
+      sorted.filter((c) => selectedIds.has(c.id_interne)),
+      refresh,
+    ),
+  );
+
+  // Delete key = the same confirmation as the menu, on the selection or, with
+  // none, on the highlighted card.
+  $effect(() => {
+    function onDelete(e: KeyboardEvent) {
+      if (e.key !== "Delete" || e.repeat || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;
+      // Anything laid over the list keeps the key: a sheet (its captures have
+      // their own Delete), a menu, a window, the gamepad panel.
+      if (nav.openFull || nav.openPack || nav.overCar || nav.inputCapture || ctxMenu) return;
+      if (isTypingTarget(e) || document.querySelector('[aria-modal="true"]')) return;
+      const item = selectedIds.size
+        ? selectionDeletion
+        : deleteItem(
+            sorted.filter((c) => c.id_interne === effectiveId),
+            refresh,
+          );
+      if (!item) return;
+      e.preventDefault();
+      item.onclick();
+    }
+    window.addEventListener("keydown", onDelete);
+    return () => window.removeEventListener("keydown", onDelete);
+  });
 </script>
 
 <div class="library">
@@ -1104,6 +1137,7 @@
     <BulkEditPanel
       ids={[...selectedIds]}
       cards={typed.filter((c) => selectedIds.has(c.id_interne))}
+      deletion={selectionDeletion}
       onclose={() => (selectedIds = new Set())}
       onchange={refresh}
     />

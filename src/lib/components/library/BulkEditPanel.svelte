@@ -5,16 +5,18 @@
   //
   // Il ne garde que **ce qu'un menu contextuel ne peut pas porter** : un champ
   // de saisie (catégorie, tag) et une paire de boutons sans argument (favori).
-  // Activer, désactiver, supprimer, exporter et « envoyer en adversaires »
-  // sont partis au clic droit, qui agit désormais sur toute la sélection —
-  // deux endroits pour la même action, c'était un endroit de trop pour la
-  // chercher. La progression et le rapport d'un lot vivent dans la pile de
+  // Activer, désactiver, exporter et « envoyer en adversaires » sont partis au
+  // clic droit, qui agit désormais sur toute la sélection — deux endroits pour
+  // la même action, c'était un endroit de trop pour la chercher. Seule
+  // exception, « Supprimer… », aux deux : on ne pensait pas au clic droit.
+  // La progression et le rapport d'un lot vivent dans la pile de
   // notifications (`BulkToasts`), pas ici : un rapport enfermé dans ce panneau
   // partait avec lui.
   //
   // N'expose que les champs communs à tout mod — jamais ceux propres à un type
   // (specs voiture, skin piloté, version active), réservés à la fiche détail.
   import type { ModCard } from "$lib/library/library";
+  import type { ModContextItem } from "$lib/library/modContextActions";
   import { bulkSetFavorite, bulkAddTag, bulkRemoveTag } from "$lib/library/bulkEdit";
   import { applyCategoryOp, listCategoryChoices, type CategoryOp } from "$lib/library/categoryDecision";
   import { className } from "$lib/library/carClasses.svelte";
@@ -26,10 +28,12 @@
   interface Props {
     ids: string[];
     cards: ModCard[];
+    /** The context menu's own "Delete…", `null` when nothing can be deleted. */
+    deletion: ModContextItem | null;
     onclose: () => void;
     onchange: () => void;
   }
-  let { ids, cards, onclose, onchange }: Props = $props();
+  let { ids, cards, deletion, onclose, onchange }: Props = $props();
 
   let busy = $state(false);
   let error = $state("");
@@ -88,6 +92,9 @@
         <li>{c.display_name ?? c.id_interne}</li>
       {/each}
     </ul>
+    {#if deletion}
+      <button class="btn" type="button" onclick={deletion.onclick} disabled={busy}>{deletion.label}</button>
+    {/if}
     <button class="btn-ghost close" type="button" onclick={onclose} title={t("bulkEdit.clearTooltip")}>✕</button>
   </header>
 

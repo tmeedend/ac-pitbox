@@ -8,7 +8,8 @@
 // Le menu agit sur une **sélection**, pas sur une carte : clic droit sur un
 // mod déjà sélectionné à plusieurs, et l'action porte sur tout le lot (§6.3ter).
 // C'est ce qui permet au panneau de sélection groupée de se limiter à ce qu'un
-// menu ne peut pas porter — un champ de saisie (catégorie, tag).
+// menu ne peut pas porter — un champ de saisie (catégorie, tag) —, plus
+// « Supprimer… », que le clic droit seul cachait trop.
 import { activateMod, deactivateMod, openModFolder } from "./library";
 import { openContentExport } from "$lib/share/pending.svelte";
 import { bulkActivate, bulkDeactivate, bulkExport } from "./bulkEdit";
