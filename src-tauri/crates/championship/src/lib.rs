@@ -32,6 +32,7 @@
 
 pub mod ballast;
 pub mod calendar;
+pub mod caution_speeds;
 pub mod champ;
 pub mod classes;
 pub mod classify;

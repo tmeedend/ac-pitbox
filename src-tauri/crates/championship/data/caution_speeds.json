@@ -1,0 +1,42 @@
+{
+  "sources": [
+    "https://www.newsbreak.com/speedway-digest-509602/5072013255955-2027-nascar-cup-series-stage-lengths-pit-road-speeds-track-length-and-qualifying-format",
+    "https://www.nbcsports.com/nascar/news/2018-pit-road-pace-car-speeds-for-every-nascar-track"
+  ],
+  "tracks": [
+    { "names": ["daytona"], "mph": 70 },
+    { "names": ["talladega"], "mph": 70 },
+    { "names": ["pocono"], "mph": 70 },
+    { "names": ["michiganinternational", "michiganspeedway"], "mph": 65 },
+    { "names": ["autoclub", "californiaspeedway", "fontana"], "mph": 65 },
+    { "names": ["atlantamotor", "atlantaspeedway", "echopark"], "mph": 55 },
+    { "names": ["lasvegasmotor", "lasvegasspeedway"], "mph": 55 },
+    { "names": ["texasmotor", "texasspeedway"], "mph": 55 },
+    { "names": ["kansasspeedway"], "mph": 55 },
+    { "names": ["charlottemotor", "charlottespeedway", "lowesmotor"], "mph": 55 },
+    { "names": ["nashvillesuperspeedway"], "mph": 55 },
+    { "names": ["chicagoland"], "mph": 55 },
+    { "names": ["indianapolis"], "mph": 55 },
+    { "names": ["homestead"], "mph": 55 },
+    { "names": ["kentuckyspeedway"], "mph": 55 },
+    { "names": ["phoenixraceway", "phoenixinternational", "ismraceway"], "mph": 50 },
+    { "names": ["darlington"], "mph": 50 },
+    { "names": ["gateway", "worldwidetechnology"], "mph": 50 },
+    { "names": ["newhampshiremotor", "newhampshireinternational", "loudon"], "mph": 50 },
+    { "names": ["dovermotor", "doverinternational", "doverdowns", "doverspeedway"], "mph": 45 },
+    { "names": ["iowaspeedway"], "mph": 45 },
+    { "names": ["richmondraceway", "richmondinternational"], "mph": 45 },
+    { "names": ["bristolmotor", "bristolspeedway"], "mph": 35 },
+    { "names": ["martinsville"], "mph": 35 },
+    { "names": ["northwilkesboro"], "mph": 35 },
+    { "names": ["eldora"], "mph": 30 },
+    { "names": ["bowmangray"], "mph": 20 },
+    { "names": ["circuitoftheamericas", "cota"], "mph": 45, "road_course": true },
+    { "names": ["sonoma", "searspoint", "infineonraceway"], "mph": 45, "road_course": true },
+    { "names": ["watkinsglen"], "mph": 45, "road_course": true },
+    { "names": ["roadamerica"], "mph": 45, "road_course": true },
+    { "names": ["midohio"], "mph": 45, "road_course": true },
+    { "names": ["canadiantire", "mosport"], "mph": 45, "road_course": true },
+    { "names": ["charlotteroval", "charlotteroad"], "mph": 45, "road_course": true }
+  ]
+}

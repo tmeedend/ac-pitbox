@@ -327,6 +327,7 @@ local function report()
     local e = events[k]
     if e.kind == 'formation' then phase = 'Formation lap' end
     if e.kind == 'safety_car' then phase = e.reason == 'stage' and 'Caution: stage' or 'Safety car' end
+    if e.kind == 'virtual_safety_car' then phase = 'Virtual safety car' end
     if e.kind == 'green' then phase = nil end
   end
   seenEvents = #events

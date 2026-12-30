@@ -319,7 +319,19 @@ pub struct SafetyCar {
     /// Once the pit road opens, the cars on the leader's lap use it first
     /// and the lapped ones wait for the last of them (stock car, DISC§16).
     pub lapped_wait: bool,
+    /// How much longer than at the race pace a neutralised lap takes.
+    pub slower_percent: u32,
+    /// A short incident brings the virtual one (Grand Prix from 2015).
+    #[serde(rename = "virtual")]
+    pub virtual_first: bool,
+    /// The speed published for the round's circuit (stock car), which the
+    /// launch sets (`caution_speeds`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mph: Option<u32>,
 }
+
+/// 30 to 40 % in the sources, for a Grand Prix (DISC§6.4): the middle.
+pub const SAFETY_CAR_SLOWER_PERCENT: u32 = 35;
 
 /// One sanction of the mandatory stop, as the real regulations give it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -602,6 +614,9 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             pits_closed: p.safety_car_pits_closed.unwrap_or(false),
             lapped: p.safety_car_lapped.unwrap_or_default(),
             lapped_wait: p.safety_car_lapped_wait.unwrap_or(false),
+            slower_percent: p.safety_car_slower_percent.unwrap_or(SAFETY_CAR_SLOWER_PERCENT),
+            virtual_first: p.virtual_safety_car.unwrap_or(false),
+            mph: None,
         }),
         american: judged.american,
         stock_car: judged.stock_car,

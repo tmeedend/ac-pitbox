@@ -448,6 +448,8 @@ export interface JudgedParams {
   safety_car_pits_closed?: boolean | null;
   /** Safety car: what becomes of the lapped cars; they stay when absent. */
   safety_car_lapped?: SafetyCarLapped | null;
+  /** Safety car: a virtual one first, for a short incident. */
+  virtual_safety_car?: boolean | null;
 }
 
 /** What the minimum of a mandatory stop measures (DISC§6.1). */
@@ -911,7 +913,7 @@ export interface RaceSanctions {
   jump_start?: "drive_through" | "graduated" | "drive_through_or_stop_and_go" | "minute_added" | "stop_and_go";
   rolling_start: boolean;
   stages?: number[];
-  safety_car?: { pits_closed: boolean; lapped: SafetyCarLapped };
+  safety_car?: { pits_closed: boolean; lapped: SafetyCarLapped; virtual?: boolean };
   pit_lane_speed: boolean;
   refuelling_banned: boolean;
   tyre_change_banned: boolean;

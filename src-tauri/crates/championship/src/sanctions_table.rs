@@ -93,7 +93,17 @@ fn neutralised(s: &Sanctions, u: Unsourced) -> String {
         "aucune".into()
     };
     base = star(base, u, Cell::Neutralised);
-    if s.safety_car.is_some() {
+    if let Some(car) = s.safety_car {
+        // Sourced for the Grand Prix of the virtual safety car's years and,
+        // circuit by circuit, for the stock car: the other series borrow it.
+        base.push_str(&match (s.stock_car, car.virtual_first) {
+            (true, _) => " ; à la vitesse publiée du circuit".to_string(),
+            (_, true) => format!(
+                " ; tour {} % plus long ; virtuelle pour un incident court",
+                car.slower_percent
+            ),
+            _ => format!(" ; tour {} % plus long*", car.slower_percent),
+        });
         let pass = if s.safety_car_stop_and_go {
             "stop-go de 10 s"
         } else {

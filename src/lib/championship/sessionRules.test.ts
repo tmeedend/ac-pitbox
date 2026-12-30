@@ -101,6 +101,8 @@ describe("ruleLines", () => {
       sanctions: { ...judgedNothing, safety_car: { pits_closed: true, lapped: "lucky_dog" } },
     };
     expect(keys(race)).toEqual(["safetyCarPitsClosed", "lappedLuckyDog"]);
+    race.sanctions!.safety_car!.virtual = true;
+    expect(keys(race), "and the virtual one, where the season has it").toContain("virtualSafetyCar");
   });
 
   it("says several stops and the driver change they require", () => {

@@ -597,6 +597,7 @@
                         <span class="detail">
                           {t(p.safety_car_pits_closed ? "disciplines.sheet.safetyCarPitsClosed" : "disciplines.sheet.safetyCarPitsOpen")}
                           · {t(SAFETY_CAR_LAPPED_KEYS[p.safety_car_lapped ?? "stay"])}
+                          {#if p.virtual_safety_car}· {t("disciplines.sheet.virtualSafetyCar")}{/if}
                         </span>
                       {/if}
                       {#if k === "fuel_allocation"}

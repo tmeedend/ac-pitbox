@@ -150,7 +150,9 @@ Réglages : **GT**, **GT — endurance**, session de course, **8** tours, ×5.
 - [ ] Tour de formation : « Formation lap: hold your place, green on the line », Pace montre la vitesse.
 - [ ] Au passage de la ligne : « Green flag » en grand au centre.
 - [ ] Pit stop ouverte ; le compte des tours restants ne dépasse jamais la fin de course.
-- [ ] **Call the safety car** (fenêtre Pit Box Referee) : « Safety car », Pace s’ouvre, puis retour au vert.
+- [ ] **Call the safety car** (fenêtre Pit Box Referee) : « Safety car », Pace s’ouvre avec la vitesse à tenir (un tour 35 % plus long que le rythme de course, plus 90 km/h), « Safety car in this lap » au début du dernier tour, puis retour au vert.
+- [ ] Au vert, toutes les IA reprennent leur rythme, dernières comprises.
+- [ ] En Grand Prix 2026, une voiture arrêtée sur la piste : « Virtual safety car », personne ne se regroupe, « Virtual safety car ending » puis le vert 12 s après. Arrêtée plus de 30 s : la vraie voiture de sécurité.
 - [ ] L’horloge du relais démarre au vert, pas pendant le tour de formation.
 - [ ] Ctrl+H : le relais passe au coéquipier, les messages de temps de conduite restent lisibles.
 
@@ -316,7 +318,7 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 
 ### J6 — Pénalités vues par le vrai jeu (10 min)
 
-- [ ] Faux départ : « Stop-go 10 s: box within 3 laps » ; le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
+- [ ] Faux départ : « Stop-go 10 s: box within 3 laps » ; 10 s à l’arrêt au stand le purgent. **Aucune bannière d’Assetto Corsa** ne s’affiche, à aucun moment.
 - [ ] Excès de vitesse dans la voie des stands : « Speeding in the pit lane: stop-go 10 s ».
 - [ ] Rouler les quatre roues sur un large vibreur, au-delà de la ligne blanche : ni Pit Box ni le jeu ne disent rien (le vibreur compte comme piste).
 - [ ] Quatre roues dans l’herbe ou le gravier, en course, saison qui compte les sorties (2016 et après) : « Track limits: warning 1 of 3 », et le jeu signale la coupe.
@@ -341,6 +343,10 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 Séance : **GT — endurance**, course courte avec voiture de sécurité.
 
 - [ ] Tour de formation et drapeau vert au bon moment.
+- [ ] **Call the safety car** : les IA roulent à la vitesse que montre Pace ; au vert, toutes accélèrent aussitôt.
+- [ ] En stock-car, la vitesse est celle que NASCAR publie pour le circuit (Daytona et Talladega 70 mph, Bristol 35).
+- [ ] Une IA coincée dans le gravier : 20 s plus tard, elle est à son stand et abandonne, sans voiture de sécurité.
+- [ ] Une IA arrêtée sur la piste : voiture de sécurité ; après une minute, l’IA est retirée et la course repart un tour plus tard.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.
 

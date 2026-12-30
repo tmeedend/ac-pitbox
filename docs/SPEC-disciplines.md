@@ -371,8 +371,10 @@ paramètre qu'il ne fixe pas garde la valeur du tableau ci-dessus, celle de sa
 saison ; un paramètre fixé sur une règle éteinte n'arbitre rien.
 
 **Un drive-through** se purge au passage suivant dans la voie des stands — un
-drive-through appelé alors qu'on y est déjà ne s'y purge pas — : le
-joueur le reçoit du jeu, une IA est appelée à s'arrêter ; l'annonce dit
+drive-through appelé alors qu'on y est déjà ne s'y purge pas — : une IA est
+appelée à s'arrêter, et **Pit Box juge seul que le joueur l'a purgé**. L'app
+ne demande jamais de pénalité au jeu, dont la bannière n'a ni notre aspect ni
+celui de l'époque ; l'annonce dit
 lequel est purgé, un passage pouvant en purger un et en valoir un autre. Non
 purgé à la fin de la course, il devient 20 s ajoutées. **Seule la course est jugée** ; une
 qualification seule et sa course d'un tour ne le sont pas. **Les sanctions
@@ -526,13 +528,31 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 
 | Moment | Comportement |
 | --- | --- |
-| Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation |
-| Neutralisation | les IA tenues à 90 km/h derrière le premier, chacune à distance de la voiture qu'elle suit ; trois tours du premier après un incident ou un appel, deux après une fin d'étape. Une IA n'attend pas une voiture arrêtée ou dans la voie des stands qu'elle a passée : elle suit la suivante qui roule |
+| Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation. « En piste » veut dire sur la piste elle-même : une voiture arrêtée hors de la piste n'y change rien |
+| Vitesse | un tour derrière elle dure 35 % de plus qu'au rythme de course mesuré des voitures (réglable dans les données) : une vitesse de pointe plafonnée, un virage pris moins vite ne ralentit pas. En stock-car, la vitesse que NASCAR publie pour le circuit ; un circuit absent de la liste en reçoit une selon sa longueur\*. Trop tôt pour avoir mesuré un rythme : 90 km/h |
+| Durée | tant que la piste n'est pas dégagée, puis la fin du tour du premier et un tour entier, annoncé « Safety car in this lap » ; deux tours après une fin d'étape. Une IA arrêtée sur la piste depuis une minute de neutralisation est retirée par les commissaires (retour au stand, abandon) ; la voiture du joueur, jamais |
+| Neutralisation | les IA tenues à cette vitesse derrière le premier, chacune à distance de la voiture qu'elle suit. Une IA n'attend pas une voiture arrêtée ou dans la voie des stands qu'elle a passée : elle suit la suivante qui roule |
 | File | menée par la première voiture qui roule (un premier arrêté ne la mène pas), puis les voitures dans l'ordre où elles roulent derrière elle ; une voiture devant elle sur la piste fait le tour pour rejoindre la fin de la file |
 | Stands | ouverts, ou fermés jusqu'au premier passage du premier sur la ligne : le joueur qui y entre est averti et prend un drive-through, que ce passage ne purge pas ; les IA, que l'app appelle elle-même au stand, ne sont pas jugées |
 | Retardés | ils gardent leur place ; ou tous reprennent leur tour ; ou seul le premier d'entre eux. Celui qui reprend son tour fait le tour pour rejoindre la fin de la file |
-| Relance | lancée : les IA relâchées ensemble quand le premier passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ. Le joueur qui mène la file tient lui-même l'allure : plus loin que 90 km/h ne le permet depuis la sortie (un dixième et 50 m de marge), il prend un drive-through à la relance |
+| Relance | lancée : **toutes** les IA relâchées ensemble, sans limite, quand le premier qui roule passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ. Le joueur qui mène la file tient lui-même l'allure : plus loin que la vitesse imposée ne le permet depuis la sortie (un dixième et 50 m de marge), il prend un drive-through à la relance |
 | Dépassement | le joueur qui passe la voiture qu'il suit prend la sanction de la période (un drive-through ; un stop-go de 10 s au Grand Prix jusqu'en 2001, §6.6), une seule fois par neutralisation, quel que soit le nombre de voitures passées ; passer une voiture arrêtée ou dans la voie des stands est libre. Les IA, tenues, ne sont pas jugées |
+
+\* Valeur non sourcée. Les 35 % sont ceux du Grand Prix (30 à 40 % dans les
+sources) : les autres séries les empruntent, faute de source.
+Les vitesses NASCAR sont celles d'aujourd'hui, pour toutes les saisons.
+
+**La voiture de sécurité virtuelle** (Grand Prix dès 2015) sort à la place de
+la vraie pour un incident : chacun ralentit où il est, à la même vitesse, sans
+regroupement ni file. Sa fin est annoncée, le feu vert tombe 12 s après, où que
+soit le premier. Un incident qui dure plus de 30 s fait sortir la vraie, et
+l'appel du joueur aussi. Le joueur allé plus loin que la vitesse imposée ne le
+permet (même marge que le premier derrière la vraie) prend un drive-through ;
+les dépassements ne sont pas jugés un à un.
+
+**Une IA coincée hors de la piste abandonne** : moins de 15 m en 20 s, et elle
+rentre à son stand comme au drapeau noir, sans disqualification ni voiture de
+sécurité.
 
 Sans accès à la physique, un incident ou un appel ne la fait pas sortir, et
 personne n'est tenu ni jugé à une fin d'étape. Une étape trop proche de
@@ -553,8 +573,7 @@ neutralisation de plus. Les tours courus derrière elle comptent comme les autre
 
 Aucune voiture de sécurité avant 1993 en Grand Prix, en Groupe C, en
 sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
-de marque ni en karting : des drapeaux jaunes à la place, partout (§6.6). La voiture de sécurité virtuelle (Grand Prix dès
-2015) reste hors v1 (§19).
+de marque ni en karting : des drapeaux jaunes à la place, partout (§6.6).
 
 ### 6.5 Les fenêtres en jeu
 
@@ -1093,13 +1112,13 @@ transposition (§4.1).
 | DRS à moins d'une seconde | 2011–2025 | app Pit Box |
 | Vitesse dans la voie des stands | 1994– | app Pit Box |
 | Limites de piste, faux départ | toutes | app Pit Box |
-| Voiture de sécurité | 1993– | app Pit Box (§6.4) |
+| Voiture de sécurité | 1993–, virtuelle dès 2015 | app Pit Box (§6.4) |
 | Couvertures chauffantes | 1985– | AC (oui ou non), sans réglage par type de pneu |
 | Slicks, pneus rainurés, aéro active et mode dépassement | selon la saison | voitures conseillées : ils viennent du mod |
 | Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
 
 **Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
-concernée : la voiture de sécurité virtuelle (2015–), la qualification sur un
+concernée : la qualification sur un
 tour (2003–2005, que le Tourisme a désormais, §13.2), courue comme une
 qualification unique, et les pneus de départ imposés aux qualifiés de la
 dernière partie.
@@ -2201,7 +2220,7 @@ Le faux départ est arbitré comme ailleurs (§6).
 
 ## 19. Hors v1
 
-Voiture de sécurité virtuelle ; qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
+Voiture de sécurité virtuelle en F2 et F3 ; qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points) ; la radio de l'équipe à la voix (DISC§6.5), par

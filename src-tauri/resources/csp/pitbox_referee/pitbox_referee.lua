@@ -247,8 +247,9 @@ local function driveThrough(car, rule)
   s.pendingDue[#s.pendingDue + 1] = { lap = car.lapCount, rule = rule }
   note(car, 'drive_through', { rule = rule })
   if not canAct then return end
+  -- Said and judged here alone: the game's own penalty (`setCarPenalty`) puts
+  -- up its own banner and spoils the lap.
   if car.index == 0 then
-    physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
     local said = rule:gsub('_', ' ')
     tell(car, string.format('Drive-through: box within %d laps', BLACK_FLAG_LAPS), 'bad',
       { said = 'drive-through · ' .. said })
@@ -402,7 +403,6 @@ local function stopAndGo(car, seconds, rule)
   note(car, 'stop_and_go', { seconds = seconds, rule = rule })
   if not canAct then return end
   if car.index == 0 then
-    physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
     local said = rule and (' · ' .. rule:gsub('_', ' ')) or ''
     tell(car, string.format('Stop-go %d s: box within %d laps', seconds, BLACK_FLAG_LAPS), 'bad',
       { said = seconds .. ' s stop-go' .. said })
@@ -1049,19 +1049,21 @@ local function watchTrack(car, s, race)
   end
   s.collided = car.collidedWith
 
-  -- A car stopped on the track, once the race is under way: the serious
-  -- incident that calls the safety car out (DISC§6.4). Noted once per stop.
+  -- A car stopped once the race is under way: on the track itself, the serious
+  -- incident that calls the safety car out (DISC§6.4), noted once per stop;
+  -- off it, it is in nobody's way (`watchStuck`).
   if race and sim.isSessionStarted and not car.isInPitlane and not car.isRaceFinished
     and car.speedKmh < pacing.STOPPED_KMH then
     s.stoppedSince = s.stoppedSince or sim.currentSessionTime
-    if (rules.safety_car or rules.yellow_flags) and not s.stoppedNoted
-      and sim.currentSessionTime - s.stoppedSince >= pacing.STOPPED_MS then
+    s.blockingSince = car.wheelsOutside < 4 and (s.blockingSince or sim.currentSessionTime) or nil
+    if (rules.safety_car or rules.yellow_flags) and not s.stoppedNoted and s.blockingSince
+      and sim.currentSessionTime - s.blockingSince >= pacing.STOPPED_MS then
       s.stoppedNoted = true
       pacing.incident()
       note(car, 'stopped', {})
     end
   else
-    s.stoppedSince, s.stoppedNoted = nil, false
+    s.stoppedSince, s.blockingSince, s.stoppedNoted = nil, nil, false
   end
 end
 
@@ -1199,18 +1201,47 @@ end
 -- race at the black flag, the car sent back to its box and kept there until
 -- the session ends (`parked`, let go at the next one).
 local parked = {}
+local function park(car)
+  physics.teleportCarTo(car.index, ac.SpawnSet.Pits)
+  if car.index == 0 then physics.setCarNoInput(true) else physics.setAINoInput(car.index, true) end
+  parked[#parked + 1] = car.index
+end
+
+-- An AI out of the race, sent to its box as at the black flag but not
+-- disqualified: `reason`, 'stuck' off the track or 'stopped' on it, cleared by
+-- the marshals (DISC§6.4).
+local function retire(car, reason)
+  local s = was[car.index]
+  if s.retired or s.blackFlag or not canAct then return end
+  s.retired, s.blockingSince = true, nil
+  note(car, 'retired', { reason = reason })
+  park(car)
+end
+
+-- An AI off the track that has not got `STUCK_M` further in `STUCK_MS`: stuck
+-- (a car rocking against a wall is not at a standstill), it retires.
+local STUCK_MS, STUCK_M = 20000, 15
+local function watchStuck(car, s)
+  local off = sim.isSessionStarted and not car.isInPitlane and not car.isRaceFinished and car.wheelsOutside >= 4
+  local at = s.stuckAt
+  if not off then
+    s.stuckAt = nil
+  elseif not at or math.abs(wrap(car.splinePosition - at.at)) * sim.trackLengthM > STUCK_M then
+    s.stuckAt = { at = car.splinePosition, t = sim.currentSessionTime }
+  elseif sim.currentSessionTime - at.t >= STUCK_MS then
+    retire(car, 'stuck')
+  end
+end
+
 -- `rule`: what disqualifies; `text`: what the player reads.
 function blackFlag(car, rule, text)
   local s = was[car.index]
   if s.blackFlag then return end
-  s.blackFlag = rule
+  s.blackFlag, s.blockingSince = rule, nil
   note(car, 'black_flag', { rule = rule })
   tell(car, text, 'bad', { said = 'black flag · ' .. rule:gsub('_', ' ') })
   if car.index == 0 then playerOut = true end
-  if not canAct then return end
-  physics.teleportCarTo(car.index, ac.SpawnSet.Pits)
-  if car.index == 0 then physics.setCarNoInput(true) else physics.setAINoInput(car.index, true) end
-  parked[#parked + 1] = car.index
+  if canAct then park(car) end
 end
 
 -- What called a penalty, as the call says it.
@@ -1263,12 +1294,13 @@ local function watch(i)
     s.seated = true
     seatForSession(i, car, s)
   end
-  -- Out at the black flag: judged no more (DISC§6.6).
-  if s.blackFlag then return end
+  -- Out at the black flag, or retired: judged no more (DISC§6.6).
+  if s.blackFlag or s.retired then return end
   if race then watchStart(i, car, s) end
   local out = watchExcursion(car, s, race)
   watchLap(i, car, s, race, out)
   watchTrack(car, s, race)
+  if race and i ~= 0 then watchStuck(car, s) end
 
   local crew = race and crewOf(i)
   if crew then watchRelay(i, car, s, crew) end
@@ -1585,6 +1617,7 @@ pacing.install({
   driveThrough = driveThrough,
   stopAndGo = stopAndGo,
   blackFlag = blackFlag,
+  retire = retire,
   jumped = jumped,
   JUMP_M = JUMP_M,
   PERIOD_STOP_AND_GO_S = PERIOD_STOP_AND_GO_S,

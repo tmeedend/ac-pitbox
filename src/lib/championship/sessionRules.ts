@@ -73,6 +73,7 @@ export function ruleLines(rules: SessionRules | undefined): RuleLine[] {
   if (s.safety_car) {
     out.push({ key: s.safety_car.pits_closed ? "championship.rules.safetyCarPitsClosed" : JUDGED_KEYS.safety_car });
     out.push({ key: LAPPED_KEYS[s.safety_car.lapped ?? "stay"] });
+    if (s.safety_car.virtual) out.push({ key: "championship.rules.virtualSafetyCar" });
   }
   return out;
 }

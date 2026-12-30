@@ -40,6 +40,9 @@ après chaque bouton.
 | `physics.lockUserControlsFor(10)` puis `(0)` | rejoué au bouton (2026-12-10, contact attribué) : la voiture freine, s'arrête et passe au point mort ; `(0)` rend la main aussitôt, autopilote compris | ✅ | bloquer le joueur puis le relâcher marche : l'échec de l'essai 3 venait du contact non attribué. `1e6` n'a pas été rejoué |
 | `physics.lockUserControlsFor(0.5)` renouvelé à chaque image | joueur immobile une fois le renouvellement arrêté (essai 4) | ❓ | sans doute le contact, comme l'essai 3 ; pas rejoué |
 
+| `physics.setAITopSpeed(i, 1000)` pour relâcher une IA | après une voiture de sécurité, des IA semblaient encore rouler très lentement (Imola, saison 2026) ; seules les voitures de la file étaient relâchées | ❓ | relâcher toutes les IA, à `1e9`, la valeur que donne le SDK pour « sans limite » ; à revérifier en jeu |
+| `physics.setCarPenalty(…)` | le jeu affiche sa propre bannière par-dessus les fenêtres de Pit Box (même essai) | ✅ | ne pas l'appeler : Pit Box juge seul la pénalité purgée |
+
 ## Déplacer une voiture
 
 | Appel | Vu en jeu | Confiance | Règle |

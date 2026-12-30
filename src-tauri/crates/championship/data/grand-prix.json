@@ -43,6 +43,14 @@
       "https://www.autosport.com/f1/news/149628/history-of-safety-devices-in-formula-1",
       "https://en.wikipedia.org/wiki/Safety_car"
     ],
+    "safety_car_pace": [
+      "https://www.gpfans.com/en/f1-news/102658/f1-safety-car/",
+      "https://www.autosport.com/f1/news/116799/virtual-safety-car-needs-more-work"
+    ],
+    "virtual_safety_car": [
+      "https://www.formula1.com/en/latest/article/fia-clarifies-new-virtual-safety-car-procedures.3kAXqSlWzpv5DRXo8eW8Nf.html",
+      "https://www.autosport.com/f1/news/117316/f1-virtual-safety-car-details-revealed"
+    ],
     "drs": [
       "https://www.silverstone.co.uk/news/ode-drs",
       "https://www.espn.com/f1/story/_/id/47333501/",
@@ -4028,12 +4036,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -4076,12 +4083,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -4124,12 +4130,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -4172,12 +4177,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -4223,12 +4227,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -4274,12 +4277,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -4329,12 +4331,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": true,
       "real": {
         "weekend": [
@@ -4739,12 +4740,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -4799,12 +4799,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -4859,12 +4858,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -4916,12 +4914,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -4973,12 +4970,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": true,
       "real": {
         "weekend": [
@@ -5394,12 +5390,11 @@
         "pit_lane_speed": true,
         "safety_car": true,
         "params": {
-          "safety_car_lapped": "unlap"
+          "safety_car_lapped": "unlap",
+          "virtual_safety_car": true
         }
       },
-      "unjudged": [
-        "virtual_safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     }
   ]
