@@ -4408,6 +4408,7 @@
       "grid": "Grille · {session}",
       "notQualified": "Non qualifié",
       "sitsOut": "Ne court pas",
+      "reading": "Lecture du résultat…",
       "noResult": "{sessions} : ce lancement n'a donné aucun résultat.",
       "season": "Retour à la saison",
       "gainedFrom": "Places gagnées : {n}, parti P{from}",

@@ -16,16 +16,16 @@ export const resulted = (
 ): boolean => sessions.some((s) => s.round_id === v.round_id && v.sessions.includes(s.session));
 
 /** What a launch without a result shows in the place of its table: the
- * sessions it ran, by rank; `null` once it has one. Another session of the
- * round may well have been run. */
-export const without = (v: Pick<ReturnView, "round_id" | "sessions" | "after">): number[] | null =>
-  resulted(v, v.after.sessions) ? null : v.sessions;
+ * sessions it ran, by rank; `null` once it has one, or while it may still
+ * come. Another session of the round may well have been run. */
+export const without = (v: Pick<ReturnView, "round_id" | "sessions" | "after">, waiting: boolean): number[] | null =>
+  waiting || resulted(v, v.after.sessions) ? null : v.sessions;
 
 export interface ReturnFeed {
   read: () => Promise<ReturnView | null>;
-  /** Opens the launch's season, or reads it again. */
+  /** Opens the launch's season, or reads it again; rejects when it could not. */
   season: (championshipId: string) => Promise<void>;
-  /** `waiting`: no result yet, one may still come. */
+  /** `v`: the last view read. `waiting`: no result yet, one may still come. */
   show: (v: ReturnView | null, waiting: boolean) => void;
 }
 
@@ -33,20 +33,30 @@ export interface ReturnFeed {
 export function followReturn({ read, season, show }: ReturnFeed): () => void {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const turn = async (left: number, first: boolean) => {
-    const v = await read();
-    if (stopped) return;
-    const missing = v !== null && !resulted(v, v.after.sessions);
-    // The season before the view: the action bar is the season's.
-    if (v && (first || !missing)) await season(v.championship_id);
+  let v: ReturnView | null = null;
+  let seasonRead = false;
+  const turn = async (left: number) => {
+    let missing: boolean;
+    try {
+      v = await read();
+      if (stopped) return;
+      missing = v !== null && !resulted(v, v.after.sessions);
+      // The season before the view: the action bar is the season's.
+      if (v && (!seasonRead || !missing)) {
+        await season(v.championship_id);
+        seasonRead = true;
+      }
+    } catch (e) {
+      // A try like any other: the wait must end, or the bar stays shut.
+      console.warn("championship return not read", e);
+      missing = true;
+    }
     if (stopped) return;
     const again = missing && left > 0;
     show(v, again);
-    if (again) timer = setTimeout(() => void run(left - 1, false), RETRY_MS);
+    if (again) timer = setTimeout(() => void turn(left - 1), RETRY_MS);
   };
-  const run = (left: number, first: boolean) =>
-    turn(left, first).catch((e) => console.warn("championship return not read", e));
-  void run(RETRIES, true);
+  void turn(RETRIES);
   return () => {
     stopped = true;
     clearTimeout(timer);

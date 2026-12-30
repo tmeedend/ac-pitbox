@@ -4408,6 +4408,7 @@
       "grid": "Grid · {session}",
       "notQualified": "Not qualified",
       "sitsOut": "Sits the race out",
+      "reading": "Reading the result…",
       "noResult": "{sessions}: this launch gave no result.",
       "season": "Back to the season",
       "gainedFrom": "Places gained: {n}, from P{from}",

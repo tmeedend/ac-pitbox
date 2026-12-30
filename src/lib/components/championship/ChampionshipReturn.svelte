@@ -66,7 +66,10 @@
     waiting = true;
     return followReturn({
       read: () => championshipReturn(id),
-      season: openChampionship,
+      season: async (championshipId) => {
+        await openChampionship(championshipId);
+        if (opened.error) throw new Error(opened.error);
+      },
       show: (v, more) => {
         view = v;
         waiting = more;
@@ -283,7 +286,14 @@
           </tbody>
         </table>
       {:else}
-        <p class="none">{t("championship.return.noResult", { sessions: (without(v) ?? []).map(label).join(" · ") })}</p>
+        {@const none = without(v, waiting)}
+        {#if none}
+          <p class="none">{t("championship.return.noResult", { sessions: none.map(label).join(" · ") })}</p>
+        {:else if waiting}
+          <p class="none">{t("championship.return.reading")}</p>
+        {:else if opened.error}
+          <p class="errbox">{opened.error}</p>
+        {/if}
       {/if}
     </section>
 
@@ -349,6 +359,8 @@
       {/if}
     </div>
   </div>
+{:else if waiting}
+  <p class="none">{t("championship.return.reading")}</p>
 {:else if opened.error}
   <p class="errbox">{opened.error}</p>
 {/if}

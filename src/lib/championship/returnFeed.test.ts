@@ -44,8 +44,39 @@ describe("the return from the game (CHAMP§14.4)", () => {
   });
 
   it("says which sessions gave no result, whatever the round ran before", () => {
-    expect(without(back(2, [1])), "the qualifying was run, the sprint gave nothing").toEqual([2]);
-    expect(without(back(2, [1, 2]))).toBeNull();
+    expect(without(back(2, [1]), false), "the qualifying was run, the sprint gave nothing").toEqual([2]);
+    expect(without(back(2, [1, 2]), false)).toBeNull();
+  });
+
+  it("does not say there is no result while one may still come", () => {
+    expect(without(back(2, [1]), true)).toBeNull();
+  });
+
+  it("counts a failed reading as a try, and always ends the wait", async () => {
+    const run = async (read: () => Promise<ReturnView | null>, season = async () => {}) => {
+      const shown: [number[] | undefined, boolean][] = [];
+      followReturn({ read, season, show: (v, waiting) => shown.push([v?.sessions, waiting]) });
+      await vi.runAllTimersAsync();
+      return shown;
+    };
+    const fails = async () => Promise.reject(new Error("busy"));
+    let n = 0;
+    expect(
+      await run(async () => (n++ === 0 ? fails() : back(2, [2]))),
+      "read at the second try",
+    ).toEqual([[undefined, true], [[2], false]]);
+    const never = await run(fails);
+    expect([never.length, never.at(-1)], "six tries, then free").toEqual([6, [undefined, false]]);
+    let m = 0;
+    expect(
+      (await run(async () => (m++ === 0 ? back(2, []) : fails()))).at(-1),
+      "what was read stays on screen",
+    ).toEqual([[2], false]);
+    let s = 0;
+    expect(
+      await run(async () => back(2, [2]), async () => (s++ === 0 ? fails() : undefined)),
+      "the season unread: tried again, the bar shut meanwhile",
+    ).toEqual([[[2], true], [[2], false]]);
   });
 
   it("gives up on a result that never comes, and shows nothing of a launch left", async () => {
