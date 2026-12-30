@@ -1,0 +1,48 @@
+// What the return from the game reads for one launch (CHAMP§14.4), in order:
+// the launch's view, then its season, then the screen. The same screen stays
+// up from one launch to the next, the season it holds with it: read again for
+// each launch, or it would still offer the session just run.
+import type { ReturnView } from "./championship";
+
+/** The result reaches the round a moment after the screen opens: the game's
+ * file is read when the game closes, CM's copy a little later. */
+const RETRY_MS = 2000;
+const RETRIES = 5;
+
+/** `sessions` hold a result of the launch `v` returns from. */
+export const resulted = (
+  v: Pick<ReturnView, "round_id" | "sessions">,
+  sessions: readonly { round_id: string; session: number }[],
+): boolean => sessions.some((s) => s.round_id === v.round_id && v.sessions.includes(s.session));
+
+export interface ReturnFeed {
+  read: () => Promise<ReturnView | null>;
+  /** Opens the launch's season, or reads it again. */
+  season: (championshipId: string) => Promise<void>;
+  /** `waiting`: no result yet, one may still come. */
+  show: (v: ReturnView | null, waiting: boolean) => void;
+}
+
+/** Feeds the screen of one launch until its result is in; returns what stops it. */
+export function followReturn({ read, season, show }: ReturnFeed): () => void {
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const turn = async (left: number, first: boolean) => {
+    const v = await read();
+    if (stopped) return;
+    const missing = v !== null && !resulted(v, v.after.sessions);
+    // The season before the view: the action bar is the season's.
+    if (v && (first || !missing)) await season(v.championship_id);
+    if (stopped) return;
+    const again = missing && left > 0;
+    show(v, again);
+    if (again) timer = setTimeout(() => void run(left - 1, false), RETRY_MS);
+  };
+  const run = (left: number, first: boolean) =>
+    turn(left, first).catch((e) => console.warn("championship return not read", e));
+  void run(RETRIES, true);
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}

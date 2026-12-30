@@ -23,6 +23,7 @@
   import { driverName, moves, playerTable, tableOf } from "$lib/championship/standingsView";
   import { classTitle } from "$lib/championship/labels";
   import { afterShell, sourcesOf } from "$lib/championship/music";
+  import { followReturn } from "$lib/championship/returnFeed";
   import { reachView } from "$lib/music/context.svelte";
   import { untrack } from "svelte";
   import { openChampionship, opened, reload as reloadSeason } from "$lib/championship/open.svelte";
@@ -51,37 +52,25 @@
   let view = $state<ReturnView | null>(null);
   /** The tab the user opened; `null`: the session just run. */
   let tab = $state<string | null>(null);
+  /** The launch's result may still come in: nothing is run again meanwhile. */
+  let waiting = $state(false);
 
+  // The season is opened as on its own screen: the tables and the action bar
+  // read and change it there (CHAMP§14.3).
   $effect(() => {
     const id = launchId;
     tab = null;
-    // The result reaches the round a moment after the screen opens: the
-    // game's file is read when the game closes, CM's copy a little later.
-    let tries = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () => {
-      championshipReturn(id)
-        .then((v) => {
-          view = v;
-          const empty = v && v.after.sessions.every((s) => !(s.round_id === v.round_id && v.sessions.includes(s.session)));
-          if (v && empty && tries++ < 5) timer = setTimeout(read, 2000);
-          // The season was opened before its result came in.
-          else if (tries > 0) void reloadSeason();
-        })
-        .catch((e) => console.warn("championship return not read", e));
-    };
-    read();
-    return () => clearTimeout(timer);
+    waiting = true;
+    return followReturn({
+      read: () => championshipReturn(id),
+      season: openChampionship,
+      show: (v, more) => {
+        view = v;
+        waiting = more;
+      },
+    });
   });
 
-  // The season, opened as on its own screen: the tables and the action bar
-  // read and change it there (CHAMP§14.3).
-  // A value, not the view: reading the view again must not open it again.
-  const championshipId = $derived(view?.championship_id ?? null);
-  $effect(() => {
-    const id = championshipId;
-    if (id) untrack(() => void openChampionship(id));
-  });
   const season = $derived(view && opened.id === view.championship_id ? opened.view : null);
   const round = $derived(season?.championship.rounds.find((r) => r.id === view?.round_id) ?? null);
   const roundIndex = $derived(season && round ? season.championship.rounds.indexOf(round) : -1);
@@ -118,8 +107,10 @@
   let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
 
   async function reload() {
+    const id = launchId;
     try {
-      view = await championshipReturn(launchId);
+      const v = await championshipReturn(id);
+      if (id === launchId) view = v;
     } catch (e) {
       console.warn("championship return not read", e);
     }
@@ -202,7 +193,7 @@
         round={r}
         {status}
         bar={play.bar}
-        disabled={play.busy || blocked}
+        disabled={play.busy || blocked || waiting}
         onstart={(from) => play.start(from)}
         onskip={(first) => play.skip(first)}
         onnext={over ? undefined : openNext}

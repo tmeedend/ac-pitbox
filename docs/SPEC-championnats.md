@@ -1780,7 +1780,9 @@ clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
 - **à droite du bandeau, la suite** : la barre d'action de la manche (§14.3),
   qui porte le seul bouton plein de l'écran — le départ suivant, la séance à
   relancer ou à simuler (§14.4ter), ou la manche suivante. La saison finie,
-  c'est « Retour à la saison » ;
+  c'est « Retour à la saison ». La saison est relue à chaque retour, avant que
+  la barre s'affiche : elle ne propose jamais une séance déjà courue, et rien
+  ne part tant que le résultat attendu peut encore arriver ;
 - **les séances du week-end en onglets**, chacune avec la place du joueur,
   dans la table des résultats (§14.3), celle qu'on vient de courir ouverte ;
   une séance à venir se voit sans s'ouvrir ;
