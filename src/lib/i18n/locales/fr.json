@@ -5067,7 +5067,8 @@
       "breakYears": "{count} ans",
       "perSeason": "≈ {time} par manche, ≈ {season} pour la saison",
       "changeTrack": "Changer de circuit",
-      "reduceField": "Réduire le plateau"
+      "reduceField": "Réduire le plateau",
+      "otherEras": "Autres époques"
     },
     "home": {
       "podium": "Le podium du titre",

@@ -64,6 +64,7 @@
     closestYearFirst,
     poolPlaces,
     liveryOrder,
+    ofEra,
     otherCategories,
     repairPool,
     shiftedBands,
@@ -1190,6 +1191,9 @@
     perfRefId={playerCar}
     currentCarId={picking === "player" ? playerCar || null : shown.car}
     prefilter={fit ? { label: t("championship.wizard.fitsSeason"), test: goesWithSeason } : undefined}
+    era={ruleset.season != null
+      ? { label: t("championship.wizard.otherEras"), test: (m) => ofEra(m.year, ruleset.season) }
+      : undefined}
     choice={{
       title: t(picking === "pool" ? "championship.wizard.pickOpponents" : "championship.wizard.pickCar"),
       order: chronological,

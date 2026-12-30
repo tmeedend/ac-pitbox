@@ -5067,7 +5067,8 @@
       "breakYears": "{count} years",
       "perSeason": "≈ {time} per round, ≈ {season} for the season",
       "changeTrack": "Change the circuit",
-      "reduceField": "Make the field smaller"
+      "reduceField": "Make the field smaller",
+      "otherEras": "Other eras"
     },
     "home": {
       "podium": "The title podium",

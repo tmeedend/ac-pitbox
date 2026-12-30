@@ -69,6 +69,7 @@ import {
   teamedEntries,
   fieldGroups,
   dealField,
+  ofEra,
   defaultPlayerCategory,
   timeMultiplier,
   type PlannedRound,
@@ -110,6 +111,13 @@ const track = (
 ) => ({ id_interne: id, display_name: name, year, layouts }) as ModCard;
 
 // CHAMP§14.1bis: « short » keeps one practice, the last before the qualifying.
+describe("a season's era (CHAMP§14.1bis)", () => {
+  it("keeps the season's year and the ten before, and the undated", () => {
+    expect([2026, 2016, 2015, 2027, 1979, null].map((y) => ofEra(y, 2026))).toEqual([true, true, false, false, false, true]);
+    expect(ofEra(1979, null), "a season without a year takes them all").toBe(true);
+  });
+});
+
 describe("keptSessions", () => {
   it("keeps the last practice before the qualifying, and hands a dropped one's place on", () => {
     const gp = [s("practice"), s("practice"), s("qualifying"), s("practice"), s("race")].map((x, i) => ({ ...x, duration: i }));

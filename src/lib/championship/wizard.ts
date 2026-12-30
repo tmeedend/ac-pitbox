@@ -774,10 +774,13 @@ export function eraCars<T extends CarFacts>(
   season: number | null,
   also?: (car: T) => boolean,
 ): T[] {
-  return seasonCars(cars, fit, season, also).filter(
-    (c) => season === null || c.year === null || (c.year <= season && season - c.year <= ERA_YEARS),
-  );
+  return seasonCars(cars, fit, season, also).filter((c) => ofEra(c.year, season));
 }
+
+/** Of the season's era: its year or the `ERA_YEARS` before; undated, or a
+ * season without a year, too. */
+export const ofEra = (year: number | null, season: number | null) =>
+  season === null || year === null || (year <= season && season - year <= ERA_YEARS);
 
 /** Where the opponents are drawn from in the wizard, in the order offered. */
 export const POOL_CHOICES = [

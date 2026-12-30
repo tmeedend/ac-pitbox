@@ -667,7 +667,10 @@ voiture retirée se remet d'un clic, dessous — même place, mêmes réglages �
 jusqu'à la suivante, au générateur ou à la sortie de l'onglet. Une voiture remplacée perd sa livrée, qui était celle
 de l'ancienne. Le choix d'une voiture est celui d'une session, réduit
 d'office à ce qui va avec la saison : les voitures des classes du règlement,
-sinon celles de sa discipline ; un interrupteur les rend toutes.
+sinon celles de sa discipline, et de son époque (son année ou les dix d'avant,
+les voitures sans année comprises). Un second interrupteur rend les autres
+époques ; le premier, toute la bibliothèque. La fenêtre d'une course simple
+n'a ni l'un ni l'autre.
 
 **« Ouvrir la fiche complète »** pose la fiche de la bibliothèque par-dessus
 l'écran, sur la livrée de l'engagé. **La regarder ne change ni la voiture de la
@@ -1361,7 +1364,8 @@ rend l'étape où on l'avait laissée.
   choisit dans la fenêtre d'une session (`SESSION§3`), ses filtres et sa
   recherche, avec les vignettes et « Correspond à la
   saison » coché par défaut (ce qui va avec la discipline et les classes du
-  règlement), **de la plus ancienne à la plus récente** (sans année en
+  règlement, et de son époque, qu'un second interrupteur « Autres époques »
+  ouvre), **de la plus ancienne à la plus récente** (sans année en
   dernier), la liste ouverte sur la voiture choisie, sinon sur la plus proche
   de l'année de la saison ; une voiture conseillée le dit. Décocher montre
   toute la bibliothèque, dans le même ordre. **Les adversaires**, dans cet ordre :
