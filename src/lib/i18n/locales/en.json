@@ -4037,16 +4037,11 @@
       "season": "Season"
     },
     "season": {
-      "about": "Championship",
-      "scoring": "Points and penalties",
       "calendar": "Calendar",
       "firstDate": "First round",
       "cadence": "Days between rounds",
       "regenerate": "Regenerate the dates",
       "regenerateConfirm": "Every round's date is rewritten, in the current order.",
-      "weekendDefault": "Default weekend",
-      "weatherDefault": "Default weather",
-      "conditionsDefault": "Default conditions",
       "name": "Name",
       "author": "Author",
       "dates": "Created on {created} · last modified on {updated}",
@@ -4073,7 +4068,8 @@
       "spread": "Spread over the weekend",
       "backToDraft": "Back to draft",
       "roundOf": "Round {n} of {count}",
-      "categoryShift": "Driver category bands"
+      "categoryShift": "Driver category bands",
+      "more": "Picture, duplicate, export, delete"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -5149,7 +5145,49 @@
       "podiumsOne": "{count} podium",
       "podiums": "{count} podiums",
       "missingOne": "{count} not in the library",
-      "missing": "{count} not in the library"
+      "missing": "{count} not in the library",
+      "ownRoundsOne": "{count} round has its own",
+      "ownRounds": "{count} rounds have their own",
+      "sprintRoundsOne": "{count} sprint round has its own",
+      "sprintRounds": "{count} sprint rounds have their own"
+    },
+    "settings": {
+      "sections": "Settings sections",
+      "section": {
+        "season": "The season",
+        "rounds": "Every round",
+        "music": "Music"
+      },
+      "about": {
+        "season": "Name, rules, dates, opponents",
+        "rounds": "Weekend, weather, conditions",
+        "music": "Season, race day, result"
+      },
+      "change": "Change",
+      "identity": "Identity",
+      "picture": "Picture",
+      "pictureOwn": "Your picture",
+      "pictureDiscipline": "The discipline's car",
+      "authorDescription": "Author and description",
+      "none": "None",
+      "rules": "Rules",
+      "readSheet": "Read the sheet",
+      "dates": "Dates",
+      "everyDays": "A round every {n} days",
+      "levelAlike": "{n} %, all alike",
+      "levelSpread": "{n} % ± {spread}",
+      "sessions": "Sessions",
+      "conditions": "Conditions",
+      "group": {
+        "lengths": "Session lengths",
+        "time": "Time of day",
+        "track": "Temperatures and track",
+        "rates": "Damage, fuel, tyre wear",
+        "blankets": "Tyre blankets"
+      },
+      "lengthsValue": "Practice {practice} min · qualifying {qualifying} min · race {laps} laps",
+      "clockReal": "clock at real speed",
+      "clockFaster": "clock {n} times faster"
     }
   },
   "linkList": {

@@ -37,7 +37,10 @@
     day = null,
     onchange,
     blanketsOrigin,
+    only = null,
   }: {
+    /** The keys shown, a settings line's own group; all of them without it. */
+    only?: readonly ConditionKey[] | null;
     season: SeasonConditions;
     /** Absent: the season's own conditions are edited. */
     round?: Round | null;
@@ -95,6 +98,8 @@
 
   const current = $derived(findTrackState(states, (ts.value as TrackStateRef | null) ?? null));
 
+  const shows = (key: ConditionKey) => !only || only.includes(key);
+
   const LENGTHS: ConditionKey[] = ["practice_min", "qualifying_min", "race_laps"];
 
   const numbers: { key: ConditionKey; label: string; min: number; max: number; step?: number; decimals?: number }[] =
@@ -104,7 +109,7 @@
         { key: "qualifying_min" as const, label: t("championship.cond.qualifying"), min: 1, max: 600 },
         { key: "race_laps" as const, label: t("championship.cond.laps"), min: 1, max: 999 },
         { key: "time_hours" as const, label: t("championship.cond.hour"), min: 0, max: 24, step: 0.5, decimals: 1 },
-      ].filter((n) => level === "season" || !LENGTHS.includes(n.key) || read(n.key).from === level),
+      ].filter((n) => shows(n.key) && (level === "season" || !LENGTHS.includes(n.key) || read(n.key).from === level)),
     );
 </script>
 
@@ -131,7 +136,7 @@
     </div>
   {/each}
 
-  {#each [{ key: "ambient_c" as const, label: t("championship.cond.air") }, { key: "road_c" as const, label: t("championship.cond.road") }] as temp (temp.key)}
+  {#each [{ key: "ambient_c" as const, label: t("championship.cond.air") }, { key: "road_c" as const, label: t("championship.cond.road") }].filter((x) => shows(x.key)) as temp (temp.key)}
     {@const v = read(temp.key)}
     <div class="cell">
       <span class="lbl">{temp.label}</span>
@@ -155,6 +160,7 @@
     </div>
   {/each}
 
+  {#if shows("time_multiplier")}
   <div class="cell">
     <span class="lbl">{t("championship.cond.timeMultiplier")}</span>
     <NumberStepper
@@ -172,10 +178,12 @@
       </span>
     {/if}
   </div>
+  {/if}
 
   <!-- Wear and fuel following the clock (SESSION§3.3): only meaningful once
        the clock runs faster, so shown with it. The rates it multiplies follow
        it below. -->
+  {#if shows("wear_follows_time")}
   <div class="cell" title={t("launch.wearFollowsTimeHint")}>
     <label class="check">
       <input
@@ -194,8 +202,9 @@
       </span>
     {/if}
   </div>
+  {/if}
 
-  {#each SIMULATION_RATES as r (r.key)}
+  {#each SIMULATION_RATES.filter((x) => shows(x.key)) as r (r.key)}
     {@const v = read(r.key)}
     {@const set = dragged[r.key] ?? (v.value as number | null)}
     <div class="cell">
@@ -224,6 +233,7 @@
 
   <!-- Three states and not a box: unset is the player's own, which may be
        either. -->
+  {#if shows("tyre_blankets")}
   <div class="cell">
     <span class="lbl">{t("launch.tyreBlankets")}</span>
     <select
@@ -243,7 +253,9 @@
     {/if}
     {#if level === "season"}{@render blanketsOrigin?.()}{/if}
   </div>
+  {/if}
 
+  {#if shows("track_state")}
   <div class="cell wide">
     <span class="lbl">{t("championship.cond.trackState")}</span>
     <select
@@ -265,6 +277,7 @@
       <span class="origin mono">{t(originKey(ts.from))}</span>
     {/if}
   </div>
+  {/if}
 </div>
 
 <style>

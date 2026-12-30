@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import type { Round, Session } from "./championship";
+import { ownWeekends, roundsWithOwn } from "./settingsSummary";
+
+const s = (kind: Session["kind"]): Session => ({ kind, duration: null, grid: null });
+const round = (part: Partial<Round>): Round =>
+  ({ overrides: {}, days: {}, format_overridden: false, sessions: [], ...part }) as Round;
+
+describe("what the rounds keep of their own (CHAMP§5.3)", () => {
+  it("counts a round once, whether the value is the round's or a day's", () => {
+    const rounds = [
+      round({ overrides: { time_hours: 15 }, days: { [-1]: { time_hours: 11 } } }),
+      round({ days: { [-1]: { road_c: 30 } } }),
+      round({}),
+    ];
+    expect(roundsWithOwn(rounds, ["time_hours", "road_c"]), "two of three").toBe(2);
+    expect(roundsWithOwn(rounds, ["weather"]), "none has its own sky").toBe(0);
+  });
+
+  it("says sprint rounds when every own weekend is one", () => {
+    const gp = [s("qualifying"), s("race")];
+    const sprint = [s("qualifying"), s("sprint_race"), s("race")];
+    const two = [round({ format_overridden: true, sessions: sprint }), round({ sessions: gp })];
+    expect(ownWeekends(two, gp)).toEqual({ count: 1, sprint: true });
+    expect(ownWeekends(two, sprint).sprint, "a sprint season says no such thing").toBe(false);
+  });
+});

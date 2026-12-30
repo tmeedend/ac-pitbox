@@ -1598,17 +1598,23 @@ puis le podium du titre. En multiclasse, la place et les points de la dernière
 manche sont ceux de la classe du joueur ; sans classement général (§9.3), le
 classement et le podium aussi, et leur titre nomme la classe.
 
-**L'onglet Réglages** porte les réglages de saison du §5.3, en cartes à titre
-rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le
-championnat — *Championnat* (nom, auteur, description, et les notes quand il y en a), *Points et pénalités*
-(règlement et son écart, `DISC§7.2` ; report des pénalités de grille) — et celles dont
-une manche hérite tant qu'elle n'a pas posé la sienne : *Calendrier* (date de
-la première manche, cadence, « Régénérer les dates », §5.6), *Week-end par défaut*
-(format, « Étaler sur le week-end » du §6.3, règle de grille, inversion de la seule seconde course), *Météo par
-défaut*, *Conditions par défaut*. Les *Adversaires* (niveau et agressivité,
-chacun « centre ± écart », le même composant que l'écran de session) sont ceux
-de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en donne
-pas d'autres. La musique s'y ajoute quand elle est allumée (§14.6).
+**L'onglet Réglages** porte les réglages de saison du §5.3, en trois sections
+choisies à gauche : **La saison** (identité, image, règlement et son écart,
+`DISC§7.2`, report des pénalités de grille, dates du §5.6, adversaires),
+**Chaque manche** (ce dont une manche hérite tant qu'elle n'a pas posé la
+sienne : week-end, étalement du §6.3, grille, inversion de la seule seconde
+course, 107 %, météo, conditions) et **Musique** quand elle est allumée
+(§14.6). **Un réglage par ligne** : son nom, sa valeur en clair, d'où elle
+vient, puis de quoi le changer — un interrupteur reste dans la ligne, les
+autres contrôles s'ouvrent dessous. Sous « Chaque manche », la ligne dit
+combien de manches ont leur propre valeur. Un réglage figé garde sa raison.
+Les *Adversaires* (niveau et agressivité, chacun « centre ± écart ») sont ceux
+de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en
+donne pas d'autres.
+
+**L'en-tête d'un championnat** garde à portée le geste de son temps (revenir en
+brouillon, rouvrir) ; l'image, la copie, l'export et la suppression sont dans
+son menu « ··· ».
 
 **L'onglet Classement** montre, pour chaque pilote, sa place et ce qu'il a
 gagné ou perdu depuis la manche précédente, ses points et son retard sur le
