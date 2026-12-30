@@ -541,6 +541,16 @@ fn is_resume(decisions: &[ImportDecision]) -> bool {
     !decisions.is_empty()
 }
 
+/// The skins and sounds the user chose to keep although their host is missing
+/// (§4.3bis). Their key holds a `/`, which a mod's id never does.
+fn parked_subs(decisions: &[ImportDecision]) -> Vec<String> {
+    decisions
+        .iter()
+        .filter(|d| d.id.contains('/') && d.decision == "park")
+        .map(|d| d.id.clone())
+        .collect()
+}
+
 /// Mods à ranger dans cette passe. Au premier import, tous. Sur reprise, **le
 /// seul mod tranché** : rejouer les trente-neuf autres d'un pack les faisait
 /// revenir en « doublon » — donc sans dégât, mais au prix du lot entier, et la
@@ -875,9 +885,9 @@ fn file_extracted(
     // Activation par défaut des mods importés (§4.2).
     auto_activate(conn, cfg, &result.mods);
 
-    // Une reprise s'arrête au mod tranché : skins, apps et restes ont déjà été
-    // rangés au premier passage, les rejouer ne ferait que payer deux fois.
-    if !is_resume(decisions) {
+    // A resumed import stops at the answered item: apps and leftovers were filed
+    // the first time round, playing them again would only pay twice.
+    if !is_resume(decisions) || !parked_subs(decisions).is_empty() {
         file_tail(
             ctx,
             ex.index,
@@ -1145,8 +1155,8 @@ fn import_one_folder(
     // Activation par défaut des mods importés (§4.2).
     auto_activate(conn, cfg, &result.mods);
 
-    // Reprise : voir `file_extracted`, même raison.
-    if !is_resume(decisions) {
+    // Resumed: see `file_extracted`, same reason.
+    if !is_resume(decisions) || !parked_subs(decisions).is_empty() {
         file_tail(
             ctx,
             index,
@@ -1219,14 +1229,8 @@ fn file_tail(
     let subs = subs.as_slice();
 
     if !subs.is_empty() {
-        // Sous-éléments dont la voiture manque (§4.3bis) : on demande, sauf en
-        // import de masse. Les clés déjà tranchées portent un `/`, qu'un id de
-        // mod ne contient jamais — les deux cohabitent dans `decisions`.
-        let approved: Vec<String> = decisions
-            .iter()
-            .filter(|d| d.id.contains('/') && d.decision == "park")
-            .map(|d| d.id.clone())
-            .collect();
+        // Host missing (§4.3bis): asked, except in a bulk import.
+        let approved = parked_subs(decisions);
         let gate = crate::submods::SubGate {
             ask: block_ambiguous,
             approved: &approved,
@@ -1245,6 +1249,10 @@ fn file_tail(
                 ctx.file_ratio(index, tail_ratio(TAIL_START, TAIL_SUBS_END, done, total));
             },
         );
+    }
+    // Resumed for the skin or sound just filed: the rest already was.
+    if is_resume(decisions) {
+        return;
     }
     scan.file_attached(conn, cfg, library, name, copy, res_mode, result);
     ctx.file_ratio(index, TAIL_SUBS_END);

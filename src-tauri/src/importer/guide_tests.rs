@@ -430,3 +430,24 @@ fn a_manifest_this_import_cannot_follow_is_refused_whole() {
     std::fs::write(src.join("pitbox.json"), r#"{"pizza": true}"#).unwrap();
     assert_eq!(pc.import(&src, &[]).mods[0].outcome, "IMPORT");
 }
+
+/// §4.3bis: "keep it for later" on a skin whose car is missing files it. The
+/// answer comes back as a resumed import, which used to stop before the skins.
+#[test]
+fn a_skin_kept_for_a_missing_car_is_filed() {
+    let pc = Pc::new();
+    let src = pc.base.join("Blue skin");
+    write(&src, "content/cars/ghost/skins/blue/livery.dds", "BLUE");
+    write(&src, "content/cars/ghost/skins/blue/ui_skin.json", "{}");
+    let r = pc.import(&src, &[]);
+    assert!(r.subs[0].awaiting_decision, "asked first");
+    let id = format!("{}/{}", r.subs[0].parent_id, r.subs[0].name);
+    pc.import(
+        &src,
+        &[ImportDecision {
+            id,
+            decision: "park".into(),
+        }],
+    );
+    assert_eq!(overlay::list_subs_for_parent(&pc.conn, "ghost").unwrap().len(), 1);
+}
