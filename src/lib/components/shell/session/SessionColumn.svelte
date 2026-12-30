@@ -8,6 +8,8 @@
   import SessionSlot, { type SlotState } from "./SessionSlot.svelte";
   import TrackFields from "./TrackFields.svelte";
   import CarFields from "./CarFields.svelte";
+  import { listModSkins, type SkinItem } from "$lib/launch/launch";
+  import { sessionCarPhoto } from "$lib/launch/sessionPhoto";
   import SessionTypes from "./SessionTypes.svelte";
   import { gridMods } from "$lib/launch/gridMods.svelte";
   import { gameSession } from "$lib/launch/gameSession.svelte";
@@ -119,7 +121,6 @@
     }
   }
 
-  const carPrev = $derived(previewSrc(nav.sessionCar?.preview ?? null));
   const trackPrev = $derived(previewSrc(nav.sessionTrack?.preview ?? null));
   const trackOutline = $derived(previewSrc(nav.sessionTrack?.outline ?? null));
 
@@ -135,6 +136,8 @@
    * yet », which `null` alone cannot say (a mod gone from the base answers
    * `null` too). */
   let carDetailOf = $state<string | null>(null);
+  /** The liveries of that same car, read together with its detail. */
+  let carSkins = $state<SkinItem[]>([]);
   let trackDetail = $state<Awaited<ReturnType<typeof getModDetail>>>(null);
 
   $effect(() => {
@@ -147,11 +150,17 @@
     if (!carId) {
       carDetail = null;
       carDetailOf = null;
+      carSkins = [];
       return;
     }
-    getModDetail(carId).then((d) => {
+    const skinsRead = listModSkins(carId).catch((e) => {
+      console.warn("liveries not read", carId, e);
+      return [];
+    });
+    Promise.all([getModDetail(carId), skinsRead]).then(([d, skins]) => {
       if (nav.sessionCar?.id === carId) {
         carDetail = d;
+        carSkins = skins;
         carDetailOf = carId;
       }
     });
@@ -177,6 +186,15 @@
   const sessionTemplate = $derived(renderTemplate(sessionPreset));
   const carDetailKnown = $derived(nav.sessionCar != null && carDetailOf === nav.sessionCar.id);
   const sessionCarDetail = $derived(carDetailKnown ? carDetail : null);
+  const carPrev = $derived(
+    previewSrc(
+      sessionCarPhoto(
+        carDetailKnown ? { skins: carSkins, mod: carDetail?.preview ?? null } : null,
+        nav.sessionCar?.skin ?? null,
+        nav.sessionCar?.preview ?? null,
+      ),
+    ),
+  );
   const carPic = $derived.by(() => {
     const car = nav.sessionCar;
     if (!car || !gridThumbsOn()) return { src: carPrev, waiting: false };
@@ -370,7 +388,7 @@
         onpress={() => pressSlot("cars", carSlot, nav.sessionCar?.id)}
       />
       {#if nav.sessionCar}
-        <CarFields {carDetail} carName={sessionCarName} />
+        <CarFields {carDetail} {carSkins} carName={sessionCarName} />
       {/if}
     </div>
 

@@ -9,7 +9,7 @@
   import { wornOutfit } from "$lib/driver/driverOutfits.svelte";
   import { nav, requestSection, pickSession } from "$lib/shell/nav.svelte";
   import { previewSrc, type getModDetail } from "$lib/library/library";
-  import { listModSkins, type SkinItem } from "$lib/launch/launch";
+  import type { SkinItem } from "$lib/launch/launch";
   import { setPreferredSkin } from "$lib/preferred";
   import { t } from "$lib/i18n/index.svelte";
 
@@ -18,26 +18,15 @@
     carDetail: Awaited<ReturnType<typeof getModDetail>>;
     /** The car's name as the column writes it (without its brand). */
     carName: string;
+    /** The session car's liveries, empty while they load. */
+    carSkins: SkinItem[];
   }
-  let { carDetail, carName }: Props = $props();
+  let { carDetail, carName, carSkins }: Props = $props();
 
   // Sélecteur rapide de livrée, directement depuis le bloc SESSION (évite de
   // passer par la fiche détail pour un changement rapide). Mêmes actions que
   // DetailPage.svelte (mémorise le choix + met à jour le duo de session),
   // réutilisées à l'identique.
-  let carSkins = $state<SkinItem[]>([]);
-
-  $effect(() => {
-    const carId = nav.sessionCar?.id ?? null;
-    if (!carId) {
-      carSkins = [];
-      return;
-    }
-    listModSkins(carId).then((s) => {
-      if (nav.sessionCar?.id === carId) carSkins = s;
-    });
-  });
-
   // `livery.png` (couleurs/motif du skin seul) plutôt que `preview` (photo de
   // la voiture entière, SESSION§1) : à 20px dans ce menu compact, la voiture
   // entière écrasée était illisible — repli sur `preview` si le skin n'a pas
