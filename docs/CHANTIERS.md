@@ -70,17 +70,12 @@ et le détail plus bas) dès qu'elle est faite.
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Fiche en showroom** | la mise en page des fiches voiture et circuit est adoptée ; reste à garder le focus dans les autres fenêtres de l'app | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Modes de CSP dans la galerie des types** | rien d'implémenté ; le format est lu dans le code de CM et de CSP (2026-12-30) ; à essayer d'abord : lancer un de ces modes par notre `presetFile` | SESSION§1.1, `docs/CHANTIERS.md` |
-| **Images des types de session** | la galerie marche sans ; attend les quatre originaux | SESSION§1.1, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et deux étapes de l'assistant de création de championnat ; un essai en jeu de `pacing.lua` | `docs/CHANTIERS.md` |
 
 ---
 
 ## Galerie des types de session (2026-12-30)
 
-- [ ] **Les quatre images** : `src/lib/assets/session-types/<type>.webp`
-      (`practice`, `hotlap`, `race`, `trackday`), lues sans autre changement dès qu'un
-      fichier est là. Les originaux (PNG 1920 × 1080) se convertissent en WebP 1280 × 720,
-      120 Ko au plus chacun, et n'entrent pas dans le dépôt.
 - [ ] **Les modes de CSP** (rien de codé). Lu le 2026-12-30 dans le code de Content Manager
       (`gro-ove/actools`) et de CSP (`acc-lua-internal`) :
       - CM liste les dossiers d'`<AC>/extension/lua/new-modes/` qui contiennent un `mode.lua`.
