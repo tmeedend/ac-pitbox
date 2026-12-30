@@ -81,6 +81,7 @@ local sim = ac.getSim()
 local windows = require('windows')
 local onelap = require('onelap')
 local pacing = require('pacing')
+local relays = require('relays')
 local rules = job and job.sanctions or {}
 local lex = require('lexicon')
 lex.set(rules.american, rules.stock_car)
@@ -470,12 +471,6 @@ local function judgeOutside(car, s)
   s.judgedOutside = made
 end
 
--- A car's crew of two or more (DISC§6.2); nil for a driver alone.
-local function crewOf(i)
-  local c = rules.crews and rules.crews[i + 1]
-  return c and #c > 1 and c or nil
-end
-
 -- A stop measured through the pit lane (DISC§6.1): how long the car stood at
 -- its box, an AI held there for the stop-and-go it owes or, under `stop`,
 -- the mandatory stop's minimum. A stop long enough serves the first
@@ -556,7 +551,7 @@ local function watchStop(i, car, s)
     end
     -- As `stewarding::judge`: where the rule wants a driver change, a crew's
     -- stop without one is no mandatory stop (seen on the bench: counted 1/2).
-    if stop.driver_change and crewOf(car.index) and not made.driver_changed then
+    if stop.driver_change and relays.crewOf(car.index) and not made.driver_changed then
       tell(car, 'Mandatory stop: no driver change, not counted', 'warn')
       return
     end
@@ -579,161 +574,6 @@ local function watchStop(i, car, s)
         s.stopsOutside[#s.stopsOutside + 1] = made
       end
     end
-  end
-end
-
--- The relays of a crew (DISC§6.2). AC changes no driver offline: at each
--- stop an AI takes the level of the teammate with the most driving time to
--- make up (its name stays the car's: CSP renames the player only). The
--- player is offered to hand over at the stop: the car goes on under the
--- teammate's name on autopilot, and the player takes the wheel back at a
--- later stop. Each stint is noted at the stop that ends it, and at the
--- finish: Pit Box judges the driving times on the way back.
-local handOver = ac.ControlButton('Pit Box/Hand over', { keyboard = { key = ui.KeyIndex.H, ctrl = true } })
-local driving = rules.driving
--- A lap and a half before a limit, the car is called in.
-local CALL_LAPS = 1.5
-
--- Each car's own name and level, read the first time it is seen: a session
--- that renamed the player must not leave its name behind.
-local own = {}
-local function ownOf(i, car)
-  if not own[i] then own[i] = { name = ac.getDriverName(i), level = car.aiLevel } end
-  return own[i]
-end
-
--- What a driving time over its limit costs at the finish, as
--- `stewarding::judge_driving` counts it: a drive-through's time up to five
--- minutes over, a stop-and-go's beyond.
-local STINT_GRACE_MS = 5 * 60000
-local function overCost(ms, limit)
-  if not limit or ms <= limit then return 0 end
-  return ms - limit <= STINT_GRACE_MS and DRIVE_THROUGH_S or DRIVE_THROUGH_S + 10
-end
-
-local function endStint(car, s)
-  local ms = math.floor(sim.currentSessionTime - s.stintStart)
-  local before = s.driven[s.seat] or 0
-  s.driven[s.seat] = before + ms
-  note(car, 'stint', { driver = s.seat - 1, ms = ms })
-  s.stintStart, s.overSaid = sim.currentSessionTime, false
-  -- The player's crew: what the stint costs, said and counted now. A
-  -- driver's total is counted the stint it goes over, at what it is over by
-  -- then. shortcut: Pit Box judges the total at the finish, which may cost
-  -- more if the driver drives on; upgrade if a crew is seen to.
-  if car.index ~= 0 or not driving then return end
-  local cost = overCost(ms, driving.max_stint_ms)
-  if driving.max_driver_ms and before <= driving.max_driver_ms then
-    cost = cost + overCost(s.driven[s.seat], driving.max_driver_ms)
-  end
-  if cost > 0 then
-    s.dueSeconds = s.dueSeconds + cost
-    tell(car, string.format('Driving time: over the maximum, +%d s at the finish', cost), 'bad',
-      { said = string.format('over the maximum · +%d s', cost) })
-  end
-end
-
--- The teammate with the most driving time to make up: the least driven.
-local function nextSeat(crew, s)
-  local best = nil
-  for k = 1, #crew do
-    if k ~= s.seat and (not best or (s.driven[k] or 0) < (s.driven[best] or 0)) then best = k end
-  end
-  return best
-end
-
-local function seatName(crew, i, k)
-  return (k ~= 1 and crew[k].name ~= '') and crew[k].name or own[i].name
-end
-
-local function seatLevel(crew, i, k)
-  return crew[k].ai_level and crew[k].ai_level / 100 or own[i].level
-end
-
-local function takeSeat(i, car, s, crew, k)
-  s.seat, s.changed = k, true
-  if i == 0 then
-    local mine = k == 1
-    physics.setCarAutopilot(not mine, true)
-    physics.setDriverName(seatName(crew, i, k))
-    tell(car, mine and 'You have the wheel' or ('Handed over to ' .. seatName(crew, i, k)))
-  else
-    local level = seatLevel(crew, i, k)
-    if level and level >= 0 then physics.setAILevel(i, level) end
-  end
-end
-
--- How long the current stint may still run, in milliseconds; nil: no limit.
-local function stintLeft(s)
-  if not driving then return nil end
-  local elapsed = sim.currentSessionTime - s.stintStart
-  local left = nil
-  local function cap(limit, used)
-    if limit then
-      local l = limit - used
-      left = left and math.min(left, l) or l
-    end
-  end
-  cap(driving.max_stint_ms, elapsed)
-  cap(driving.max_driver_ms, (s.driven[s.seat] or 0) + elapsed)
-  return left
-end
-
-local function watchRelay(i, car, s, crew)
-  -- The first stint starts with the race: at the green of a rolling start,
-  -- the formation lap driven by nobody's clock (seen on the bench: a stint
-  -- all but used up at the green).
-  if not s.stintStart then
-    s.stintStart = raceStart
-    return
-  end
-  if car.isRaceFinished then
-    if not s.finished then
-      s.finished = true
-      endStint(car, s)
-    end
-    return
-  end
-  -- Before a limit: an AI or the autopilot called in, the player warned.
-  local left = stintLeft(s)
-  local lap = car.previousLapTimeMs > 0 and car.previousLapTimeMs or 120000
-  -- Past a limit: said once a stint, whoever drives. Not in the pit lane:
-  -- the car is coming in, and until the hand-over the time left is still
-  -- the outgoing driver's (seen on the bench: the next teammate's call used
-  -- up at the stop, who then drove on for sixteen minutes).
-  local boxing = car.isInPitlane
-  if left and left < 0 and not s.overSaid and not boxing then
-    s.overSaid = true
-    tell(car, 'Driving time: over the maximum, box now', 'bad', { said = 'box now' })
-  end
-  -- A limit too short to drive a lap and come in by (a 24 h's stint brought
-  -- to a short race): no call, which would box the car every lap; the time
-  -- over is judged at the finish.
-  local reachable = left and left + (sim.currentSessionTime - s.stintStart) >= (CALL_LAPS + 1) * lap
-  if reachable and left < CALL_LAPS * lap and not s.relayCalled and not boxing then
-    s.relayCalled = true
-    if i == 0 and s.seat == 1 then
-      tell(car, 'Driving time: box within two laps', 'warn', { said = 'box within two laps' })
-    elseif canAct then
-      physics.setAIPitStopRequest(i, true)
-      if i == 0 then tell(car, 'Driving time: your teammate boxes this lap', 'warn', { said = 'teammate boxes this lap' }) end
-    end
-  end
-  if car.isInPit and not s.inPit then
-    endStint(car, s)
-    s.relayCalled, s.offered = false, false
-    if i ~= 0 and canAct then takeSeat(i, car, s, crew, nextSeat(crew, s)) end
-  end
-  -- The player's car at its stop: hand over, or take the wheel back.
-  if i == 0 and car.isInPit and canAct then
-    local target = s.seat == 1 and nextSeat(crew, s) or 1
-    if not s.offered then
-      s.offered = true
-      -- An obligation: missed, the stop serves no relay.
-      tell(car, s.seat == 1 and ('Ctrl+H: hand over to ' .. seatName(crew, i, target)) or 'Ctrl+H: take the wheel',
-        'warn')
-    end
-    if handOver:pressed() then takeSeat(i, car, s, crew, target) end
   end
 end
 
@@ -804,40 +644,6 @@ local function holdFuel(i, car, s)
   holdAI(i, a, s.fuel + allowed)
   tellFuel(car, a)
   return s.fuel + allowed
-end
-
--- Qualifying by driver (DISC§11.3): in each qualifying session, the driver
--- of that rank in each crew drives — an AI at its level; in the player's car
--- the player, under a human teammate's name, or an AI teammate on autopilot,
--- or nobody when its time is simulated (Pit Box sets it on the way back).
--- A class may impose its qualifier (DISC§12.2): `drivers` names each car's,
--- 0-based, -1 when the rank decides. Every other session starts with each
--- car's own driver.
-local function seatForSession(i, car, s)
-  local crew = crewOf(i)
-  if not crew or not canAct then return end
-  local q = rules.qualifying
-  local index = q and q.index_by_session[sim.currentSessionIndex + 1]
-  local imposed = index and q.drivers and q.drivers[i + 1]
-  local seat = (imposed and imposed >= 0) and imposed + 1 or index and (index % #crew) + 1 or 1
-  s.seat = seat
-  local name = seatName(crew, i, seat)
-  if i ~= 0 then
-    local level = seatLevel(crew, i, seat)
-    if level and level >= 0 then physics.setAILevel(i, level) end
-    return
-  end
-  local ai = seat ~= 1 and not crew[seat].human
-  local simulated = ai and q.teammate == 'simulated'
-  physics.setCarAutopilot(ai and not simulated, true)
-  physics.setDriverName(name)
-  if simulated then
-    tell(car, name .. ': time simulated, you may leave the session')
-  elseif ai then
-    tell(car, name .. ' qualifies on autopilot')
-  elseif seat ~= 1 then
-    tell(car, name .. ' qualifies: your turn at the wheel')
-  end
 end
 
 -- A jump start (DISC§6): its sanction called, or the player told the time
@@ -1404,10 +1210,10 @@ local function watch(i)
   if not car or not car.isConnected then return end
   local s = stateOf(i, car)
   local race = isRace()
-  ownOf(i, car)
+  relays.know(i, car)
   if not s.seated then
     s.seated = true
-    seatForSession(i, car, s)
+    relays.seatForSession(i, car, s)
   end
   -- Out at the black flag, or retired: judged no more (DISC§6.6).
   if s.blackFlag or s.retired then return end
@@ -1418,8 +1224,8 @@ local function watch(i)
   if race and i ~= 0 then watchStuck(car, s) end
 
   if race then watchHeld(i, car, s) end
-  local crew = race and crewOf(i)
-  if crew then watchRelay(i, car, s, crew) end
+  local crew = race and relays.crewOf(i)
+  if crew then relays.watch(i, car, s, crew) end
   if race and rules.mandatory_stop then
     watchStop(i, car, s)
   elseif race and sinceStart() then
@@ -1737,6 +1543,14 @@ if job then
   job.context.cars = job.context.cars or {}
   job.context.pay = job.context.pay or {}
 end
+relays.install({
+  rules = rules,
+  canAct = canAct,
+  note = note,
+  tell = tell,
+  raceStart = function() return raceStart end,
+  DRIVE_THROUGH_S = DRIVE_THROUGH_S,
+})
 pacing.install({
   rules = rules,
   canAct = canAct,
@@ -1788,11 +1602,11 @@ windows.install({
   -- without a limit; below 0 over it) and who takes the wheel at the next
   -- stop; nil without a crew.
   relay = function()
-    local crew = isRace() and crewOf(0)
+    local crew = isRace() and relays.crewOf(0)
     local s = was[0]
     if not (crew and s and s.stintStart) then return nil end
-    local next = s.seat == 1 and nextSeat(crew, s) or 1
-    return { left = stintLeft(s), next = next == 1 and 'you' or seatName(crew, 0, next) }
+    local next = s.seat == 1 and relays.nextSeat(crew, s) or 1
+    return { left = relays.stintLeft(s), next = next == 1 and 'you' or relays.seatName(crew, 0, next) }
   end,
   -- The laps left to start the stop in its window, at least one while it is
   -- open; nil before the first lap timed (a window in minutes).

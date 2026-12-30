@@ -49,6 +49,10 @@ const APP: LuaApp = LuaApp {
             include_bytes!("../../resources/csp/pitbox_referee/pacing.lua"),
         ),
         (
+            "relays.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/relays.lua"),
+        ),
+        (
             "paint.lua",
             include_bytes!("../../resources/csp/pitbox_referee/paint.lua"),
         ),
