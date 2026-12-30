@@ -83,6 +83,7 @@ local onelap = require('onelap')
 local pacing = require('pacing')
 local fuel = require('fuel')
 local relays = require('relays')
+local stops = require('stops')
 local rules = job and job.sanctions or {}
 local lex = require('lexicon')
 lex.set(rules.american, rules.stock_car)
@@ -168,10 +169,8 @@ local session = -1
 local started = false
 local wetNoted = false
 -- The race's start, in session time — the green of a rolling start, so that
--- windows and times leave its formation lap out —, and whether the
--- mandatory-stop window has been noted closed.
+-- windows and times leave its formation lap out.
 local raceStart = nil
-local windowClosed = false
 
 -- Milliseconds of race since the start; nil before it.
 local function sinceStart()
@@ -336,83 +335,11 @@ local function watchDrs(i, car, s)
   end
 end
 
--- The mandatory stops (DISC§6.1). Pit Box judges them on the way back
--- (`stewarding::judge_stops`); the app judges them the same way during
--- the race only to call the stop-and-go, which is served in the race. The
--- stops that count are the first `count` begun in the window, then the
--- earliest others; the first one short by a second or less takes the lighter
--- sanction, once.
-local STOP_TOLERANCE_MS = 1000
-
-local function minOf(i)
-  local stop = rules.mandatory_stop
-  local by = stop.min_ms_by_car
-  return (by and by[i + 1]) or stop.min_ms
-end
-
 -- As `stewarding::FORMATION_LAPS`: the game counts the formation lap of a
 -- rolling start (DISC§6.3), which no share of the distance includes.
 local FORMATION_LAPS = 1
 local function formationLaps()
   return rules.rolling_start and FORMATION_LAPS or 0
-end
-
--- A car's progress in the race, in permille of its racing laps (DISC§6.1);
--- nil in a race run on time.
-local function permilleOf(car)
-  local laps = (ac.getSession(sim.currentSessionIndex).laps or 0) - formationLaps()
-  if laps <= 0 then return nil end
-  return math.floor(1000 * math.max(0, car.lapCount - formationLaps()) / laps)
-end
-
-local function byDistance(stop)
-  return stop.from_percent and stop.to_percent
-end
-
--- Where a car stands against the window, and the window, in one unit: race
--- time, or permille of the distance.
-local function windowAt(stop, car)
-  if byDistance(stop) then return permilleOf(car), stop.from_percent * 10, stop.to_percent * 10 end
-  return sinceStart(), stop.from_ms, stop.to_ms
-end
-
--- The window closes on the leader: by time for all at once, by distance
--- when the car furthest on passes its end.
-local function windowOver(stop)
-  -- At the latest when the leader finishes: no stop can be made after it.
-  for i = 0, sim.carsCount - 1 do
-    if ac.getCar(i).isRaceFinished then return true end
-  end
-  if not byDistance(stop) then return (sinceStart() or 0) >= stop.to_ms end
-  local lead = 0
-  for i = 0, sim.carsCount - 1 do
-    lead = math.max(lead, permilleOf(ac.getCar(i)) or 0)
-  end
-  return lead >= stop.to_percent * 10
-end
-
--- The kilometres of each tyre, to count those changed at a stop: a new tyre
--- starts again from nothing. Nil when the game does not say.
-local function tyreKms(car)
-  local wheels = car.wheels
-  if not wheels then return nil end
-  local kms = {}
-  for k = 0, 3 do
-    local km = wheels[k] and wheels[k].tyreVirtualKM
-    if not km then return nil end
-    kms[k] = km
-  end
-  return kms
-end
-
-local function tyresChanged(before, car)
-  local after = before and tyreKms(car)
-  if not after then return nil end
-  local n = 0
-  for k = 0, 3 do
-    if after[k] < before[k] then n = n + 1 end
-  end
-  return n
 end
 
 -- `rule`: what called it; absent, the mandatory stop.
@@ -429,152 +356,6 @@ local function stopAndGo(car, seconds, rule)
       { said = seconds .. ' s stop-go' .. said })
   else
     physics.setAIPitStopRequest(car.index, true)
-  end
-end
-
-local function sanction(car, which, shortMs)
-  local missing = math.ceil(shortMs / 1000)
-  local t = which.type
-  if t == 'stop_and_go' then
-    stopAndGo(car, which.seconds)
-  elseif t == 'stop_and_go_of_missing' then
-    if missing > 0 then stopAndGo(car, missing) end
-  elseif t == 'seconds' or t == 'seconds_plus_missing' then
-    local added = which.seconds + (t == 'seconds_plus_missing' and missing or 0)
-    local s = was[car.index]
-    s.dueSeconds = s.dueSeconds + added
-    tell(car, string.format('Mandatory stop: +%d s at the finish', added), 'bad',
-      { said = string.format('mandatory stop · +%d s', added) })
-  end
-end
-
-local function judgeStop(car, s, made, inside)
-  local stop = rules.mandatory_stop
-  local sanctions = stop.sanctions
-  if not inside then sanction(car, sanctions.outside, 0) end
-  local measured = stop.measure == 'pit_lane' and made.lane_ms or made.stationary_ms
-  local short = minOf(car.index) - measured
-  if short <= 0 then return end
-  if short <= STOP_TOLERANCE_MS and s.joker then
-    s.joker = false
-    sanction(car, sanctions.short_within_second, short)
-  else
-    sanction(car, sanctions.short, short)
-  end
-end
-
--- The window closed: the stops begun outside it make up for the ones missing.
-local function judgeOutside(car, s)
-  local made = math.max(0, math.min((rules.mandatory_stop.count or 1) - s.inside, #s.stopsOutside))
-  for k = 1, made do
-    judgeStop(car, s, s.stopsOutside[k], false)
-  end
-  s.judgedOutside = made
-end
-
--- A stop measured through the pit lane (DISC§6.1): how long the car stood at
--- its box, an AI held there for the stop-and-go it owes or, under `stop`,
--- the mandatory stop's minimum. A stop long enough serves the first
--- stop-and-go waiting; any other is returned, measured, as the car leaves
--- the pit lane. `t`: the race time.
-local function measureStop(i, car, s, stop, t)
-  if car.isInPitlane and not s.inPitlane then
-    s.laneEnteredAt, s.laneClock, s.stationary, s.changed = t, sim.currentSessionTime, nil, false
-    s.laneDistance, s.laneTyres = permilleOf(car), tyreKms(car)
-  end
-  if car.isInPit and not s.inPit then
-    s.boxSince = sim.currentSessionTime
-    if car.index ~= 0 and canAct then
-      local hold = not s.heldAtEntry and s.stopAndGo[1]
-      if not hold and stop then
-        -- Measured through the pit lane: the way out takes about as long as
-        -- the way in did.
-        local lane = stop.measure == 'pit_lane' and 2 * (sim.currentSessionTime - (s.laneClock or 0)) or 0
-        hold = math.max(0, minOf(i) - lane) / 1000
-      end
-      if hold and hold > 0 then physics.setAIStopCounter(i, hold + 0.5) end
-    end
-  elseif s.inPit and not car.isInPit and s.boxSince then
-    s.stationary = (s.stationary or 0) + sim.currentSessionTime - s.boxSince
-    s.boxSince = nil
-  end
-  -- A stop is noted on the way out of the pit lane, once it is measured
-  -- through it; a stop long enough serves the first stop-and-go waiting.
-  if s.inPitlane and not car.isInPitlane and s.stationary then
-    local made = {
-      from_start_ms = math.max(0, math.floor(s.laneEnteredAt or t)),
-      stationary_ms = math.floor(s.stationary),
-      lane_ms = math.floor(sim.currentSessionTime - (s.laneClock or sim.currentSessionTime)),
-      serving = false,
-      driver_changed = s.changed,
-      distance_permille = s.laneDistance,
-      tyres_changed = tyresChanged(s.laneTyres, car),
-    }
-    s.stationary = nil
-    if not s.heldAtEntry and s.stopAndGo[1] and made.stationary_ms >= s.stopAndGo[1] * 1000 then
-      table.remove(s.stopAndGo, 1)
-      table.remove(s.stopAndGoDue, 1)
-      made.serving = true
-      note(car, 'stop', made)
-      note(car, 'stop_and_go_served', {})
-      tell(car, 'Stop-and-go served', 'good')
-      return nil
-    end
-    return made
-  end
-end
-
-local function watchStop(i, car, s)
-  local stop = rules.mandatory_stop
-  local count = stop.count or 1
-  local t = sinceStart()
-  if not t then return end
-  -- Stop k is called at its share of the window: the player told, an AI
-  -- called in if it has not made it yet.
-  local at, from, to = windowAt(stop, car)
-  if at and s.called < count and at >= from + s.called * (to - from) / count then
-    s.called = s.called + 1
-    if car.index == 0 then
-      if s.called == 1 then
-        tell(car, string.format('Mandatory stop: window open, %d stop(s)', count))
-      end
-    elseif canAct and s.inside < s.called then
-      physics.setAIPitStopRequest(i, true)
-    end
-  end
-  local made = measureStop(i, car, s, stop, t)
-  if made then
-    note(car, 'stop', made)
-    -- Too few tyres changed: not a mandatory stop. Uncounted, it counts.
-    if made.tyres_changed and made.tyres_changed < (stop.min_tyres or 0) then
-      tell(car, string.format('Mandatory stop: %d tyres to change, not counted', stop.min_tyres), 'warn')
-      return
-    end
-    -- As `stewarding::judge`: where the rule wants a driver change, a crew's
-    -- stop without one is no mandatory stop (seen on the bench: counted 1/2).
-    if stop.driver_change and relays.crewOf(car.index) and not made.driver_changed then
-      tell(car, 'Mandatory stop: no driver change, not counted', 'warn')
-      return
-    end
-    local inside
-    if byDistance(stop) then
-      inside = made.distance_permille ~= nil and made.distance_permille >= from and made.distance_permille < to
-    else
-      inside = made.from_start_ms >= stop.from_ms and made.from_start_ms < stop.to_ms
-    end
-    if inside and s.inside < count then
-      s.inside = s.inside + 1
-      judgeStop(car, s, made, true)
-    elseif not inside then
-      if windowClosed then
-        if s.inside + s.judgedOutside < count then
-          s.judgedOutside = s.judgedOutside + 1
-          judgeStop(car, s, made, false)
-        end
-      else
-        s.stopsOutside[#s.stopsOutside + 1] = made
-      end
-    end
   end
 end
 
@@ -1159,10 +940,10 @@ local function watch(i)
   local crew = race and relays.crewOf(i)
   if crew then relays.watch(i, car, s, crew) end
   if race and rules.mandatory_stop then
-    watchStop(i, car, s)
+    stops.watch(i, car, s)
   elseif race and sinceStart() then
     -- A stop-and-go to serve outside a mandatory stop (DISC§6.6).
-    measureStop(i, car, s, nil, sinceStart())
+    stops.measure(i, car, s, nil, sinceStart())
   end
   if race and rules.black_flag then watchBlackFlag(car, s) end
 
@@ -1324,7 +1105,8 @@ function script.update(dt)
   if sim.currentSessionIndex ~= session then
     session, was, started, wetNoted = sim.currentSessionIndex, {}, false, false
     playerOut = false
-    raceStart, windowClosed = nil, false
+    raceStart = nil
+    stops.reset()
     pacing.reset()
     endSaid, timeUp = false, nil
     letParkedGo()
@@ -1339,20 +1121,7 @@ function script.update(dt)
   if isRace() and sim.isSessionStarted and not raceStart and not rules.rolling_start then
     raceStart = sim.currentSessionTime
   end
-  local stop = isRace() and rules.mandatory_stop
-  if stop and not windowClosed and sinceStart() and windowOver(stop) then
-    note(ac.getCar(0), 'stop_window_closed', {})
-    windowClosed = true
-    for i, s in pairs(was) do
-      local car = ac.getCar(i)
-      judgeOutside(car, s)
-      -- As `judge_stops`: a stop still missing once the window has closed disqualifies.
-      if s.inside + s.judgedOutside < (stop.count or 1) then
-        s.missedStop = true
-        tell(car, 'Mandatory stop missed: disqualified at the finish', 'bad', { said = 'stop missed · disqualified' })
-      end
-    end
-  end
+  if isRace() then stops.watchWindow(was) end
   if not wetNoted and isWet() then
     note(ac.getCar(0), 'wet', {})
     wetNoted = true
@@ -1484,6 +1253,16 @@ relays.install({
   raceStart = function() return raceStart end,
   DRIVE_THROUGH_S = DRIVE_THROUGH_S,
 })
+stops.install({
+  rules = rules,
+  canAct = canAct,
+  note = note,
+  tell = tell,
+  state = function(i) return was[i] end,
+  sinceStart = sinceStart,
+  formationLaps = formationLaps,
+  stopAndGo = stopAndGo,
+})
 pacing.install({
   rules = rules,
   canAct = canAct,
@@ -1528,7 +1307,7 @@ windows.install({
   pay = function() return job and job.context.pay[sim.currentSessionIndex + 1] end,
   oneLap = onelap.status,
   pace = paceInfo,
-  stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
+  stopAt = function(car) return stops.windowAt(rules.mandatory_stop, car) end,
   gridBest = gridBest,
   gridPlace = gridPlace,
   -- The player's crew in the race: the current stint's time left (nil
@@ -1545,9 +1324,9 @@ windows.install({
   -- open; nil before the first lap timed (a window in minutes).
   stopLapsLeft = function(car)
     local stop = rules.mandatory_stop
-    local at, _, to = windowAt(stop, car)
+    local at, _, to = stops.windowAt(stop, car)
     if not at then return nil end
-    if byDistance(stop) then
+    if stops.byDistance(stop) then
       local laps = (ac.getSession(sim.currentSessionIndex).laps or 0) - formationLaps()
       return math.max(1, math.ceil((to - at) / 1000 * laps))
     end
@@ -1609,7 +1388,7 @@ windows.install({
     if (s.pending > 0 or #s.stopAndGo > 0) and not penaltiesHeld() then return true end
     local stop = isRace() and rules.mandatory_stop
     if not stop or s.inside >= (stop.count or 1) then return false end
-    local at, from, to = windowAt(stop, car)
+    local at, from, to = stops.windowAt(stop, car)
     return at ~= nil and at >= from and at < to
   end,
 })
