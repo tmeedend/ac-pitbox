@@ -4,9 +4,8 @@
 //! - **Hardlinks par fichier** (`deploy.rs`, défaut) : zéro duplication, zéro
 //!   reparse point, pas de droits admin — exige que bibliothèque et jeu
 //!   soient sur le même disque (`CreateHardLinkW` ne traverse pas les volumes).
-//! - **Symlink** (junction `mklink /D`, ci-dessous `create_junction`/
-//!   `is_junction`/`remove_junction` malgré leur nom) : marche sur n'importe
-//!   quel disque, mais exige le mode développeur Windows ou une élévation
+//! - **Symlink** (`mklink /D`, ci-dessous `create_dir_symlink`) : marche sur
+//!   n'importe quel disque, mais exige le mode développeur Windows ou une élévation
 //!   (déconseillée). C'était l'ancien mécanisme par défaut avant la bascule
 //!   hardlinks ; redevenu un choix explicite plutôt qu'un vestige.
 //!
@@ -16,6 +15,10 @@
 //! `deactivate` reconnaissent les deux formes sur le disque, quel que soit le
 //! réglage courant : un mod déployé sous l'autre mode reste actif tel quel et
 //! ne se migre qu'à sa prochaine (ré)activation, jamais de force.
+//!
+//! Les apps, les livrées ajoutées et les dossiers des « autres mods » passent,
+//! eux, par une vraie junction (`create_junction`), quel que soit le mode.
+//! `is_junction`/`remove_junction` reconnaissent les deux sortes de lien.
 //!
 //! Garde-fou absolu : on ne supprime JAMAIS dans `content/` un dossier qui
 //! n'est ni une junction/symlink créée par l'app, ni un déploiement hardlinks
@@ -58,19 +61,20 @@ pub fn is_mod_active(cfg: &AppConfig, kind: ModKind, id: &str) -> bool {
     content_link(cfg, kind, id).is_some_and(|l| is_junction(&l) || deploy::is_deployed(&l))
 }
 
-/// Crée une junction `link` → `target` via `mklink /J` (sans fenêtre console).
-pub fn create_junction(link: &Path, target: &Path) -> Result<(), String> {
+/// Runs `mklink <flag> "link" "target"` without a console window. An empty
+/// flag makes a file symlink.
+fn mklink(flag: &str, link: &Path, target: &Path) -> Result<(), String> {
     let mut cmd = Command::new("cmd");
     cmd.arg("/C");
     // raw_arg : on maîtrise nous-mêmes les guillemets (chemins à espaces).
     #[cfg(windows)]
     {
-        cmd.raw_arg(format!("mklink /D \"{}\" \"{}\"", link.display(), target.display()));
+        cmd.raw_arg(format!("mklink {flag} \"{}\" \"{}\"", link.display(), target.display()));
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     #[cfg(not(windows))]
     {
-        let _ = (link, target);
+        let _ = (flag, link, target);
         return Err(crate::errors::JUNCTIONS_WINDOWS_ONLY.into());
     }
 
@@ -78,51 +82,7 @@ pub fn create_junction(link: &Path, target: &Path) -> Result<(), String> {
         .output()
         .inspect_err(|e| {
             log::warn!(
-                "create_junction {} -> {}: spawn failed: {e}",
-                link.display(),
-                target.display()
-            )
-        })
-        .map_err(|e| format!("impossible de créer la junction : {e}"))?;
-    if out.status.success() {
-        Ok(())
-    } else {
-        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        log::warn!(
-            "create_junction {} -> {}: mklink failed: {err}",
-            link.display(),
-            target.display()
-        );
-        Err(format!("mklink a échoué : {err}"))
-    }
-}
-
-/// Crée un lien symbolique **fichier** `link` → `target` via `mklink` (sans
-/// `/D`, réservé aux dossiers) — même mécanisme et même contrainte que
-/// `create_junction` (mode développeur Windows ou élévation), pour poser un
-/// fichier isolé dans un dossier réel déjà existant côté AC sans le copier
-/// (§7.3, mods qui n'ajoutent qu'un fichier à un emplacement déjà présent,
-/// ex. `content/gui/flags/`). Jamais utilisé si le fichier cible existe déjà
-/// — c'est à l'appelant (`others::place`) de le garantir.
-pub fn create_file_link(link: &Path, target: &Path) -> Result<(), String> {
-    let mut cmd = Command::new("cmd");
-    cmd.arg("/C");
-    #[cfg(windows)]
-    {
-        cmd.raw_arg(format!("mklink \"{}\" \"{}\"", link.display(), target.display()));
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (link, target);
-        return Err(crate::errors::JUNCTIONS_WINDOWS_ONLY.into());
-    }
-
-    let out = cmd
-        .output()
-        .inspect_err(|e| {
-            log::warn!(
-                "create_file_link {} -> {}: spawn failed: {e}",
+                "mklink {flag} {} -> {}: spawn failed: {e}",
                 link.display(),
                 target.display()
             )
@@ -132,13 +92,41 @@ pub fn create_file_link(link: &Path, target: &Path) -> Result<(), String> {
         Ok(())
     } else {
         let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        log::warn!(
-            "create_file_link {} -> {}: mklink failed: {err}",
-            link.display(),
-            target.display()
-        );
+        log::warn!("mklink {flag} {} -> {}: {err}", link.display(), target.display());
         Err(format!("mklink a échoué : {err}"))
     }
+}
+
+/// Creates the folder link `link` → `target` for an app, an added livery or a
+/// folder of an "other" mod: a **junction**, which asks for neither Developer
+/// Mode nor elevation and crosses local drives. A library on a network share
+/// is out of a junction's reach: it falls back to a symlink.
+///
+/// Never for a whole car or track: AC crashed on a track behind a junction
+/// (602950cd) - see [`create_dir_symlink`].
+pub fn create_junction(link: &Path, target: &Path) -> Result<(), String> {
+    mklink("/J", link, target).or_else(|_| create_dir_symlink(link, target))
+}
+
+/// Creates the directory symlink `link` → `target` for a whole car or track
+/// (`deploy_mode = "symlink"`, §2). Needs Developer Mode or elevation.
+pub fn create_dir_symlink(link: &Path, target: &Path) -> Result<(), String> {
+    mklink("/D", link, target)
+}
+
+/// Lays the single file `src` at `dst`, for an "other" mod adding one to a
+/// folder the game already has (§7.3): a hardlink, which needs no right at
+/// all. On two drives, a symlink where Windows allows one, else a copy.
+///
+/// A hardlink reads as an ordinary file: taking it back is the caller's to
+/// prove (`others::take_back`), [`remove_junction`] refuses it.
+pub fn create_file_link(dst: &Path, src: &Path) -> Result<(), String> {
+    if std::fs::hard_link(src, dst).is_ok() || mklink("", dst, src).is_ok() {
+        return Ok(());
+    }
+    std::fs::copy(src, dst)
+        .map(|_| ())
+        .map_err(|e| format!("copie de {} : {e}", src.display()))
 }
 
 /// Supprime la junction ou le lien fichier `link` (sans toucher à la cible).
@@ -166,7 +154,7 @@ pub fn remove_junction(link: &Path) -> Result<(), String> {
 /// touché. Message destiné à l'utilisateur, donc clé i18n (cf. `errors.rs`).
 const GUARD_MSG: &str = crate::errors::REAL_FOLDER_GUARD;
 
-/// Déploie une base sans couche (§2) : par junction si `cfg.prefs.deploy_mode
+/// Déploie une base sans couche (§2) : par symlink si `cfg.prefs.deploy_mode
 /// == "symlink"`, sinon par hardlinks (défaut). Partagé par `activate` et
 /// `compose::recompose_managed` — les deux endroits qui déploient une base
 /// telle quelle, sans fusion. Une base à composer avec des couches actives
@@ -182,7 +170,7 @@ pub(crate) fn deploy_base(
     kind: ModKind,
 ) -> Result<(), String> {
     if cfg.prefs.deploy_mode == "symlink" {
-        create_junction(link, source)
+        create_dir_symlink(link, source)
     } else {
         deploy::deploy_tree(source, link, mod_id, kind.into())
     }
@@ -347,32 +335,60 @@ mod tests {
         assert!(real.exists(), "vrai dossier non supprimé");
     }
 
+    /// §2: the default mode promises nothing to change in Windows, so what is
+    /// laid for an app or a livery must be a junction, not a symlink - on a
+    /// machine with Developer Mode on, both would work and hide it.
     #[test]
-    fn file_link_create_remove_and_guard() {
-        // Même mécanisme que les junctions mais au niveau fichier (§7.3) :
-        // `remove_junction` doit reconnaître les deux formes de point de
-        // reparse (Metadata::is_dir() ne les distingue pas fiablement).
+    fn a_folder_link_is_a_junction_not_a_symlink() {
         if !cfg!(windows) {
             return;
         }
+        let base = crate::testutil::temp_dir("junc-kind");
+        let target = base.join("target");
+        std::fs::create_dir_all(&target).unwrap();
+        let link = base.join("link");
+        create_junction(&link, &target).unwrap();
+
+        let out = Command::new("fsutil")
+            .args(["reparsepoint", "query"])
+            .arg(&link)
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).to_lowercase();
+        assert!(text.contains("0xa0000003"), "mount point tag expected, got: {text}");
+    }
+
+    /// §7.3: a single file is laid without any right, as a hardlink - and the
+    /// guard refuses to remove it, since nothing tells it from a game file.
+    #[test]
+    fn a_single_file_is_hardlinked_and_the_guard_refuses_it() {
         let base = crate::testutil::temp_dir("file-link");
-        let target = base.join("target.txt");
+        let src = base.join("src.txt");
+        let laid = base.join("laid.txt");
+        std::fs::write(&src, b"hello").unwrap();
+
+        create_file_link(&laid, &src).unwrap();
+        assert!(!is_junction(&laid), "not a symlink");
+        std::fs::write(&src, b"changed").unwrap();
+        assert_eq!(std::fs::read(&laid).unwrap(), b"changed", "same file, not a copy");
+        assert!(remove_junction(&laid).is_err(), "refused: reads as a real file");
+        assert!(laid.is_file());
+    }
+
+    /// File symlinks laid by an earlier version still come off.
+    #[cfg(windows)]
+    #[test]
+    fn an_earlier_file_symlink_is_removed_without_its_target() {
+        let base = crate::testutil::temp_dir("file-symlink");
+        let src = base.join("src.txt");
         let link = base.join("link.txt");
-        std::fs::write(&target, b"hello").unwrap();
-
-        create_file_link(&link, &target).expect("lien fichier créé");
-        assert!(is_junction(&link), "détecté comme point de reparse");
-        assert_eq!(std::fs::read(&link).unwrap(), b"hello", "contenu visible via le lien");
-
-        remove_junction(&link).expect("lien fichier supprimé");
+        std::fs::write(&src, b"hello").unwrap();
+        if std::os::windows::fs::symlink_file(&src, &link).is_err() {
+            return; // no Developer Mode here
+        }
+        remove_junction(&link).unwrap();
         assert!(!link.exists());
-        assert!(target.is_file(), "cible préservée");
-
-        // Garde-fou : refuse un vrai fichier.
-        let real = base.join("real.txt");
-        std::fs::write(&real, b"real").unwrap();
-        assert!(remove_junction(&real).is_err(), "refus sur un vrai fichier");
-        assert!(real.is_file(), "vrai fichier non supprimé");
+        assert!(src.is_file(), "target kept");
     }
 
     #[test]
@@ -533,7 +549,9 @@ mod tests {
 
         // Simule un mod activé sous l'ancien mécanisme, sans passer par `activate`.
         let link = ac.join("content").join("cars").join("legacy_car");
-        create_junction(&link, &carv).unwrap();
+        if create_dir_symlink(&link, &carv).is_err() {
+            return; // no Developer Mode: no legacy symlink to migrate
+        }
         assert!(is_junction(&link));
 
         assert!(

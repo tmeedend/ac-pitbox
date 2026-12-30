@@ -755,6 +755,17 @@ impl Placement<'_> {
                 .push(format!("{} : dossier parent introuvable", rel.display()));
             return;
         }
+        // Laid by this mod already (a profile applied over an active one): the
+        // same file reads as "not older" below, and leaving it out of the list
+        // would leave it in the game for good.
+        let mine = self
+            .others
+            .iter()
+            .any(|o| o.id == mine_id && o.is_active && o.junctions.iter().any(|j| Path::new(j) == target));
+        if mine && crate::extras::is_still_ours(src, target) {
+            self.record(Ok(()), rel, target);
+            return;
+        }
         if target.exists() {
             // Même exception qu'aux ajouts au jeu (§4.6ter) : une pose que
             // l'utilisateur a explicitement autorisée ne se laisse pas
@@ -866,20 +877,59 @@ pub fn activate_other(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<Ac
     })
 }
 
-/// Désactive un mod « autre » : retire exactement les jonctions posées à sa
-/// dernière activation (garde-fou déjà dans `remove_junction`).
-pub fn deactivate_other(conn: &Connection, id: &str) -> Result<(), String> {
+/// Désactive un mod « autre » : retire exactement ce qui a été posé à sa
+/// dernière activation.
+///
+/// What cannot be taken out (a file the game holds open) stays on record and
+/// the mod stays active: a hardlink forgotten here reads as a game file, and
+/// nothing would ever remove it.
+pub fn deactivate_other(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<(), String> {
     let m = overlay::get_other_mod(conn, id)
         .map_err(|e| e.to_string())?
         .ok_or(crate::errors::MOD_UNKNOWN)?;
+    let root = crate::libpath::resolve(cfg.library_path.as_deref(), &m.library_path)
+        .map(|d| crate::acpath::effective_root(&d));
+    let mut left = Vec::new();
     for j in &m.junctions {
         let path = Path::new(j);
-        let _ = activation::remove_junction(path);
+        if let Err(e) = take_back(cfg, root.as_deref(), path) {
+            log::warn!("take_back {}: {e}", path.display());
+            left.push(j.clone());
+            continue;
+        }
         // Si ce chemin était un fichier du jeu que ce mod avait remplacé,
         // l'original revient (§4.5.4). No-op sur une simple addition.
         crate::gamebackup::restore(conn, path);
     }
+    if !left.is_empty() {
+        overlay::set_other_active(conn, id, true, &left).map_err(|e| e.to_string())?;
+        return Err(crate::errors::LAID_FILE_IN_USE.into());
+    }
     overlay::set_other_active(conn, id, false, &[]).map_err(|e| e.to_string())
+}
+
+/// Takes one laid path out of the game. A link proves itself
+/// (`remove_junction`); a hardlinked or copied file reads as any game file, so
+/// it goes only while it still is the library's (`extras::is_still_ours`):
+/// rewritten since by another tool, it stays, and that is no error.
+fn take_back(cfg: &AppConfig, root: Option<&Path>, path: &Path) -> Result<(), String> {
+    if activation::is_junction(path) {
+        return activation::remove_junction(path);
+    }
+    if !path.is_file() {
+        return Ok(());
+    }
+    let source = cfg
+        .ac_install_path
+        .as_ref()
+        .and_then(|ac| path.strip_prefix(ac).ok())
+        .zip(root)
+        .map(|(rel, root)| root.join(rel));
+    if !source.is_some_and(|src| crate::extras::is_still_ours(&src, path)) {
+        log::warn!("take_back {}: no longer the mod's file, left alone", path.display());
+        return Ok(());
+    }
+    std::fs::remove_file(path).map_err(|e| e.to_string())
 }
 
 /// Supprime un mod « autre » : désactive (retire ses jonctions) puis efface
@@ -888,7 +938,9 @@ pub fn delete_other(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<(), 
     let m = overlay::get_other_mod(conn, id)
         .map_err(|e| e.to_string())?
         .ok_or(crate::errors::MOD_UNKNOWN)?;
-    let _ = deactivate_other(conn, id);
+    // Not deleted while one of its files is stuck in the game: the library
+    // copy is what proves that file ours.
+    deactivate_other(conn, cfg, id)?;
     if let Some(dir) = crate::libpath::resolve(cfg.library_path.as_deref(), &m.library_path) {
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -1130,7 +1182,7 @@ mod tests {
             "et le remplacement est tracé, pas silencieux"
         );
 
-        deactivate_other(&conn, "HudMod").unwrap();
+        deactivate_other(&conn, &cfg, "HudMod").unwrap();
         assert_eq!(
             std::fs::read(&kunos).unwrap(),
             b"KUNOS-LOGO",
@@ -1221,7 +1273,7 @@ mod tests {
             "the original went to the backup first"
         );
 
-        deactivate_other(&conn, "OldHud").unwrap();
+        deactivate_other(&conn, &cfg, "OldHud").unwrap();
         assert_eq!(std::fs::read(&kunos).unwrap(), b"RECENT", "the game's file comes back");
     }
 
@@ -1305,13 +1357,90 @@ mod tests {
             "contenu visible via la jonction"
         );
 
-        deactivate_other(&conn, "MyShaderMod").unwrap();
+        deactivate_other(&conn, &cfg, "MyShaderMod").unwrap();
         assert!(!ac
             .join("extension")
             .join("config")
             .join("tracks")
             .join("newtrack")
             .exists());
+    }
+
+    /// A mod laying one file, `content/gui/flags/new_flag.png`, active.
+    fn flag_mod(base: &Path) -> (Connection, AppConfig, PathBuf) {
+        let (library, ac) = (base.join("library"), base.join("ac"));
+        std::fs::create_dir_all(&library).unwrap();
+        std::fs::create_dir_all(ac.join("content/gui/flags")).unwrap();
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(ac.clone()),
+            library_path: Some(library.clone()),
+            ..Default::default()
+        };
+        let src = base.join("src").join("Flags");
+        make_tree(&src, &["content/gui/flags/new_flag.png"]);
+        import_other(&conn, &library, "Flags.zip", &src, true, ExtractionMode::InfoOnly).unwrap();
+        activate_other(&conn, &cfg, "Flags").unwrap();
+        let laid = ac.join("content").join("gui").join("flags").join("new_flag.png");
+        assert!(laid.is_file(), "precondition: laid");
+        (conn, cfg, laid)
+    }
+
+    /// Golden rule 5: a laid file another tool rewrote since is no longer
+    /// ours to delete.
+    #[test]
+    fn a_laid_file_rewritten_by_another_tool_stays_at_deactivation() {
+        let base = crate::testutil::temp_dir("other-rewritten");
+        let (conn, cfg, laid) = flag_mod(&base);
+        std::fs::remove_file(&laid).unwrap();
+        std::fs::write(&laid, b"written by someone else").unwrap();
+
+        deactivate_other(&conn, &cfg, "Flags").unwrap();
+        assert_eq!(std::fs::read(&laid).unwrap(), b"written by someone else");
+    }
+
+    /// A file the game holds open cannot go: the mod stays active with that
+    /// file on record, its library copy kept, and a later try takes it out.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_open_stays_on_record() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let base = crate::testutil::temp_dir("other-held");
+        let (conn, cfg, laid) = flag_mod(&base);
+        // share_mode without FILE_SHARE_DELETE, as a game reading it.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&laid)
+            .unwrap();
+
+        assert_eq!(
+            delete_other(&conn, &cfg, "Flags").unwrap_err(),
+            crate::errors::LAID_FILE_IN_USE
+        );
+        let row = overlay::get_other_mod(&conn, "Flags").unwrap().unwrap();
+        assert!(row.is_active && row.junctions.len() == 1, "still on record");
+
+        drop(held);
+        deactivate_other(&conn, &cfg, "Flags").unwrap();
+        assert!(!laid.exists(), "gone once released");
+    }
+
+    /// Activated again while active (a profile applied): the file stays
+    /// known, or nothing would ever take it out of the game.
+    #[test]
+    fn a_file_laid_twice_still_comes_off() {
+        let base = crate::testutil::temp_dir("other-twice");
+        let (conn, cfg, laid) = flag_mod(&base);
+        activate_other(&conn, &cfg, "Flags").unwrap();
+
+        deactivate_other(&conn, &cfg, "Flags").unwrap();
+        assert!(!laid.exists(), "taken out of the game");
+        assert!(
+            base.join("library/others/Flags/content/gui/flags/new_flag.png")
+                .is_file(),
+            "the library keeps its file"
+        );
     }
 
     #[test]
@@ -1348,7 +1477,10 @@ mod tests {
         assert!(res.warnings.is_empty(), "pas de warning : pure addition");
 
         let target = ac.join("content").join("gui").join("flags").join("new_flag.png");
-        assert!(activation::is_junction(&target), "posé par lien fichier, pas copié");
+        assert!(
+            !activation::is_junction(&target),
+            "posé en hardlink, sans mode développeur"
+        );
         assert_eq!(std::fs::read(&target).unwrap(), b"x", "contenu visible via le lien");
 
         // Le fichier stock existant, lui, n'a jamais été touché.
@@ -1357,7 +1489,7 @@ mod tests {
             b"STOCK"
         );
 
-        deactivate_other(&conn, "CMRT_Flags").unwrap();
+        deactivate_other(&conn, &cfg, "CMRT_Flags").unwrap();
         assert!(!target.exists(), "lien retiré à la désactivation");
         assert!(
             ac.join("content")

@@ -68,7 +68,13 @@ pub fn stand_in(conn: &Connection, cfg: &AppConfig, kind: AcKind, id: &str, vers
     } else if was_active {
         activation::deactivate(conn, cfg, id)?;
     }
-    if let Err(e) = activation::create_junction(&link, version) {
+    // Without Developer Mode, a car goes through a junction; a track never
+    // does, AC crashed on one (`create_junction`).
+    let laid = activation::create_dir_symlink(&link, version).or_else(|e| match kind {
+        AcKind::Car => activation::create_junction(&link, version),
+        AcKind::Track => Err(e),
+    });
+    if let Err(e) = laid {
         if was_active {
             if let Err(back) = activation::activate(conn, cfg, id, None) {
                 log::warn!("story: {id} not put back in the game: {back}");

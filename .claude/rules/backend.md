@@ -133,6 +133,11 @@ commandes sont `pub` et partagent `commands::prelude`.
   un point de reparse Windows (`symlink_metadata` rend `false` pour les deux,
   vérifié empiriquement). `activation::remove_junction` tente donc
   `remove_dir` puis se replie sur `remove_file`, jamais l'inverse.
+- **Trois liens, trois fonctions** (`activation.rs`) : `create_junction`
+  (`/J`, sans droit : app, livrée, dossier d'autre mod), `create_dir_symlink`
+  (`/D`, mode développeur : voiture ou circuit entier, jamais une junction),
+  `create_file_link` (hardlink d'un fichier isolé : `remove_junction` le
+  refuse, `others::take_back` prouve qu'il est à nous).
 
 ## Tests Rust
 

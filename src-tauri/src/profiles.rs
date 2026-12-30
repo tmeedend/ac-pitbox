@@ -134,7 +134,7 @@ pub fn apply(conn: &Connection, cfg: &AppConfig, profile_id: &str) -> Result<App
     // --- Autres mods (§7.3) ---
     for o in overlay::list_other_mods(conn).map_err(|e| e.to_string())? {
         if o.is_active && !target_other.contains(&o.id) {
-            match others::deactivate_other(conn, &o.id) {
+            match others::deactivate_other(conn, cfg, &o.id) {
                 Ok(()) => report.deactivated += 1,
                 Err(e) => report.errors.push(format!("{} : {e}", o.id)),
             }
@@ -397,7 +397,7 @@ mod tests {
         // Désactive tout, comme sur une machine fraîche après un simple
         // copiage de fichiers (aucune junction ne survit).
         activation::deactivate(&conn, &cfg, "test_car").unwrap();
-        others::deactivate_other(&conn, "MyShaderMod").unwrap();
+        others::deactivate_other(&conn, &cfg, "MyShaderMod").unwrap();
         apps::deactivate_app(&conn, &cfg, "MyApp").unwrap();
         assert!(!activation::is_mod_active(&cfg, ModKind::Car, "test_car"));
         assert!(!overlay::list_other_mods(&conn).unwrap()[0].is_active);

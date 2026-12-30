@@ -185,6 +185,8 @@ pub const REAL_FOLDER_IN_CONTENT: &str = "errors.realFolderInContent";
 pub const REAL_APP_FOLDER_UNTOUCHED: &str = "errors.realAppFolderUntouched";
 pub const REAL_APP_FOLDER_EXISTS: &str = "errors.realAppFolderExists";
 pub const NOT_A_JUNCTION: &str = "errors.notAJunction";
+/// A file an "other" mod laid could not be taken out: the game, most often.
+pub const LAID_FILE_IN_USE: &str = "errors.laidFileInUse";
 pub const NOT_DEPLOYED_BY_PITBOX: &str = "errors.notDeployedByPitbox";
 // Chemin non-Windows (create_junction) : jamais atteint sur la cible réelle.
 #[allow(dead_code)]

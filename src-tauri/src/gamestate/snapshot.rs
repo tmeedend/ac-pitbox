@@ -49,8 +49,11 @@ pub struct OtherInfo {
     pub id: String,
     pub name: String,
     pub is_active: bool,
-    /// Absolute paths of the links laid at its last activation.
+    /// Absolute paths laid at its last activation: folder links, and single
+    /// files, which are hardlinks (§7.3).
     pub links: Vec<String>,
+    /// Its stored tree, what a laid file is compared with.
+    pub root: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -152,6 +155,8 @@ impl Snapshot {
                 id: o.id,
                 is_active: o.is_active,
                 links: o.junctions,
+                root: crate::libpath::resolve(cfg.library_path.as_deref(), &o.library_path)
+                    .map(|d| crate::acpath::effective_root(&d)),
             })
             .collect();
 
