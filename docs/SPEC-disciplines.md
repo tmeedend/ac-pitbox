@@ -685,11 +685,12 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
 
 - **La pénalité d'après l'arrivée** : un joueur à qui Pit Box ajoute du
   temps, ou qu'il disqualifie, voit d'abord quelques secondes son carton
-  seul (« +1 MIN », « +20 S », « DISQUALIFIED »), puis le résultat corrigé,
+  seul (« +1 MIN », « +20 S », « DISQUALIFIED », « NOT SCORED » dans les
+  séries américaines, §6.6), puis le résultat corrigé,
   en TV comme dans la fenêtre Result. Le classement corrigé part de l'ordre
   du jeu : une voiture pénalisée passe derrière celles de son tour arrivées
-  moins de ce temps après elle, une voiture disqualifiée en dernier, hors
-  des places payées.
+  moins de ce temps après elle, une voiture disqualifiée (« DQ ») ou plus
+  comptée (« NS ») en dernier, hors des places payées.
 
 **Pendant un moment spectateur** (une saison qui a une TV, immersion *TV
 d'époque*, dans toute séance) :
@@ -906,8 +907,9 @@ astérisque chaque valeur non sourcée.
 
   | Séries | Délai | Source |
   | --- | --- | --- |
-  | Grand Prix 1950–1990 | aucun : drapeau noir immédiat | aucune pénalité ne se purgeait en course ; l'immédiat est notre choix |
-  | Grand Prix 1991– | 3 tours | règlements sportifs de la FIA de 2008 (« trois tours complets » au plus) à 2026 (depuis 2010, deux passages sur la ligne au plus) ; avant 2008, la presse de 1998 |
+  | Grand Prix 1950–1990 | aucun : drapeau noir immédiat* | aucune ; aucune pénalité ne se purgeait en course |
+  | Grand Prix 1991–1997 | 3 tours* | aucune : celui de 1998 |
+  | Grand Prix 1998– | 3 tours | règlements sportifs de la FIA de 2008 (« trois tours complets » au plus) à 2026 (depuis 2010, deux passages sur la ligne au plus) ; avant 2008, la presse de 1998 |
   | Monoplaces américaines | 2 tours | règlements IndyCar 2015, 2016 et 2026, règle 7.2.3 : rentrer au tour suivant |
   | Stock-car 1975–2003 | 3 tours | Wikipédia, une course de 1991 ; le règlement n'est pas public |
   | Stock-car 2004–, ovale court, Tourisme, GT, et toute série sans source | 3 tours* | celui du Grand Prix ; NASCAR laisse le moment à ses officiels |
@@ -922,9 +924,24 @@ astérisque chaque valeur non sourcée.
 - **Une pénalité tombée trop tard pour être purgée** — l'arrivée avant la fin
   de son délai, le drapeau noir n'ayant pas eu le temps de tomber, ou
   après — devient du temps : 20 s pour un drive-through, 30 s pour un
-  stop-go de 10 s, comme celle de l'arrêt obligatoire (§6.1). Le barème est
-  celui de la F1 depuis 2014 ; il vaut aussi, non sourcé, avant 2014 et dans
-  les autres disciplines.
+  stop-go de 10 s, comme celle de l'arrêt obligatoire (§6.1). Ce temps est
+  dans les données de chaque saison : sourcé pour le Grand Prix de 2010 à
+  2012 et depuis 2014, et **25 s pour l'une comme pour l'autre en 2008**
+  (règlements sportifs de la FIA) ; ailleurs, 20 et 30 s avec un astérisque.
+  Un stop-go d'une autre durée coûte la différence en plus ou en moins. Sous
+  « Penalties: modern », 20 et 30 s partout. Les règlements ne l'appliquent
+  qu'aux derniers tours (cinq jusqu'en 2012, trois ensuite) ; l'app, à toute
+  pénalité dont le délai court encore à l'arrivée.
+- **Un drapeau noir ignoré ne disqualifie pas dans les séries américaines** :
+  il arrête le comptage de la voiture, qui n'est plus classée et ne marque
+  rien. Monoplaces américaines : règlement IndyCar, règle 7.2.4 (2015, 2016,
+  2026), drapeau noir à croix blanche. Stock-car : carte des pénalités de la
+  voie des stands de NASCAR (2025, faute 27) et Kenseth, Atlanta 2016 ;
+  sourcé de 2014 à 2025, astérisque sur les autres saisons. Il en va de même
+  sous « Penalties: modern ». Pit Box ne reprend pas le comptage si la
+  pénalité est purgée ensuite : la voiture est retenue à son stand, comme
+  ailleurs. Un arrêt obligatoire manqué ou une gomme non courue y
+  disqualifient toujours.
 - **Le Tourisme sanctionne comme ses vraies courses** (Super Touring et série
   allemande), relevées course par course : une règle connue d'une saison
   vaut pour elle et les suivantes de la série, jusqu'à ce qu'une source dise
@@ -968,15 +985,18 @@ couvre plusieurs années prend celle de la première.
   toute course, arrêt obligatoire ou non (§6.1).
 - **Le drapeau noir** : une pénalité à purger (drive-through ou stop-go)
   qui ne l'est pas dans le délai de la saison (ci-dessus) disqualifie la
-  voiture sur le champ. Là où il est immédiat, la faute qui appellerait une
+  voiture sur le champ, ou arrête son comptage dans les séries américaines
+  (« Black flag: no longer scored, pit road speed not served », « BLACK FLAG:
+  NOT SCORED » dans la direction de course, « Not scored » dans les résultats
+  du championnat). Là où il est immédiat, la faute qui appellerait une
   pénalité à purger montre le drapeau noir tout de suite, sans décompte
   (« Black flag: disqualified, jump start »). Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
-  et la direction de course l'affiche. Disqualifiée, elle n'est plus jugée :
+  et la direction de course l'affiche. Disqualifiée ou plus comptée, elle n'est plus jugée :
   ni pénalité ni message après, ni fenêtre Pace (voie des stands, voiture de
   sécurité). Si elle roule quand même (le jeu ne la retient pas toujours),
   ce n'est pas elle qui finit la course pour l'app : le résultat attend le
   premier classé sur la ligne, ses tours font la distance, et elle y figure
-  en dernier, disqualifiée. Toutes les disciplines l'appliquent,
+  en dernier, disqualifiée ou plus comptée. Toutes les disciplines l'appliquent,
   sous la période comme aujourd'hui ; seule une pénalité tombée trop tard
   devient du temps à l'arrivée (ci-dessus).
 - **Une IA qui abandonne** (coincée ou enlevée de la piste, §6.4) rentre au

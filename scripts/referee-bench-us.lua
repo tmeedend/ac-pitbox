@@ -49,6 +49,39 @@ case('the series says pass-through and pit road, the others drive-through and pi
   check(pace({ pit_lane_speed = true }):find('LIMIT 80 KM/H', 1, true) ~= nil, 'elsewhere: km/h')
 end)
 
+-- DISC§6.6: the American series do not disqualify a car that ignores the
+-- black flag, they stop scoring it; every window says so.
+case('a black flag ignored stops the scoring in the American series, and is never said a disqualification', function()
+  local function flagged(sanctions)
+    local w = game({ sessions = { { 'race', 10 } }, sanctions = sanctions,
+      context = { cars = { { name = 'Me', points = 0, position = 1 }, { name = 'Leader', points = 0, position = 2 } },
+        pay = { { places = { 10, 6 }, lap_led = 0 } } } },
+      { sessions = race, cars = { {}, { name = 'Leader' } }, windows = true })
+    w.start()
+    through(w, 120)
+    w.frame(function() w.cars[0].lapCount = 3 end)
+    local owed = window(windowRace)
+    w.frame(function()
+      w.cars[1].lapCount, w.cars[1].previousLapTimeMs, w.cars[1].isRaceFinished = 10, 90000, true
+    end)
+    local card = window(windowResult)
+    w.wait(5)
+    return w, owed, card, window(windowResult)
+  end
+  local rules = { pit_lane_speed = true, american = true, stock_car = true, black_flag = true, black_flag_stops_scoring = true }
+  local w, owed, card, sheet = flagged(rules)
+  local flag = w.events('black_flag', 0)[1]
+  check(flag and flag.not_scored == true, 'noted for Pit Box')
+  check(w.said('Black flag: no longer scored, pit road speed not served'), 'the player told, in stock car\'s words')
+  check(owed:find('BLACK FLAG: NOT SCORED', 1, true) ~= nil, 'race control: ' .. owed)
+  check(card:find('NOT SCORED', 1, true) ~= nil, 'the card: ' .. card)
+  check(sheet:find('NS', 1, true) and sheet:find('Your race: not scored', 1, true), 'the result: ' .. sheet)
+  check(not (w.said('[Dd]isqualified') or (owed .. card .. sheet):find('DISQUALIFIED') or sheet:find('DQ')), 'no disqualification')
+  rules.black_flag_stops_scoring = nil
+  local dq = flagged(rules)
+  check(not dq.events('black_flag', 0)[1].not_scored and dq.said('Black flag: disqualified'), 'elsewhere: disqualified')
+end)
+
 -- DISC§6.5: the units are the player's, from the game's setting; the series
 -- only adds its own in brackets in a message.
 case('speeds and distances follow the game\'s unit setting, the series\' in brackets', function()

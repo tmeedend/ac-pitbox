@@ -12,7 +12,9 @@
       "https://www.nascar.com/news-media/2026/08/06/nascar-to-implement-new-stage-break-procedure-beginning-at-iowa-speedway/",
       "https://en.wikipedia.org/wiki/List_of_NASCAR_points_scoring_systems",
       "https://promo.espn.com/news/pages/story/_/page/NASCAR-Points-System",
-      "https://en.wikipedia.org/wiki/NASCAR_playoffs"
+      "https://en.wikipedia.org/wiki/NASCAR_playoffs",
+      "https://rbfiles.ndms.nascar.com/2024/12/2025-PIT-ROAD-PENALTY-CARD_REVA.pdf",
+      "https://nascar.nbcsports.com/2016/02/29/nascar-explains-penalty-to-matt-kenseth-review-process-of-infraction"
     ],
     "y1975_2003": ["https://en.wikipedia.org/wiki/1991_Banquet_Frozen_Foods_300"],
     "y2004_2006": [
@@ -60,7 +62,7 @@
         "rolling_start": true,
         "pit_lane_speed": true
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "neutralised", "late_penalty", "black_flag"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "neutralised", "late_penalty", "black_flag", "black_flag_ignored"] }},
       "unjudged": []
     },
     {
@@ -83,7 +85,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true }
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty", "black_flag_ignored"] }},
       "unjudged": [],
       "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
       "reach": "repeat_last",
@@ -110,7 +112,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty", "black_flag"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty", "black_flag", "black_flag_ignored"] }},
       "unjudged": [],
       "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
       "reach": "repeat_last",
@@ -148,7 +150,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty", "black_flag"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty", "black_flag", "black_flag_ignored"] }},
       "unjudged": [],
       "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
       "reach": "repeat_last",
@@ -185,7 +187,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty", "black_flag"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "late_penalty", "black_flag", "black_flag_ignored"] }},
       "unjudged": [],
       "reach": "field_size",
       "win_points": 3,
@@ -235,7 +237,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog" }
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty", "black_flag"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty", "black_flag"] }},
       "unjudged": [],
       "reach": "field_size",
       "win_points": 3,
@@ -306,7 +308,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog", "stage_pits_closed_laps": 2 }
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty", "black_flag"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty", "black_flag"] }},
       "unjudged": [],
       "points": [40, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
       "reach": "repeat_last",
@@ -393,7 +395,7 @@
         "safety_car": true,
         "params": { "safety_car_pits_closed": true, "safety_car_lapped_wait": true, "safety_car_lapped": "lucky_dog", "stage_pits_closed_laps": 2, "stage_ends_at_caution_laps": 10 }
       ,
-        "period": { "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty", "black_flag"] }},
+        "period": { "black_flag_laps": 3, "black_flag_stops_scoring": true, "track_limits_counted": false, "unsourced": ["jump_start", "pit_lane_fine", "late_penalty", "black_flag", "black_flag_ignored"] }},
       "unjudged": [],
       "points": [55, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
       "reach": "repeat_last",

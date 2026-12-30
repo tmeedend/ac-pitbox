@@ -33,8 +33,16 @@ describe("transposedText", () => {
   });
 });
 
-const { calendarDate, rulesetName, realCalendarLabel, sessionName } = await import("./labels");
+const { calendarDate, outText, rulesetName, realCalendarLabel, sessionName } = await import("./labels");
 import type { ChampionshipView, Round } from "./championship";
+
+// DISC§6.6: the American series stop scoring a car, they do not disqualify it.
+describe("outText", () => {
+  it("never says disqualified a car scored no more", () => {
+    expect(outText({ not_scored: true })).toBe("championship.results.notScored");
+    expect(outText({ not_scored: false })).toBe("championship.results.dsq");
+  });
+});
 
 describe("calendarDate", () => {
   it("keeps the day west of Greenwich", () => {

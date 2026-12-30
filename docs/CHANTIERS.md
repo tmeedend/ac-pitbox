@@ -4746,18 +4746,12 @@ abandonné le même jour : en qualification, le jeu juge seul.
   vu sur le banc seulement, sans les voitures dépassées qui entraient au
   stand ou étaient arrêtées. Reste, si l'essai en jeu le montre injuste, la
   détection par le temps (le gain chronométré sur le secteur coupé).
-- [ ] **Pénalité tombée trop tard hors de la F1 récente** : le temps de la
-  F1 depuis 2014 (20 s, 30 s pour un stop-go de 10 s) vaut partout, non
-  sourcé ailleurs. Le seuil du faux départ selon l'avance (5 m,
-  `jump_heavy_m`) est celui de Pit Box.
-- [ ] **Délai avant le drapeau noir** (`black_flag_laps`, fait le 2026-12-30) :
-  sourcé pour le Grand Prix (règlements FIA de 2008 à 2026 lus, pas ceux d'avant),
-  IndyCar et le stock-car 1975–2003 ; trois tours et un astérisque ailleurs. En IndyCar et en
-  NASCAR, la vraie suite d'un drapeau noir ignoré est l'arrêt du comptage des tours (drapeau noir
-  à croix blanche), pas la disqualification : l'app disqualifie partout.
-  Les mêmes règlements donnent le temps d'une pénalité tombée trop tard
-  avant 2014 (20 et 30 s dans les cinq derniers tours de 2010 à 2012, 25 s en
-  2008) : `late_penalty` est encore marqué non sourcé.
+- [ ] **Valeurs encore marquées d'un astérisque** : le temps d'une pénalité
+  tombée trop tard et le délai avant le drapeau noir, là où aucun règlement
+  n'a été lu (colonnes de `docs/rules/sanctions-par-saison.md`). Pour le Grand
+  Prix, il manque les règlements d'avant 2008, l'édition de décembre 2008 et
+  celle de 2013 ; celle d'août 2009 dit encore 25 s. Le seuil du faux départ
+  selon l'avance (5 m, `jump_heavy_m`) est celui de Pit Box.
 - [ ] **Règlements du Tourisme** : appliqués saison par saison depuis les
   courses réelles (`touring.json`, `sanctions`). Restent inconnus (marqués
   d'un astérisque dans `docs/rules/sanctions-par-saison.md`) : la

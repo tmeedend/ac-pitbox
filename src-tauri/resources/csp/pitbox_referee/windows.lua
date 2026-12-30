@@ -226,7 +226,7 @@ local function owedItems(s)
     if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.badText) end
     for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.badText) end
   end
-  if s.blackFlag then add('BLACK FLAG: DISQUALIFIED', C.badText) end
+  if s.blackFlag then add(s.notScored and 'BLACK FLAG: NOT SCORED' or 'BLACK FLAG: DISQUALIFIED', C.badText) end
   if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.badText) end
   if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.badText) end
   local stop = app.rules.mandatory_stop

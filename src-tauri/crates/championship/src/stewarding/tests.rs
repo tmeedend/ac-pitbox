@@ -871,6 +871,87 @@ fn a_users_value_wins_over_the_period() {
     assert_eq!(s.track_limits.map(|t| t.warnings), Some(5), "the user's warnings");
 }
 
+fn black_flag(not_scored: bool) -> Fact {
+    Fact::BlackFlag {
+        rule: Rule::JumpStart,
+        not_scored,
+    }
+}
+
+/// DISC§6.6: a penalty called too late costs the season's time: 25 s for
+/// either in 2008, 20 and 30 s from 2010 to 2012 and from 2014, the other
+/// seasons starred; today's under « Penalties: modern ».
+#[test]
+fn a_late_penalty_costs_the_seasons_time() {
+    let late = |year: u16| {
+        let events = [
+            at(0, 2, Fact::DriveThrough { rule: Rule::JumpStart }),
+            at(
+                1,
+                2,
+                Fact::StopAndGo {
+                    seconds: 10,
+                    rule: Some(Rule::JumpStart),
+                },
+            ),
+        ];
+        judge(&gp(year), &WEEKEND, &events)
+            .iter()
+            .map(|v| v.kind)
+            .collect::<Vec<_>>()
+    };
+    let time = |seconds| PenaltyKind::TimeAdded { seconds };
+    assert_eq!(late(2008), [time(25), time(25)]);
+    for year in [2009, 2010, 2012, 2013, 2014, 2026] {
+        assert_eq!(late(year), [time(20), time(30)], "{year}");
+    }
+    let starred = |year: u16| {
+        let r = crate::ruleset::builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        r.judged.period.is_some_and(|p| p.unsourced.has(Cell::LatePenalty))
+    };
+    for (year, expected) in [
+        (2007, true),
+        (2008, false),
+        (2009, true),
+        (2010, false),
+        (2012, false),
+        (2013, true),
+        (2014, false),
+    ] {
+        assert_eq!(starred(year), expected, "{year}");
+    }
+    assert_eq!(
+        gp(2008).chosen(true).late_penalty,
+        LatePenalty::default(),
+        "modern: today's"
+    );
+}
+
+/// DISC§6.6: in the American series a black flag ignored stops the scoring,
+/// under modern penalties too; elsewhere, and in a job from before, it
+/// disqualifies.
+#[test]
+fn a_black_flag_ignored_stops_the_scoring_in_the_american_series() {
+    for id in [
+        "builtin-american-indycar",
+        "builtin-american-indianapolis",
+        "builtin-stock-car-y2017_2025",
+    ] {
+        let r = crate::ruleset::builtin_by_id(id).unwrap_or_else(|| panic!("{id}"));
+        let s = sanctions(&r.judged, r.season);
+        assert!(
+            s.black_flag_stops_scoring && s.chosen(true).black_flag_stops_scoring,
+            "{id}"
+        );
+    }
+    assert!(!gp(1998).black_flag_stops_scoring);
+    let old: Sanctions = serde_json::from_str(r#"{"black_flag":true}"#).unwrap();
+    assert!(!old.black_flag_stops_scoring, "an old job disqualifies");
+    assert_eq!(old.late_penalty, LatePenalty::default(), "and adds 20 and 30 s");
+    let noted: Fact = serde_json::from_str(r#"{"kind":"black_flag","rule":"jump_start"}"#).unwrap();
+    assert_eq!(noted, black_flag(false), "an old journal too");
+}
+
 /// DISC§6.6, on the way back: a minute for a jump start before 1991, a
 /// stop-and-go unserved becomes time, the black flag disqualifies alone,
 /// the light pit-lane excess costs 5 s; « modern » judges by today's.
@@ -907,10 +988,16 @@ fn period_sanctions_are_judged_on_the_way_back() {
     let served = [at(0, 2, called.clone()), at(0, 2, Fact::StopAndGoServed)];
     assert!(judge(&gp(1998), &WEEKEND, &served).is_empty(), "served");
 
-    let flagged = [at(0, 2, called), at(0, 2, Fact::BlackFlag { rule: Rule::JumpStart })];
+    let flagged = [at(0, 2, called), at(0, 2, black_flag(false))];
     let v = judge(&gp(1998), &WEEKEND, &flagged);
     assert_eq!(v.len(), 1, "the black flag alone: {v:?}");
     assert_eq!(v[0].kind, PenaltyKind::Disqualified);
+    let v = judge(&gp(1998), &WEEKEND, &[at(0, 2, black_flag(true))]);
+    assert_eq!(
+        v[0].kind,
+        PenaltyKind::NotScored,
+        "scoring stopped: not a disqualification"
+    );
 
     let light = [
         at(0, 2, Fact::Speeding { over_kmh: 4.0 }),

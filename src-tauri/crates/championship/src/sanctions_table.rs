@@ -58,6 +58,27 @@ fn black_flag(s: &Sanctions) -> String {
     }
 }
 
+/// What a black flag ignored costs, where it does not disqualify.
+fn black_flag_ignored(s: &Sanctions, u: Unsourced) -> String {
+    if s.black_flag_stops_scoring {
+        star(" ; voiture plus comptée".into(), u, Cell::BlackFlagIgnored)
+    } else {
+        String::new()
+    }
+}
+
+fn late_penalty(s: &Sanctions) -> String {
+    let late = s.late_penalty;
+    if late.drive_through == late.stop_and_go {
+        format!("{} s", late.drive_through)
+    } else {
+        format!(
+            "{} s ; {} s pour un stop-go de 10 s",
+            late.drive_through, late.stop_and_go
+        )
+    }
+}
+
 /// `gain_sourced`: the period sets what a place kept costs.
 fn track_limits(s: &Sanctions, u: Unsourced, gain_sourced: bool) -> String {
     if s.track_gain && s.track_gain_seconds.is_none() {
@@ -178,14 +199,15 @@ fn line(r: &crate::ruleset::Ruleset) -> String {
         .and_then(|p| p.pit_lane_from_round)
         .map_or(String::new(), |n| format!(" (limite dès la manche {n})"));
     let row = format!(
-        "{} | {}{exception} | {} | {} | {} | {} | {} | {}",
+        "{} | {}{exception} | {} | {} | {} | {}{} | {} | {}",
         star(jump_start(&s), u, Cell::JumpStart),
         star(pit_lane(&s).into(), u, Cell::PitLane),
         star(outside_race(&s), u, Cell::PitLaneFine),
         track_limits(&s, u, r.judged.period.is_some_and(|p| p.track_gain_seconds.is_some())),
         neutralised(&s, u),
         star(black_flag(&s), u, Cell::BlackFlag),
-        star("20 s ; 30 s pour un stop-go de 10 s".into(), u, Cell::LatePenalty),
+        black_flag_ignored(&s, u),
+        star(late_penalty(&s), u, Cell::LatePenalty),
         mandatory_stop(&s, r.judged.params.stop_sanctions.is_some()),
     );
     // The series' own word for a drive-through (DISC§16): stock car's.

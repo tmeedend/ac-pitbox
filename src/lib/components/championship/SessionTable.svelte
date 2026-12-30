@@ -9,7 +9,7 @@
   import { deletePenalty, type ChampionshipView, type Round, type ScoredSession } from "$lib/championship/championship";
   import { isRace } from "$lib/championship/edit";
   import { isMulticlass } from "$lib/championship/classes";
-  import { PENALTY_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
+  import { outText, PENALTY_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
   import { tableLines, type Behind, type TableLine } from "$lib/championship/sessionTable";
   import { driverName, penaltyValue } from "$lib/championship/standingsView";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
@@ -56,7 +56,7 @@
     };
   }
 
-  function behindText(b: Behind): string {
+  function behindText(b: Behind, car: TableLine["car"]): string {
     switch (b?.kind) {
       case "ran":
         return t("championship.wizard.laps", { n: b.laps });
@@ -69,7 +69,7 @@
       case "dnf":
         return t("championship.results.dnfLap", { n: b.lap });
       case "dsq":
-        return t("championship.results.dsq");
+        return outText(car);
       case "no_time":
         return t("championship.results.noTime");
       default:
@@ -135,7 +135,7 @@
               </div>
             {/each}
           </td>
-          <td class="num mono">{behindText(l.behind)}</td>
+          <td class="num mono">{behindText(l.behind, l.car)}</td>
           {#if !race}<td class="num mono laps">{l.car.laps}</td>{/if}
           <td class="num mono">
             {#if l.fastest}

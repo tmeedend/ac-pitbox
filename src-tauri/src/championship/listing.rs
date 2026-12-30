@@ -66,6 +66,8 @@ pub struct ListResult {
     pub points: f64,
     pub dnf: bool,
     pub disqualified: bool,
+    /// Scored no more rather than disqualified (DISC§6.6).
+    pub not_scored: bool,
 }
 
 pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String> {
@@ -192,6 +194,7 @@ fn last_result(
                 },
                 dnf: car.dnf,
                 disqualified: car.disqualified,
+                not_scored: car.not_scored,
             }
         })
 }

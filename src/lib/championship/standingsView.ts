@@ -5,7 +5,7 @@ import type { ChampionshipView, DriverStanding, PenaltyKind, Round, RoundScore, 
 import { isRace } from "./edit";
 
 /** The value shown after a penalty's type: ` +5 s`, ` −3`, nothing for a
- * disqualification. The unit is the type's label's business. */
+ * disqualification or a stopped scoring. The unit is the type's label's business. */
 export function penaltyValue(k: PenaltyKind): string {
   switch (k.type) {
     case "time_added":
@@ -16,6 +16,7 @@ export function penaltyValue(k: PenaltyKind): string {
     case "points_deducted":
       return ` −${k.points}`;
     case "disqualified":
+    case "not_scored":
       return "";
   }
 }

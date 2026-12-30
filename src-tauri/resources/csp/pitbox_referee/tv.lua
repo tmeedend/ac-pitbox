@@ -328,9 +328,10 @@ end
 -- corrected sheet (DISC§6.6), in milliseconds.
 local CARD_MS = 4000
 
--- A penalty as the card shows it: '+1 MIN', '+20 S', 'DISQUALIFIED'.
-local function cardOf(seconds, dq)
-  if dq then return 'DISQUALIFIED' end
+-- A penalty as the card shows it: '+1 MIN', '+20 S', 'DISQUALIFIED',
+-- 'NOT SCORED'.
+local function cardOf(seconds, dq, notScored)
+  if dq then return notScored and 'NOT SCORED' or 'DISQUALIFIED' end
   if seconds % 60 == 0 then return string.format('+%d MIN', seconds / 60) end
   return string.format('+%d S', seconds)
 end
@@ -338,7 +339,7 @@ end
 -- The cars over the line in the order Pit Box will classify them
 -- (DISC§6.6): the game's, a car with time added dropped behind the cars of
 -- its lap that crossed less than that after it, a disqualified one last.
--- `pen[i]`: `{ s = seconds, dq }`.
+-- `pen[i]`: `{ s = seconds, dq, notScored }`.
 local function corrected(over, pen)
   local laps = function(i) return ac.getCar(i).lapCount end
   local at = function(i) return (race.doneAt[i] or 0) + pen[i].s * 1000 end
@@ -389,7 +390,7 @@ function M.result()
   local pen = {}
   for _, i in ipairs(over) do
     local o = app.owed(i)
-    pen[i] = { s = o and o.seconds or 0, dq = o ~= nil and o.dq }
+    pen[i] = { s = o and o.seconds or 0, dq = o ~= nil and o.dq, notScored = o ~= nil and o.notScored }
   end
   local order, at = corrected(over, pen)
   local winner = order[1]
@@ -412,7 +413,7 @@ function M.result()
       local car = ac.getCar(i)
       local row = { i = i, place = n }
       if pen[i].dq then
-        row.place, row.dq = 'DQ', true
+        row.place, row.dq = pen[i].notScored and 'NS' or 'DQ', true
       elseif i == winner then
         row.ms = (race.total[i] or 0) + pen[i].s * 1000
       elseif car.lapCount < leader.lapCount then
@@ -429,7 +430,7 @@ function M.result()
   local own = pen[0]
   local verdict
   if own.dq then
-    verdict = 'Your race: disqualified'
+    verdict = own.notScored and 'Your race: not scored' or 'Your race: disqualified'
   elseif own.s > 0 then
     verdict = string.format('Your race: +%d s added, P%d', own.s, mine)
   else
@@ -443,7 +444,7 @@ function M.result()
     verdict = verdict,
     points = not own.dq and pay and pay.places[mine] or 0,
     -- The player's penalty, shown alone first, then the corrected sheet.
-    card = card and cardOf(own.s, own.dq) or nil,
+    card = card and cardOf(own.s, own.dq, own.notScored) or nil,
   }
 end
 

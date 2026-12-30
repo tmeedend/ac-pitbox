@@ -16,7 +16,11 @@ pub struct Classified {
     pub best_lap_ms: Option<u32>,
     pub total_ms: u64,
     pub dnf: bool,
+    /// Out of the classification: disqualified or, `not_scored`, scored no
+    /// more (DISC§6.6).
     pub disqualified: bool,
+    #[serde(default)]
+    pub not_scored: bool,
     /// Not at the start (CHAMP§14.4bis): scores nothing.
     #[serde(default)]
     pub absent: bool,
@@ -93,11 +97,8 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
             order.insert(to, car);
         }
     }
-    let disqualified = |entry: &str| {
-        penalties
-            .iter()
-            .any(|p| p.entry_id == entry && p.kind == PenaltyKind::Disqualified)
-    };
+    let given = |entry: &str, kind| penalties.iter().any(|p| p.entry_id == entry && p.kind == kind);
+    let disqualified = |entry: &str| given(entry, PenaltyKind::Disqualified) || given(entry, PenaltyKind::NotScored);
     let (kept, out): (Vec<&ResultLine>, Vec<&ResultLine>) = order.into_iter().partition(|l| !disqualified(&l.entry_id));
     kept.into_iter()
         .chain(out)
@@ -111,6 +112,7 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
             total_ms: l.total_ms + added(&l.entry_id),
             dnf: l.dnf,
             disqualified: disqualified(&l.entry_id),
+            not_scored: given(&l.entry_id, PenaltyKind::NotScored) && !given(&l.entry_id, PenaltyKind::Disqualified),
             absent: l.absent,
             laps_led: l.laps_led,
             class_position: None,
@@ -134,5 +136,24 @@ mod tests {
         let out = classify(&refs, &[&p]);
         assert_eq!(out.last().unwrap().entry_id, "a");
         assert_eq!(out[0].game_position, 2, "b was second on the road");
+    }
+
+    /// DISC§6.6: a car scored no more leaves the classification as a
+    /// disqualified one does, and is not said disqualified.
+    #[test]
+    fn a_car_scored_no_more_is_last_and_said_so() {
+        let lines = race("r1", &["a", "b", "c"]);
+        let refs: Vec<&ResultLine> = lines.iter().collect();
+        let p = penalty("a", "r1", PenaltyKind::NotScored);
+        let out = classify(&refs, &[&p]);
+        let a = out.last().unwrap();
+        assert_eq!((a.entry_id.as_str(), a.disqualified, a.not_scored), ("a", true, true));
+        assert_eq!((out[0].entry_id.as_str(), out[0].position), ("b", 1), "b moves up");
+        let dq = penalty("a", "r1", PenaltyKind::Disqualified);
+        let out = classify(&refs, &[&p, &dq]);
+        assert!(
+            !out.last().unwrap().not_scored,
+            "disqualified besides: that is what is said"
+        );
     }
 }

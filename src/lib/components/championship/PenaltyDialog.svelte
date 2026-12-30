@@ -45,6 +45,7 @@
       case "points_deducted":
         return { type, points: value };
       case "disqualified":
+      case "not_scored":
         return { type };
     }
   }

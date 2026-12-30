@@ -22,7 +22,7 @@
     type Imported,
     type ListItem,
   } from "$lib/championship/championship";
-  import { counted, disciplineName, STATE_KEYS } from "$lib/championship/labels";
+  import { counted, disciplineName, outText, STATE_KEYS } from "$lib/championship/labels";
   import CreateWizard from "./CreateWizard.svelte";
   import { reachView } from "$lib/music/context.svelte";
   import { afterShell } from "$lib/championship/music";
@@ -89,7 +89,7 @@
   }
 
   function result(r: NonNullable<ListItem["last_result"]>): string {
-    const place = r.disqualified ? t("championship.results.dsq") : r.dnf ? t("championship.list.dnf") : `P${r.position}`;
+    const place = r.disqualified ? outText(r) : r.dnf ? t("championship.list.dnf") : `P${r.position}`;
     return r.points ? `${place} · ${t("championship.home.points", { n: r.points })}` : place;
   }
 

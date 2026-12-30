@@ -180,7 +180,9 @@ export const PENALTY_KEYS: Record<PenaltyKind["type"], string> = {
   points_deducted: "championship.penalty.pointsDeducted",
   grid_places: "championship.penalty.gridPlaces",
   disqualified: "championship.penalty.disqualified",
+  not_scored: "championship.penalty.notScored",
 };
+/** What the player can give by hand: `not_scored` comes from the race only. */
 export const PENALTY_TYPES: PenaltyKind["type"][] = [
   "time_added",
   "places_at_finish",
@@ -348,9 +350,13 @@ export function issueKey(i: ChampionshipIssue): string {
 export const disciplineName = (id: string): string =>
   id === "grand_prix" ? t("disciplines.grandPrix.name") : t(`${FORMAT_DISCIPLINES[id]}name`);
 
+/** Why a car is out of the classification: disqualified, or scored no more. */
+export const outText = (c: { not_scored: boolean }): string =>
+  t(c.not_scored ? "championship.results.notScored" : "championship.results.dsq");
+
 /** What the player did of a race, in a word: `place`, or what took it away. */
 export function outcomeText(l: TableLine, place: number | null): string {
-  if (l.car.disqualified) return t("championship.results.dsq");
+  if (l.car.disqualified) return outText(l.car);
   if (l.behind?.kind === "absent") return t("championship.results.absent");
   if (l.behind?.kind === "dnf") return t("championship.results.dnfLap", { n: l.behind.lap });
   return `P${place}`;

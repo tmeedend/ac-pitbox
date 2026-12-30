@@ -272,6 +272,8 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] Grand Prix 2026 et Super Touring 1998 : « box within 3 laps » ; la case de Race strip (Grand Prix) compte 3, 2, puis 1 en rouge, et le drapeau noir tombe.
    - [ ] American open-wheel 2021 : « Drive-through: box within 2 laps » ; la case compte 2, puis 1 en rouge, et le drapeau noir tombe un tour plus tôt.
    - [ ] Stock car 2026 : « Pass-through: box within 3 laps ».
+   - [ ] Au drapeau noir, en American open-wheel et en Stock car : « Black flag: no longer scored, pit lane speed not served » (« pit road speed » en stock-car), « BLACK FLAG: NOT SCORED » dans Race control ; à l’arrivée, le carton « NOT SCORED », puis « NS You » en dernier et « Your race: not scored ». Le mot « disqualified » n’apparaît nulle part ; aucun point dans Championship.
+   - [ ] Grand Prix 2008, « Jump start » en 3 tours sans purger : « Race over: … +25 s (+25 s unserved) », et Result montre « +25 S » ; en 2010, +20 s (drive-through).
    - Le drapeau noir immédiat (Grand Prix d’avant 1991) ne se voit avec aucun règlement livré : les tests automatiques le couvrent.
 
 ### B9 — Réglages et mémoire des fenêtres (5 min)
@@ -362,9 +364,9 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 - [ ] Sortir quatre roues sans doubler personne, avant 2016 : aucun avertissement, rien en attente.
 - [ ] Doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-go 10 s: box within 3 laps ».
 - [ ] Sortir quatre roues pendant qu’une voiture devant entre dans la voie des stands, et rejoindre devant elle : aucune place à rendre.
-- [ ] Pénalité appelée dans les deux derniers tours et non purgée : Result la montre en temps (+30 s pour un stop-go), sans drapeau noir.
+- [ ] Pénalité appelée dans les deux derniers tours et non purgée : Result la montre en temps (+30 s pour un stop-go, 25 s en 2008), sans drapeau noir.
 - [ ] Série allemande 1995 : couper une chicane en course (le jeu compte la coupe) : « Stop-go 10 s: box within 3 laps », sans avertissement de limites de piste en plus.
-- [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA.
+- [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA. En série américaine, au retour, Pit Box affiche « Non classé » et « Comptage arrêté », jamais « Disqualification ».
 - [ ] Amende en qualification : le signe « € » s’affiche correctement dans Race control.
 - [ ] Une pénalité en caméra F3 : le bandeau « YOU · … » apparaît au bon moment.
 - [ ] Saison récente en caméra F3 : la tour de classement montre la vraie initiale du pneu, les couleurs des écuries du championnat et des noms en trois lettres justes.

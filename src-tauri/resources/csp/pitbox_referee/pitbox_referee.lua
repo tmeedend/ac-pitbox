@@ -91,7 +91,7 @@ lex.setUnits(function() return ac.getUI().useImperialUnits end)
 -- and noted, for Pit Box to judge by the same on the way back.
 local PERIOD_KEYS = { 'jump_start', 'jump_heavy_m', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
   'black_flag', 'black_flag_laps', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'safety_car_stop_and_go',
-  'restart_disqualifies' }
+  'restart_disqualifies', 'late_penalty' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
 local journal = job and {
@@ -1256,12 +1256,13 @@ local function watchStuck(car, s)
   end
 end
 
--- `rule`: what disqualifies; `text`: what the player reads.
-function blackFlag(car, rule, text)
+-- `rule`: what brings it out; `text`: what the player reads; `notScored`:
+-- the car scored no more rather than disqualified.
+function blackFlag(car, rule, text, notScored)
   local s = was[car.index]
   if s.blackFlag then return end
-  s.blackFlag, s.blockingSince = rule, nil
-  note(car, 'black_flag', { rule = rule })
+  s.blackFlag, s.notScored, s.blockingSince = rule, notScored, nil
+  note(car, 'black_flag', { rule = rule, not_scored = notScored })
   tell(car, text, 'bad', { said = 'black flag · ' .. rule:gsub('_', ' ') })
   if car.index == 0 then playerOut = true end
   if canAct then park(car) end
@@ -1309,7 +1310,10 @@ local function watchBlackFlag(car, s)
   local due = firstDue(s)
   -- After the flag, too late: Pit Box turns it into time.
   if not due or car.isRaceFinished or car.lapCount < due.lap + blackFlagLaps() then return end
-  blackFlag(car, due.rule, 'Black flag: disqualified, ' .. due.rule:gsub('_', ' ') .. ' not served')
+  -- The American series stop the scoring of a car that ignores the flag.
+  local notScored = rules.black_flag_stops_scoring == true
+  blackFlag(car, due.rule, string.format('Black flag: %s, %s not served', notScored and 'no longer scored' or 'disqualified',
+    (due.rule:gsub('_', ' '))), notScored)
 end
 
 local function letParkedGo()
@@ -1413,9 +1417,14 @@ local function gridPlace(i)
 end
 
 -- What a penalty not served costs at the finish (as `stewarding::judge`):
--- a drive-through, a stop-and-go of `sec` seconds, and all of a car's.
-local function driveThroughCost() return DRIVE_THROUGH_S end
-local function stopAndGoCost(sec) return DRIVE_THROUGH_S + sec end
+-- the season's time for a drive-through, for a stop-and-go of `sec` seconds
+-- (the season gives a 10 s one's), and all of a car's.
+local function driveThroughCost()
+  return rules.late_penalty and rules.late_penalty.drive_through or DRIVE_THROUGH_S
+end
+local function stopAndGoCost(sec)
+  return (rules.late_penalty and rules.late_penalty.stop_and_go or DRIVE_THROUGH_S + 10) + sec - 10
+end
 local function unservedCost(s)
   local seconds = s.pending * driveThroughCost()
   for _, sec in ipairs(s.stopAndGo) do seconds = seconds + stopAndGoCost(sec) end
@@ -1426,7 +1435,7 @@ end
 -- app called and noted (as `stewarding::judge`): seconds, and whether a
 -- missed stop disqualifies.
 local function owedAtFinish(s)
-  -- Out at the black flag: disqualified, nothing to add (DISC§6.6).
+  -- Out at the black flag: nothing to add (DISC§6.6).
   if s.blackFlag then return 0, true end
   return (s.dueSeconds or 0) + (s.jumpSeconds or 0) + unservedCost(s), s.missedStop == true
 end
@@ -1448,7 +1457,7 @@ local function watchEnd()
     -- What the unserved penalties became, as Pit Box converts them.
     local unserved = unservedCost(s)
     if s.blackFlag then
-      text = text .. ', DQ: black flag'
+      text = text .. (s.notScored and ', not scored: black flag' or ', DQ: black flag')
     elseif dq then
       text = text .. ', DQ: stop missed'
     elseif compoundsOwed(s) then
@@ -1458,7 +1467,7 @@ local function watchEnd()
       text = text .. string.format(', +%d s', seconds)
       if unserved > 0 then text = text .. string.format(' (+%d s unserved)', unserved) end
     end
-    tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'info', dq and { said = 'disqualified' } or nil)
+    tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'info', dq and { said = s.notScored and 'not scored' or 'disqualified' } or nil)
     return
   end
   -- The one lap says its own end (`onelap.lua`); the time left is CSP's.
@@ -1482,7 +1491,7 @@ local function choosePenalties()
   if m then
     rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
     -- The black flag and the yellow flags are today's too.
-    rules.pit_lane_penalty, rules.pit_lane_fine, rules.jump_heavy_m = nil, nil, nil
+    rules.pit_lane_penalty, rules.pit_lane_fine, rules.jump_heavy_m, rules.late_penalty = nil, nil, nil, nil
     rules.track_gain_seconds, rules.black_flag_laps = m.track_gain_seconds, m.black_flag_laps
     rules.cut_stop_and_go, rules.safety_car_stop_and_go, rules.restart_disqualifies = false, false, false
   end
@@ -1735,12 +1744,13 @@ windows.install({
   end,
   gapAhead = gapAhead,
   -- What Pit Box will add to a car's race at the finish, the player's when
-  -- `i` is nil: seconds, and whether it disqualifies (as `watchEnd` says it).
+  -- `i` is nil: seconds, whether it takes it out of the result, and as « not
+  -- scored » rather than disqualified (as `watchEnd` says it).
   owed = function(i)
     local s = was[i or 0]
     if not s then return nil end
     local seconds, dq = owedAtFinish(s)
-    return { seconds = seconds, dq = dq or ((i or 0) == 0 and isRace() and compoundsOwed(s)) }
+    return { seconds = seconds, dq = dq or ((i or 0) == 0 and isRace() and compoundsOwed(s)), notScored = s.notScored }
   end,
   gapBehind = function(car)
     for j = 0, sim.carsCount - 1 do

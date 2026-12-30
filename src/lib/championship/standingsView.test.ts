@@ -110,6 +110,7 @@ describe("a penalty's value", () => {
     expect(penaltyValue({ type: "time_added", seconds: 5 })).toBe(" +5 s");
     expect(penaltyValue({ type: "points_deducted", points: 3 })).toBe(" −3");
     expect(penaltyValue({ type: "disqualified" })).toBe("");
+    expect(penaltyValue({ type: "not_scored" })).toBe("");
   });
 });
 

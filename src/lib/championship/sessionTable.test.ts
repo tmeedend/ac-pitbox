@@ -11,6 +11,7 @@ const car = (entry_id: string, position: number, more: Partial<Classified> = {})
   total_ms: 1_800_000 + position * 1000,
   dnf: false,
   disqualified: false,
+  not_scored: false,
   absent: false,
   laps_led: 0,
   points: 0,

@@ -700,7 +700,9 @@ export type PenaltyKind =
   | { type: "places_at_finish"; places: number }
   | { type: "points_deducted"; points: number }
   | { type: "grid_places"; places: number }
-  | { type: "disqualified" };
+  | { type: "disqualified" }
+  /** Scored no more: out of the classification, without a disqualification (DISC§6.6). */
+  | { type: "not_scored" };
 
 export interface Penalty {
   id: string;
@@ -720,7 +722,9 @@ export interface Classified {
   best_lap_ms: number | null;
   total_ms: number;
   dnf: boolean;
+  /** Out of the classification: disqualified or, `not_scored`, scored no more. */
   disqualified: boolean;
+  not_scored: boolean;
   /** Not at the start of a race drawn without them: scores nothing. */
   absent: boolean;
   laps_led: number;
@@ -1041,7 +1045,7 @@ export interface ListItem {
   /** The next round, else the last. */
   round: { index: number; round: Round; track: TrackLabel | null; brief: RoundBrief } | null;
   /** The last race the player took part in. */
-  last_result: { round: number; name: string; position: number; points: number; dnf: boolean; disqualified: boolean } | null;
+  last_result: { round: number; name: string; position: number; points: number; dnf: boolean; disqualified: boolean; not_scored: boolean } | null;
   /** When last launched or given a result, in milliseconds since the epoch. */
   last_run_at: number | null;
 }

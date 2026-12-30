@@ -551,6 +551,9 @@ pub enum PenaltyKind {
         places: u32,
     },
     Disqualified,
+    /// Scored no more (DISC§6.6): out of the classification as disqualified,
+    /// under the American series' own word.
+    NotScored,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]

@@ -159,6 +159,10 @@ Avant 1991, le Grand Prix ne connaissait presque que l’amende, la disqualifica
 | Vitesse dans les stands, essais et qualification | Aucune limite | Limite en essais, à confirmer | Amende | Amende | Amende de 100 € par km/h, 1 000 € au plus | Idem |
 | Limites de piste, en course | Pas de comptage | Pas de comptage | Pas de comptage | Pas de comptage | À partir de 2016 : 3 fois, drapeau noir et blanc, puis drive-through probable | Ligne blanche ; 3 fois puis drapeau noir et blanc, la 4e : 5 s |
 | Limites de piste, qualification | Rien | Rien | Rien | Rien | Tour annulé | Tour annulé |
+| Délai avant le drapeau noir | Immédiat* | 3 tours* | 3 tours, avec astérisque jusqu’en 1997 | 3 tours | 3 tours | 3 tours |
+| Pénalité tombée trop tard | 20 s ; 30 s pour un stop-go de 10 s* | Idem* | Idem* | Idem* ; sans astérisque de 2010 à 2012 ; 25 s pour les deux en 2008 | 20 s ; 30 s pour un stop-go de 10 s | Idem |
+
+Un astérisque marque une valeur sans source, comme dans `docs/rules/sanctions-par-saison.md`.
 
 La limite de vitesse arrive en cours de saison 1994, au Grand Prix de Monaco, après Imola : 80 km/h en essais, 120 km/h en course. La première sanction en course tombe au Canada 1994.
 
@@ -178,10 +182,11 @@ La limite de vitesse arrive en cours de saison 1994, au Grand Prix de Monaco, ap
 | --- | --- |
 | Amende | Message dans Race control avec le montant (« Pit lane speeding: €300 fine »), sans effet sur le classement |
 | +1 min au départ anticipé | « +60 S AT THE FINISH » en attente, ajouté au résultat |
-| Stop-go de 10 s | Arrêt au stand de 10 s, à purger dans les 3 tours |
+| Stop-go de 10 s | Arrêt au stand de 10 s, à purger dans le délai de la saison |
 | Pas de limite de vitesse dans les stands | Ni fenêtre Pit lane, ni message, ni sanction |
 | Pas de comptage des limites de piste | Aucun avertissement ; seuls les cas flagrants restent aux commissaires, donc rien en jeu |
-| Pénalité tombée trop tard pour être purgée | 20 s pour un drive-through, 30 s pour un stop-go de 10 s ([rtrsports, règles FIA](https://rtrsports.com/en/blog/types-of-formula-1-penalties-and-how-they-are-applied-the-fia-rules/)) ; sourcé pour le Grand Prix depuis 2014, repris ailleurs sans source |
+| Pénalité tombée trop tard pour être purgée | 20 s pour un drive-through, 30 s pour un stop-go de 10 s ([rtrsports, règles FIA](https://rtrsports.com/en/blog/types-of-formula-1-penalties-and-how-they-are-applied-the-fia-rules/)) ; le temps vient des données de chaque saison : sourcé pour le Grand Prix de 2010 à 2012 et depuis 2014, 25 s pour les deux en 2008, repris ailleurs avec un astérisque |
+| Drapeau noir ignoré, séries américaines | La voiture n’est plus comptée (« NOT SCORED ») : ni classée ni disqualifiée |
 | Départ anticipé selon l'avance | Le seuil entre sanction légère et lourde (5 m) est celui de Pit Box, réglable dans les données, jamais sourcé |
 
 ### Anachronismes relevés sur le banc

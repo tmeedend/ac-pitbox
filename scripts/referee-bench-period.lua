@@ -167,6 +167,23 @@ case('a penalty unserved three laps after its call shows the black flag', functi
   check(#late.events('black_flag', 0) == 0, 'the flag first: too late, time at the finish instead')
 end)
 
+-- DISC§6.6: 25 s in 2008 for either penalty; today's under « Penalties: modern ».
+case('a penalty called too late costs the season\'s time at the finish', function()
+  local function finish(sanctions, options)
+    sanctions.black_flag = true
+    local w = jumped(sanctions, options)
+    w.frame(function() w.cars[0].lapCount, w.cars[0].isRaceFinished = 2, true end)
+    return w
+  end
+  local late = { drive_through = 25, stop_and_go = 25 }
+  check(finish({ jump_start = 'drive_through', late_penalty = late }).said('%+25 s unserved'), 'a drive-through')
+  check(finish({ jump_start = 'stop_and_go', late_penalty = late }).said('%+25 s unserved'), 'a stop-and-go')
+  check(finish({ jump_start = 'stop_and_go' }).said('%+30 s unserved'), 'a job without them: 20 s plus its length')
+  local modern = finish({ jump_start = 'drive_through', late_penalty = late,
+    modern = { jump_start = 'drive_through', pit_lane_speed = false, black_flag_laps = 3 } }, { penalties = 'modern' })
+  check(modern.said('%+20 s unserved'), 'modern: today\'s')
+end)
+
 case('the laps before the black flag are the season\'s', function()
   local w = game({ sanctions = { pit_lane_speed = true, black_flag = true, black_flag_laps = 2 } },
     { sessions = race, cars = { {}, {} } })

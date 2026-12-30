@@ -95,6 +95,30 @@ pub struct Fine {
     pub max: Option<u32>,
 }
 
+/// The seconds a penalty not served by the finish costs (DISC§6.6); by
+/// default, the Grand Prix's since 2010.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LatePenalty {
+    pub drive_through: u32,
+    /// A 10 s stop-and-go's; one of another length, as much longer or shorter.
+    pub stop_and_go: u32,
+}
+
+impl Default for LatePenalty {
+    fn default() -> Self {
+        Self {
+            drive_through: DRIVE_THROUGH_SECONDS,
+            stop_and_go: DRIVE_THROUGH_SECONDS + 10,
+        }
+    }
+}
+
+impl LatePenalty {
+    fn of_stop_and_go(self, seconds: u32) -> u32 {
+        (self.stop_and_go + seconds).saturating_sub(10)
+    }
+}
+
 /// How a season sanctioned, by its period (DISC§6.6): what changes from
 /// today's sanctions. A ruleset without one sanctions as today.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -141,6 +165,13 @@ pub struct Period {
     /// `BLACK_FLAG_LAPS`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub black_flag_laps: Option<u32>,
+    /// A black flag ignored stops the car's scoring instead of disqualifying
+    /// it: the American series' black flag with a white cross.
+    #[serde(default)]
+    pub black_flag_stops_scoring: bool,
+    /// The time a penalty called too late to be served costs; absent, today's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late_penalty: Option<LatePenalty>,
     /// The values not found in the season's regulations or races, kept from
     /// today's or from a neighbouring season (`docs/rules/sanctions-par-saison.md`
     /// marks them).
@@ -167,14 +198,16 @@ pub enum Cell {
     SafetyCarPass,
     /// The laps before the black flag for a penalty unserved.
     BlackFlag,
+    /// What a black flag ignored costs: scored no more, or disqualified.
+    BlackFlagIgnored,
 }
 
 /// The values of a period not sourced, a list in the data.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "Vec<Cell>", into = "Vec<Cell>")]
-pub struct Unsourced(u8);
+pub struct Unsourced(u16);
 
-const CELLS: [Cell; 8] = [
+const CELLS: [Cell; 9] = [
     Cell::JumpStart,
     Cell::PitLane,
     Cell::PitLaneFine,
@@ -183,10 +216,11 @@ const CELLS: [Cell; 8] = [
     Cell::LatePenalty,
     Cell::SafetyCarPass,
     Cell::BlackFlag,
+    Cell::BlackFlagIgnored,
 ];
 
 impl Unsourced {
-    fn bit(cell: Cell) -> u8 {
+    fn bit(cell: Cell) -> u16 {
         1 << CELLS.iter().position(|&c| c == cell).unwrap_or_default()
     }
 
@@ -451,6 +485,11 @@ pub struct Sanctions {
     /// This many laps after its call; 0, at once.
     #[serde(default = "black_flag_laps")]
     pub black_flag_laps: u32,
+    /// And scored no more rather than disqualified.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub black_flag_stops_scoring: bool,
+    /// The time a penalty called too late to be served costs.
+    pub late_penalty: LatePenalty,
     /// A place gained off the track to give back within the lap (DISC§6.6),
     /// wherever track limits are judged.
     pub track_gain: bool,
@@ -666,6 +705,8 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         pit_lane_fine: None,
         black_flag: true,
         black_flag_laps: BLACK_FLAG_LAPS,
+        black_flag_stops_scoring: false,
+        late_penalty: LatePenalty::default(),
         track_gain: judged.track_limits,
         track_gain_seconds: judged.track_limits.then_some(TRACK_GAIN_SECONDS),
         cut_stop_and_go: false,
@@ -706,6 +747,8 @@ impl Sanctions {
             return self;
         };
         self.black_flag_laps = period.black_flag_laps.unwrap_or(BLACK_FLAG_LAPS);
+        self.black_flag_stops_scoring = period.black_flag_stops_scoring;
+        self.late_penalty = period.late_penalty.unwrap_or_default();
         let modern = Modern {
             jump_start: self.jump_start,
             track_limits: self.track_limits,
@@ -741,6 +784,7 @@ impl Sanctions {
             || modern.track_limits != self.track_limits
             || modern.track_gain_seconds != self.track_gain_seconds
             || modern.black_flag_laps != self.black_flag_laps
+            || self.late_penalty != LatePenalty::default()
             || self.pit_lane_penalty != PitLanePenalty::default()
             || self.pit_lane_fine.is_some()
             || self.cut_stop_and_go
@@ -783,6 +827,7 @@ impl Sanctions {
             pit_lane_fine: None,
             track_gain_seconds: m.track_gain_seconds,
             black_flag_laps: m.black_flag_laps,
+            late_penalty: LatePenalty::default(),
             cut_stop_and_go: false,
             safety_car_stop_and_go: false,
             restart_disqualifies: false,
@@ -911,9 +956,12 @@ pub enum Fact {
         #[serde(default)]
         over_kmh: f64,
     },
-    /// A penalty left unserved: the car disqualified in the race (DISC§6.6).
+    /// The black flag: the car disqualified in the race or, `not_scored`, its
+    /// scoring stopped (DISC§6.6).
     BlackFlag {
         rule: Rule,
+        #[serde(default)]
+        not_scored: bool,
     },
     /// A place gained off the track and not given back within the lap
     /// (DISC§6.6): the period's sanction, called in the race or, for a
@@ -1008,7 +1056,7 @@ struct Tally {
     /// The stop-and-goes called for a rule other than the mandatory stop.
     stop_and_go_called: Vec<(u32, Rule)>,
     over_kmh: Vec<f64>,
-    black_flag: Option<Rule>,
+    black_flag: Option<(Rule, PenaltyKind)>,
     places_kept: u32,
     /// The stints, in order: driver and length.
     stints: Vec<(usize, u64)>,
@@ -1066,7 +1114,14 @@ impl Tally {
                 rule: Some(rule),
             } => self.stop_and_go_called.push((*seconds, *rule)),
             Fact::Speeding { over_kmh } => self.over_kmh.push(*over_kmh),
-            Fact::BlackFlag { rule } => self.black_flag = self.black_flag.or(Some(*rule)),
+            Fact::BlackFlag { rule, not_scored } => {
+                let kind = if *not_scored {
+                    PenaltyKind::NotScored
+                } else {
+                    PenaltyKind::Disqualified
+                };
+                self.black_flag = self.black_flag.or(Some((*rule, kind)));
+            }
             Fact::PlaceKept => self.places_kept += 1,
             Fact::Stint { driver, ms } => self.stints.push((*driver, *ms)),
             _ => {}
@@ -1184,19 +1239,18 @@ fn judge_light_pit_speeding(v: &mut Verdicts, sanctions: &Sanctions, t: &Tally) 
 }
 
 /// A penalty left unserved past its laps is the black flag (above):
-/// one left at the finish fell too late to be served. It becomes time: a
-/// drive-through's 20 s, a stop-and-go's 20 s plus its length (DISC§6.6;
-/// sourced for the Grand Prix from 2014 only). Returns the stop-and-goes
+/// one left at the finish fell too late to be served. It becomes the
+/// season's time (`LatePenalty`, DISC§6.6). Returns the stop-and-goes
 /// served for a rule rather than the mandatory stop.
 // shortcut: a stop-and-go served is counted against the ones called for a
 // rule first, then the mandatory stop's; split by call order if a race ever
 // owes both.
-fn judge_unserved(v: &mut Verdicts, t: &Tally, events: &[Event]) -> usize {
+fn judge_unserved(v: &mut Verdicts, late: LatePenalty, t: &Tally, events: &[Event]) -> usize {
     let served_for_rules = (t.stop_and_go_served as usize).min(t.stop_and_go_called.len());
     for (seconds, rule) in t.stop_and_go_called.iter().skip(served_for_rules) {
         v.add(
             PenaltyKind::TimeAdded {
-                seconds: DRIVE_THROUGH_SECONDS + seconds,
+                seconds: late.of_stop_and_go(*seconds),
             },
             *rule,
         );
@@ -1205,7 +1259,7 @@ fn judge_unserved(v: &mut Verdicts, t: &Tally, events: &[Event]) -> usize {
     if unserved > 0 {
         v.add(
             PenaltyKind::TimeAdded {
-                seconds: unserved * DRIVE_THROUGH_SECONDS,
+                seconds: unserved * late.drive_through,
             },
             // The rule of the drive-through is in the journal; the time is
             // the same whatever called it.
@@ -1249,13 +1303,13 @@ fn judge_mandatory_stop(
         for kind in judged.penalties {
             v.add(kind, Rule::MandatoryStop);
         }
-        // A stop-and-go not served by the finish: a drive-through's time
-        // plus its length (DISC§6.1), the last ones called first unserved.
+        // A stop-and-go not served by the finish: the season's time for its
+        // length (DISC§6.1), the last ones called first unserved.
         let served = t.stop_and_go_served as usize - served_for_rules;
         for seconds in judged.stop_and_go.iter().skip(served) {
             v.add(
                 PenaltyKind::TimeAdded {
-                    seconds: DRIVE_THROUGH_SECONDS + seconds,
+                    seconds: sanctions.late_penalty.of_stop_and_go(*seconds),
                 },
                 Rule::MandatoryStop,
             );
@@ -1291,15 +1345,15 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
             out: &mut out,
         };
         // Out of the race at the black flag: no time to add to it.
-        if let Some(rule) = t.black_flag {
-            v.add(PenaltyKind::Disqualified, rule);
+        if let Some((rule, kind)) = t.black_flag {
+            v.add(kind, rule);
             continue;
         }
         judge_track_limits(&mut v, sanctions, &t);
         judge_jump_start(&mut v, sanctions, &t);
         judge_places_kept(&mut v, sanctions, &t);
         judge_light_pit_speeding(&mut v, sanctions, &t);
-        let served_for_rules = judge_unserved(&mut v, &t, events);
+        let served_for_rules = judge_unserved(&mut v, sanctions.late_penalty, &t, events);
         judge_fuel_and_tyres(&mut v, sanctions, &t);
         judge_two_compounds(&mut v, sanctions, &t, wet.contains(&game_session));
         judge_mandatory_stop(&mut v, sanctions, &t, closed.contains(&game_session), served_for_rules);
