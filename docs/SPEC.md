@@ -410,7 +410,7 @@ Code couleur : rouge = catégorie, vert = règle, gris = manuel, bleu = brut du 
 
 **Les règles sont des données, pas du code** (le catalogue livré, REGLES§2, et les décisions de l'utilisateur). Familles : **Fusion** (synonymes → tag canonique), **Déduction** (`lmp1` → `#lmp1` + `prototype` + `endurance`), **Extraction** (tag → champ technique), **brand_fix** (marque corrigée depuis le nom). **Il n'y a pas de famille « suppression »** : un tag de bruit est simplement un tag qu'aucune règle ne produit. Chaque règle affiche le **nombre de mods sur lesquels elle agit** (REGLES§8.3). L'écran est `Classement › Règles` (§7.1bis).
 
-**Le résultat de l'harmonisation est stocké**, pas recalculé à l'affichage. `rules::ENGINE_VERSION` s'incrémente à chaque évolution qui produirait un autre résultat à règles égales, et une passe au démarrage recalcule toute la bibliothèque **une fois par version** — marqueur posé seulement en cas de succès, rien tenté si la bibliothèque est inaccessible.
+**Le résultat de l'harmonisation est stocké**, pas recalculé à l'affichage. `rules::ENGINE_VERSION` s'incrémente à chaque évolution qui produirait un autre résultat à règles égales, et une passe au démarrage recalcule toute la bibliothèque **une fois par version** — marqueur posé seulement en cas de succès, rien tenté si la bibliothèque est inaccessible. **Relire les fichiers d'un mod ne change jamais sa marque** : une pose, une réparation ou une réindexation relit son nom et son année, et la marque affichée reste celle que les règles ont donnée.
 
 **Comportement** : harmonisation automatique à l'import, édition manuelle à tout moment, détection CSP (lecture des `ext_config.ini` → `rainfx`, `grassfx`, `weatherfx`, `lightingfx`, `has-skins`).
 

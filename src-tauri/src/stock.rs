@@ -170,7 +170,7 @@ pub fn index_stock_content(
                 ModKind::Car => kunos_dates::car_year(&id),
                 ModKind::Track => kunos_dates::track_year(&id),
             });
-            overlay::update_mod_reindexed_fields(conn, &id, None, None, year).map_err(|e| e.to_string())?;
+            overlay::update_mod_reindexed_fields(conn, &id, None, year).map_err(|e| e.to_string())?;
 
             // Version synthétique : `library_path` pointe toujours sur le vrai
             // dossier `content/` (là où AC/CM lisent réellement), même si les

@@ -811,7 +811,7 @@ mod tests {
         )
         .unwrap();
         // Et un réindex passe derrière, qui relit lui aussi le fichier.
-        overlay::update_mod_reindexed_fields(&conn, "car_a", Some("B"), Some("Nom v2 de l'auteur"), None).unwrap();
+        overlay::update_mod_reindexed_fields(&conn, "car_a", Some("Nom v2 de l'auteur"), None).unwrap();
 
         let m = overlay::get_mod(&conn, "car_a").unwrap().unwrap();
         assert_eq!(
