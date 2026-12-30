@@ -1890,7 +1890,9 @@ geste (§14.4bis).
   simuler deux fois donne le même classement.
 
 **Le joueur** s'arrête aux tours qu'il a couverts : il est classé à
-l'abandon. Comme dans les règlements réels, toute voiture qui a couvert au
+l'abandon. D'une course jamais lancée, ou dont rien n'a été enregistré, il est
+**non partant** et ne marque rien (§14.4bis) ; la confirmation dit lequel des
+deux. Comme dans les règlements réels, toute voiture qui a couvert au
 moins **90 %** de la distance est pourtant classée à sa place — derrière tous
 ceux qui ont couvert plus de tours — et marque les points de cette place ; le
 joueur comme une IA qui abandonne dans le dernier dixième.

@@ -3998,6 +3998,7 @@
       "skipPractice": "Saltar los libres",
       "simulate": "Simular sin mí…",
       "simulateConfirm": "{session} se sorteará sin ti: quedas clasificado como abandono, los demás según su ritmo. El resultado lleva la marca « simulado ».",
+      "simulateAbsentConfirm": "{session} se sorteará sin ti: no tomas la salida y no sumas puntos, los demás se clasifican según su ritmo. El resultado lleva la marca « simulado ».",
       "live": "En pista",
       "liveFor": "El juego lleva {minutes} min en marcha",
       "liveEnd": "fin prevista ≈ {time}",

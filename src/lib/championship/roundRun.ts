@@ -41,6 +41,11 @@ export function stoppedRace(status: RoundView, results: readonly StoredResult[])
   );
 }
 
+/** The race was run and left: simulated, the player retires from it. Never
+ * run, they are not at its start (CHAMP§14.4ter). */
+export const begun = (results: readonly StoredResult[], roundId: string, race: number): boolean =>
+  results.some((r) => r.line.round_id === roundId && r.line.session === race);
+
 export interface BarInput {
   status: RoundView | undefined;
   results: readonly StoredResult[];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchState, LaunchView, RoundView, SessionKind, StoredResult } from "./championship";
-import { barOf, canSkip, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipOf } from "./roundRun";
+import { barOf, begun, canSkip, endsOnQualifying, fallbackOf, nextLaunch, sessionMark, skipOf } from "./roundRun";
 
 const launch = (sessions: number[], run = false, passed = false): LaunchView => ({
   sessions,
@@ -124,6 +124,17 @@ describe("a session's mark on the strip", () => {
     expect(sessionMark(2, status, results, live)).toBe("live");
     const passed = round([launch([0], false, true), launch([1], true)]);
     expect(sessionMark(0, passed, [result(1)], { kind: "done" })).toBe("passed");
+  });
+});
+
+// CHAMP§14.4ter: the draw leaves the player at the laps they ran, retired;
+// they are not even at the start of a race they never ran.
+describe("a race about to be simulated", () => {
+  it("was begun only when it left lines in this very round", () => {
+    expect(begun([result(1, 4)], "r1", 1), "left on lap 4").toBe(true);
+    expect(begun([result(1, 0)], "r1", 1), "left before a lap: the player started").toBe(true);
+    expect(begun([result(0)], "r1", 1), "only the qualifying was run").toBe(false);
+    expect(begun([result(1)], "r2", 1), "another round's race").toBe(false);
   });
 });
 

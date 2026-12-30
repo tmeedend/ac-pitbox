@@ -15,7 +15,7 @@
     type RoundView,
   } from "$lib/championship/championship";
   import { sessionLabel, sessionName } from "$lib/championship/labels";
-  import { endsOnQualifying, fallbackOf, skipOf, type Bar, type Interruption } from "$lib/championship/roundRun";
+  import { begun, endsOnQualifying, fallbackOf, skipOf, type Bar, type Interruption } from "$lib/championship/roundRun";
   import { clock, sessionClocks } from "$lib/championship/weekend";
   import { reload } from "$lib/championship/open.svelte";
   import LiveDot from "./LiveDot.svelte";
@@ -84,7 +84,8 @@
 
   /** A race left to the draw, on the player's word (CHAMP§14.4ter). */
   async function simulate(race: number) {
-    const ok = await confirm(t("championship.bar.simulateConfirm", { session: label(race) }), {
+    const key = begun(view.results, round.id, race) ? "championship.bar.simulateConfirm" : "championship.bar.simulateAbsentConfirm";
+    const ok = await confirm(t(key, { session: label(race) }), {
       title: t("championship.bar.simulate"),
       kind: "warning",
     });

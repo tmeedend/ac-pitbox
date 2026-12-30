@@ -4724,6 +4724,7 @@
       "skipPractice": "Passer les essais",
       "simulate": "Simuler sans moi…",
       "simulateConfirm": "{session} sera tirée sans vous : vous êtes classé à l'abandon, les autres selon leur rythme. Le résultat porte la marque « simulé ».",
+      "simulateAbsentConfirm": "{session} sera tirée sans vous : vous êtes non partant et ne marquez aucun point, les autres sont classés selon leur rythme. Le résultat porte la marque « simulé ».",
       "live": "En piste",
       "liveFor": "Le jeu tourne depuis {minutes} min",
       "liveEnd": "fin prévue ≈ {time}",

@@ -4724,6 +4724,7 @@
       "skipPractice": "Skip practice",
       "simulate": "Simulate without me…",
       "simulateConfirm": "{session} will be drawn without you: you are classified as retired, the others by their pace. The result carries the « simulated » mark.",
+      "simulateAbsentConfirm": "{session} will be drawn without you: you do not start and score no points, the others are placed by their pace. The result carries the « simulated » mark.",
       "live": "On track",
       "liveFor": "The game has been running for {minutes} min",
       "liveEnd": "expected end ≈ {time}",

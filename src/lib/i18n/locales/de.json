@@ -3998,6 +3998,7 @@
       "skipPractice": "Training überspringen",
       "simulate": "Ohne mich simulieren…",
       "simulateConfirm": "{session} wird ohne dich ausgelost: Du wirst als ausgefallen gewertet, die anderen nach ihrem Tempo. Das Ergebnis trägt die Markierung « simuliert ».",
+      "simulateAbsentConfirm": "{session} wird ohne dich ausgelost: Du bist nicht am Start und holst keine Punkte, die anderen werden nach ihrem Tempo gewertet. Das Ergebnis trägt die Markierung « simuliert ».",
       "live": "Auf der Strecke",
       "liveFor": "Das Spiel läuft seit {minutes} Min.",
       "liveEnd": "Ende voraussichtlich ≈ {time}",
