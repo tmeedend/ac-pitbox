@@ -118,7 +118,7 @@ Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d
 5. **Arrêt obligatoire** (« Box next lap », case « on the limiter » cochée)
    - [ ] Avant l’ouverture, Pit stop dit « Opens this lap », « Opens next lap » ou « Opens in N laps », jamais « Opens in 0 laps ».
    - [ ] Pit stop affiche « BOX » quand la fenêtre d’arrêt est ouverte.
-   - [ ] Pace s’ouvre dans la voie et montre la vitesse autour de la limite ; pas de pénalité.
+   - [ ] Pace s’ouvre dans la voie, à droite de l’écran, et montre la vitesse autour de la limite ; pas de pénalité. En piste (tour de formation, voiture de sécurité), elle est au centre.
 6. **Vitesse dans la voie** (« Pit lane too fast »)
    - [ ] « Speeding in the pit lane: stop-go 10 s », et Pace dit la même sanction : « Too fast: stop-go 10 s ».
    - [ ] À la sortie : « Stop-go 10 s: box within 3 laps ».
@@ -138,6 +138,7 @@ Réglages : **Super Touring 1998**, session **One-lap qualifying**, **10** min, 
 - [ ] Le tour fini, le temps s’affiche et la fenêtre quitte l’état « Flying lap ».
 - [ ] Refaire en sortant de la piste pendant le tour lancé : le tour est annoncé invalide, et un message de fin de séance arrive quand même.
 - [ ] À 10:00, « Qualifying over ».
+- [ ] Depuis un championnat, une qualification lancée sans course (deux qualifications, par exemple) : à la fin, « Leave the game now » ; si on reste, la course qui démarre affiche en grand « LEAVE THE GAME NOW » jusqu’à ce qu’on quitte, sans aucune pénalité. Quitter alors : Pit Box garde le résultat de la qualification.
 - [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (le Tourisme n’a pas d’amende sourcée).
 - [ ] Saison **Grand Prix 1998**, session **Qualifying** : « Wheels off » pendant un tour lancé annonce « Lap invalid: no time this lap », et ce tour ne donne aucun temps (le banc compte toujours une coupe ; en jeu, seule une coupe comptée par le jeu perd le tour, à toute époque).
 

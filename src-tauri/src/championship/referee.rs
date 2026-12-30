@@ -210,6 +210,12 @@ pub fn app_needed(ruleset: &Ruleset, champ: &Championship) -> bool {
             .any(|r| r.sessions.iter().any(|s| s.kind == SessionKind::OneLapQualifying))
 }
 
+/// A launch of qualifying alone: the game starts a race after it, which the
+/// app tells the player to leave (DISC§9.2).
+fn ends_on_qualifying(sessions: &[(SessionKind, usize)]) -> bool {
+    sessions.iter().any(|(k, _)| k.is_qualifying()) && !sessions.iter().any(|(k, _)| k.is_race())
+}
+
 /// The warning of a season that needs the app (`app_needed`), on a game
 /// without Custom Shaders Patch to run it.
 pub fn csp_issue(ac: &Path, app_needed: bool) -> Option<ChampionshipIssue> {
@@ -228,7 +234,8 @@ pub fn prepare(ac: &Path, ac_documents: &Path, data_dir: &Path, job: &Job) -> Re
     std::fs::write(work.join("job.json"), text).map_err(|e| format!("{} : {e}", work.display()))
 }
 
-/// Before a round's launch: the app linked when the season needs it (`app_needed`).
+/// Before a round's launch: the app linked when the season needs it
+/// (`app_needed`), or the launch (`ends_on_qualifying`).
 /// Best-effort, logged: the race runs without it. Whether the app will run —
 /// linked, on a game with CSP: without it nobody paces a rolling start.
 /// `race_minutes`: the race's estimated length, to which the regulation's
@@ -245,7 +252,7 @@ pub fn before_launch(
         return false;
     };
     let ruleset = super::season_ruleset(conn, &champ);
-    if !app_needed(&ruleset, &champ) {
+    if !app_needed(&ruleset, &champ) && !ends_on_qualifying(&detail.sessions) {
         return false;
     }
     // Each entry in its class: the qualifier and the fuel depend on it.
@@ -1364,6 +1371,23 @@ mod tests {
         )
         .unwrap();
         assert!(csp_issue(&ac, needed(&judged)).is_none(), "CSP installed");
+    }
+
+    /// DISC§9.2: only a qualifying with no race behind it in the launch has
+    /// one the player must leave.
+    #[test]
+    fn a_launch_ends_on_qualifying_only_without_a_race_behind_it() {
+        use SessionKind::*;
+        assert!(
+            ends_on_qualifying(&[(Practice, 0), (Qualifying, 1)]),
+            "practice, then qualifying"
+        );
+        assert!(ends_on_qualifying(&[(OneLapQualifying, 1)]), "a one-lap qualifying too");
+        assert!(
+            !ends_on_qualifying(&[(Qualifying, 1), (SprintRace, 2)]),
+            "its race follows"
+        );
+        assert!(!ends_on_qualifying(&[(Practice, 0)]), "a practice alone brings no race");
     }
 
     /// DISC§4.5: an event that turns on a mandatory stop the season lacks

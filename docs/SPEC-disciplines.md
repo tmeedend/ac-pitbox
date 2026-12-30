@@ -598,7 +598,9 @@ Pit Box, pas dans celles d'AC qui l'ignorent.
 
 **Une fenêtre par mécanisme, pas par règle** : la même fenêtre d'allure sert
 au départ lancé, à la voiture de sécurité et aux fins d'étape, qui tiennent la
-même allure ; une fenêtre de qualification s'adapte au format de la séance.
+même allure — et dit la limite de la voie des stands : là, elle se tient à
+droite, pour ne pas cacher la route, et au centre en piste, sauf si le joueur
+l'a déplacée ; une fenêtre de qualification s'adapte au format de la séance.
 L'inventaire est dans `CHANTIERS.md`.
 
 **Une fenêtre liée à une phase de la course s'ouvre pendant cette phase**
@@ -1255,7 +1257,11 @@ Le Quick Drive ne démarre pas une qualification seule (`CHAMP§6`) : elle se
 lance comme une qualification suivie d'une course, pour garder le comportement
 d'AC en qualification (les IA y font de vrais tours rapides, ce que le Track
 day ne garantit pas). À la fin de la qualification, Pit Box demande au joueur
-de quitter le jeu ; la course n'est pas courue et rien n'en est retenu. Fermer
+de quitter le jeu ; la course n'est pas courue et rien n'en est retenu. **En
+jeu**, l'app le dit dès la qualification finie, puis en grand sur tout l'écran
+pendant la course en trop, aussi longtemps que le joueur y reste et même
+fenêtres fermées ; elle n'y juge rien et n'y ouvre aucune fenêtre. Elle est
+liée pour un tel lancement même quand la saison n'a rien à arbitrer. Fermer
 le jeu à la place du joueur reste à étudier : le résultat ne s'écrit qu'à une
 sortie normale du jeu (`RESULTAT§3.1`).
 

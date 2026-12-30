@@ -477,6 +477,65 @@ case('a window the player moved is not put back in the default layout by its sca
   check(s.x + s.w == 1902 and s.y == 18, 'back in the layout, and kept there: ' .. s.x .. '+' .. s.w .. ',' .. s.y)
 end)
 
+-- Asked after a trial in the game: the pit lane's limit stood in the middle
+-- of the road; the pace to hold on the track stays there.
+case('the pace window stands on the right in the pit lane, in the middle on the track', function()
+  local w = broadcast(2021, { camera = 0, sanctions = { pit_lane_speed = true, safety_car = {} } })
+  local s, car = w.windows.pace, w.cars[0]
+  local function centred() return math.abs(s.x + s.w / 2 - 960) <= 1 end
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 60 end)
+  w.wait(1)
+  check(s.open and s.x + s.w == 1902, 'in the pit lane, at the right edge: ' .. s.x .. '+' .. s.w)
+  w.frame(function() car.isInPitlane = false end)
+  package.loaded.pacing.request()
+  w.wait(1)
+  check(s.open and centred(), 'behind the safety car, in the middle: ' .. s.x .. '+' .. s.w)
+  s.x, s.y = 40, 500
+  w.wait(1)
+  w.frame(function() car.isInPitlane = true end)
+  w.wait(1)
+  check(s.x == 40 and s.y == 500, 'moved by the player, it stays theirs: ' .. s.x .. ',' .. s.y)
+end)
+
+-- DISC§9.2: the game starts a race after a qualifying run alone; the
+-- player drove it without knowing it counted for nothing.
+case('the race the game starts after a qualifying alone says to leave the game, and is not judged', function()
+  local w = game({ sessions = { { 'qualifying', 1 } }, sanctions = { track_limits = { warnings = 0, seconds = 5 }, pit_lane_speed = true } },
+    { sessions = { { type = SessionType.Qualify }, { type = SessionType.Race, laps = 1 } }, cars = { {}, {} }, windows = true })
+  local car = w.cars[0]
+  w.frame(function() w.sim.isSessionStarted, w.sim.sessionTimeLeft = true, 1000 end)
+  check(not screenTexts():find('LEAVE THE GAME', 1, true), 'nothing during the qualifying')
+  w.frame(function() w.sim.sessionTimeLeft, car.lapCount = 0, 3 end)
+  w.frame(function() car.lapCount = 4 end)
+  check(w.said('Leave the game now'), 'said as soon as the qualifying is over')
+  w.nextSession(1, w.sessions, { {}, {} })
+  car = w.cars[0]
+  w.start()
+  local events = #w.journal.events
+  for _ = 1, 3 do
+    w.frame(function() car.wheelsOutside = 4 end)
+    w.frame(function() car.wheelsOutside = 0 end)
+  end
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 150 end)
+  w.wait(10)
+  local said = screenTexts()
+  check(said:find('LEAVE THE GAME NOW', 1, true) and said:find('does not count', 1, true), 'on the whole screen, and it stays: ' .. said)
+  check(#w.journal.events == events and not w.said('Track limits'), 'nothing judged')
+  check(not w.windows.pace.open, 'no pace window')
+end)
+
+case('a race of the championship never says to leave the game', function()
+  local w = game({ sessions = { { 'qualifying', 1 }, { 'race', 2 } }, sanctions = {} },
+    { sessions = { { type = SessionType.Qualify }, { type = SessionType.Race, laps = 5 } }, cars = { {}, {} }, windows = true })
+  local car = w.cars[0]
+  w.frame(function() w.sim.isSessionStarted, w.sim.sessionTimeLeft = true, 1000 end)
+  w.frame(function() w.sim.sessionTimeLeft, car.lapCount = 0, 3 end)
+  w.frame(function() car.lapCount = 4 end)
+  w.nextSession(1, w.sessions, { {}, {} })
+  w.start()
+  check(not w.said('Leave the game') and not screenTexts():find('LEAVE THE GAME', 1, true), 'the race counts')
+end)
+
 -- Every window drawn, then a frame to size them.
 local function drawAll(w)
   for _, fn in ipairs({ windowRace, windowQualifying, windowStandings, windowPitboard, windowStop, windowPace,

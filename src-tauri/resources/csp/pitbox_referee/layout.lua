@@ -30,8 +30,9 @@ L.WINDOWS = {
   { id = 'standings', title = 'Pit Box - Championship', w = 250, h = 200, at = { 'tr', 18, 18 } },
   { id = 'pitboard', title = 'Pit Box - Pit board', w = 250, h = 190, at = { 'tr', 18, 300 } },
   { id = 'stop', title = 'Pit Box - Pit stop', w = 282, h = 140, at = { 'tl', 18, 300 } },
-  -- Above the horizon, from its foot: a taller pace grows upwards.
-  { id = 'pace', title = 'Pit Box - Pace', w = 300, h = 140, at = { 'bc', 0, 620 }, added = true },
+  -- Above the horizon, from its foot: a taller pace grows upwards. In the pit
+  -- lane, on the right under the pit board (`pitAt`): its limit hid the road.
+  { id = 'pace', title = 'Pit Box - Pace', w = 300, h = 140, at = { 'bc', 0, 620 }, pitAt = { 'br', 18, 270 }, added = true },
   -- Under race control, wherever race control is (`follow`).
   { id = 'alert', title = 'Pit Box - Alert', w = 300, h = 90, at = { 'tc', 0, 170 }, added = true },
   -- Once the player is over the line, from the car (the period's TV shows
@@ -187,7 +188,8 @@ end
 -- A window's place in the default layout, at `size`, on the player's screen.
 local function placeOf(def, size)
   local W, H = screen()
-  local edge, dx, dy = def.at[1], def.at[2] * W / 1920, def.at[3] * H / 1080
+  local at = def.inPit and def.pitAt or def.at
+  local edge, dx, dy = at[1], at[2] * W / 1920, at[3] * H / 1080
   local side = edge:sub(2)
   local x = side == 'l' and dx or side == 'r' and W - dx - size.x or (W - size.x) / 2 + dx
   local y = edge:sub(1, 1) == 't' and dy or H - dy - size.y
@@ -231,6 +233,16 @@ local function keep(a, old, new)
   if p.y + old.y / 2 > H / 2 then y = p.y + old.y - new.y end
   local at = whole(x, y, new)
   if at.x ~= p.x or at.y ~= p.y then a:move(at) end
+end
+
+-- The pace changes place with what it shows, the pit lane's limit or the
+-- pace held on the track, unless the player moved it.
+local function followPace(def, a, size)
+  local p = app.pace()
+  local inPit = p ~= nil and p.kind == 'pit'
+  if not p or inPit == (def.inPit or false) then return end
+  def.inPit = inPit
+  if store['home_' .. def.id] then place(def, a, size) end
 end
 
 -- The alert centred under race control while race control shows, else at
@@ -307,6 +319,7 @@ function L.update()
         place(def, a, size)
         store['placed_' .. def.id] = true
       end
+      if def.id == 'pace' then followPace(def, a, size) end
       if def.id == 'pitboard' and store.auto and def.open and not def.away and not a:visible() then def.shut = true end
       local on = wanted(def)
       if AWAY[def.id] then away(def, a, on) end

@@ -1762,7 +1762,8 @@ le geste (§6.3).
 
 Quand ce qui va partir, ou repartir, finit sur une qualification sans course
 derrière, la barre dit de quitter le jeu à la fin de la qualification
-(`DISC§9.2`). C'est le seul endroit qui le dit.
+(`DISC§9.2`). C'est le seul endroit de Pit Box qui le dit ; en jeu, l'app le
+rappelle.
 
 **Les résultats n'ont de bloc qu'une fois une séance courue**, sur toute la
 largeur : un onglet par séance courue, la plus récente d'abord, et **une seule

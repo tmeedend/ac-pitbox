@@ -937,9 +937,30 @@ function windowSettings()
   end
 end
 
--- The period TV moments, on the whole screen (`tv.lua`; the manifest's
--- `[UI_CALLBACKS]`). CSP's own Lua apps name the callback on `script`.
+-- The race after a qualifying launched alone (DISC§9.2): large, over the
+-- road, as long as the player stays, whatever windows they closed.
+local function drawStrayRace()
+  P.K, P.alpha = (app.sim.windowHeight or 1080) / 1080, 1
+  local W, w, h, y = (app.sim.windowWidth or 1920) / P.K, 1000, 250, 240
+  local function centred(s, size, at, color, font)
+    text(s, size, (W - width(s, size, font)) / 2, at, color, font)
+  end
+  rect((W - w) / 2, y, (W + w) / 2, y + h, C.bg, F.round)
+  rect((W - w) / 2, y, (W + w) / 2, y + 100, C.bad, F.round)
+  centred('LEAVE THE GAME NOW', 60, y + 12, C.onBad, STRONG)
+  centred('Qualifying is over. This race does not count.', 32, y + 120, C.txt, STRONG)
+  centred('Press Esc, then exit: Pit Box takes your qualifying result', 26, y + 172, C.txt2, SANS)
+  centred('and the weekend goes on from there.', 26, y + 204, C.txt2, SANS)
+end
+
+-- The whole screen (the manifest's `[UI_CALLBACKS]`): the race to leave, else
+-- the period TV moments (`tv.lua`). CSP's own Lua apps name the callback on
+-- `script`.
 function script.fullscreenTV()
+  if app and app.strayRace() then
+    if not app.sim.isReplayActive then drawStrayRace() end
+    return
+  end
   tv.draw()
 end
 

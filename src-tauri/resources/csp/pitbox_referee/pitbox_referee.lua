@@ -139,6 +139,16 @@ local function isRace()
   return sim.raceSessionType == ac.SessionType.Race
 end
 
+-- The race the game starts by itself after a qualifying launched alone
+-- (DISC§9.2): the championship knows none in this launch.
+local hasRace = false
+for _, s in ipairs(job and job.sessions or {}) do
+  if s[1] == 'race' or s[1] == 'sprint_race' then hasRace = true end
+end
+local function strayRace()
+  return isRace() and job ~= nil and job.sessions ~= nil and #job.sessions > 0 and not hasRace
+end
+
 local function isWet()
   return (sim.rainWetness or 0) > WET
 end
@@ -1526,6 +1536,7 @@ local function watchEnd()
   local best = gridBest(0)
   tell(car, best and string.format('Qualifying over: P%d, %s', gridPlace(0), windows.lapTime(best))
     or 'Qualifying over: no time', 'good')
+  if not hasRace then tell(car, 'Leave the game now: the next race does not count', 'warn') end
 end
 
 local saveTimer = 0
@@ -1553,6 +1564,12 @@ function script.update(dt)
     letParkedGo()
     choosePenalties()
     probes.reset()
+  end
+  -- Nothing to judge nor to hold: the windows only, to close them.
+  if strayRace() then
+    if dirty then save() end
+    windows.update()
+    return
   end
   if canAct then
     local s = job.sessions and job.sessions[sim.currentSessionIndex + 1]
@@ -1664,7 +1681,7 @@ end
 local function paceInfo()
   local car = ac.getCar(0)
   -- Out at the black flag: nothing more to drive by (DISC§6.6).
-  if not car or playerOut then return nil end
+  if not car or playerOut or strayRace() then return nil end
   -- The limit in every session it holds: a fine outside the race (DISC§6.6).
   if car.isInPitlane and rules.pit_lane_speed and (isRace() or rules.pit_lane_fine) then
     return {
@@ -1707,6 +1724,7 @@ windows.install({
   pitPenalty = function() return was[0] and pitPenaltyWord(was[0]) end,
   -- The player out at the black flag, this session.
   out = function() return playerOut end,
+  strayRace = strayRace,
   -- How the race is neutralised now, and whether a car is out of it.
   neutralised = pacing.neutralised,
   progress = pacing.progress,
