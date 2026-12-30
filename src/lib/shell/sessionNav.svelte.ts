@@ -24,7 +24,7 @@ import { defaultSetup } from "$lib/launch/setupRules";
 import { readPreset, type TypePreset } from "$lib/launch/typePresets";
 
 /** Which page of the settings screen the navigation points at. `opponents` is
- * a sub-entry of the type, never a type of its own. */
+ * a page of the type, never a type of its own. */
 export type SessionPage = "setup" | "opponents";
 
 /** The four types, in the order the gallery shows them. */
@@ -43,7 +43,7 @@ export const sessionNav = $state<{
    * not there to say what the new one holds. */
   settings: Record<SessionType, SummarySettings>;
   /** Number of opponents on the grid, and the difficulty band the draw spreads
-   * over — the `6 AI · 87% ± 3` of the sub-entry (L5§1.2). */
+   * over — the `6 AI · 87% ± 3` of the opponents line (L5§1.2). */
   count: number;
   center: number;
   spread: number;
@@ -109,7 +109,7 @@ async function loadSessionNav(): Promise<void> {
 /**
  * Picks a type from the gallery.
  *
- * Landing on the settings page of that type, always: `Opponents` is a sub-entry
+ * Landing on the settings page of that type, always: `Opponents` is a page
  * of the type one is on, so leaving Race for Practice cannot keep pointing at a
  * page Practice does not have (L5§1.4). What the grid holds is untouched — the
  * type decides what is shown and what is sent to the game, never what is
@@ -153,7 +153,7 @@ export function revertTypeSwitch(): void {
   if (from) pickSessionType(from);
 }
 
-/** The sub-entry. Only ever reachable under a type that fields a grid. */
+/** The opponents page. Only ever reachable under a type that fields a grid. */
 export function openOpponentsPage(): void {
   if (hasOpponents(sessionNav.type)) sessionNav.page = "opponents";
 }

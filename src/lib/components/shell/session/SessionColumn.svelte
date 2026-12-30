@@ -497,7 +497,7 @@
        page et la règle ne se déclencherait pas. Le conteneur, lui, mesure la
        hauteur réellement disponible.
        960 et non les 900 de la spec : c'est une **mesure**, pas un nombre rond
-       — la colonne la plus chargée (Course sélectionnée, sous-entrée affichée,
+       — la colonne la plus chargée (Course, ligne des adversaires affichée,
        replis fermés) faisait un millier de pixels, relevés à l'écran par
        bissection du seuil jusqu'à ce qu'il bascule, et le départ du bandeau de
        marque vers la barre de titre lui en a rendu une cinquantaine. En dessous
