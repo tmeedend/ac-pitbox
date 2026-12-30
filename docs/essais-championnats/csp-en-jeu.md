@@ -41,6 +41,7 @@ colonne « Essai » renvoie au tableau ci-dessous, qui les donne tous. **Un
 | **G** | 2026-12-14 | 0.3.2-preview2 (4305) | RSS GTM Adonis V8 Evo | Monza (`fn_monza`) | course, départ lancé (20 voitures) |
 | **H** | 2026-12-30 | 0.3.2-preview2 (4305) | RSS Formula Hybrid V12-R | Imola (`fn_imola`) | course de 10 tours (22 voitures) |
 | **I** | 2026-12-30 | 0.3.2-preview2 (4305) | Ferrari F2004 (Kunos) | Albert Park (`fn_albertpark`, un mod) | course (6 puis 26 voitures) : début de E9, abrégé à 53 s, la voiture de sécurité dehors |
+| **J** | 2026-12-30 | 0.3.2-preview2 (4305) | la même, autopilote | Monza de Kunos (`monza`) | course de 26 tours (6 voitures) : E9 et le début de E10, quittée au tour 5 |
 
 Ce que les notes ne disaient pas a été retrouvé le 2026-12-30 dans les
 journaux de l'arbitre (qui portent le numéro de CSP), le journal des
@@ -109,24 +110,24 @@ voiture après chaque bouton.
 ### Jamais vus en jeu : à essayer (E9, E10, E11)
 
 Ce que dit le SDK, et rien d'autre : l'origine de toute cette table est
-**doc CSP**, sans essai. La règle s'écrira après.
+**doc CSP**, sauf ce qui est marqué « vu ». La règle s'écrira après.
 
 | Appel | Ce que dit le SDK | Confiance | Question |
 | --- | --- | --- | --- |
-| `physics.setAIPitStopRequest(i, true)` | « Controls if AI goes to pits or not » | ❓ | `isAIGoingToPits` passe à vrai aussitôt (vu, I) ; que fait le jeu de lui-même au stand (gommes, essence) ? l'IA revient-elle au tour suivant ? |
-| `physics.setAIPitStopRequest(i, false)` | depuis CSP 0.3.0-preview147, interdit aussi le stand un court moment | ❓ | à la sortie de la voie, empêche-t-il l'IA de revenir ? |
-| `physics.setAITyres(i, gomme)` | « Sets currently selected tyres, resetting damage as well » ; ne dit pas quand l'appeler | ❓ | **en piste** (vu, I) : la gomme change aussitôt (`compoundIndex` 0 → 1) et les quatre `tyreVirtualKM` repartent de zéro. La voiture s'est arrêtée 1,6 s après, mais elle s'était arrêtée au même moment du départ précédent, sans l'appel. Au stand : reste à voir |
-| `physics.overrideAIRequestedFuel(i, litres, tours)` | l'essence que l'IA demandera la prochaine fois ; elle rentre après ce nombre de tours, **10 000 par défaut** ; `math.huge` lève la consigne | ❓ | une quantité ou un niveau ? sans troisième argument, l'IA ne ravitaille-t-elle plus d'elle-même ? |
+| `physics.setAIPitStopRequest(i, true)` | « Controls if AI goes to pits or not » | ✅ | vu, J (trois IA) : `isAIGoingToPits` passe à vrai aussitôt, l'IA rentre à la fin du tour en cours, et la demande retombe à l'arrêt. Le jeu refait alors **le plein du départ** (125,83 L, 83,88 L, 148,70 L : la valeur exacte de la grille) et met des pneus neufs **de la même gomme**, en 4 s environ. L'IA repart seule et ne revient pas dans les quatre tours suivants |
+| `physics.setAIPitStopRequest(i, false)` | depuis CSP 0.3.0-preview147, interdit aussi le stand un court moment | ❓ | à la sortie (vu, J) : l'IA ne revient pas, mais celle qu'on n'a pas annulée non plus. Rien ne montre qu'il soit nécessaire |
+| `physics.setAITyres(i, gomme)` | « Sets currently selected tyres, resetting damage as well » ; ne dit pas quand l'appeler | ✅ | la gomme change aussitôt et les quatre `tyreVirtualKM` repartent de zéro, **en piste** (vu, I et J ; l'IA ne s'arrête pas, J) comme **à l'arrêt au stand** (vu, J ; elle garde cette gomme en repartant, arrêt de 8 s au lieu de 4) |
+| `physics.overrideAIRequestedFuel(i, litres, tours)` | l'essence que l'IA demandera la prochaine fois ; elle rentre après ce nombre de tours, **10 000 par défaut** ; `math.huge` lève la consigne | ❌ | avec 1 tour (vu, J) : l'IA n'est jamais rentrée, en cinq tours. Ne fait donc pas rentrer à lui seul. Reste à voir : la quantité prise quand on l'appelle aussi au stand |
 | `physics.setCarFuel(i, litres)` pour une IA, en course | fixe l'essence et invalide le tour en cours | ❓ | l'IA finit-elle alors sans s'arrêter ? |
-| `physics.setAITimeToStart(i, 1e6)` puis `(i, 0)`, **en course** | le délai avant de rouler, « usually, in pit stop » | ❓ | vu en qualification seulement (plus haut) |
-| `physics.setAIStopCounter(i, 0)` | l'IA freine le temps donné ; 0 la fait repartir | ❓ | aide-t-il à relâcher une IA retenue ? |
+| `physics.setAITimeToStart(i, 1e6)` puis `(i, 0)`, **en course** | le délai avant de rouler, « usually, in pit stop » | ❌ | juste après `teleportCarTo(i, Pits)` (vu, J, deux fois) : **ne retient pas l'IA**, qui repart en moins d'une seconde et sort de la voie en 8 s. Le retour au stand, lui, marche, et refait le plein et les pneus. À essayer : l'appel répété à chaque image, ou avec `setAIStopCounter` |
+| `physics.setAIStopCounter(i, 0)` | l'IA freine le temps donné ; 0 la fait repartir | ❓ | jamais essayé sur une IA retenue : en J, `Hold` n'a rien retenu. Peut-il la retenir, avec une grande valeur ? |
 | `physics.setAILapsToComplete(i, 50)`, **en course** | les tours qui restent avant de rentrer au stand | ❓ | vu en qualification seulement (plus haut) |
 | `physics.awakeCar(i)` | « Stops car from sleeping » | ❓ | nécessaire après une longue attente ? |
-| `physics.engageGear(i, 1)` | force un rapport, invalide le tour | ❓ | fait-il partir une IA qui accélère sans avancer ? |
+| `physics.engageGear(i, 1)` | force un rapport, invalide le tour | ❓ | sur une IA déjà lancée (J), rien vu ; fait-il partir une IA qui accélère sans avancer ? |
 | `physics.setAITopSpeed(i, 80)` sur une seule IA | plafonne la vitesse de l'IA ; `1e9` lève la limite | ❓ | les IA de derrière la suivent-elles ou la doublent-elles ? |
 | `physics.setCarDRS(i, true)` pour une IA | ouvre ou ferme le DRS s'il est présent et disponible ; remplace `physics.allowCarDRS`, marqué obsolète | ❓ | commande-t-il l'aileron d'une voiture de 2026 ? |
 | `physics.setMGUKDelivery(i, programme)` | change le programme du MGU-K ; pour le joueur, le SDK conseille `ac.setMGUKDelivery` | ❓ | quel programme est le mode dépassement ? l'IA y reste-t-elle ? |
-| `physics.setAIDriverName(i, nom, nation)` | renomme une IA, « hot driver swapping » ; rend `false` si rien n'a changé | ❓ | a rendu `true` (vu, I) ; le nom change-t-il au classement et au-dessus de la voiture ? |
+| `physics.setAIDriverName(i, nom, nation)` | renomme une IA, « hot driver swapping » ; rend `false` si rien n'a changé | ❓ | a rendu `true` (vu, I et J) ; le nom change-t-il au classement et au-dessus de la voiture ? |
 
 **À ne pas essayer** : `physics.setTyresCompound`, que le SDK réserve au
 dernier recours (« might cause physics to explode »).
@@ -162,7 +163,7 @@ et la séance sont « non noté », sauf mention.
 | Constat | Origine | Essai | Confiance | Règle |
 | --- | --- | --- | --- | --- |
 | collisions coupées, les IA continuent de se voir : elles s'évitent et se décalent pour doubler ; le journal ne note aucun contact entre voitures, seulement des murs | vu | D5 | ✅ | couper les collisions ne rend pas les voitures invisibles |
-| sur Albert Park (`fn_albertpark`), des IA d'une même colonne de la grille ne partent pas au feu, ou s'arrêtent après quelques mètres : jusqu'à 3 sur 5, et une dizaine sur 25, à chacun des cinq départs | vu | I | ✅ | une voiture à sa place de grille n'est pas un incident avant 30 s. L'app n'avait rien commandé aux IA : le circuit ou la voiture, on ne sait pas |
+| sur Albert Park (`fn_albertpark`), des IA d'une même colonne de la grille ne partent pas au feu, ou s'arrêtent après quelques mètres : jusqu'à 3 sur 5, et une dizaine sur 25, à chacun des cinq départs | vu | I | ✅ | une voiture à sa place de grille n'est pas un incident avant 30 s. L'app n'avait rien commandé aux IA : à Monza, mêmes voitures (J), toutes partent : le circuit, sans doute |
 
 ### Stands et pénalités
 

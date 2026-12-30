@@ -326,3 +326,4 @@ Une ligne par passage : la date, le commit, et pour chaque essai ✅, ❌ ou ➖
 
 | Date | Commit | E0 | E1 | E2 | E3 | E4 | E5–E8 | E9 | E10 | E11 | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-30 | `a056c4d3` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ❌ | ➖ | Monza, essai J. E9 : tout a répondu, sauf `+20 L, 1 lap` (l'IA ne rentre pas) ; `+20 L, default` pas fait, le nom affiché pas noté. E10 : `Hold` ne retient pas l'IA, le reste ne peut pas être jugé |
