@@ -1266,6 +1266,14 @@
     "jumpStartNone": "Aucune",
     "jumpStartTeleport": "Téléport au stand",
     "jumpStartDrivethrough": "Drive-through",
+    "trackStateAbout": {
+      "Dusty": "Piste très glissante, qui s'améliore vite au fil des tours.",
+      "Old": "Vieil asphalte. L'adhérence est mauvaise et le restera longtemps.",
+      "Green": "Piste propre, qui s'améliore au fil des tours.",
+      "Slow": "Piste lente, qui ne s'améliore guère.",
+      "Fast": "Très bonne adhérence dès le départ.",
+      "Optimum": "La piste parfaite pour un hotlap."
+    },
     "trackStateBuiltIn": "Du jeu",
     "trackStateFromCm": "De Content Manager",
     "trackStateMissing": "(introuvable)",

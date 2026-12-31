@@ -1196,6 +1196,14 @@
     "jumpStartNone": "Ninguna",
     "jumpStartTeleport": "Teletransporte a boxes",
     "jumpStartDrivethrough": "Drive-through",
+    "trackStateAbout": {
+      "Dusty": "Pista muy resbaladiza, mejora rápido con las vueltas.",
+      "Old": "Asfalto viejo. El agarre es malo y tardará en mejorar.",
+      "Green": "Pista limpia, mejora con las vueltas.",
+      "Slow": "Pista lenta, que apenas mejora.",
+      "Fast": "Muy buen agarre desde el principio.",
+      "Optimum": "La pista perfecta para un hotlap."
+    },
     "trackStateBuiltIn": "Integrado",
     "trackStateFromCm": "Desde Content Manager",
     "trackStateMissing": "(ausente)",

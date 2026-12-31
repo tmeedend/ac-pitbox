@@ -1193,6 +1193,14 @@
     "jumpStartNone": "Keine",
     "jumpStartTeleport": "Teleport an die Box",
     "jumpStartDrivethrough": "Durchfahrtsstrafe",
+    "trackStateAbout": {
+      "Dusty": "Sehr rutschige Strecke, die mit jeder Runde schnell besser wird.",
+      "Old": "Alter Asphalt. Der Grip ist schlecht und bleibt es lange.",
+      "Green": "Saubere Strecke, die mit jeder Runde besser wird.",
+      "Slow": "Langsame Strecke, die kaum besser wird.",
+      "Fast": "Sehr viel Grip von Anfang an.",
+      "Optimum": "Die perfekte Strecke für eine Hotlap."
+    },
     "trackStateBuiltIn": "Eingebaut",
     "trackStateFromCm": "Aus Content Manager",
     "trackStateMissing": "(fehlt)",

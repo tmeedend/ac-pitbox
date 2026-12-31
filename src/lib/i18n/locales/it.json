@@ -1192,6 +1192,14 @@
     "jumpStartNone": "Nessuna",
     "jumpStartTeleport": "Teletrasporto ai box",
     "jumpStartDrivethrough": "Drive-through",
+    "trackStateAbout": {
+      "Dusty": "Pista molto scivolosa, migliora in fretta giro dopo giro.",
+      "Old": "Asfalto vecchio. L'aderenza è scarsa e lo resterà a lungo.",
+      "Green": "Pista pulita, migliora giro dopo giro.",
+      "Slow": "Pista lenta, che migliora poco.",
+      "Fast": "Ottima aderenza fin dall'inizio.",
+      "Optimum": "La pista perfetta per un hotlap."
+    },
     "trackStateBuiltIn": "Del gioco",
     "trackStateFromCm": "Da Content Manager",
     "trackStateMissing": "(mancante)",

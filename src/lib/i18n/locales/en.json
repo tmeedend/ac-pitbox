@@ -1266,6 +1266,14 @@
     "jumpStartNone": "None",
     "jumpStartTeleport": "Teleport to pits",
     "jumpStartDrivethrough": "Drive-through",
+    "trackStateAbout": {
+      "Dusty": "A very slippery track, improves fast with more laps.",
+      "Old": "Old tarmac. Bad grip won't get better soon.",
+      "Green": "A clean track, gets better with more laps.",
+      "Slow": "A slow track that doesn't improve much.",
+      "Fast": "Very grippy track right from the start.",
+      "Optimum": "Perfect track for hotlapping."
+    },
     "trackStateBuiltIn": "Built-in",
     "trackStateFromCm": "From Content Manager",
     "trackStateMissing": "(missing)",

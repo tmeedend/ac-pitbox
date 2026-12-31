@@ -80,7 +80,13 @@
 
   /** The four values on screen: the matched preset's, or the memorised ones. */
   const shown = $derived(current ?? setup.track_state);
-  const description = $derived((current?.description || setup.track_state?.description) ?? "");
+  /** The game's own states are described in English in its files: said in the
+   * app's language. A Content Manager preset keeps its author's words. */
+  const description = $derived(
+    shown?.origin === "builtin"
+      ? t(`launch.trackStateAbout.${shown.name}`)
+      : ((current?.description || setup.track_state?.description) ?? ""),
+  );
 
   /** Origin and name, since two states may share a name (§4.6). A missing
    * reference keeps its own entry in the select so it stays selectable and
@@ -182,6 +188,6 @@
     margin-top: 6px;
     font-size: 10.5px;
     line-height: 1.45;
-    color: var(--faint);
+    color: var(--muted);
   }
 </style>
