@@ -223,4 +223,3 @@ pub fn launch_replay(app: AppHandle, replay_path: std::path::PathBuf) -> Result<
     );
     Ok(())
 }
-
