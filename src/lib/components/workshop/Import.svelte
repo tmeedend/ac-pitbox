@@ -439,6 +439,7 @@
     color: var(--rosso-bright);
   }
   .mass,
+  .cm,
   .dnd {
     border: 1px solid var(--line);
     background: var(--panel2);
@@ -446,6 +447,7 @@
     margin-bottom: 16px;
   }
   .mass .hint,
+  .cm > .hint,
   .dnd .hint {
     max-width: 620px;
     margin-bottom: 12px;

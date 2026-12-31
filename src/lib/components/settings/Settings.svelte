@@ -566,6 +566,9 @@
   .tab-content.wide {
     max-width: none;
   }
+  .tab-content > .lbl-sub {
+    margin-bottom: 18px;
+  }
   header {
     margin-bottom: 22px;
   }
