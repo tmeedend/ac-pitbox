@@ -292,9 +292,10 @@
            recouvrait les lignes voisines pour montrer ce que la vignette
            montrait déjà. -->
       <span class="oppo-n" title={opponentFullName(opp)}
-        >{opponentName(opp.car_id)}</span
+        ><span class="name">{opponentName(opp.car_id)}</span>{#if outside?.has(i)}<span class="outside-tag"
+            >{t("launch.outsideTag")}</span
+          >{/if}</span
       >
-      {#if outside?.has(i)}<span class="outside-tag">{t("launch.outsideTag")}</span>{/if}
       {#if identity}
         {@render identity(opp, i)}
       {:else if you === i}
@@ -624,23 +625,31 @@
        cap, toute la largeur gagnée va au nom et l'écart avec le nom de pilote
        devient assez grand pour qu'on perde la ligne en la parcourant. */
     flex: 0 1 560px;
-    min-width: 0;
+    /* A name reads or the row says nothing: past this width the table scrolls
+       sideways instead. */
+    min-width: 120px;
+    white-space: nowrap;
+  }
+  .oppo-n .name {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .oppo-row::after {
     content: "";
     flex: 1;
   }
   /* A row whose car left the pool (MANUAL grid): dimmed, tagged. The tag stays
-     at full strength — it is what the dimming says. */
+     at full strength — it is what the dimming says. Under the name and not
+     beside it: as a cell of its own it shifted every column of its row and
+     took the name's whole room. */
   .oppo-row.outside .oppo-img,
-  .oppo-row.outside .oppo-n {
+  .oppo-row.outside .oppo-n .name {
     opacity: 0.45;
   }
   .outside-tag {
-    flex: none;
+    display: inline-block;
+    margin-top: 3px;
     border: 1px solid #4a4426;
     color: var(--yellow);
     font-size: 9px;
@@ -663,13 +672,20 @@
     text-align: right;
     padding: 0 5px;
   }
-  .oppo-driver {
+  /* These two give way with the name, the header's cell as much as the row's:
+     an input keeps its width unless told otherwise, and the columns parted. */
+  .oppo-driver,
+  .oppo-driver.cell {
+    flex: 0 1 156px;
     width: 156px;
+    min-width: 92px;
   }
   /* Le drapeau, l'écart, et de quoi écrire un nom de pays lisible ; les plus
      longs s'élident, le drapeau reprenant alors la reconnaissance. */
   .oppo-nat {
+    flex: 0 1 156px;
     width: 156px;
+    min-width: 88px;
   }
   .nat-name {
     min-width: 0;
@@ -717,10 +733,12 @@
     border-style: dashed;
   }
   .oppo-bal {
-    width: 78px;
+    flex: none;
+    width: 64px;
     text-align: right;
   }
   .oppo-res {
+    flex: none;
     width: 92px;
     text-align: right;
   }
