@@ -13,6 +13,7 @@
   // mémorisation de l'override) reste dans Launch.svelte, qui pilote aussi ce
   // même état depuis d'autres sources (presets, sessions sauvegardées) — ce
   // bloc ne fait qu'afficher et notifier.
+  import { untrack } from "svelte";
   import WeatherIcon from "$lib/components/weather/WeatherIcon.svelte";
   import {
     trackNow,
@@ -42,6 +43,7 @@
   import { lastPastDay, pastSeasonDay } from "$lib/weather/pastDay";
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
   import { seasonOfDate } from "$lib/launch/setupRules";
+  import { changeMoment, type ClockAside, type ClockMoment } from "$lib/launch/realClock";
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
   import { scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
   import type { WeatherPlan } from "$lib/weather/weather";
@@ -213,8 +215,28 @@
   );
   /** Live on a past day (METEO§14): the session carries no base-live setting. */
   const pastDay = $derived(mode === "live" && !setup.weather_live);
+  const moment = $derived<ClockMoment>(mode !== "live" ? "own" : pastDay ? "past" : "now");
+  /** The hour and date real weather covers, given back when it is left. */
+  let clockAside: ClockAside = {};
+  function changeClock(from: ClockMoment, to: ClockMoment) {
+    const next = changeMoment(from, to, { time_hours: setup.time_hours, season_date: setup.season_date ?? null }, clockAside);
+    clockAside = next.aside;
+    setup.time_hours = next.clock.time_hours;
+    setup.season_date = next.clock.season_date;
+  }
+  // Another type or a loaded session brings its own clock: what was aside
+  // belonged to the previous one. One that arrives in real weather is taken
+  // as it comes, before the track's clock is first written over it.
+  $effect(() => {
+    void setup.session_type;
+    untrack(() => {
+      clockAside = {};
+      if (moment !== "own") changeClock("own", moment);
+    });
+  });
   function selectMode(value: string) {
     const next: Mode = value === "plan" || value === "live" ? value : "simple";
+    const from = moment;
     chosenMode = next;
     planClicked = next === "plan";
     if (next !== "plan" && setup.weather_plan) {
@@ -232,6 +254,9 @@
       if (archiveAside) setup.weather_archive = archiveAside;
       else setup.weather_live = liveAside ?? { ...LIVE_DEFAULTS };
     }
+    changeClock(from, moment);
+    // A past day found again is the session's date (METEO§14).
+    if (next === "live" && setup.weather_archive) setup.season_date = setup.weather_archive.date;
     // Only a plan suggests air and wind of its own (METEO§9.1).
     if (next !== "plan") onPlanBasis(null);
   }
@@ -286,7 +311,9 @@
     let stale = false;
     const tick = () =>
       void trackNow(track, layout ?? null).then((now) => {
-        if (stale || !now) return;
+        // `clockOff` too: an answer can land between the click that leaves
+        // "now" and this effect's cleanup.
+        if (stale || !now || !clockOff) return;
         setup.time_hours = now.time_hours;
         setup.season_date = now.date;
       });
@@ -364,7 +391,7 @@
       onplan={(p) => (planOfLibrary = p)}
     />
   {:else if mode === "live"}
-    <div class="glass"><LiveWeatherPanel {setup} onsky={(s) => (liveSky = s)} /></div>
+    <div class="glass"><LiveWeatherPanel {setup} onsky={(s) => (liveSky = s)} onwhen={changeClock} /></div>
   {:else if conditions.length > 0}
     <div class="all glass">
       {#each CONDITION_FAMILIES as family (family)}

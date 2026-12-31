@@ -33,12 +33,16 @@
   let {
     setup,
     onsky,
+    onwhen,
   }: {
     setup: RaceSetup;
     /** The sky the banner can show (SESSION§3.3): the real weather now, or
      * the start of a past day's plan — all of it once shown. `null` while
      * nothing is known. */
     onsky?: (sky: AmbienceWeather | null) => void;
+    /** Now and a past day do not cover the same part of the session's clock:
+     * its owner gives the rest back (METEO§9.1). */
+    onwhen?: (from: "now" | "past", to: "now" | "past") => void;
   } = $props();
 
   // Now is base-live's setting; a past day is the archive the session carries.
@@ -58,6 +62,7 @@
       nowAside = setup.weather_live ?? null;
       setup.weather_live = null;
       setup.weather_archive = pastAside;
+      onwhen?.("now", "past");
       // The session's date field picks the day: today's, left by Now, is not
       // a past one.
       setup.season_date = pastAside?.date ?? null;
@@ -65,6 +70,7 @@
       pastAside = setup.weather_archive ?? null;
       setup.weather_archive = null;
       setup.weather_live = nowAside ?? { ...LIVE_DEFAULTS };
+      onwhen?.("past", "now");
     }
   }
 

@@ -298,14 +298,16 @@
 
   // --- Météo (intentions + température/vent, SESSION§3.3/SESSION§3) ---
   // Air, piste et vent sont des valeurs **recommandées** par météo+saison, mais
-  // restent modifiables à la main (SESSION§3.3) : `tempsOverridden`/`windOverridden`
-  // mémorisent que l'utilisateur a corrigé les valeurs proposées, pour ne plus
+  // restent modifiables à la main (SESSION§3.3) : `typedTemps`/`typedWind`
+  // gardent les valeurs que l'utilisateur a corrigées, pour ne plus
   // les écraser tant que la météo ou la saison ne change pas. Un changement de
   // météo ou de saison remet toujours des valeurs recommandées fraîches (reset
-  // explicite) — même logique pour les deux, gardée en deux drapeaux séparés
+  // explicite) — même logique pour les deux, gardée séparément
   // parce qu'on peut vouloir corriger la température sans toucher au vent.
-  let tempsOverridden = $state(false);
-  let windOverridden = $state(false);
+  // Les valeurs et pas un drapeau : la météo réelle écrit par-dessus, et la
+  // quitter doit pouvoir les rendre (METEO§9.1).
+  let typedTemps: Pick<RaceSetup, "ambient_c" | "road_c"> | null = null;
+  let typedWind: Pick<RaceSetup, "wind_speed_kmh" | "wind_direction_deg"> | null = null;
   async function selectIntent(opt: WeatherOption) {
     if (!opt.available || !opt.weather) return;
     selectedIntent = opt.id;
@@ -316,14 +318,20 @@
   // stands for — its first slot, or its intent (METEO§9.1). A new plan
   // suggests afresh, like a new tile; a correction holds until then.
   let planTile = $state("");
-  // Leaving Live gives the air and wind back to the chosen weather's
-  // suggestion: what the real weather wrote (LiveWeatherPanel) would otherwise
-  // stay under a tile it has nothing to do with (METEO§9.1).
-  let wasLive = false;
+  // Leaving real weather, now or a past day's, gives the air and wind back:
+  // the values typed by hand, else the chosen weather's suggestion. What the
+  // real weather wrote (LiveWeatherPanel) would otherwise stay under a tile it
+  // has nothing to do with (METEO§9.1).
+  let lastReal = "";
   $effect(() => {
-    const live = !!setup.weather_live;
-    if (wasLive && !live) untrack(() => void refreshConditions(true));
-    wasLive = live;
+    const real = setup.weather_live ? "now" : setup.weather_archive ? "past" : "";
+    if (lastReal && real !== lastReal && real !== "now") {
+      untrack(() => {
+        if (real === "") Object.assign(setup, typedTemps, typedWind);
+        void refreshConditions(false);
+      });
+    }
+    lastReal = real;
   });
   async function selectPlanWeather(tile: string | null) {
     const next = tile ?? "";
@@ -332,6 +340,10 @@
     await refreshConditions(true);
   }
   async function refreshConditions(resetOverride: boolean) {
+    if (resetOverride) {
+      typedTemps = null;
+      typedWind = null;
+    }
     // The suggested air and wind are computed per tile: a condition of the full
     // list borrows its nearest tile's (METEO§9.1).
     const simple = weathers.some((w) => w.id === selectedIntent)
@@ -339,28 +351,29 @@
       : selectedIntent && tileOfCondition(selectedIntent as WeatherCondition);
     const intent = setup.weather_plan && planTile ? planTile : simple;
     if (!intent) return;
-    const c = await weatherConditions(intent, setup.time_hours, setup.season);
+    const hour = setup.time_hours;
+    const c = await weatherConditions(intent, hour, setup.season);
+    // Another hour has already asked again: this answer is not the session's.
+    if (setup.time_hours !== hour) return;
     // In Live, what the real weather decides comes from the track itself
-    // (LiveWeatherPanel, METEO§9.1): a suggestion here would overwrite it.
+    // (LiveWeatherPanel, METEO§9.1): a suggestion here would overwrite it. A
+    // past day read decides the air and the wind (METEO§14).
     const live = setup.weather_live;
-    if ((resetOverride || !tempsOverridden) && !live?.real_temperature) {
-      setup.ambient_c = c.ambient;
+    const pastRead = !live && !!setup.weather_archive;
+    if (!typedTemps && !live?.real_temperature) {
+      if (!pastRead) setup.ambient_c = c.ambient;
       setup.road_c = c.road;
     }
-    if ((resetOverride || !windOverridden) && !live?.real_wind) {
+    if (!typedWind && !live?.real_wind && !pastRead) {
       setup.wind_speed_kmh = c.wind_speed_kmh;
       setup.wind_direction_deg = c.wind_direction_deg;
     }
-    if (resetOverride) {
-      tempsOverridden = false;
-      windOverridden = false;
-    }
   }
   function overrideTemps() {
-    tempsOverridden = true;
+    typedTemps = { ambient_c: setup.ambient_c, road_c: setup.road_c };
   }
   function overrideWind() {
-    windOverridden = true;
+    typedWind = { wind_speed_kmh: setup.wind_speed_kmh, wind_direction_deg: setup.wind_direction_deg };
   }
   let lastHour = $state(-1);
   $effect(() => {
@@ -704,6 +717,9 @@
     const warnings: string[] = notes.map((k) => errorText(k));
 
     setup = { ...setup, ...s.setup, opponents: (s.setup.opponents ?? []).map(restoreOpponent) };
+    // The corrections kept aside were the previous session's.
+    if (typedTemps) overrideTemps();
+    if (typedWind) overrideWind();
     // Par le store, qui est la valeur vivante : l'écrire dans `setup` seul
     // laisserait la carte du panneau gauche afficher l'ancienne.
     setPlayerHandicap(s.setup.player_ballast ?? 0, s.setup.player_restrictor ?? 0);

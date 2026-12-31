@@ -895,6 +895,14 @@ l'écran de session ne fait que choisir.
   vent réel l'est. En Live, l'heure, la date et la saison aussi ; la saison
   allumée est celle de la date réelle, par son mois (hémisphère nord, comme les
   dates des tuiles de saison).
+- **Ce que la météo réelle recouvre est rendu quand on la quitte.** Quitter
+  « Maintenant », vers Simple, Plan ou « À une date », rend l'heure choisie par
+  le joueur ; quitter la météo réelle rend aussi sa date et sa saison. L'air, la
+  piste et le vent suivent l'heure rendue, sauf une valeur saisie à la main, qui
+  revient telle quelle. Une heure choisie sous « À une date » est celle du
+  joueur : elle reste. Comme les autres choix mis de côté, tout cela dure tant
+  que l'écran de session reste ouvert : quitté en « Maintenant », l'écran
+  retrouve au retour l'heure du circuit.
 - **Pas encore construit** : l'éditeur comme entrée de la bibliothèque — il
   n'existe que depuis l'écran de session.
 
