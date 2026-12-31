@@ -237,6 +237,13 @@ pub(crate) fn pitbox_block(preset: &Value) -> Option<&Value> {
     block.get("session")
 }
 
+/// Our snapshot, when it says enough to be loaded. One without its session
+/// type (written by hand, or cut short) would be listed under no type: the
+/// preset around it still holds the whole session, read as CM's are.
+fn whole_snapshot(preset: &Value) -> Option<&Value> {
+    pitbox_block(preset).filter(|s| s["setup"]["session_type"].is_string())
+}
+
 /// Every preset under `Quick Drive\`, ours first.
 ///
 /// Never an error: no CM, no folder, or a corrupt file are all non-results
@@ -267,7 +274,7 @@ pub fn list(app: &AppHandle) -> Vec<SessionPresetEntry> {
             });
             continue;
         };
-        if let Some(session) = pitbox_block(&preset) {
+        if let Some(session) = whole_snapshot(&preset) {
             out.push(SessionPresetEntry {
                 path: path_text,
                 name,
@@ -279,12 +286,18 @@ pub fn list(app: &AppHandle) -> Vec<SessionPresetEntry> {
             });
             continue;
         }
+        // Ours even without a whole snapshot: it can still be deleted here.
+        let origin = if pitbox_block(&preset).is_some() {
+            "pitbox"
+        } else {
+            "cm"
+        };
         let saved_at = file_time(&path);
         match from_cm(&preset, &name, &saved_at) {
             Ok((session, notes)) => out.push(SessionPresetEntry {
                 path: path_text,
                 name,
-                origin: "cm",
+                origin,
                 source,
                 session: Some(session),
                 reason: None,
@@ -293,7 +306,7 @@ pub fn list(app: &AppHandle) -> Vec<SessionPresetEntry> {
             Err(reason) => out.push(SessionPresetEntry {
                 path: path_text,
                 name,
-                origin: "cm",
+                origin,
                 source,
                 session: None,
                 reason: Some(reason),
@@ -873,6 +886,22 @@ mod tests {
         assert_eq!(session["setup"]["opponents"].as_array().unwrap().len(), 0);
         assert_eq!(session["setup"]["laps"], 3, "the rest of the preset still reads");
         assert!(notes.contains(&crate::errors::CM_NOTE_DRAWN_GRID.to_string()));
+    }
+
+    /// Real bug: a snapshot holding only a car was listed as
+    /// « launch.type.undefined ». The preset around it is the session.
+    #[test]
+    fn a_snapshot_without_its_session_type_leaves_the_preset_to_be_read() {
+        let mut preset = cm_race();
+        preset[PITBOX_KEY] = json!({ "version": 1, "session": { "setup": { "car_id": "ks_praga_r1" } } });
+        assert!(
+            whole_snapshot(&preset).is_none(),
+            "no session type: not loadable as it is"
+        );
+        assert!(pitbox_block(&preset).is_some(), "still ours");
+
+        preset[PITBOX_KEY]["session"]["setup"]["session_type"] = json!("race");
+        assert!(whole_snapshot(&preset).is_some(), "a whole one is read as it was saved");
     }
 
     /// Protected rule: a weekend preset is a race **with** qualifying, and a
