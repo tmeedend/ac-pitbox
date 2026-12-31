@@ -223,6 +223,8 @@ local function newCar(i, c)
     tyres = c.tyres or { { 'M', 'Medium' } },
     gear = 1,
     isAIGoingToPits = false,
+    -- The player's, on autopilot.
+    isAIControlled = i > 1 or c.autopilot == true,
     drsPresent = false,
     drsAvailable = false,
     mgukDelivery = 0,
@@ -305,6 +307,10 @@ local function game(path, job, opts)
     setCarFuel = function(i, litres)
       record('setCarFuel', i, litres)
       w.cars[i].fuel = litres
+    end,
+    setAITyres = function(i, set)
+      record('setAITyres', i, set)
+      if not w.tyresRefused then w.cars[i].compoundIndex = set end
     end,
     teleportCarTo = function(i, to)
       record('teleportCarTo', i, to)
@@ -479,8 +485,8 @@ local function game(path, job, opts)
   -- A stop of car `i` that takes it from `from` to `to` litres.
   function w.stop(i, from, to)
     local car = w.cars[i]
-    w.frame(function() car.isInPitlane = true end)
-    w.frame(function() car.isInPit, car.fuel = true, from end)
+    w.frame(function() car.isInPitlane, car.fuel = true, from end)
+    w.frame(function() car.isInPit = true end)
     w.frame(function() car.fuel = to end)
     w.frame(function() car.isInPit = false end)
     w.frame(function() car.isInPitlane = false end)

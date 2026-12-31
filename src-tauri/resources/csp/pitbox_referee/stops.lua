@@ -14,7 +14,7 @@ local M = {}
 
 local sim = ac.getSim()
 -- What the referee gives, under the names it has there (`M.install`).
-local rules, canAct, note, tell, stateOf, sinceStart, formationLaps, stopAndGo
+local rules, canAct, note, tell, stateOf, sinceStart, formationLaps, stopAndGo, gameDrives
 -- The window closed, this session: said and judged once.
 local windowClosed = false
 
@@ -136,7 +136,7 @@ function M.measure(i, car, s, stop, t)
   end
   if car.isInPit and not s.inPit then
     s.boxSince = sim.currentSessionTime
-    if car.index ~= 0 and canAct then
+    if gameDrives(i) and canAct then
       local hold = not s.heldAtEntry and s.stopAndGo[1]
       if not hold and stop then
         -- Measured through the pit lane: the way out takes about as long as
@@ -190,7 +190,8 @@ function M.watch(i, car, s)
       if s.called == 1 then
         tell(car, string.format('Mandatory stop: window open, %d stop(s)', count))
       end
-    elseif canAct and s.inside < s.called then
+    end
+    if gameDrives(i) and canAct and s.inside < s.called then
       physics.setAIPitStopRequest(i, true)
     end
   end
@@ -260,6 +261,7 @@ end
 function M.install(r)
   rules, canAct, note, tell = r.rules, r.canAct, r.note, r.tell
   stateOf, sinceStart, formationLaps, stopAndGo = r.state, r.sinceStart, r.formationLaps, r.stopAndGo
+  gameDrives = r.gameDrives
 end
 
 return M

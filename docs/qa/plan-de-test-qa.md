@@ -419,6 +419,8 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] La même course : aucune IA ne rentre pour de l’essence, aucune ne tombe en panne avant l’arrivée.
 - [ ] Grand Prix 2026, 10 tours sur le sec : chaque IA rentre une fois entre le 4e et le 8e tour, pas toutes ensemble, et repart avec une autre gomme sèche, sans essence ajoutée. Sous la pluie, aucune n’est appelée. Usure ×5 : celles en gomme tendre rentrent plus tôt.
 - [ ] La même course, la caméra sur une IA qui ne s’est pas arrêtée : la direction de course montre « 2ND COMPOUND DUE », et plus rien après son arrêt.
+- [ ] Après chaque arrêt d’une IA : aucune pénalité de vitesse, aucun deuxième arrêt aussitôt, l’essence reste celle d’avant l’arrêt.
+- [ ] La même course en autopilote : votre voiture change de gomme d’elle-même, une fois, et n’est pas disqualifiée ; sous voiture de sécurité, elle garde l’allure.
 - [ ] Grand Prix 1986 (195 L par voiture, sans ravitaillement) : au départ, aucune IA n’a plus de 195 L.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.

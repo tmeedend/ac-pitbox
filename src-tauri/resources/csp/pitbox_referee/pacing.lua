@@ -89,19 +89,33 @@ local function progress(car)
 end
 M.progress = progress
 
+-- Whether the game drives car `i`: an AI, or the player's car on autopilot,
+-- held and called in as an AI is.
+function M.gameDrives(i)
+  return i ~= 0 or ac.getCar(0).isAIControlled == true
+end
+
+-- The player's car, once held on autopilot, is let go even if the player has
+-- taken the wheel back since.
+local playerHeld = false
+local function holds(i)
+  if i == 0 and M.gameDrives(0) then playerHeld = true end
+  return i ~= 0 or playerHeld
+end
+
 local function setPace(i, kmh)
-  if i ~= 0 and canAct and physics.setAITopSpeed then physics.setAITopSpeed(i, kmh) end
+  if holds(i) and canAct and physics.setAITopSpeed then physics.setAITopSpeed(i, kmh) end
 end
 
 -- One file, or two side by side: -0.5 to the left of the line, 0.5 right.
 local function setFile(i, offset)
-  if i ~= 0 and canAct and physics.setAISplineOffset then physics.setAISplineOffset(i, offset, offset ~= 0) end
+  if holds(i) and canAct and physics.setAISplineOffset then physics.setAISplineOffset(i, offset, offset ~= 0) end
 end
 
--- Every AI let go, in the queue or not: one left out crawled for the rest of
+-- Every car held let go, in the queue or not: one left out crawled for the rest of
 -- the race (seen in the game, Imola).
 local function releaseAll()
-  for i = 1, sim.carsCount - 1 do
+  for i = 0, sim.carsCount - 1 do
     setPace(i, NO_LIMIT_KMH)
     setFile(i, 0)
   end

@@ -106,14 +106,13 @@ l'arrêt pour la deuxième gomme sont écrits.
       place de la voiture. **Reste l'undercut** : rentrer avant la voiture
       suivie de près, et sa réponse, au lot 2. Une IA qui ne
       s'arrêterait pas n'est pas punie.
-- [ ] **Trois défauts vus à l'essai O**, à trancher ensemble : l'essence ×7
-      dépasse le réservoir de la voiture de 2026 ; une IA (et l'autopilote) entre
-      trop vite au stand et reçoit un drive-through ; appelée aussitôt, elle est
-      renvoyée d'un coup au stand et garde le plein interdit. Corriger le
-      dernier sans le premier ferait tomber les IA en panne.
-- [ ] **Les accrochages du départ** : agressivité déjà à 0 ;
-      `physics.setAICaution` (distance gardée derrière la voiture de devant)
-      à essayer pendant le premier tour.
+- [ ] **Les corrections de l'essai O**, au banc seulement : IA non punie pour sa
+      vitesse au stand, essence d'avant l'arrêt lue à l'image d'avant, voiture du
+      joueur en autopilote menée comme une IA (DISC§6). À voir en jeu :
+      `setAITopSpeed`, `setAIPitStopRequest` et `setAITyres` agissent-ils sur la
+      voiture 0 ? Pas corrigé, choix du 2026-12-31 : une consommation qui dépasse
+      le réservoir (Formula Hybrid X 2026 à ×7), propre à ce concept-car ; ni les
+      accrochages du départ, qui viennent des IA du jeu et non de Pit Box.
 - [ ] **Les pneus pluie** : E12 d'abord. Si CSP en crée bien aux voitures qui
       n'en ont pas, aucune alerte à écrire ; sinon, avertir dans l'assistant et
       avant la séance.

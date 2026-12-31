@@ -272,6 +272,11 @@ local function flaggedAtOnce(car, rule)
   return true
 end
 
+-- The pit stop asked of a car the game drives; a player at the wheel is told.
+local function callIn(i)
+  if canAct and pacing.gameDrives(i) then physics.setAIPitStopRequest(i, true) end
+end
+
 local function driveThrough(car, rule)
   local s = was[car.index]
   if s.blackFlag or flaggedAtOnce(car, rule) then return end
@@ -286,9 +291,8 @@ local function driveThrough(car, rule)
     local said = rule:gsub('_', ' ')
     tell(car, string.format('Drive-through: box within %d laps', blackFlagLaps()), 'bad',
       { said = 'drive-through · ' .. said })
-  else
-    physics.setAIPitStopRequest(car.index, true)
   end
+  callIn(car.index)
 end
 
 -- A move along the lap as a signed share of it, the short way round.
@@ -367,9 +371,8 @@ local function stopAndGo(car, seconds, rule)
     local said = rule and (' · ' .. rule:gsub('_', ' ')) or ''
     tell(car, string.format('Stop-go %d s: box within %d laps', seconds, blackFlagLaps()), 'bad',
       { said = seconds .. ' s stop-go' .. said })
-  else
-    physics.setAIPitStopRequest(car.index, true)
   end
+  callIn(car.index)
 end
 
 -- A jump start (DISC§6): its sanction called, or the player told the time
@@ -697,7 +700,9 @@ end
 -- added where refuelling is banned, or beyond the allocation, is put back.
 local function watchPitStop(i, car, s, race)
   if car.isInPit and not s.inPit then
-    s.fuel, s.compound = car.fuel, car.compoundIndex
+    -- The fuel of the frame before: a car sent straight to its box is refilled
+    -- in the frame it gets there (seen in the game).
+    s.fuel, s.compound = s.fuelSeen or car.fuel, car.compoundIndex
   elseif s.inPit and not car.isInPit then
     if s.keptOut then keepOut(i) end
     local reverted = false
@@ -722,6 +727,7 @@ local function watchPitStop(i, car, s, race)
     })
     if race then tyresAtExit(car, s) end
   end
+  if not car.isInPit then s.fuelSeen = car.fuel end
   s.inPit = car.isInPit
 end
 
@@ -797,7 +803,9 @@ local function watchPitLane(i, car, s, race)
   if car.isInPitlane and not s.inPitlane then s.owed = s.heldAtEntry and 0 or s.pending end
   if car.isInPitlane then
     s.pitlaneTop = math.max(s.pitlaneTop, car.speedKmh)
-    if car.speedKmh > pitLimit() + PIT_MARGIN_KMH then
+    -- The game brings its cars in too fast (seen: 84 to 90 km/h for 80), on any
+    -- of them: no fault of a driver.
+    if car.speedKmh > pitLimit() + PIT_MARGIN_KMH and not pacing.gameDrives(i) then
       -- Said as it happens, again when a greater excess costs more; the
       -- sanction itself is called on the way out.
       if race and rules.pit_lane_speed and canAct then
@@ -897,7 +905,7 @@ local function stopScoring(car, s, rule)
   local said = rule:gsub('_', ' ')
   note(car, 'black_flag', { rule = rule, not_scored = true })
   tell(car, 'Black flag: no longer scored, ' .. said .. ' not served', 'bad', { said = 'black flag · ' .. said })
-  if car.index ~= 0 and canAct then physics.setAIPitStopRequest(car.index, true) end
+  callIn(car.index)
 end
 local function resumeScoring(car, s)
   local lost = car.lapCount - s.unscoredFrom
@@ -962,9 +970,8 @@ local function watchHeld(i, car, s)
     tell(car, string.format('No %s under the %s', kind == 'Drive-through' and 'drive-through' or 'stop-and-go',
       neutralisedBy()), 'warn')
   elseif s.held and not held then
-    if i ~= 0 then
-      if canAct then physics.setAIPitStopRequest(i, true) end
-    elseif not s.unscoredFrom then
+    callIn(i)
+    if i == 0 and not s.unscoredFrom then
       tell(car, string.format('%s: box within %s', kind, lex.laps(dueOf(car).left)), 'bad')
     end
   end
@@ -1025,7 +1032,7 @@ local function watch(i)
   if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then fuel.say(car, s.allocation) end
   if race and i == 0 and car.isInPitlane and not s.inPitlane then tyresAtEntry(car, s) end
 
-  if race and i ~= 0 and canAct then tyreSets.watch(i, car, s) end
+  if race and canAct and pacing.gameDrives(i) then tyreSets.watch(i, car, s) end
   watchPitStop(i, car, s, race)
   watchPitLane(i, car, s, race)
 
@@ -1371,6 +1378,7 @@ stops.install({
   sinceStart = sinceStart,
   formationLaps = formationLaps,
   stopAndGo = stopAndGo,
+  gameDrives = pacing.gameDrives,
 })
 pacing.install({
   rules = rules,

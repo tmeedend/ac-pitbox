@@ -2218,6 +2218,77 @@ case('an AI on worn tyres comes in before its share of the race', function()
   same(one(6), { 1, 2, 3 }, 'one worn tyre is enough')
 end)
 
+-- The user's race, 2026-12-31: on autopilot, the player's car ran on one
+-- compound, was disqualified, and kept no pace.
+case('the player\'s car on autopilot is driven as an AI: tyres, pit lane, pace', function()
+  local function run(autopilot)
+    local w = twoCompounds({ pit_lane_speed = true, safety_car = { virtual = true, slower_percent = 35 } },
+      { { tyres = DRY_AND_WET, autopilot = autopilot }, { tyres = DRY_AND_WET } })
+    local laps = w.lapsCalled(0, 1, 4)
+    w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 90 end)
+    w.frame(function() w.cars[0].isInPit, w.cars[0].speedKmh = true, 0 end)
+    w.frame(function() w.cars[0].isInPit = false end)
+    w.frame(function() w.cars[0].isInPitlane = false end)
+    return w, laps
+  end
+  local w, laps = run(true)
+  same(laps, { 3, 4 }, 'called in at its share of the race')
+  same(w.calledWith('setAITyres', 0), { 1 }, 'its second compound')
+  check(#w.events('speeding', 0) == 0, 'its speed is the game\'s')
+  local mine, never = run(false)
+  same(never, {}, 'a player at the wheel is never called')
+  same(mine.calledWith('setAITyres', 0), {}, 'nor given tyres')
+  check(#mine.events('speeding', 0) == 1, 'and answers for their speed')
+end)
+
+case('a car on autopilot is held to the safety car\'s pace, and let go even with the player back at the wheel', function()
+  local function run(autopilot)
+    local w = game({ sanctions = { safety_car = {} } }, { sessions = race, cars = { { autopilot = autopilot }, {}, {} } })
+    w.start()
+    ui.button = function() return true end
+    windowMain()
+    ui.button = nil
+    w.frame()
+    w.frame()
+    return w, w.calledWith('setAITopSpeed', 0)
+  end
+  local w, held = run(true)
+  check(#held > 0 and held[#held] < 1000, 'held')
+  w.cars[0].isAIControlled = false
+  for lap = 1, 6 do w.frame(function() for i = 0, 2 do w.cars[i].lapCount = lap end end) end
+  held = w.calledWith('setAITopSpeed', 0)
+  check(held[#held] >= 1000, 'let go at the green: ' .. tostring(held[#held]))
+  local _, mine = run(false)
+  same(mine, {}, 'a player at the wheel: never')
+end)
+
+case('an AI is not penalised for the speed the game brings it into the pit lane at', function()
+  local w = game({ sanctions = { pit_lane_speed = true } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  w.frame(function() w.cars[1].isInPitlane, w.cars[1].speedKmh = true, 89 end)
+  w.frame(function() w.cars[1].isInPitlane = false end)
+  check(#w.events('speeding', 1) == 0 and #w.events('drive_through', 1) == 0, 'nothing called')
+  check(#w.events('pit_lane', 1) == 1, 'the passage still noted')
+end)
+
+-- The user's race: 11.72 L, then 48.58 L in the frame the car got to its box.
+case('fuel the game adds in the frame a car gets to its box is put back too', function()
+  local w = game({ sanctions = { refuelling_banned = true } }, { sessions = race, cars = { {}, { fuel = 12 } } })
+  w.start()
+  w.frame(function() local c = w.cars[1]; c.isInPitlane, c.isInPit, c.fuel = true, true, 48 end)
+  w.frame(function() w.cars[1].isInPit = false end)
+  local set = w.calledWith('setCarFuel', 1)
+  check(set[#set] == 12, 'as it came: ' .. tostring(set[#set]))
+end)
+
+case('a car the game does not give the tyres asked for is not called in for ever', function()
+  local w = twoCompounds({}, { {}, { tyres = DRY_AND_WET } })
+  w.tyresRefused = true
+  same(w.lapsCalled(1, 5, 5), { 5 }, 'called')
+  w.stop(1, 20, 20)
+  same(w.lapsCalled(1, 6, 8), {}, 'and no more')
+end)
+
 case('an AI that owes no compound stops again only if new tyres win the stop back', function()
   local w = twoCompounds({}, { {}, { tyres = DRY_AND_WET, wearCurve = function(at) return 100 - at end } })
   local car = w.cars[1]
@@ -2225,11 +2296,7 @@ case('an AI that owes no compound stops again only if new tyres win the stop bac
   car.bestLapTimeMs = 100000
   wear(0)
   w.stop(1, 20, 20)
-  check(#w.calledWith('setAITyres', 1) == 1, 'the second compound fitted')
-  -- The bench fits nothing by itself.
-  car.compoundIndex = 1
-  w.stop(1, 20, 20)
-  check(w.events('pit_stop', 1)[2].compound_after == 1, 'on its second compound')
+  check(w.events('pit_stop', 1)[1].compound_after == 1, 'the second compound fitted')
   local fitted = #w.calledWith('setAITyres', 1)
   wear(10)
   same(w.lapsCalled(1, 5, 9), {}, '5 s a lap over four laps: not worth 30 s')

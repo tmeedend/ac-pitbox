@@ -192,6 +192,7 @@ et la séance sont « non noté », sauf mention.
 
 | Constat | Origine | Essai | Confiance | Règle |
 | --- | --- | --- | --- | --- |
+| en autopilote, la voiture du joueur n'est commandée par personne : elle dépasse l'allure de la voiture de sécurité et remet la même gomme | vu | 2026-12-31, essai O | ✅ | la commander comme une IA (`isAIControlled`) ; si CSP l'accepte pour la voiture 0 reste ❓ |
 | les IA passent à 84–89 km/h dans une voie limitée à 80, le joueur aussi (87–90), à l'arrêt comme en passant | vu | 2026-12-31, essai O | ✅ | elles sont pénalisées sans y être pour rien |
 | `setAIPitStopRequest(i, true)` demandé à l'image où l'IA sort de la voie des stands la renvoie d'un coup à son stand | vu | 2026-12-31, essai O (trois fois sur trois) | ✅ | attendre qu'elle ait quitté les stands |
 | `setMGUKDelivery(1, 3)` demandé trois fois, chaque fois depuis le programme 2 | vu | 2026-12-31, essai O | ❓ | l'IA revient au programme 2, ou n'en change pas ; les programmes : No deploy, Low, Balanced, High, Qualy, Override |

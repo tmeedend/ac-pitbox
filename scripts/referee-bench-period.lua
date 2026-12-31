@@ -269,13 +269,16 @@ case('a penalty is not served behind the safety car, where the season says so', 
   check(served(w) == 1, 'and served')
 end)
 
-case('a stop-and-go neither holds an AI nor is served behind the safety car; it comes in at the green', function()
-  local w = B.underway({}, { { 2, 0.6, 1 }, { 2, 0.5, 2 }, { 2, 0.4, 3 } }, nil,
+case('a stop-and-go neither holds a car the game drives nor is served behind the safety car; it comes in at the green', function()
+  local w = B.underway({}, { { 2, 0.5, 2 }, { 2, 0.6, 1 }, { 2, 0.4, 3 } }, nil,
     { pit_lane_speed = true, pit_lane_penalty = 'stop_and_go', black_flag = true, black_flag_laps_excluded = 'safety_car' })
-  local car = w.cars[1]
+  -- An AI is not penalised for its speed: the player earns it, then gives the
+  -- wheel to the autopilot.
+  local car = w.cars[0]
   w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
   w.frame(function() car.isInPitlane = false end)
-  check(#w.events('stop_and_go', 1) == 1, 'called')
+  check(#w.events('stop_and_go', 0) == 1, 'called')
+  w.frame(function() car.isAIControlled = true end)
   w.call()
   w.frame()
   local function stop()
@@ -286,14 +289,14 @@ case('a stop-and-go neither holds an AI nor is served behind the safety car; it 
     w.frame(function() car.isInPitlane = false end)
   end
   stop()
-  check(#w.calledWith('setAIStopCounter', 1) == 0, 'not held at its box')
-  check(#w.events('stop_and_go_served', 1) == 0, 'ten seconds stopped serve nothing')
-  local asked = #w.calledWith('setAIPitStopRequest', 1)
+  check(#w.calledWith('setAIStopCounter', 0) == 0, 'not held at its box')
+  check(#w.events('stop_and_go_served', 0) == 0, 'ten seconds stopped serve nothing')
+  local asked = #w.calledWith('setAIPitStopRequest', 0)
   for lap = 3, 5 do w.frame(function() for i = 0, 2 do w.cars[i].lapCount = lap end end) end
   check(#w.events('green', 0) == 1, 'the race is green again')
-  check(#w.calledWith('setAIPitStopRequest', 1) == asked + 1, 'called in again, once')
+  check(#w.calledWith('setAIPitStopRequest', 0) == asked + 1, 'called in again, once')
   stop()
-  check(#w.events('stop_and_go_served', 1) == 1, 'served under green')
+  check(#w.events('stop_and_go_served', 0) == 1, 'served under green')
 end)
 
 case('with no penalty served in the race, the black flag falls at once, without a countdown', function()

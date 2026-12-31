@@ -128,15 +128,18 @@ local STOPPED_KMH = 2
 -- standing at its box, as asked for on the track the tyres change there and
 -- then (seen in the game).
 function M.watch(i, car, s)
-  if not car.isInPit then s.tyresFitted = nil end
+  if not car.isInPit then
+    -- Asked for and not fitted: not called in again for it each lap.
+    if s.tyresFitted and car.compoundIndex ~= s.tyresFitted then s.tyresRefused = true end
+    s.tyresFitted = nil
+  end
   if not rules.two_dry_compounds or wet() or not sinceStart() or car.isRaceFinished then return end
   local owed = compoundsOwed(s)
   if car.isInPit then
     if s.tyresFitted or not (owed or s.tyreCall) or car.speedKmh >= STOPPED_KMH then return end
-    s.tyresFitted, s.tyreCall = true, nil
-    local set = M.nextDry(i)
-    if set then physics.setAITyres(i, set) end
-  elseif not rules.mandatory_stop and not car.isInPitlane and s.tyreCall ~= car.lapCount
+    s.tyresFitted, s.tyreCall = M.nextDry(i), nil
+    if s.tyresFitted then physics.setAITyres(i, s.tyresFitted) end
+  elseif not s.tyresRefused and not rules.mandatory_stop and not car.isInPitlane and s.tyreCall ~= car.lapCount
     and isTime(i, car, owed) and pitRoad(car) == 'open' and M.nextDry(i) then
     s.tyreCall = car.lapCount
     physics.setAIPitStopRequest(i, true)
