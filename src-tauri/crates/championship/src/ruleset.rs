@@ -384,6 +384,9 @@ pub struct Ruleset {
     /// their times and the qualifying points go to the best average.
     #[serde(default)]
     pub qualifying_by_driver: bool,
+    /// The order and the fuel of its one-lap qualifying (DISC§9.5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub one_lap: Option<crate::one_lap::OneLapRules>,
     /// The real season the ruleset is, kept by a copy (DISC§2).
     #[serde(default)]
     pub season: Option<u16>,
@@ -677,6 +680,7 @@ impl Default for Ruleset {
             events: Vec::new(),
             crew: None,
             qualifying_by_driver: false,
+            one_lap: None,
             season: None,
             years: None,
             era: None,

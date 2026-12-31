@@ -223,10 +223,10 @@ fn hockenheim_is_the_old_one_in_every_real_season_before_2002() {
 }
 
 /// CHAMP§7, DISC§2: the 2004 Grand Prix ran four free practices and a
-/// single-lap qualifying in two parts, read as ONE qualifying without a
-/// length (none is sourced); 18 rounds, ten teams of two cars.
+/// one-lap qualifying in two parts on Saturday, the second making the grid
+/// (DISC§9.5); 18 rounds, ten teams of two cars.
 #[test]
-fn the_2004_grand_prix_reads_its_two_part_single_lap_qualifying_as_one_without_a_length() {
+fn the_2004_grand_prix_runs_its_one_lap_qualifying_in_two_parts() {
     use crate::format::SessionKind::*;
     let real = gp_real(2004);
     assert_eq!(
@@ -236,7 +236,8 @@ fn the_2004_grand_prix_reads_its_two_part_single_lap_qualifying_as_one_without_a
             (Practice, Some(60), None),
             (Practice, Some(45), None),
             (Practice, Some(45), None),
-            (Qualifying, None, None),
+            (OneLapQualifying, None, None),
+            (OneLapQualifying, None, None),
             (Race, None, Some((305, 305))),
         ],
         "the weekend as read"
@@ -258,9 +259,11 @@ fn the_2004_grand_prix_reads_its_two_part_single_lap_qualifying_as_one_without_a
     assert!(field.others.is_empty(), "no other category");
     let ruleset = builtin_by_id("builtin-gp-2004").unwrap();
     assert!(
-        ruleset.unjudged.iter().any(|u| u == "single_lap_qualifying"),
-        "the single lap stays unjudged"
+        ruleset.unjudged.is_empty() && ruleset.one_lap.is_some(),
+        "the one lap is run, its running order said"
     );
+    let days: Vec<_> = real.weekend.iter().map(|s| s.day).collect();
+    assert_eq!(days[4..6], [Some(-1), Some(-1)], "both parts on Saturday");
 }
 
 /// CHAMP§7, DISC§2: the 2005 Grand Prix carries the weekend of its last
@@ -278,7 +281,7 @@ fn the_2005_grand_prix_carries_the_single_saturday_lap_and_nineteen_rounds() {
             (Practice, Some(60), None),
             (Practice, Some(45), None),
             (Practice, Some(45), None),
-            (Qualifying, None, None),
+            (OneLapQualifying, None, None),
             (Race, None, Some((305, 305))),
         ],
         "the weekend of the European Grand Prix on"
@@ -308,6 +311,48 @@ fn the_2005_grand_prix_carries_the_single_saturday_lap_and_nineteen_rounds() {
         ruleset.judged.tyre_change_banned && ruleset.has_note,
         "one set of tyres, and the sheet says so"
     );
+}
+
+/// DISC§9.5: the first six rounds of 2005 added a lap on Saturday and one on
+/// Sunday morning; from the European Grand Prix, the single Saturday lap.
+#[test]
+fn the_2005_grand_prix_adds_two_laps_for_six_rounds_then_runs_one() {
+    use crate::format::SessionKind::OneLapQualifying;
+    use crate::grid::GridRule;
+    let ruleset = builtin_by_id("builtin-gp-2005").unwrap();
+    let rounds = crate::real_weekend::round_weekends(&ruleset);
+    for (i, r) in rounds.iter().enumerate() {
+        let laps: Vec<_> = r.sessions.iter().filter(|s| s.kind == OneLapQualifying).collect();
+        let days: Vec<_> = laps.iter().map(|s| (s.day, s.start_hours)).collect();
+        let grid = &r.sessions.last().unwrap().grid;
+        if i < 6 {
+            let expected = [(Some(-1), Some(13.0)), (Some(0), Some(10.0))];
+            assert_eq!(days, expected, "round {}: Saturday, then Sunday morning", i + 1);
+            assert_eq!(*grid, Some(GridRule::AverageOfQualifying), "the two added");
+        } else {
+            assert_eq!(days, [(Some(-1), Some(13.0))], "round {}: one lap", i + 1);
+            assert_eq!(*grid, None, "the season's: the qualifying");
+        }
+    }
+}
+
+/// DISC§9.5: 2003 to 2005 advise a one-lap weekend; a season made before,
+/// on a single ordinary qualifying, is not told it drifts.
+#[test]
+fn the_one_lap_seasons_advise_it_and_leave_the_older_ones_alone() {
+    use crate::format::{SessionKind, Template};
+    use crate::recommended::{advised, drift};
+    for (year, laps) in [(2002, 0), (2003, 2), (2004, 2), (2005, 1), (2006, 0)] {
+        let rules = builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        let mut season = advised(&rules);
+        let one_laps = season.format.iter().filter(|s| s.kind == SessionKind::OneLapQualifying);
+        assert_eq!(one_laps.count(), laps, "{year}");
+        assert!(drift(&season, &rules).is_empty(), "{year}: as advised");
+        if laps > 0 {
+            season.format = Template::GrandPrix.sessions();
+            assert!(drift(&season, &rules).is_empty(), "{year}: as made before");
+        }
+    }
 }
 
 /// CHAMP§7, DISC§2: the 2013 Grand Prix ran two 90-minute and one

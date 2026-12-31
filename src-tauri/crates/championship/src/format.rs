@@ -66,6 +66,10 @@ pub enum Template {
     /// Three practices, then a knockout qualifying (DISC§9.4): Q1, Q2 and Q3,
     /// each in its own launch, the race on the grid Pit Box builds from them.
     GrandPrixKnockout,
+    /// Two one-lap qualifyings, the second making the grid (DISC§9.5).
+    GrandPrixOneLap,
+    /// One one-lap qualifying, on Saturday (DISC§9.5).
+    GrandPrixOneLapSingle,
     Sprint,
     /// FP1 and the sprint qualifying on Friday, the sprint and the qualifying
     /// on Saturday, the race on Sunday.
@@ -203,12 +207,14 @@ fn sprint_feature(n: u32) -> Vec<Session> {
 }
 
 impl Template {
-    pub const ALL: [Template; 28] = [
+    pub const ALL: [Template; 30] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
         Template::GrandPrixRaceApart,
         Template::GrandPrixKnockout,
+        Template::GrandPrixOneLap,
+        Template::GrandPrixOneLapSingle,
         Template::Sprint,
         Template::ModernSprint,
         Template::RaceOnly,
@@ -279,6 +285,21 @@ impl Template {
                     ..on(Qualifying, -1, Some(16.0 + 47.0 / 60.0))
                 },
                 with_grid(on(Race, 0, Some(15.0)), GridRule::Knockout { last: 10 }),
+            ],
+            // As 2003 ran them, Friday and Saturday; 2004 ran both on
+            // Saturday, and says so in its real weekend.
+            Template::GrandPrixOneLap => vec![
+                on(Practice, -2, Some(11.0)),
+                on(OneLapQualifying, -2, Some(13.0)),
+                on(Practice, -1, Some(9.0)),
+                on(OneLapQualifying, -1, Some(13.0)),
+                on(Race, 0, Some(14.0)),
+            ],
+            Template::GrandPrixOneLapSingle => vec![
+                on(Practice, -2, Some(11.0)),
+                on(Practice, -1, Some(9.0)),
+                on(OneLapQualifying, -1, Some(13.0)),
+                on(Race, 0, Some(14.0)),
             ],
             Template::Sprint => vec![
                 on(Practice, -1, Some(11.0)),
@@ -570,6 +591,8 @@ impl Template {
             Template::Oval => vec![vec![s(Practice), s(QualifyingByExit), s(Race)]],
             Template::GrandPrixThreePractices
             | Template::GrandPrixKnockout
+            | Template::GrandPrixOneLap
+            | Template::GrandPrixOneLapSingle
             | Template::ModernSprint
             | Template::OneMakeDouble
             | Template::OneMakeDoubleTwoPractices

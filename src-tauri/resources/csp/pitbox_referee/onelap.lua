@@ -59,8 +59,9 @@ local function follow(car)
   end
 end
 
--- Each frame: `kind`, the session's kind in the job.
-function M.update(kind)
+-- Each frame: `kind`, the session's kind in the job; `brief`, its running
+-- order and fuel (DISC§9.5), nil where the season says nothing of them.
+function M.update(kind, brief)
   if sim.currentSessionIndex ~= session then
     session, mine = sim.currentSessionIndex, nil
     lastTime = nil
@@ -68,6 +69,10 @@ function M.update(kind)
       mine = { phase = 'out' }
       hold()
       windows.tell('One-lap qualifying: you run alone, one lap out, then one flying lap, no second chance')
+      if brief and brief.place then
+        windows.tell(string.format('Running order: you go out %d of %d', brief.place[1], brief.place[2]))
+      end
+      if brief and brief.race_fuel then windows.tell('This lap is run on race fuel') end
     end
   end
   if not mine then return end

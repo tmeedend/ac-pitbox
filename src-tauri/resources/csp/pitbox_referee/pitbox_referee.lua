@@ -1119,7 +1119,8 @@ function script.update(dt)
   end
   if canAct then
     local s = job.sessions and job.sessions[sim.currentSessionIndex + 1]
-    onelap.update(s and s[1])
+    local briefs = job.context and job.context.one_lap
+    onelap.update(s and s[1], briefs and briefs[sim.currentSessionIndex + 1])
   end
   -- A rolling start's race starts at its green (`green`), held or not: a
   -- window must not open during the formation lap (DISC§6.3).

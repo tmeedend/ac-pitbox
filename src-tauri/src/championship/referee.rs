@@ -163,6 +163,10 @@ pub struct Context {
     pub cars: Vec<CarContext>,
     /// By the game's session, as `Job::sessions`.
     pub pay: Vec<SessionPay>,
+    /// The running order and fuel of a one-lap qualifying (DISC§9.5), by the
+    /// game's session as `pay`; empty when no session has any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub one_lap: Vec<Option<pitbox_championship::one_lap::Briefing>>,
     /// The ruleset's discipline and season, which choose the windows' look
     /// (DISC§6.5). Absent from the journals written before it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -493,9 +497,19 @@ fn context_of(
         .iter()
         .map(|(kind, rank)| round.map_or_else(SessionPay::default, |r| session_pay(ruleset, r, *kind, *rank, field)))
         .collect();
+    let at = champ.rounds.iter().position(|r| r.id == detail.round_id);
+    let mut one_lap: Vec<_> = detail
+        .sessions
+        .iter()
+        .map(|(_, rank)| pitbox_championship::one_lap::briefing(champ, results, &penalties, ruleset, (at?, *rank)))
+        .collect();
+    if one_lap.iter().all(Option::is_none) {
+        one_lap.clear();
+    }
     Context {
         cars,
         pay,
+        one_lap,
         discipline: ruleset.discipline.clone(),
         season: ruleset.season.or(ruleset.years.map(|y| y[0])),
     }

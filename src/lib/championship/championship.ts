@@ -27,6 +27,8 @@ export type Template =
   | "grand_prix_two_qualifying"
   | "grand_prix_race_apart"
   | "grand_prix_knockout"
+  | "grand_prix_one_lap"
+  | "grand_prix_one_lap_single"
   | "sprint"
   | "modern_sprint"
   | "race_only"
@@ -924,6 +926,13 @@ export interface KnockoutStage {
  *  the crate's `session_rules` gives them. */
 export interface SessionRules {
   counts: "best_lap" | "one_flying_lap" | null;
+  /** The running order and the fuel of a one-lap qualifying (DISC§9.5). */
+  one_lap?: {
+    order: "standings" | "previous_race" | "reversed_previous_race" | "reversed_first";
+    /** The player's place in it, and how many go out; absent until known. */
+    place?: [number, number];
+    race_fuel: boolean;
+  } | null;
   pay: { places: number[]; lap_led: number };
   fastest_lap: number;
   fastest_lap_within: number | null;

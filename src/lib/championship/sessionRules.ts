@@ -10,11 +10,25 @@ export interface RuleLine {
   params?: Record<string, number>;
 }
 
+/** The running order of a one-lap qualifying (DISC§9.5). */
+const ONE_LAP_ORDER_KEYS = {
+  standings: "championship.rules.oneLapStandings",
+  previous_race: "championship.rules.oneLapPreviousRace",
+  reversed_previous_race: "championship.rules.oneLapReversedPreviousRace",
+  reversed_first: "championship.rules.oneLapReversedFirst",
+};
+
 export function ruleLines(rules: SessionRules | undefined): RuleLine[] {
   if (!rules) return [];
   const out: RuleLine[] = [];
   if (rules.counts === "best_lap") out.push({ key: "championship.rules.bestLap" });
   if (rules.counts === "one_flying_lap") out.push({ key: "championship.rules.oneFlyingLap" });
+  if (rules.one_lap) {
+    const { order, place, race_fuel } = rules.one_lap;
+    out.push({ key: ONE_LAP_ORDER_KEYS[order] });
+    if (place) out.push({ key: "championship.rules.oneLapPlace", params: { n: place[0], of: place[1] } });
+    if (race_fuel) out.push({ key: "championship.rules.oneLapRaceFuel" });
+  }
   const places = rules.pay.places;
   const scoring = places.filter((p) => p > 0).length;
   if (rules.counts && places.length === 1 && places[0] > 0) {

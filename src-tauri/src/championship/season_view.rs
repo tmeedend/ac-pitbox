@@ -9,6 +9,7 @@ use pitbox_championship::grid::{race_rules, RaceRule};
 use pitbox_championship::knockout::{knockouts, Stage};
 use pitbox_championship::lock::{self, Locks};
 use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Round, Team};
+use pitbox_championship::one_lap::{briefing, Briefing};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::{RetainedRounds, Ruleset};
 use pitbox_championship::session_rules::{session_rules, SessionRules};
@@ -298,6 +299,8 @@ fn launch_end(l: &LaunchWeather) -> f32 {
 struct RoundRaces {
     empty: Vec<usize>,
     left: Vec<usize>,
+    /// The running order and fuel of each session's one lap (DISC§9.5).
+    one_laps: Vec<Option<Briefing>>,
 }
 
 fn round_views(
@@ -365,7 +368,7 @@ fn round_views(
                 RoundState::Upcoming
             };
             let score = me.and_then(|d| d.rounds.iter().find(|s| s.round_id == r.id));
-            let session_rules = round_session_rules(ruleset, champ, r, &launches);
+            let session_rules = round_session_rules(ruleset, champ, r, &launches, races.one_laps);
             RoundView {
                 round_id: r.id.clone(),
                 state,
@@ -390,16 +393,17 @@ fn round_session_rules(
     champ: &Championship,
     r: &Round,
     launches: &[LaunchView],
+    one_laps: Vec<Option<Briefing>>,
 ) -> Vec<SessionRules> {
-    (0..r.sessions.len())
-        .map(|rank| {
-            session_rules(
-                ruleset,
-                r,
-                rank,
-                champ.entries.len() as u32,
-                race_minutes_of(launches, rank),
-            )
+    one_laps
+        .into_iter()
+        .enumerate()
+        .map(|(rank, one_lap)| {
+            let field = champ.entries.len() as u32;
+            SessionRules {
+                one_lap,
+                ..session_rules(ruleset, r, rank, field, race_minutes_of(launches, rank))
+            }
         })
         .collect()
 }
@@ -497,7 +501,10 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         .map(|i| {
             let empty = pitbox_championship::simulate::empty_races(&classed, &ruleset, &lines, &penalties, i);
             let left = results::races_left(&classed, &results, &empty, i);
-            RoundRaces { empty, left }
+            let one_laps = (0..classed.rounds[i].sessions.len())
+                .map(|rank| briefing(&classed, &lines, &penalties, &ruleset, (i, rank)))
+                .collect();
+            RoundRaces { empty, left, one_laps }
         })
         .collect();
     let rounds = round_views(&champ, &ruleset, &lines, &issues, &table, timelines, races);

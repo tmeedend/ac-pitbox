@@ -1258,16 +1258,14 @@ transposition (§4.1).
 1990, 1991, 1994, 1997, 2000, 2004, 2005, 2010, 2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
 `grand-prix.json`, les règles qu'ils fixent sont ici :
 
-- **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
-  **une** qualification, sans durée tant qu'aucune n'est sourcée : le format du
-  règlement n'a qu'une qualification, la grille est `qualifying` et la
-  qualification sur un tour reste hors jugement.
+- **Une qualification sur un tour** (2003–2005, §9.5) donne autant de séances
+  que la saison en courait, chacune un tour par voiture.
 - **Une qualification éliminatoire** (§9.4) donne **trois** qualifications,
   chacune à sa durée : 20, 15 et 10 minutes en 2010 et 2013, 18, 15 et 12 en 2021, 18,
   15 et 13 en 2026.
 - **Un week-end qui change en cours de saison** (2005 : deux tours additionnés
   jusqu'à la sixième manche, un seul ensuite) porte le format des manches qui
-  restent ; ses premières manches n'ont pas encore le leur.
+  restent ; ses premières manches portent chacune le leur (§9.5).
 - **Un week-end de sprint** (2021 : trois ; 2026 : six) est celui de sa manche,
   avec ses séances, ses horaires et ses grilles (`CHAMP§6.3`).
 - **Les essais ne portent une durée que si elle est sourcée** (1997, 2000,
@@ -1314,10 +1312,7 @@ transposition (§4.1).
 | Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
 
 **Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
-concernée : la qualification sur un
-tour (2003–2005, que le Tourisme a désormais, §13.2), courue comme une
-qualification unique, et les pneus de départ imposés aux qualifiés de la
-dernière partie.
+concernée : les pneus de départ imposés aux qualifiés de la dernière partie.
 
 ### 9.2 Le format à deux qualifications
 
@@ -1381,6 +1376,33 @@ avant, sur une qualification unique, ne s'en écarte pas pour autant (§3).
   élimination.
 - Sous la règle des 107 % (§9.3), seule Q1, que tous courent, juge.
 - Une partie non courue : la grille se fait sur celles qui l'ont été.
+
+### 9.5 La qualification sur un tour, 2003–2005
+
+Chaque séance se court comme celle du Tourisme (§13.2) : le joueur seul en
+piste, un tour lancé, les temps des IA tirés. L'ordre de passage n'a donc
+aucun effet en piste : **il est dit au joueur**, avec sa place dans l'ordre,
+sur la page de la manche et par l'app à l'ouverture de la séance. L'astérisque
+marque ce qui n'est pas sourcé, ici comme dans la fiche de la saison.
+
+| Saison | Séances | Ordre de passage | Grille |
+| --- | --- | --- | --- |
+| 2003 | vendredi 13 h\*, samedi 13 h\* | celui du championnat ; puis l'inverse du vendredi | le samedi seul |
+| 2004 | samedi 14 h, deux parties à la suite | l'arrivée de la course précédente, vainqueur d'abord ; puis l'inverse de la première partie | la seconde partie seule |
+| 2005, manches 1 à 6 | samedi 13 h, dimanche 10 h | l'arrivée de la course précédente inversée, vainqueur en dernier ; puis l'inverse du samedi | le cumul des deux tours |
+| 2005, dès la 7e | samedi 13 h | l'arrivée de la course précédente inversée | ce tour |
+
+- **À la première manche**, l'ordre vient de la saison d'avant, que Pit Box n'a
+  pas : la règle est dite, sans place. De même tant que la séance dont l'ordre
+  dépend n'est pas courue.
+- **Une voiture sans temps** est comptée au fond de sa séance : elle part donc
+  la première de la suivante. Au cumul de 2005, une voiture qui n'a qu'un
+  temps part derrière celles qui en ont deux\*.
+- **L'essence de la course** n'est qu'un rappel, sur la séance qui fait la
+  grille : Pit Box ne la règle pas et ne la vérifie pas.
+- Une saison créée avant, sur une qualification ordinaire, la garde et ne
+  s'écarte pas du règlement pour autant (§3) ; l'ordre et l'essence ne se
+  disent que d'une séance sur un tour.
 
 ## 10. La discipline Coupe de marque
 

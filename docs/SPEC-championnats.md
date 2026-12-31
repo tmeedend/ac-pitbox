@@ -559,6 +559,8 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Grand Prix à deux qualifications | essais ven. 10 h + qualification ; qualification sam. 13 h ; course dim. 14 h, grille au meilleur temps des deux (`DISC§9.2`) |
 | Grand Prix, course à part | essais sam. 11 h + qualification ; course dim. 14 h, grille construite par Pit Box (`DISC§9.3`) |
 | Grand Prix, qualification éliminatoire | trois essais ven. et sam. ; Q1, Q2, Q3 sam. 16 h, chacune son lancement ; course dim. 15 h, grille construite par Pit Box (`DISC§9.4`) |
+| Grand Prix, deux qualifications sur un tour | essais ven. 11 h, tour ven. 13 h ; essais sam. 9 h, tour sam. 13 h ; course dim. 14 h, grille sur le second (`DISC§9.5`) |
+| Grand Prix, une qualification sur un tour | essais ven. 11 h et sam. 9 h, tour sam. 13 h ; course dim. 14 h (`DISC§9.5`) |
 | Sprint | essais sam. 11 h + qualification + sprint ; course dim. 14 h |
 | Sprint moderne | EL1 ven. 12 h 30, qualification sprint ven. 16 h 30, sprint sam. 11 h, qualification sam. 15 h, course dim. 14 h ; chaque course part de sa qualification (`GridRule::SessionResult`) |
 | Course seule | course |

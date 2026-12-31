@@ -11,12 +11,14 @@ use crate::real_weekend::{advised_format, renumber};
 use crate::ruleset::{Recommended, Ruleset};
 
 /// The weekends a ruleset may advise (`Recommended::format`).
-pub const ADVISED_FORMATS: [&str; 27] = [
+pub const ADVISED_FORMATS: [&str; 29] = [
     "grand_prix",
     "grand_prix_two_qualifying",
     "grand_prix_or_sprint",
     "grand_prix_knockout",
     "grand_prix_knockout_or_sprint",
+    "grand_prix_one_lap",
+    "grand_prix_one_lap_single",
     "one_make_single",
     "one_make_double",
     "one_make_double_two_practices",
@@ -73,6 +75,8 @@ impl Recommended {
         match self.format.as_str() {
             "grand_prix_two_qualifying" => Template::GrandPrixTwoQualifying,
             "grand_prix_knockout" | "grand_prix_knockout_or_sprint" => Template::GrandPrixKnockout,
+            "grand_prix_one_lap" => Template::GrandPrixOneLap,
+            "grand_prix_one_lap_single" => Template::GrandPrixOneLapSingle,
             "one_make_double" => Template::OneMakeDouble,
             "one_make_double_two_practices" => Template::OneMakeDoubleTwoPractices,
             "one_make_reverse_grid" => Template::OneMakeReverseGrid,
@@ -108,9 +112,9 @@ impl Recommended {
         ) {
             out.push(Template::Sprint);
         }
-        // A season made before the knockout was run (DISC§9.4) keeps its
-        // single qualifying without being told it drifts.
-        if self.format.starts_with("grand_prix_knockout") {
+        // A season made before the knockout or the one lap was run (DISC§9.4,
+        // DISC§9.5) keeps its single qualifying without being told it drifts.
+        if self.format.starts_with("grand_prix_knockout") || self.format.starts_with("grand_prix_one_lap") {
             out.extend([Template::GrandPrix, Template::GrandPrixRaceApart]);
         }
         out

@@ -141,6 +141,16 @@ Réglages : **Super Touring 1998**, session **One-lap qualifying**, **10** min, 
 - [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (le Tourisme n’a pas d’amende sourcée).
 - [ ] Saison **Grand Prix 1998**, session **Qualifying** : « Wheels off » pendant un tour lancé annonce « Lap invalid: no time this lap », et ce tour ne donne aucun temps (le banc compte toujours une coupe ; en jeu, seule une coupe comptée par le jeu perd le tour, à toute époque).
 
+Dans Pit Box, sur un championnat **Grand Prix 2003**, **2004** puis **2005** créé avec les réglages conseillés :
+
+- [ ] 2003 : deux séances sur un tour, vendredi et samedi ; 2004 : deux le samedi ; 2005 : une le samedi et une le dimanche matin aux six premières manches, une seule ensuite.
+- [ ] La page de la manche dit l’ordre de passage de chaque séance ; à la première manche, sans place ; dès la deuxième, « Ton passage : n sur N ».
+- [ ] « Avec l’essence de la course (rappel, non vérifié) » figure sur la dernière séance seulement ; aucune sanction ni correction d’essence.
+- [ ] En jeu, à l’ouverture : « Running order: you go out n of N », puis « This lap is run on race fuel » sur la dernière.
+- [ ] 2005, manche 1 : la grille suit la somme des deux tours. 2003 et 2004 : le second tour seul.
+- [ ] Fiches 2003 et 2005 : l’astérisque et ce qu’il couvre.
+- [ ] Un championnat 2004 créé avant garde sa qualification ordinaire, sans avertissement d’écart.
+
 ### B4 — Qualification en plusieurs parties (6 min)
 
 Réglages : une saison à Q1, Q2 (GT ou Grand Prix récent), session **Qualifying**, ×5.

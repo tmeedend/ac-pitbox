@@ -2169,6 +2169,19 @@ local function oneLap(cars)
   w.frame()
   return w
 end
+-- DISC§9.5: a Grand Prix season says who goes out when, and on which fuel.
+case('a one-lap qualifying says the running order and the race fuel where the season has them', function()
+  local function said(one_lap)
+    local w = game({ sessions = { { 'one_lap_qualifying', 3 } }, sanctions = {}, context = { one_lap = one_lap } },
+      { sessions = ONE_LAP, cars = { {}, {} } })
+    w.frame()
+    return w
+  end
+  local w = said({ { order = 'reversed_first', place = { 7, 20 }, race_fuel = true } })
+  check(w.said('^Running order: you go out 7 of 20$') and w.said('^This lap is run on race fuel$'), 'both')
+  local first = said({ { order = 'standings', race_fuel = false } })
+  check(not first.said('Running order') and not first.said('race fuel'), 'the season\'s first round: neither')
+end)
 -- The calls of `name` whose first argument is `first`, by their second.
 local function calls(w, name, first)
   local found = {}
