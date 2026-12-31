@@ -195,6 +195,6 @@
   .hint {
     margin-top: 6px;
     font-size: 11px;
-    color: var(--faint);
+    color: var(--muted);
   }
 </style>
