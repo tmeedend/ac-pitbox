@@ -2450,6 +2450,68 @@ end)
 
 -- DISC§6.5: the window says what counts, so that nobody believes a second
 -- lap is lost.
+-- DISC§6.5, asked after a race watched from other cars: the windows said the
+-- player's figures whatever car the camera followed.
+case('the windows speak of the car the camera follows', function()
+  local cars = { {}, { name = 'Rival' }, { name = 'Third' } }
+  local context = { cars = { { name = 'A', points = 5, position = 3 }, { name = 'Rival', points = 9, position = 1 },
+    { name = 'Third', points = 7, position = 2 } }, pay = { { places = {} } }, year = 2026 }
+  local w = game({ sessions = { { 'race', 4 } }, context = context,
+    sanctions = { mandatory_stop = STOP_1998, pit_lane_speed = true, track_limits = { warnings = 3, seconds = 5 } } },
+    { sessions = race, cars = cars, windows = true })
+  w.start()
+  w.frame(function()
+    w.cars[0].racePosition, w.cars[1].racePosition, w.cars[2].racePosition = 3, 1, 2
+    w.cars[0].lapCount, w.cars[1].lapCount, w.cars[2].lapCount = 2, 3, 2
+  end)
+  w.frame(function() w.cars[1].wheelsOutside = 4 end)
+  w.frame(function() w.cars[1].wheelsOutside = 0 end)
+  local function follow(i) w.frame(function() w.sim.focusedCar = i end) end
+  local function has(fn, s, why) local t = window(fn):gsub('\n', ' ') check(t:find(s, 1, true) ~= nil, why .. ': ' .. t) end
+  has(windowStrip, 'POSITION P3', 'the player first')
+  has(windowRace, 'LIMITS 0/3', 'their count')
+  follow(1)
+  has(windowStrip, 'RIVAL P1', 'the strip, named')
+  has(windowStop, 'RIVAL · lap 4', 'its place in the race')
+  has(windowRace, 'RIVAL · LIMITS 1/3', 'its count')
+  has(windowRace, 'RIVAL · PENDING', 'what it owes')
+  check(window(windowPitboard) == '', 'no board before its own pass')
+  w.frame(function() w.cars[1].lapCount = 4 end)
+  has(windowPitboard, 'RIVAL', 'its board')
+  w.frame(function() w.cars[1].isInPitlane, w.cars[1].speedKmh = true, 61 end)
+  has(windowPace, 'PIT LANE', 'what holds it')
+  has(windowPace, 'Rival: Pit lane: 80 km/h', 'and who')
+  follow(-1)
+  has(windowStrip, 'POSITION P3', 'nobody followed: the player')
+  check(window(windowPace) == '', 'who is not in the pit lane')
+  follow(9)
+  has(windowStrip, 'POSITION P3', 'a car the race does not have: the player')
+end)
+
+case('behind the safety car, the pace window says what the car followed by the camera holds', function()
+  local w = underway({}, { { 2, 0.49, 2 }, { 2, 0.5, 1 } })
+  w.call()
+  w.frame(function() w.sim.focusedCar = 1 end)
+  local texts = window(windowPace):gsub('\n', ' ')
+  check(texts:find('SAFETY CAR', 1, true) and texts:find('Car 1: leads, holds', 1, true), 'the leader: ' .. texts)
+end)
+
+case('the qualifying window says the time, the place and the lap of the car followed', function()
+  local w = game({ sessions = { { 'qualifying', 2 } }, sanctions = {} },
+    { sessions = { { type = SessionType.Qualify } }, cars = { {}, { name = 'Rival' } }, windows = true })
+  w.frame(function()
+    w.cars[0].bestLapTimeMs, w.cars[1].bestLapTimeMs = 90000, 89800
+    w.cars[0].racePosition, w.cars[1].racePosition = 2, 1
+    w.sim.focusedCar = 1
+  end)
+  w.frame(function() w.cars[1].lapCutsCount = 1 end)
+  local texts = window(windowQualifying):gsub('\n', ' ')
+  check(texts:find('RIVAL', 1, true) and texts:find('BEST LAP', 1, true) and texts:find('1:29.800', 1, true)
+    and texts:find('P1', 1, true), 'its time: ' .. texts)
+  check(texts:find('INVALID', 1, true) ~= nil, 'its lap lost: ' .. texts)
+  check(not w.said('Lap invalid'), 'nothing said to the player')
+end)
+
 case('the qualifying window says what counts and the gap to pole', function()
   local w = game({ sessions = { { 'qualifying', 2 } }, context = { cars = {}, pay = { { places = { 1 } } } },
     sanctions = {} }, { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })

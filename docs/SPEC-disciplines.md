@@ -686,6 +686,15 @@ bord d'écran le plus proche** quand elle grandit — à droite vers la gauche, 
 milieu depuis son centre, en bas vers le haut. Elle reste entière à l'écran à
 toute échelle. Un nouveau style repose une fois la disposition par défaut.
 
+**Les fenêtres parlent de la voiture que la caméra suit**, celle du joueur
+quand elle n'en suit aucune : bandeau de course, qualification, arrêt
+obligatoire, panneau, allure, limites de piste et sanctions à purger de la
+direction de course, ligne mise en avant du championnat. Une autre voiture que
+celle du joueur est nommée. **Les messages et l'alerte restent ceux du
+joueur**, comme le moment où chaque fenêtre s'ouvre ; en qualification sur un
+tour, courue seul, tout reste au joueur. Pendant un moment spectateur
+(ci-dessous), elles s'effacent comme les autres.
+
 **Le style des fenêtres suit l'époque de la saison** : couleurs, polices,
 tailles, marges et cadre viennent d'un thème unique, choisi d'après la
 discipline et l'année du règlement, comme les fenêtres le sont d'après ses

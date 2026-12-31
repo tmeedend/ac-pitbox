@@ -35,7 +35,7 @@ local function cell(x, w, name, value, aside, color)
 end
 
 -- A gap's cell: an arrow down when it shrinks, up when it grows, green when
--- that suits the player. `from`: the car behind of the two, whose gap it is.
+-- that suits the car shown. `from`: the car behind of the two, whose gap it is.
 local function gapCell(x, w, word, other, from, sign, shrinkingIsGood)
   if not other then return cell(x, w, word, '-') end
   local trend, said = timing.trend(from), timing.said(from)
@@ -86,7 +86,8 @@ local function racing(app, car)
   local tile = call(app, car)
   body(w)
   P.rect(w - WIDTHS.last, 0, w, H, C.header, T.frame.round)
-  x = cell(x, WIDTHS.place, 'POSITION', 'P' .. car.racePosition, '/ ' .. app.sim.carsCount)
+  -- Another car than the player's is named: the camera follows it.
+  x = cell(x, WIDTHS.place, car.index == 0 and 'POSITION' or tv.nameOf(car.index), 'P' .. car.racePosition, '/ ' .. app.sim.carsCount)
   local lap, laps = app.racing(car)
   local left = app.sim.sessionTimeLeft
   x = cell(x, WIDTHS.lap, 'LAP', laps and (lap .. ' / ' .. laps) or tostring(lap),
@@ -123,7 +124,7 @@ local function neutralised(app, car, kind)
   local x0 = T.frame.bevel + 4
   local head = P.run(name, size, 0, 0, nil, FIG, 0.04) + 2 * PAD
   local what = hold(p)
-  local cells = { 'P' .. car.racePosition .. ' / ' .. app.sim.carsCount, state, 'HOLD  ' .. what }
+  local cells = { (car.index == 0 and '' or tv.nameOf(car.index) .. '  ') .. 'P' .. car.racePosition .. ' / ' .. app.sim.carsCount, state, 'HOLD  ' .. what }
   local w = x0 + head
   for _, s in ipairs(cells) do w = w + P.run(s, small, 0, 0, nil, FIG) + 2 * PAD end
   local tile = call(app, car)
@@ -143,7 +144,7 @@ end
 -- Draws the strip in the look `t`; returns its height and its width.
 function M.draw(app, t)
   T, C, COND, FIG = t, t.colors, t.fonts.cond, t.fonts.figure
-  local car, kind = ac.getCar(0), app.neutralised()
+  local car, kind = ac.getCar(app.subject()), app.neutralised()
   local w
   if kind == 'safety_car' or kind == 'virtual' then w = neutralised(app, car, kind) else w = racing(app, car) end
   return H, w

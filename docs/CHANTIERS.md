@@ -94,13 +94,14 @@ changé.
       « ravitailler après 10 000 tours ». Une IA du Groupe C pourrait ne plus
       jamais ravitailler d'elle-même. E9 n'a pas tranché : aucune IA n'est
       rentrée d'elle-même en cinq tours, avec ou sans consigne.
-- [ ] **L'essence du départ sans ravitaillement, à voir en jeu** : écrite le
-      2026-12-31 (DISC§6), vérifiée au banc seulement. Jamais essayés en jeu :
-      la lecture de `fuel_cons.ini` par l'app, `setCarFuel` au départ sur une
-      IA, et `setAILapsToComplete` pour que le jeu ne l'appelle plus. Le joueur
-      peut brûler plus que ce que la voiture annonce (4,6 L au tour contre 3,7
-      à l'essai M) : l'avertissement donne un minimum. `Fill for the race`
-      (`probes.lua`) ne sert plus à rien, à retirer après E11.
+- [ ] **L'essence du départ sans ravitaillement** (DISC§6) : vue marcher sur
+      douze tours (essai N), pas encore jusqu'à l'arrivée ; l'allocation de
+      1986 par-dessus, au banc seulement. Le joueur peut brûler plus que ce
+      que la voiture annonce (4,6 L au tour contre 3,7 à l'essai M) :
+      l'avertissement donne un minimum. `Fill for the race` (`probes.lua`) ne
+      sert plus à rien, à retirer après E11.
+- [ ] **Les fenêtres suivent la voiture que la caméra suit** (DISC§6.5) : au
+      banc seulement, à voir en jeu.
 
 **Lot 2, à écrire d'après ce qui aura marché, pas avant** :
 

@@ -189,6 +189,7 @@ function M.update()
   use(theme.pick(app and app.job and app.job.context, store.immersion))
   if app and app.job then
     timing.update()
+    M.watchPass()
     for id, key in pairs(KEYS) do
       if key:pressed() then layout.toggle(id) end
     end
@@ -208,10 +209,16 @@ M.tell = alerts.tell
 -- How long a fresh message stands out, as the game's banner would.
 local FRESH_MS = 6000
 
+-- The windows of one car (DISC§6.5): titled with its name when the camera
+-- follows another than the player's. The pace's title says what holds the
+-- car: its last line names it instead.
+local OF_A_CAR = { qualifying = true, pitboard = true, stop = true }
+
 -- A window's frame, at its scale; returns its width and where its body
 -- starts.
 local function begin(id, title, band)
   local def = byId[id]
+  if OF_A_CAR[id] and app.subject() ~= 0 then title = tv.nameOf(app.subject()) end
   P.K = scaleOf(id)
   P.alpha = layout.alphaOf(def)
   frame(def.wNow or def.w, def.hNow or def.h, title, band)
@@ -222,13 +229,13 @@ end
 local RELAY_SOON_MS = 3 * 60000
 
 -- What race control's foot lists: every sanction and obligation still on
--- the player, `{ text, colour }`, from the referee's state — never from the
+-- car `i`, `{ text, colour }`, from the referee's state — never from the
 -- messages, which scroll away (seen on the bench: a jump start's time gone).
-local function owedItems(s)
+local function owedItems(i, s)
   local items = {}
   local function add(t, color) items[#items + 1] = { lex.say(t), color } end
   -- Over the line, a penalty not served is what Pit Box makes of it: time.
-  local car = ac.getCar(0)
+  local car = ac.getCar(i)
   local over = car and car.isRaceFinished
   if over then
     if s.pending > 0 then add(string.format('DRIVE-THROUGH NOT SERVED +%d S', s.pending * app.driveThroughCost()), C.badText) end
@@ -249,12 +256,12 @@ local function owedItems(s)
   elseif stop and s.inside < (stop.count or 1) then
     add(string.format('STOP %d/%d DUE', s.inside, stop.count or 1), C.warnText)
   end
-  -- Not a penalty yet: what disqualifies at the finish unless done.
-  if app.compoundsOwed and app.compoundsOwed() then
+  -- Not a penalty yet: what disqualifies the player at the finish unless done.
+  if i == 0 and app.compoundsOwed and app.compoundsOwed() then
     if over then add('2ND COMPOUND MISSED', C.badText) else add('2ND COMPOUND DUE', C.warnText) end
   end
   -- A crew's relay: the stint's time left, who takes the wheel next.
-  local relay = not over and app.relay and app.relay()
+  local relay = not over and app.relay and app.relay(i)
   if relay then
     local who = 'NEXT: ' .. relay.next:upper()
     if relay.left and relay.left < 0 then
@@ -293,7 +300,10 @@ end
 function windowRace()
   if not (app and app.job) then return end
   local W, y = begin('race', 'Race control')
-  local s = app.state(0)
+  -- The words are the stewards' to the player; the count and the foot, the
+  -- car's the camera follows, named.
+  local i = app.subject()
+  local s, name = app.state(i), i ~= 0 and tv.nameOf(i) .. ' · ' or ''
   local x = G.side
   local limits = app.rules.track_limits
   if limits and s then
@@ -304,7 +314,7 @@ function windowRace()
     elseif n == limits.warnings then
       fill, ink = C.warn, C.onWarn
     end
-    chipRight(string.format('LIMITS %d/%d', math.min(n, limits.warnings), limits.warnings), W - G.side,
+    chipRight(string.format('%sLIMITS %d/%d', name, math.min(n, limits.warnings), limits.warnings), W - G.side,
       (F.header - CHIP_H) / 2, fill, ink)
   end
   -- The last word on two lines if it needs them, the two before on one.
@@ -335,14 +345,15 @@ function windowRace()
   end
   rect(0, y, W, y + 1, C.line)
   y = y + 1 + G.gap
-  local items = s and owedItems(s) or {}
+  local items = s and owedItems(i, s) or {}
   if #items == 0 then
-    label('No penalty', x, y + 3, C.faint)
+    label(name .. 'No penalty', x, y + 3, C.faint)
     return fit('race', y + 18 + G.gap)
   end
   -- PENDING, then the tags, on as many lines as they take.
-  label('Pending', x, y + 4)
-  local first = x + width('PENDING', Z.label, COND) + 8
+  local pending = (name .. 'Pending'):upper()
+  label(pending, x, y + 4)
+  local first = x + width(pending, Z.label, COND) + 8
   local tx = first
   for _, it in ipairs(items) do
     local w = tag(it[1], 0, nil, it[2])
@@ -382,19 +393,21 @@ function windowQualifying()
   local x = G.side
   local left = app.sim.sessionTimeLeft
   if left and left > 0 then aside(clock(left) .. ' LEFT', W) end
-  local car = ac.getCar(0)
+  local i = app.subject()
+  local car = ac.getCar(i)
   if not car then return end
   local cx = x
-  for _, ch in ipairs(lapChips(car, app.state(0), one)) do cx = chip(ch[1], cx, y, ch[2], ch[3]) end
+  for _, ch in ipairs(lapChips(car, app.state(i), one)) do cx = chip(ch[1], cx, y, ch[2], ch[3]) end
   y = y + CHIP_H + G.gap
   -- The time for the grid: a best of two qualifyings counts the first one's
   -- in the second (DISC§9.2), said as such.
-  local mine, from = app.gridBest(0)
+  local mine, from = app.gridBest(i)
   local best = mine or 0
   -- The one lap's own time only: the game's best counts an invalid lap
   -- (seen in the game).
   if one then best, from = one.valid and one.ms or 0, nil end
-  label(from and ('Your best · ' .. from) or 'Your best', x, y)
+  local word = i == 0 and 'Your best' or 'Best lap'
+  label(from and (word .. ' · ' .. from) or word, x, y)
   labelRight('Place', W - G.side, y)
   y = y + 13
   figure(lapTime(best), Z.big, x, y, best > 0 and C.txt or C.faint)
@@ -403,7 +416,7 @@ function windowQualifying()
     local of = ' / ' .. app.sim.carsCount
     local ow = run(of, Z.body, 0, 0, nil, FIG)
     figure(of, Z.body, W - G.side - ow, y + Z.big - Z.body * 1.4, C.muted)
-    figureRight('P' .. app.gridPlace(0), Z.big, W - G.side - ow, y, C.txt)
+    figureRight('P' .. app.gridPlace(i), Z.big, W - G.side - ow, y, C.txt)
   else
     figureRight('-', Z.big, W - G.side, y, C.faint)
   end
@@ -451,7 +464,8 @@ end
 
 -- The championship as it would stand if the session ended now (DISC§6.5):
 -- each car's points before it, plus what its place pays — the lap led
--- included —, the player's line between their two neighbours'. A driver category with a
+-- included —, the line of the car the camera follows between its two
+-- neighbours'. A driver category with a
 -- table of its own (the independents) says the player's place in it. A car
 -- to be disqualified scores nothing and takes nobody's place: the cars
 -- behind it on the road are paid one place up.
@@ -504,17 +518,17 @@ function windowStandings()
     end
     scored = scored or r.c.points > 0
   end
-  local mine = nil
+  local mine, subject = nil, app.subject()
   for k, r in ipairs(rows) do
     r.place = k
-    if r.i == 0 then mine = r end
+    if r.i == subject then mine = r end
   end
   local first = math.max(1, math.min((mine and mine.place or 1) - 1, #rows - ROWS + 1))
   local shown = {}
   for k = first, math.min(first + ROWS - 1, #rows) do shown[#shown + 1] = rows[k] end
   local x = G.side
   for _, r in ipairs(shown) do
-    local me = r.i == 0
+    local me = r.i == subject
     if me then rect(0, y - 2, W, y + 18, C.mine) end
     figure(tostring(r.place), Z.body, x, y, me and C.txt or C.muted, me and STRONG or SANS)
     local moved = r.before - r.place
@@ -524,13 +538,13 @@ function windowStandings()
     -- The game's name for the driver (the livery's for an `Auto` one),
     -- Pit Box's when the game has none.
     local game = ac.getDriverName and ac.getDriverName(r.i)
-    local name = me and 'You' or (game and game ~= '' and game) or r.c.name
+    local name = r.i == 0 and 'You' or (game and game ~= '' and game) or r.c.name
     local font = me and STRONG or SANS
     text(name, Z.body, x + 42, y, me and C.txt or C.txt2, font)
     if r.c.category == 'independent' then
       text('IND', Z.label, x + 42 + width(name, Z.body, font) + 6, y + 2, C.infoText, FIG)
     end
-    -- What the race brings the player; what each neighbour's total is to theirs.
+    -- What the race brings that car; what each neighbour's total is to its own.
     local apart = mine and not me and mine.total - r.total
     if apart then
       textRight(apart == 0 and '=' or string.format('%+g', apart), Z.note, W - G.side - 38, y + 1, C.muted, COND)
@@ -540,7 +554,7 @@ function windowStandings()
     figureRight(string.format('%g', r.total), Z.body, W - G.side, y, me and C.txt or C.txt2, me and STRONG or SANS)
     y = y + 20
   end
-  -- The player's place in their category's own table.
+  -- That car's place in its category's own table.
   if mine and mine.c.category then
     local among, cats = 0, {}
     for _, r in ipairs(rows) do
@@ -567,7 +581,7 @@ function windowStrip()
 end
 
 -- The pit board (DISC§6.5): what the pit wall tells the driver, shown as
--- the player passes the pits and held a few seconds — the gaps of that
+-- the car passes the pits and held a few seconds — the gaps of that
 -- pass, as a board shows them, closing or not on the one before.
 local BOARD_MS = 10000
 local board = { lap = -1, at = nil }
@@ -578,7 +592,7 @@ local function boardShows()
 end
 function windowPitboard()
   if not (app and app.job) then return end
-  local car = ac.getCar(0)
+  local car = ac.getCar(app.subject())
   if not car or not boardShows() then return end
   local W, y = begin('pitboard', 'Pit board')
   local x = G.side
@@ -625,8 +639,11 @@ function windowPitboard()
 end
 
 -- A pass by the pits, read each frame: the board shows from the line, the
--- gaps of that moment.
-function M.passed(car)
+-- gaps of that moment. Another car followed starts a board of its own.
+function M.watchPass()
+  local car = ac.getCar(app.subject())
+  if not car then return end
+  if car.index ~= board.car then board = { car = car.index, lap = -1 } end
   if car.lapCount ~= board.lap then
     if board.lap >= 0 and car.lapCount > board.lap then
       board.at = app.sim.currentSessionTime
@@ -643,8 +660,8 @@ end
 function windowStop()
   if not (app and app.job) then return end
   local stop = app.rules.mandatory_stop
-  local car = ac.getCar(0)
-  local s = app.state(0)
+  local i = app.subject()
+  local car, s = ac.getCar(i), app.state(i)
   if not (stop and car) then return end
   local W, y = begin('stop', 'Mandatory stop')
   local x = G.side
@@ -722,7 +739,8 @@ function windowStop()
     text(m[1], Z.note, l, y, m[3], m[4])
   end
   if at then
-    local you = laps and ('You · lap ' .. lap) or ('You · ' .. clock(at))
+    local who = i == 0 and 'You' or tv.nameOf(i)
+    local you = who .. ' · ' .. (laps and 'lap ' .. lap or clock(at))
     local l, r = span(you, at, STRONG)
     local row = 0
     for _, m in ipairs(marks) do
@@ -781,10 +799,15 @@ local function hintOf(p)
   if p.kind == 'virtual' then return string.format('Hold %s%s, no overtaking', target, series), C.muted end
   if p.kind == 'pit' then
     -- The sanction the alert says, the period's (DISC§6.6).
-    local what = app.pitPenalty() or 'penalty'
+    local what = app.pitPenalty(app.subject()) or 'penalty'
     if p.over then return 'Too fast: ' .. what, C.badText end
     if p.called then return 'Speeding noted: ' .. what, C.badText end
     return string.format('Pit lane: %s at most%s', target, series), C.muted
+  end
+  -- Another car is held by the app: what it does, no advice.
+  if app.subject() ~= 0 then
+    return string.format(p.ahead and 'holds %s%s, behind %s' or p.leads == false and 'holds %s%s' or 'leads, holds %s%s',
+      target, series, p.ahead and nameOf(p.ahead)), C.muted
   end
   local formation = p.kind == 'formation'
   if p.ahead then
@@ -808,7 +831,8 @@ end
 
 local function paceHint(p)
   local text, color = hintOf(p)
-  return lex.say(text), color
+  local i = app.subject()
+  return (i ~= 0 and nameOf(i) .. ': ' or '') .. lex.say(text), color
 end
 
 -- The pace (DISC§6.5): the speed against the one to hold — the pit lane's

@@ -329,6 +329,7 @@ Avant de commencer, noter la version de CSP, la résolution de l’écran et si 
 - [ ] Revenir dans le cockpit : elles reviennent au même endroit, avec un fondu court visible.
 - [ ] Fermer une fenêtre à la main, passer en TV puis revenir : elle reste fermée.
 - [ ] Les apps d’Assetto Corsa et des autres mods ne bougent pas.
+- [ ] Immersion **Driver** : suivre une autre voiture (Ctrl+flèches). Race strip, Pit stop, Pace, Qualifying et le bas de Race control parlent d’elle et la nomment ; Championship met sa ligne en avant ; les messages et l’alerte restent ceux du joueur. Revenir sur sa voiture : les siens reviennent.
 
 ### J3 — Ce qui compte comme « regarder la course » (10 min)
 

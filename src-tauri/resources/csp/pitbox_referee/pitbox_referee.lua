@@ -602,8 +602,7 @@ local function leadsScored(car)
   return true
 end
 
--- A lap led: first at the line once the race is under way. The player's
--- pass by the pits shows the pit board.
+-- A lap led: first at the line once the race is under way.
 local function watchLap(i, car, s, race, out)
   if car.lapCount ~= s.lapSeen then
     if race and penaltiesHeld() then
@@ -618,12 +617,11 @@ local function watchLap(i, car, s, race, out)
     if race and sim.isSessionStarted and car.lapCount > formationLaps() and leadsScored(car) then s.led = true end
     s.lapSeen = car.lapCount
   end
-  if i == 0 then windows.passed(car) end
 
   -- A qualifying lap lost (DISC§6.5): said at the off, not at the line —
   -- the game's own cut counter, or four wheels out without it; the lap out
   -- of the pits never counted anyway.
-  if not race and i == 0 then
+  if not race then
     local session = job.sessions and job.sessions[sim.currentSessionIndex + 1]
     if car.isInPitlane then s.outLapOf = car.lapCount end
     -- The game alone judges a qualifying lap (DISC§6.6): Pit Box only says it.
@@ -631,7 +629,7 @@ local function watchLap(i, car, s, race, out)
     -- The one lap: only its flying lap is lost, laps after it count for
     -- nothing anyway.
     local counts = session and session[1]:find('qualifying')
-    if counts and session[1] == 'one_lap_qualifying' then counts = cut and onelap.cut() end
+    if counts and session[1] == 'one_lap_qualifying' then counts = i == 0 and cut and onelap.cut() end
     if cut and counts and s.outLapOf ~= car.lapCount and s.invalidLap ~= car.lapCount then
       s.invalidLap = car.lapCount
       tell(car, 'Lap invalid: no time this lap', 'warn')
@@ -1309,13 +1307,23 @@ local function sessionOf()
   return job and job.sessions and job.sessions[sim.currentSessionIndex + 1]
 end
 
--- What the pace window says to the player (DISC§6.5): the pit lane's limit, or
+-- The car the windows speak of (DISC§6.5): the one the camera follows, the
+-- player's when it follows none; the player's in a one-lap qualifying, run
+-- alone.
+local function subject()
+  local s, i = sessionOf(), sim.focusedCar or 0
+  if s and s[1] == 'one_lap_qualifying' then return 0 end
+  return i > 0 and i < sim.carsCount and i or 0
+end
+
+-- What the pace window says of that car (DISC§6.5): the pit lane's limit, or
 -- the pace held on a formation lap or behind the safety car, with the car
 -- followed (ahead) or, leading the file, the one behind; nil otherwise.
 local function paceInfo()
-  local car = ac.getCar(0)
+  local i = subject()
+  local car = ac.getCar(i)
   -- Out at the black flag: nothing more to drive by (DISC§6.6).
-  if not car or playerOut or strayRace() then return nil end
+  if not car or (i == 0 and playerOut) or strayRace() then return nil end
   -- The limit in every session it holds: a fine outside the race (DISC§6.6).
   if car.isInPitlane and rules.pit_lane_speed and (isRace() or rules.pit_lane_fine) then
     return {
@@ -1323,7 +1331,7 @@ local function paceInfo()
       speed = car.speedKmh,
       target = pitLimit(),
       over = car.speedKmh > pitLimit() + PIT_MARGIN_KMH,
-      called = was[0] and was[0].speeding,
+      called = was[i] and was[i].speeding,
     }
   end
   if not isRace() then return nil end
@@ -1374,8 +1382,9 @@ pacing.install({
   PERIOD_STOP_AND_GO_S = PERIOD_STOP_AND_GO_S,
 })
 windows.install({
-  -- What speeding in the pit lane costs now, as the alert says it.
-  pitPenalty = function() return was[0] and pitPenaltyWord(was[0]) end,
+  subject = subject,
+  -- What speeding in the pit lane costs car `i` now, as the alert says it.
+  pitPenalty = function(i) return was[i] and pitPenaltyWord(was[i]) end,
   -- The player out at the black flag, this session.
   out = function() return playerOut end,
   strayRace = strayRace,
@@ -1403,15 +1412,15 @@ windows.install({
   stopAt = function(car) return stops.windowAt(rules.mandatory_stop, car) end,
   gridBest = gridBest,
   gridPlace = gridPlace,
-  -- The player's crew in the race: the current stint's time left (nil
+  -- Car `i`'s crew in the race: the current stint's time left (nil
   -- without a limit; below 0 over it) and who takes the wheel at the next
   -- stop; nil without a crew.
-  relay = function()
-    local crew = isRace() and relays.crewOf(0)
-    local s = was[0]
+  relay = function(i)
+    local crew = isRace() and relays.crewOf(i)
+    local s = was[i]
     if not (crew and s and s.stintStart) then return nil end
     local next = s.seat == 1 and relays.nextSeat(crew, s) or 1
-    return { left = relays.stintLeft(s), next = next == 1 and 'you' or relays.seatName(crew, 0, next) }
+    return { left = relays.stintLeft(s), next = i == 0 and next == 1 and 'you' or relays.seatName(crew, i, next) }
   end,
   -- The laps left to start the stop in its window, at least one while it is
   -- open; nil before the first lap timed (a window in minutes).
@@ -1472,7 +1481,7 @@ windows.install({
     return math.min(lap, laps), laps
   end,
   formation = formationLaps,
-  -- The player is to come in: a penalty to serve, or a mandatory stop in
+  -- A car is to come in: a penalty to serve, or a mandatory stop in
   -- its window and not made.
   due = dueOf,
   stopDue = function(car)

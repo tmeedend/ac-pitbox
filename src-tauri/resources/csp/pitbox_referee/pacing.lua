@@ -325,17 +325,17 @@ local function blocking()
   return cars
 end
 
--- The player's place in the queue.
-local function playerPlace()
+-- Car `i`'s place in the queue.
+local function placeOf(i)
   local k = 1
-  while paced.order[k] and paced.order[k] ~= 0 do k = k + 1 end
+  while paced.order[k] and paced.order[k] ~= i do k = k + 1 end
   return k
 end
 
--- The player's neighbour in their file, ahead (step -1) or behind (1), the
+-- Car `i`'s neighbour in its file, ahead (step -1) or behind (1), the
 -- cars out of the queue skipped; nil without one.
-local function neighbour(step)
-  local j = playerPlace() + step * paced.files
+local function neighbour(i, step)
+  local j = placeOf(i) + step * paced.files
   while paced.order[j] and gone(paced.order[j]) do j = j + step * paced.files end
   return paced.order[j]
 end
@@ -344,12 +344,12 @@ end
 -- car they follow, or, leading their file, away from the car behind beyond
 -- the gap and the margin. The AI, held by the app, are not judged.
 local function overshoot()
-  local followed = neighbour(-1)
+  local followed = neighbour(0, -1)
   if followed then
     local past = (queued(0) - queued(followed)) * sim.trackLengthM
     return past > JUMP_M and past or 0
   end
-  local behind = neighbour(1)
+  local behind = neighbour(0, 1)
   if not behind then return 0 end
   return math.max(0, (queued(0) - queued(behind)) * sim.trackLengthM - PACE_GAP_M - LEAD_MARGIN_M)
 end
@@ -768,7 +768,7 @@ function M.tailOfField(car, s)
     { said = 'tail of the field' })
 end
 
--- What the pace window says of the pace held (DISC§6.5): on a formation lap
+-- What the pace window says of the pace `car` holds (DISC§6.5): on a formation lap
 -- or behind the safety car, with the car followed (ahead) or, leading the
 -- file, the one behind; nil while racing.
 function M.info(car)
@@ -779,7 +779,7 @@ function M.info(car)
   if paced.kind == 'virtual' then return info end
   local followed
   if paced.kind == 'formation' then
-    followed = neighbour(-1)
+    followed = neighbour(car.index, -1)
     info.most = PACE_GAP_M + LEAD_MARGIN_M
     -- The line, by the AI furthest round: the first of them over it gives the green.
     local done = 0
@@ -788,7 +788,7 @@ function M.info(car)
     end
     if done > 0 then info.line = (1 - done) * sim.trackLengthM end
   else
-    local k = playerPlace()
+    local k = placeOf(car.index)
     followed = paced.order[k] and followedBy(k)
     -- First in the queue, the pace theirs to keep (`ranAway`): not a player
     -- with every car ahead in the pit lane or stopped (seen on the bench, P8
@@ -796,10 +796,10 @@ function M.info(car)
     info.leads = k == 1
   end
   if followed then
-    info.ahead, info.gap = followed, (queued(followed) - queued(0)) * sim.trackLengthM
+    info.ahead, info.gap = followed, (queued(followed) - queued(car.index)) * sim.trackLengthM
   else
-    local behind = neighbour(1)
-    if behind then info.behind, info.gap = behind, (queued(0) - queued(behind)) * sim.trackLengthM end
+    local behind = neighbour(car.index, 1)
+    if behind then info.behind, info.gap = behind, (queued(car.index) - queued(behind)) * sim.trackLengthM end
   end
   return info
 end
