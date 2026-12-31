@@ -301,14 +301,13 @@ Le règlement `builtin-gp-2026`, **une seule voiture pour tous** (une monoplace
 hybride de 2026, à l'essai Formula Hybrid X 2026), 7 IA, 10 tours, aucun arrêt
 demandé à la main.
 
-- [ ] sur la grille d'une longue course, 50 L à bord : « No refuelling: … » se
-      lit-il, dans le menu des réglages puis sur la grille ? peut-on encore
-      faire le plein ?
-- [ ] `Dump cars` juste après le départ : l'essence de chaque IA vaut-elle
+- [x] sur la grille d'une longue course : « No refuelling: … » se lit (essai
+      N) ; jamais avant, le jeu ne montrant aucune app dans son menu.
+- [x] `Dump cars` juste après le départ : l'essence de chaque IA vaut-elle
       tours × consommation × taux, plus 10 % (141 L pour la V12-R, 35 tours au
-      Red Bull Ring à ×2) ?
-- [ ] laisser courir au-delà du tour 10 : aucune IA ne rentre d'elle-même pour
-      de l'essence, aucune ne tombe en panne ;
+      Red Bull Ring à ×2) ? Oui, 141,37 L (essai N).
+- [x] laisser courir au-delà du tour 10 : aucune IA ne rentre d'elle-même pour
+      de l'essence, aucune ne tombe en panne (essai N, douze tours) ;
 - [ ] une IA appelée avec `Tyres in box` : gomme changée, essence inchangée à
       la sortie ;
 - [ ] le joueur seul en piste : son aileron s'ouvre-t-il à chaque tour, sans
@@ -336,3 +335,4 @@ Une ligne par passage : la date, le commit, et pour chaque essai ✅, ❌ ou ➖
 | 2026-12-30 | `cb2e169f` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ✅ | ➖ | Monza, essai K. Les trois façons retiennent l'IA, `Release` la fait sortir seule en 8 s, `Put ahead` et `Rename` marchent. Pas fait : `80 km/h` (les autres suivent-elles ?), `Call` depuis la piste, une attente de plus de deux minutes |
 | 2026-12-31 | `cb2e169f` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | Monza sous la bruine, essai L. `Hold: wait` tient 205 s, `Release` la fait repartir. `80 km/h` et `Call` pas faits : trois IA sur cinq sont sorties de la piste au premier tour et ont fini au stand. **À refaire sur piste sèche** |
 | 2026-12-31 | `cb2e169f` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ⚠️ | Red Bull Ring, essai M, course A : 35 tours, essence ×2. Tout le monde part trop court. Reste à voir ce que font les IA quand l'essence manque, et toute la course B, avec la Formula Hybrid X 2026 (la V12-R n'a pas de programme de MGU-K) |
+| 2026-12-31 | `bcbd60e1` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ⚠️ | Red Bull Ring, essai N, course A rejouée : les IA partent avec 141 L et ne rentrent pas pour de l'essence en douze tours. Voiture de sécurité virtuelle pour une IA arrêtée sur la piste, IA ralenties puis relâchées au vert. Deux IA et le joueur renvoyés à leur stand par le jeu. Reste la course B |
