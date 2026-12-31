@@ -122,7 +122,7 @@
         </option>
       {/if}
       <optgroup label={t("launch.trackStateBuiltIn")}>
-        {#each builtins as s (keyOf(s))}<option value={keyOf(s)}>{s.name}</option>{/each}
+        {#each builtins as s (keyOf(s))}<option value={keyOf(s)}>{s.weather_defined ? t("championship.cond.trackStateDefault") : s.name}</option>{/each}
       </optgroup>
       {#if userStates.length}
         <optgroup label={t("launch.trackStateFromCm")}>
