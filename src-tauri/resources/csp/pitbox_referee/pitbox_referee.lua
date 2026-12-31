@@ -788,9 +788,9 @@ local PIT_ROAD_CLOSED = {
   stage = 'Pits closed: stage ending',
 }
 local function watchPitLane(i, car, s, race)
-  -- Pits closed: the player only, the AI do not know, and the app itself
-  -- calls them in.
-  if i == 0 and car.isInPitlane and not s.inPitlane and race then
+  -- Pits closed: the player at the wheel only, the AI do not know, and the
+  -- app itself calls them in.
+  if not pacing.gameDrives(i) and car.isInPitlane and not s.inPitlane and race then
     local state = pacing.pitRoad(car)
     if state ~= 'open' then
       -- Under green a pass-through; behind the safety car, as it was.

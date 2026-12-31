@@ -847,6 +847,11 @@ case('the pit entry closed under a full course yellow, where the rules close it'
   later(w, 13)
   w.frame()
   check(#w.events('green', 0) == 1 and pit(w) == 1, 'open at the green')
+  local a = called(true)
+  a.cars[0].isAIControlled = true
+  later(a, 6)
+  a.frame()
+  check(pit(a) == 0, 'on autopilot, brought in by the game: no fault of the player')
   local o = called(nil)
   later(o, 6)
   o.frame()
