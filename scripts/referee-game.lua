@@ -216,6 +216,8 @@ local function newCar(i, c)
     maxFuel = c.maxFuel or 100,
     -- Zero until the game has measured a lap.
     fuelPerLap = c.fuelPerLap or 0,
+    -- `KM_PER_LITER` of its `fuel_cons.ini`; absent, the car has no such file.
+    kmPerLitre = c.kmPerLitre,
     -- The names of its tyre sets, short and long: `{ 'S', 'Soft' }` each.
     tyres = c.tyres or { { 'M', 'Medium' } },
     gear = 1,
@@ -270,6 +272,7 @@ local function game(path, job, opts)
       isReplayActive = false,
       rainWetness = 0,
       trackLengthM = opts.trackLengthM or 5000,
+      fuelConsumptionRate = opts.fuelRate or 1,
       speedLimitKmh = 80,
       windowWidth = 1920,
       windowHeight = 1080,
@@ -340,6 +343,11 @@ local function game(path, job, opts)
       local t = w.cars[i] and w.cars[i].tyres[k + 1]
       return t and t[2] .. ' (' .. t[1] .. ')'
     end,
+    INIConfig = {
+      carData = function(i)
+        return { get = function(_, _, _, default) return w.cars[i].kmPerLitre or default end }
+      end,
+    },
     getMGUKDeliveryName = function(_, k) return 'Program ' .. k end,
     log = function(text) w.log[#w.log + 1] = text end,
     getDriverTeam = function(i) return w.cars[i] and (w.cars[i].team or '') end,

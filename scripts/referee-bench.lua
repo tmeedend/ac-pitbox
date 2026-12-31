@@ -131,6 +131,61 @@ case('without physics the allocation is noted, never applied', function()
   check(#w.events('fuel_allocation', 0) == 1, 'the allocation noted')
 end)
 
+-- DISC§6: ten laps of 5 km at 2.5 km/L, twice the consumption, 10 % more: 44 L.
+-- Seen in the game (Red Bull Ring): AIs given 7 to 9 laps of fuel for 35.
+case('without refuelling, an AI starts with the fuel to finish', function()
+  local w = game({ sanctions = { refuelling_banned = true } }, { sessions = race, fuelRate = 2, cars = {
+    { fuel = 50, kmPerLitre = 2.5 }, { fuel = 12, kmPerLitre = 2.5 }, { fuel = 60, kmPerLitre = 2.5 },
+    { fuel = 12, kmPerLitre = 2.5, maxFuel = 40 }, { fuel = 12 } } })
+  w.start()
+  w.frame()
+  same(w.calledWith('setCarFuel', 1), { 44 }, 'filled for the race, once')
+  same(w.calledWith('setAILapsToComplete', 1), { 11 }, 'not called in by the game')
+  same(w.calledWith('setCarFuel', 2), {}, 'more than enough: left as it is')
+  same(w.calledWith('setCarFuel', 3), { 40 }, 'no more than its tank')
+  same(w.calledWith('setCarFuel', 4), {}, 'consumption unknown: the fuel of the game')
+  same(w.calledWith('setAILapsToComplete', 4), {}, 'and its stops')
+  same(w.calledWith('setCarFuel', 0), {}, 'the player fills their own tank')
+  check(#w.messages == 0, 'and has enough: nothing said')
+  w.stop(1, 20, 44)
+  same(w.calledWith('setCarFuel', 1), { 44, 20 }, 'fuel added at a stop still put back')
+  same(w.calledWith('setAILapsToComplete', 1), { 11, 11 }, 'the game counts anew from a stop: told again')
+end)
+
+case('without refuelling, the player short of fuel is told before the start', function()
+  local w = game({ sanctions = { refuelling_banned = true } },
+    { sessions = race, cars = { { fuel = 15, kmPerLitre = 2.5 } } })
+  local function told()
+    local n = 0
+    for _, m in ipairs(package.loaded.windows.said) do
+      if m.text == 'No refuelling: 15 L on board, at least 22 L to finish' then n = n + 1 end
+    end
+    return n
+  end
+  w.sim.isInMainMenu = true
+  w.frame()
+  w.frame()
+  check(told() == 1, 'in the setup menu, once')
+  w.sim.isInMainMenu = false
+  w.frame()
+  w.frame()
+  check(told() == 2, 'once more on the grid')
+  w.start()
+  w.wait(1)
+  check(told() == 2, 'not in the race: too late')
+end)
+
+case('fuel to finish is nobody else\'s business', function()
+  local cars = { { fuel = 5, kmPerLitre = 2.5 }, { fuel = 5, kmPerLitre = 2.5 } }
+  local allowed = game({ sanctions = {} }, { sessions = race, cars = cars })
+  allowed.start()
+  check(#allowed.calls == 0 and #allowed.messages == 0, 'refuelling allowed: the game\'s fuel')
+  local timed = game({ sanctions = { refuelling_banned = true } },
+    { sessions = { { type = SessionType.Race, laps = 0 } }, cars = cars })
+  timed.start()
+  check(#timed.calls == 0 and #timed.messages == 0, 'a race on time: no distance to fill for')
+end)
+
 -- DISC§11.3, DISC§12.2: in a qualifying, `drivers` names the driver a class
 -- imposes (0-based), -1 leaves it to the session's rank in the crew.
 local crews = {

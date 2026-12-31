@@ -94,26 +94,19 @@ changé.
       « ravitailler après 10 000 tours ». Une IA du Groupe C pourrait ne plus
       jamais ravitailler d'elle-même. E9 n'a pas tranché : aucune IA n'est
       rentrée d'elle-même en cinq tours, avec ou sans consigne.
-- [ ] **L'essence du départ sans ravitaillement** : le jeu choisit celle des
-      IA, moins que le joueur (`csp-en-jeu.md`, « Essence et gommes »). **Elle ne
-      suffit pas** (essai M) : pour 35 tours, les IA partent avec 7 à 9 tours
-      d'essence, le joueur avec 11. Quand le ravitaillement est
-      interdit, l'essence ajoutée est retirée aux IA aussi : qui part trop court ne peut
-      pas finir. Concerne tout Grand Prix depuis 2010. `car.fuelPerLap`
-      restait à 0, mais la consommation se lit dans la voiture
-      (`fuel_cons.ini`). À écrire : au départ d'une course sans ravitaillement,
-      chaque IA reçoit tours × consommation × taux, plus 10 %, au plus son
-      réservoir, et `setAILapsToComplete` au-delà de la course pour que le jeu
-      ne l'appelle pas ; le joueur est prévenu s'il n'a pas de quoi finir.
-      Voiture sans `fuel_cons.ini` : à décider.
+- [ ] **L'essence du départ sans ravitaillement, à voir en jeu** : écrite le
+      2026-12-31 (DISC§6), vérifiée au banc seulement. Jamais essayés en jeu :
+      la lecture de `fuel_cons.ini` par l'app, `setCarFuel` au départ sur une
+      IA, et `setAILapsToComplete` pour que le jeu ne l'appelle plus. Le joueur
+      peut brûler plus que ce que la voiture annonce (4,6 L au tour contre 3,7
+      à l'essai M) : l'avertissement donne un minimum. `Fill for the race`
+      (`probes.lua`) ne sert plus à rien, à retirer après E11.
 
 **Lot 2, à écrire d'après ce qui aura marché, pas avant** :
 
 1. l'arrêt complet de l'IA : gomme, durée, annulation à la sortie, deux gommes
    sèches tenues par les IA aussi ;
-2. l'essence du départ quand le ravitaillement est interdit : prévenir le
-   joueur sur la grille s'il n'a pas de quoi finir, compléter les IA seulement
-   si le jeu ne le fait pas ; et `holdAI` corrigé ;
+2. `holdAI` corrigé (l'essence du départ, elle, est écrite) ;
 3. les noms des équipiers d'une IA à chaque relais ;
 4. le mode dépassement de 2026, si la voiture laisse changer de programme ;
 5. la voiture de sécurité physique en tête de la file actuelle, ajoutée à la

@@ -7,7 +7,8 @@
 -- by car — excursions with four wheels out, contacts, pit stops, the pit
 -- lane, the start — and acts on its own where the rule is plain: DRS shut
 -- outside one second, fuel added put back when refuelling is banned or
--- beyond a car's allocation, a
+-- beyond a car's allocation, an AI's tank filled for a race without
+-- refuelling, a
 -- drive-through called for speeding in the pit lane or a jump start, an AI
 -- called in and held at its mandatory stops, a stop-and-go called for a stop
 -- the rules sanction that way (served in the race, DISC§6.1), the relays of a
@@ -905,15 +906,59 @@ local function tyresAtExit(car, s)
   end
 end
 
+-- The litres car `i` needs for a race without refuelling (DISC§6): the game's
+-- own reckoning — the lap over the car's `KM_PER_LITER`, at the consumption
+-- rate, 10 % more —, which it makes for a stint of the AIs, not for the race
+-- (seen: 7 to 9 laps of fuel for 35). `fuelPerLap` stayed at 0 there. Nil in
+-- a race on time, or for a car that does not say.
+local function fuelToFinish(i)
+  local laps = ac.getSession(sim.currentSessionIndex).laps or 0
+  if not rules.refuelling_banned or laps <= 0 then return nil end
+  local kmPerLitre = ac.INIConfig.carData(i, 'fuel_cons.ini'):get('FUEL_EVAL', 'KM_PER_LITER', 0)
+  if kmPerLitre <= 0 then return nil end
+  return laps * sim.trackLengthM / 1000 / kmPerLitre * (sim.fuelConsumptionRate or 1) * 1.1
+end
+
+-- The game calls no AI in for fuel it could not keep. It counts anew from
+-- each stop: more laps than the race has, whenever it is told.
+local function keepOut(i)
+  physics.setAILapsToComplete(i, ac.getSession(sim.currentSessionIndex).laps + 1)
+end
+
+-- Before the start, while the tank can still be filled: the player short of
+-- fuel is told, in the setup menu and once more on the grid.
+local function tellShort(car, s)
+  local where = sim.isInMainMenu and 'menu' or 'grid'
+  if s.fuelChecked == where then return end
+  s.fuelChecked = where
+  local needed = fuelToFinish(0)
+  if needed and car.fuel < needed then
+    tell(car, string.format('No refuelling: %.0f L on board, at least %.0f L to finish', car.fuel, needed), 'warn')
+  end
+end
+
+-- At the start: an AI gets the fuel to finish, as far as its tank holds.
+local function fillAI(i, car, s)
+  local needed = fuelToFinish(i)
+  if not needed then return end
+  s.keptOut = true
+  keepOut(i)
+  local litres = math.min(needed, car.maxFuel)
+  note(car, 'start_fuel', { before = car.fuel, needed = needed })
+  if car.fuel < litres then physics.setCarFuel(i, litres) end
+end
+
 -- The start: a car that left its slot before it, and its compound. A
 -- rolling start judges the jump on the line instead (`green`).
 local function watchStart(i, car, s)
   if not sim.isSessionStarted then
     s.jump = math.max(s.jump, math.min(ahead(s.grid, car.splinePosition), ahead(car.splinePosition, s.grid)))
+    if i == 0 then tellShort(car, s) end
   elseif not started then
     note(car, 'race_start', { compound = car.compoundIndex })
     s.compounds, s.compoundCount = { [car.compoundIndex] = true }, 1
     if rules.fuel then startFuel(i, car, s) end
+    if i ~= 0 and canAct then fillAI(i, car, s) end
     if rules.jump_start and not rules.rolling_start and s.jump > JUMP_M then jumped(car, s.jump) end
   end
 end
@@ -1120,6 +1165,7 @@ local function watchPitStop(i, car, s, race)
   if car.isInPit and not s.inPit then
     s.fuel, s.compound = car.fuel, car.compoundIndex
   elseif s.inPit and not car.isInPit then
+    if s.keptOut then keepOut(i) end
     local reverted = false
     -- Read before any correction: the game may show the fuel set at once.
     local taken = car.fuel

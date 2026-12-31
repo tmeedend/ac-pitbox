@@ -395,6 +395,8 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] En stock-car, la vitesse est celle que NASCAR publie pour le circuit (Daytona et Talladega 70 mph, Bristol 35).
 - [ ] Une IA coincée dans le gravier : 20 s plus tard, elle est à son stand et abandonne, sans voiture de sécurité.
 - [ ] Une IA arrêtée sur la piste : voiture de sécurité ; après une minute, l’IA est retirée et la course repart un tour plus tard.
+- [ ] Course sans ravitaillement (Grand Prix depuis 2010), 50 L à bord pour 35 tours : « No refuelling: 50 L on board, at least … L to finish » avant le départ ; rien si le plein suffit.
+- [ ] La même course : aucune IA ne rentre pour de l’essence, aucune ne tombe en panne avant l’arrivée.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.
 

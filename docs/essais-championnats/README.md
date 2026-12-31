@@ -301,15 +301,14 @@ Le règlement `builtin-gp-2026`, **une seule voiture pour tous** (une monoplace
 hybride de 2026, à l'essai Formula Hybrid X 2026), 7 IA, 10 tours, aucun arrêt
 demandé à la main.
 
-- [ ] **sans rouler, essence laissée par défaut** : `Dump cars` sur la grille
-      d'une course de 10 tours, puis de 30. L'essence des IA change-t-elle avec
-      la distance ? celle du joueur reste-t-elle à 50 L ?
-- [ ] `Dump cars` encore après deux tours, quand `fuelPerLap` est connu :
-      chacun a-t-il de quoi finir, joueur compris ?
-- [ ] laisser courir : une IA rentre-t-elle pour de l'essence ? après le
-      retrait, revient-elle en boucle ou tombe-t-elle en panne ?
-- [ ] seulement si quelqu'un part trop court : `Fill for the race`, et toutes
-      finissent-elles sans s'arrêter ?
+- [ ] sur la grille d'une longue course, 50 L à bord : « No refuelling: … » se
+      lit-il, dans le menu des réglages puis sur la grille ? peut-on encore
+      faire le plein ?
+- [ ] `Dump cars` juste après le départ : l'essence de chaque IA vaut-elle
+      tours × consommation × taux, plus 10 % (141 L pour la V12-R, 35 tours au
+      Red Bull Ring à ×2) ?
+- [ ] laisser courir au-delà du tour 10 : aucune IA ne rentre d'elle-même pour
+      de l'essence, aucune ne tombe en panne ;
 - [ ] une IA appelée avec `Tyres in box` : gomme changée, essence inchangée à
       la sortie ;
 - [ ] le joueur seul en piste : son aileron s'ouvre-t-il à chaque tour, sans
