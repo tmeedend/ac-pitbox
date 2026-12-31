@@ -44,6 +44,7 @@ colonne « Essai » renvoie au tableau ci-dessous, qui les donne tous. **Un
 | **J** | 2026-12-30 | 0.3.2-preview2 (4305) | la même, autopilote | Monza de Kunos (`monza`) | course de 26 tours (6 voitures) : E9 et le début de E10, quittée au tour 5 |
 | **K** | 2026-12-30 | 0.3.2-preview2 (4305) | la même | Monza de Kunos (`monza`) | course (6 voitures) : E10, quittée à 275 s ; voiture de sécurité dehors dès 40 s, le joueur étant resté sur la grille |
 | **L** | 2026-12-31 | 0.3.2-preview2 (4305) | la même | Monza de Kunos (`monza`), météo `sol_31_light_drizzle`, 6 °C, toutes les voitures en slicks | course (6 voitures) : suite de E10, le joueur a roulé puis est rentré à 254 s |
+| **M** | 2026-12-31 | 0.3.2-preview2 (4305) | Formula Hybrid V12-R (`rss_formula_hybrid_v12-r`) | Red Bull Ring (`fn_redbullring`, `layout_gp`), temps clair | course de 35 tours, 8 voitures, essence et usure ×2 : E11, course A, quittée après deux tours |
 
 Ce que les notes ne disaient pas a été retrouvé le 2026-12-30 dans les
 journaux de l'arbitre (qui portent le numéro de CSP), le journal des
@@ -162,7 +163,10 @@ et la séance sont « non noté », sauf mention.
 
 | Constat | Origine | Essai | Confiance | Règle |
 | --- | --- | --- | --- | --- |
-| au départ, sans rien régler, 50 L pour le joueur (la valeur par défaut) et environ 38,8 L pour les IA : le jeu choisit l'essence des IA | vu | A | ✅ | ne pas supposer la même essence pour tous. D'après la distance ? on ne sait pas (E11) |
+| au départ, sans rien régler, 50 L pour le joueur (la valeur par défaut) et environ 38,8 L pour les IA : le jeu choisit l'essence des IA | vu | A | ✅ | ne pas supposer la même essence pour tous |
+| le jeu ne donne pas aux IA de quoi finir une longue course : pour 35 tours, 28,3, 32,3 ou 36,4 L, soit 7, 8 ou 9 fois 4,04 L. C'est la consommation par tour écrite dans `log.txt` (« Using fuel per lap 1.836715 »), fois le taux ×2, fois 1,1 (déduit) | vu | 2026-12-31, essai M | ✅ | brûlé : environ 3,5 L au tour par IA, 4,6 L par le joueur ; panne sèche vers le tour 8 à 10 pour elles, 11 pour lui et ses 50 L. Il leur faudrait environ 120 L, à lui 160 L pour un réservoir de 145 |
+| `car.fuelPerLap` peut rester à 0 après deux tours de course, pour toutes les voitures | vu | 2026-12-31, essai M | ✅ | ne pas compter dessus : mesurer l'essence brûlée d'un passage de la ligne à l'autre. `Fill for the race` ne touche alors personne |
+| une voiture de 2026 peut n'avoir aucun programme de MGU-K (`mgukDeliveryCount` à 0) | vu | 2026-12-31, essai M | ✅ | `Delivery +1` n'y est pas proposé |
 | au départ, trois IA sur quatre n'ont pas la même gomme que le joueur | vu | A | ✅ | lire la gomme de chaque voiture, jamais celle du joueur pour toutes |
 
 ### Les IA
