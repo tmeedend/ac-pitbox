@@ -227,6 +227,11 @@ impl Launches<'_> {
         // A race already run is past warning.
         let run = |rank: usize| self.lines.iter().any(|r| r.round_id == round.id && r.session == rank);
         if !detail.sessions.iter().any(|&(k, rank)| k.is_race() && run(rank)) {
+            let mut setup = setup.clone();
+            issues.extend(
+                self.thirsts
+                    .fit_tank(self.champ, self.ruleset, round, &detail, &mut setup),
+            );
             let minutes = estimated_race(&preview.timeline, preview.open_length);
             issues.extend(
                 self.thirsts

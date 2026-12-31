@@ -1,6 +1,7 @@
 //! A car short of fuel, said before the race (DISC§12.3): the consumption the
 //! car's own files give against the allocation its season holds it to, over
-//! the race planned. Said, never corrected.
+//! the race planned. Said, never corrected. And the consumption brought, at the
+//! launch, to what a full tank lasts where refuelling is banned (DISC§6).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -128,6 +129,78 @@ impl<'a> Thirsts<'a> {
     }
 }
 
+/// More than the race takes, as the referee's app fills the AI (`fillAI`): the
+/// game's average is some percent under what a race burns (13.4 L a lap for
+/// 12.9, seen in the game).
+const MARGIN: f64 = 1.1;
+
+impl Thirsts<'_> {
+    /// Without refuelling, a full tank is all a car has: the consumption rate of
+    /// `setup` lowered to what the thirstiest car's lasts the race on, and that
+    /// car said; `None`, nothing to lower. A rate that follows the clock is a
+    /// whole number, rounded up, which alone asks more than the real race. A
+    /// season with an allocation keeps its rate: running short is its rule.
+    pub fn fit_tank(
+        &self,
+        champ: &Championship,
+        ruleset: &Ruleset,
+        round: &Round,
+        detail: &LaunchDetail,
+        setup: &mut RaceSetup,
+    ) -> Option<ChampionshipIssue> {
+        let &(_, race) = detail.sessions.iter().find(|(k, _)| k.is_race())?;
+        let sanctions = super::referee::sanctions_of(ruleset, champ, detail, None);
+        if !sanctions.refuelling_banned || sanctions.fuel.is_some() {
+            return None;
+        }
+        let km = self.lap_km(round)? * f64::from(setup.laps);
+        let (car, most) = detail
+            .entries
+            .iter()
+            .filter_map(|id| {
+                let car = &champ.entries.iter().find(|e| e.id == *id)?.car_id;
+                let t = self.of(car)??;
+                Some((car, t.tank? * t.km_per_litre / (km * MARGIN)))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))?;
+        let rate = crate::quickdrive::applied_rates(setup).1 / 100.0;
+        if rate <= most {
+            return None;
+        }
+        setup.fuel_rate = (f64::from(setup.fuel_rate) * most / rate) as u32;
+        let name = self.lib.car_label(car).map_or_else(|| car.clone(), |c| c.name);
+        Some(
+            ChampionshipIssue::new(IssueCode::FuelRateLowered, Severity::Info)
+                .round(&round.id)
+                .at_session(race)
+                .subject(&name),
+        )
+    }
+}
+
+/// [`Thirsts::fit_tank`] on the setup of round `round` as the launch sends it.
+pub fn fit_fuel_to_tank(
+    conn: &Connection,
+    cfg: &AppConfig,
+    champ: &Championship,
+    ruleset: &Ruleset,
+    round: usize,
+    detail: &LaunchDetail,
+    setup: &mut serde_json::Value,
+) {
+    let mut read: RaceSetup = match serde_json::from_value(setup.clone()) {
+        Ok(read) => read,
+        Err(e) => {
+            log::warn!("fuel consumption left as set, the setup does not read: {e}");
+            return;
+        }
+    };
+    let lowered = Thirsts::new(conn, cfg).fit_tank(champ, ruleset, &champ.rounds[round], detail, &mut read);
+    if lowered.is_some() {
+        setup["fuel_rate"] = read.fuel_rate.into();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,10 +226,22 @@ mod tests {
         }
     }
 
-    /// The fuel issues of Monaco 1986 (260 km written, 195 L), over `laps` of
+    /// The issues of Monaco 1986 (260 km written, 195 L), over `laps` of
     /// a 3.337 km lap at `rate` percent of the real consumption: the player
     /// in the first of `cars`, the AI in the others.
-    fn issues(cars: &[(&str, Option<f64>)], laps: u32, rate: u32, year: u16) -> Vec<(IssueCode, String, Option<u32>)> {
+    fn all_issues(cars: &[(&str, Option<f64>)], laps: u32, rate: u32, year: u16) -> Vec<ChampionshipIssue> {
+        with_season(cars, laps, rate, year, |conn, places, champ, ruleset| {
+            super::super::draft_issues(conn, places, champ, ruleset).0
+        })
+    }
+
+    fn with_season<T>(
+        cars: &[(&str, Option<f64>)],
+        laps: u32,
+        rate: u32,
+        year: u16,
+        read: impl FnOnce(&Connection, &super::super::Places, &Championship, &Ruleset) -> T,
+    ) -> T {
         let base = temp_dir("fuel-short");
         let ac = base.join("ac");
         for (id, km_per_litre) in cars {
@@ -190,8 +275,12 @@ mod tests {
             cfg: &cfg,
             config_dir: &base,
         };
-        super::super::draft_issues(&conn, &places, &champ, &ruleset)
-            .0
+        read(&conn, &places, &champ, &ruleset)
+    }
+
+    /// Those of fuel, as `(code, car, lap)`.
+    fn issues(cars: &[(&str, Option<f64>)], laps: u32, rate: u32, year: u16) -> Vec<(IssueCode, String, Option<u32>)> {
+        all_issues(cars, laps, rate, year)
             .into_iter()
             .filter(|i| {
                 matches!(
@@ -234,6 +323,69 @@ mod tests {
             issues(&[("thirsty", Some(1.0)), ("lotus", Some(1.8205))], 78, 100, 1986),
             [(IssueCode::FuelShortPlayer, "The thirsty".to_string(), Some(59))],
             "the player told of their own car"
+        );
+    }
+
+    /// The user's race of 2026-12-31: 147 L to burn for a 133 L tank. 1991, no
+    /// refuelling and no allocation: Monaco's 78 laps are 260 km, 195 L last them
+    /// up to 1.21 times the consumption at 1.8 km/L.
+    #[test]
+    fn without_refuelling_the_consumption_is_lowered_to_what_the_tank_lasts() {
+        let lowered = |cars: &[(&str, Option<f64>)], laps, rate, year| {
+            with_season(cars, laps, rate, year, |conn, places, champ, ruleset| {
+                let (setup, detail) =
+                    super::super::launch::build_setup(champ, &[], &[], ruleset, 0, 0, serde_json::json!({}), &|_| None)
+                        .unwrap();
+                let mut setup: RaceSetup = serde_json::from_value(setup).unwrap();
+                let issue =
+                    Thirsts::new(conn, places.cfg).fit_tank(champ, ruleset, &champ.rounds[0], &detail, &mut setup);
+                (setup.fuel_rate, issue.and_then(|i| i.subject))
+            })
+        };
+        let cars = [("lotus", Some(1.8205)), ("thirsty", Some(1.2)), ("mute", None)];
+        assert_eq!(
+            lowered(&cars, 78, 100, 1991),
+            (81, Some("The thirsty".into())),
+            "the thirstiest car sets it"
+        );
+        assert_eq!(
+            lowered(&cars, 11, 700, 1991),
+            (579, Some("The thirsty".into())),
+            "a short race at x7"
+        );
+        assert_eq!(
+            lowered(&cars[..1], 78, 100, 1991),
+            (100, None),
+            "a tank that lasts: untouched"
+        );
+        assert_eq!(
+            lowered(&cars[2..], 78, 100, 1991),
+            (100, None),
+            "a consumption unknown: untouched"
+        );
+        assert_eq!(
+            lowered(&cars, 78, 100, 1986),
+            (100, None),
+            "an allocation is the season's rule"
+        );
+        assert_eq!(lowered(&cars, 78, 100, 1998), (100, None), "refuelling allowed");
+        with_season(&cars, 78, 100, 1991, |conn, places, champ, ruleset| {
+            let (mut sent, detail) =
+                super::super::launch::build_setup(champ, &[], &[], ruleset, 0, 0, serde_json::json!({}), &|_| None)
+                    .unwrap();
+            fit_fuel_to_tank(conn, places.cfg, champ, ruleset, 0, &detail, &mut sent);
+            assert_eq!(sent["fuel_rate"], 81, "in the setup sent to the game");
+        });
+        let said = |rate| {
+            all_issues(&cars, 78, rate, 1991)
+                .iter()
+                .filter(|i| i.code == IssueCode::FuelRateLowered)
+                .count()
+        };
+        assert_eq!(
+            (said(100), said(50)),
+            (1, 0),
+            "said before the race, where it is lowered"
         );
     }
 

@@ -95,6 +95,9 @@ pub enum IssueCode {
     /// A car held to an allocation whose files do not give its consumption:
     /// to watch; its name in `subject`.
     FuelUnknown,
+    /// Without refuelling (DISC§6), a full tank does not last the race at the
+    /// consumption set: lowered at the launch; the car's name in `subject`.
+    FuelRateLowered,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }

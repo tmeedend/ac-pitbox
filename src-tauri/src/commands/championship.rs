@@ -431,11 +431,12 @@ pub async fn championship_launch_setup(
             .iter()
             .position(|r| r.id == round_id)
             .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-        let (setup, detail) =
+        let (mut setup, detail) =
             launch::build_setup(&classed, &results, &penalties, &ruleset, round, first, base, &|id| {
                 let ac = cfg.ac_install_path.as_deref()?;
                 crate::weather::plans::find_plan(&config_dir, ac, id)
             })?;
+        championship::fit_fuel_to_tank(conn, cfg, &classed, &ruleset, round, &detail, &mut setup);
         if champ.state == ChampionshipState::Draft {
             crate::overlay::set_championship_state(conn, &champ.id, ChampionshipState::Active, &championship::now())
                 .map_err(db_err)?;
