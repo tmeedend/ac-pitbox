@@ -417,7 +417,8 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Une IA arrêtée sur la piste : voiture de sécurité ; après une minute, l’IA est retirée et la course repart un tour plus tard.
 - [ ] Course sans ravitaillement (Grand Prix depuis 2010), 50 L à bord pour 35 tours : « No refuelling: 50 L on board, at least … L to finish » sur la grille ; rien si le plein suffit.
 - [ ] La même course : aucune IA ne rentre pour de l’essence, aucune ne tombe en panne avant l’arrivée.
-- [ ] Grand Prix 2026, 10 tours sur le sec : chaque IA rentre une fois entre le 4e et le 8e tour, pas toutes ensemble, et repart avec une autre gomme sèche, sans essence ajoutée. Sous la pluie, aucune n’est appelée.
+- [ ] Grand Prix 2026, 10 tours sur le sec : chaque IA rentre une fois entre le 4e et le 8e tour, pas toutes ensemble, et repart avec une autre gomme sèche, sans essence ajoutée. Sous la pluie, aucune n’est appelée. Usure ×5 : celles en gomme tendre rentrent plus tôt.
+- [ ] La même course, la caméra sur une IA qui ne s’est pas arrêtée : la direction de course montre « 2ND COMPOUND DUE », et plus rien après son arrêt.
 - [ ] Grand Prix 1986 (195 L par voiture, sans ravitaillement) : au départ, aucune IA n’a plus de 195 L.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.

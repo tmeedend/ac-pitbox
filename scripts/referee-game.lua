@@ -218,6 +218,7 @@ local function newCar(i, c)
     fuelPerLap = c.fuelPerLap or 0,
     -- `KM_PER_LITER` of its `fuel_cons.ini`; absent, the car has no such file.
     kmPerLitre = c.kmPerLitre,
+    wearCurve = c.wearCurve,
     -- The names of its tyre sets, short and long: `{ 'S', 'Soft' }` each.
     tyres = c.tyres or { { 'M', 'Medium' } },
     gear = 1,
@@ -345,7 +346,14 @@ local function game(path, job, opts)
     end,
     INIConfig = {
       carData = function(i)
-        return { get = function(_, _, _, default) return w.cars[i].kmPerLitre or default end }
+        return {
+          get = function(_, _, _, default) return w.cars[i].kmPerLitre or default end,
+          -- `wearCurve`: the percent of grip of a tyre by its kilometres.
+          tryGetLut = function()
+            local curve = w.cars[i].wearCurve
+            return curve and { get = function(_, km) return curve(km) end }
+          end,
+        }
       end,
     },
     getMGUKDeliveryName = function(_, k) return 'Program ' .. k end,

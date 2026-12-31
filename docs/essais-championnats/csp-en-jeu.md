@@ -46,6 +46,7 @@ colonne « Essai » renvoie au tableau ci-dessous, qui les donne tous. **Un
 | **L** | 2026-12-31 | 0.3.2-preview2 (4305) | la même | Monza de Kunos (`monza`), météo `sol_31_light_drizzle`, 6 °C, toutes les voitures en slicks | course (6 voitures) : suite de E10, le joueur a roulé puis est rentré à 254 s |
 | **M** | 2026-12-31 | 0.3.2-preview2 (4305) | Formula Hybrid V12-R (`rss_formula_hybrid_v12-r`) | Red Bull Ring (`fn_redbullring`, `layout_gp`), temps clair | course de 35 tours, 8 voitures, essence et usure ×2 : E11, course A, quittée après deux tours |
 | **N** | 2026-12-31 | 0.3.2-preview2 (4305) | la même | la même piste | la même course, l'essence des IA complétée par l'app : quittée vers le tour 12 des IA, joueur en autopilote |
+| **O** | 2026-12-31 | 0.3.2-preview2 (4305) | RSS Formula Hybrid X 2026 (`rss_formula_hybrid_x_2026`) pour tous | Red Bull Ring (`fn_redbullring`, `layout_gp`), sec | course de 11 tours, 5 IA, essence ×7, usure ×5 : suite de E11 |
 
 Ce que les notes ne disaient pas a été retrouvé le 2026-12-30 dans les
 journaux de l'arbitre (qui portent le numéro de CSP), le journal des
@@ -176,6 +177,8 @@ et la séance sont « non noté », sauf mention.
 | CSP crée un pneu pluie (« Rain ») aux voitures qui n'en ont pas, à partir d'une de leurs gommes ; une voiture qui a déjà le sien garde le sien seul | déduit (documentation d'acstuff, page « Tyre types », qui se dit peut-être périmée ; textes présents dans la version installée : « Creating rain tyres from », « Existing rain-enabled tire found ») | CSP 0.3.2-preview2 (4305) | ❓ | jamais vu en jeu (E12). Sur 447 voitures installées, 404 n'ont pas de pneu pluie à elles : l'alerte « pas de pneu pluie » serait fausse presque partout |
 | CSP reconnaît le pneu pluie d'une voiture à son nom, ou à `TYPE_HINT=RAIN` dans `tyres.ini` ; un nom inconnu vaut un slick. Pour la V12-R : « Existing rain-enabled tire found (Wet, W) », cinq slicks | vu (journal de CSP) | 2026-12-31, essai N | ✅ | rien à créer pour cette voiture |
 | CSP monte lui-même les pneus pluie avant de prendre le volant (`AUTOSELECT_RAIN_TYRES=1`, `rain_fx.ini`, le réglage par défaut) ; en course, il décide pour chaque IA de rentrer ou non (« got caught in the rain with no rain tyres », « decides not to go and change tyres ») | déduit (textes de la version installée) | CSP 0.3.2-preview2 (4305) | ❓ | à voir en jeu (E12) avant d'écrire quoi que ce soit : `physics.setAIRainTyres` remplacerait ce choix |
+| une course peut demander plus que le réservoir : 11 tours à ×7 brûlent 13,4 L au tour, soit 147 L, pour un réservoir de 133 L | vu | 2026-12-31, essai O | ✅ | l'avertissement de la grille disait vrai. Le multiplicateur de temps est arrondi à l'entier (15 % de la distance = ×6,67, donc ×7), et l'essence le suit |
+| une voiture renvoyée d'un coup à son stand a déjà le plein à la première image où elle y est (11,72 puis 48,58 L) | vu | 2026-12-31, essai O | ✅ | l'essence d'avant l'arrêt se lit à l'image d'avant, sinon le plein interdit reste à bord |
 | au départ, trois IA sur quatre n'ont pas la même gomme que le joueur | vu | A | ✅ | lire la gomme de chaque voiture, jamais celle du joueur pour toutes |
 
 ### Les IA
@@ -189,6 +192,10 @@ et la séance sont « non noté », sauf mention.
 
 | Constat | Origine | Essai | Confiance | Règle |
 | --- | --- | --- | --- | --- |
+| les IA passent à 84–89 km/h dans une voie limitée à 80, le joueur aussi (87–90), à l'arrêt comme en passant | vu | 2026-12-31, essai O | ✅ | elles sont pénalisées sans y être pour rien |
+| `setAIPitStopRequest(i, true)` demandé à l'image où l'IA sort de la voie des stands la renvoie d'un coup à son stand | vu | 2026-12-31, essai O (trois fois sur trois) | ✅ | attendre qu'elle ait quitté les stands |
+| `setMGUKDelivery(1, 3)` demandé trois fois, chaque fois depuis le programme 2 | vu | 2026-12-31, essai O | ❓ | l'IA revient au programme 2, ou n'en change pas ; les programmes : No deploy, Low, Balanced, High, Qualy, Override |
+| à l'arrêt pour la deuxième gomme, l'IA garde celle qu'on lui met et repart en 5 s | vu | 2026-12-31, essai O (trois IA) | ✅ | |
 | le joueur peut être au menu du stand au début d'une séance : un délai compté depuis ce début le prend encore au garage | vu | D5 | ❓ | sous réserve du contact (piège de méthode) |
 | un faux départ est renvoyé au stand (~17 s) ou puni d'un drive-through ; une coupe ralentit la voiture | rapporté (témoignages, source non notée) | — | ❓ | à voir avant de s'y fier |
 | la vitesse dans la voie des stands n'est sanctionnée qu'en ligne | rapporté (source non notée) | — | ❓ | Pit Box la juge lui-même |

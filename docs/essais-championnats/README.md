@@ -308,11 +308,15 @@ demandé à la main.
       Red Bull Ring à ×2) ? Oui, 141,37 L (essai N).
 - [x] laisser courir au-delà du tour 10 : aucune IA ne rentre d'elle-même pour
       de l'essence, aucune ne tombe en panne (essai N, douze tours) ;
-- [ ] sans toucher à un bouton, chaque IA rentre-t-elle une fois, entre le 4e
+- [x] sans toucher à un bouton, chaque IA rentre-t-elle une fois, entre le 4e
       et le 8e tour, et repart-elle avec une autre gomme ? pas toutes au même
-      tour ? `Dump cars` avant et après : gomme changée, essence inchangée ;
-- [ ] le joueur seul en piste : son aileron s'ouvre-t-il à chaque tour, sans
-      voiture devant ? dès le premier tour ? les IA ouvrent-elles le leur ?
+      tour ? `Dump cars` avant et après : gomme changée, essence inchangée ; Oui (essai O), sauf l'essence
+      quand une pénalité suit aussitôt l'arrêt ;
+- [ ] usure ×5 : une IA en gomme tendre rentre-t-elle avant d'avoir les pneus
+      détruits ? `Dump cars` : que valent `km`, `wear` et `grip` ?
+- [x] le joueur seul en piste : son aileron s'ouvre-t-il à chaque tour, sans
+      voiture devant ? dès le premier tour ? les IA ouvrent-elles le leur ? Oui
+      pour tous (essai O).
 - [ ] `Delivery +1` : quel programme correspond au mode dépassement ? l'IA y
       reste-t-elle, ou la voiture le refuse-t-elle ?
 - [ ] « Call the safety car » : retardés, relance, **toutes** les IA reprennent
@@ -349,3 +353,4 @@ Une ligne par passage : la date, le commit, et pour chaque essai ✅, ❌ ou ➖
 | 2026-12-31 | `cb2e169f` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ➖ | Monza sous la bruine, essai L. `Hold: wait` tient 205 s, `Release` la fait repartir. `80 km/h` et `Call` pas faits : trois IA sur cinq sont sorties de la piste au premier tour et ont fini au stand. **À refaire sur piste sèche** |
 | 2026-12-31 | `cb2e169f` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ⚠️ | Red Bull Ring, essai M, course A : 35 tours, essence ×2. Tout le monde part trop court. Reste à voir ce que font les IA quand l'essence manque, et toute la course B, avec la Formula Hybrid X 2026 (la V12-R n'a pas de programme de MGU-K) |
 | 2026-12-31 | `bcbd60e1` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ⚠️ | Red Bull Ring, essai N, course A rejouée : les IA partent avec 141 L et ne rentrent pas pour de l'essence en douze tours. Voiture de sécurité virtuelle pour une IA arrêtée sur la piste, IA ralenties puis relâchées au vert. Deux IA et le joueur renvoyés à leur stand par le jeu. Reste la course B |
+| 2026-12-31 | `d536c7b1` | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ⚠️ | Red Bull Ring, essai O, course B, 11 tours, essence ×7, usure ×5. Les trois IA restantes changent de gomme aux tours 6, 8 et 9 ; pneus trop usés avant. Excès de vitesse au stand pour toutes, puis plein interdit gardé. Deux IA perdues au premier virage |

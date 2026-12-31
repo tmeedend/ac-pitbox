@@ -257,7 +257,8 @@ local function owedItems(i, s)
     add(string.format('STOP %d/%d DUE', s.inside, stop.count or 1), C.warnText)
   end
   -- Not a penalty yet: what disqualifies the player at the finish unless done.
-  if i == 0 and app.compoundsOwed and app.compoundsOwed() then
+  -- Nor does it cost an AI anything: shown while it still has to stop.
+  if app.compoundsOwed and app.compoundsOwed(i) and (i == 0 or not over) then
     if over then add('2ND COMPOUND MISSED', C.badText) else add('2ND COMPOUND DUE', C.warnText) end
   end
   -- A crew's relay: the stint's time left, who takes the wheel next.

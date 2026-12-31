@@ -100,11 +100,20 @@ l'arrêt pour la deuxième gomme sont écrits.
       que la voiture annonce (4,6 L au tour contre 3,7 à l'essai M) :
       l'avertissement donne un minimum. `Fill for the race` (`probes.lua`) ne
       sert plus à rien, à retirer après E11.
-- [ ] **L'arrêt des IA pour la deuxième gomme sèche** (DISC§6) : écrit le
-      2026-12-31 (`tyres.lua`), au banc seulement ; à voir dans E11. Les
-      équipes n'ont pas encore de vraie stratégie : la gomme suivante de la
-      liste, à un tour tiré de la place de la voiture. Une IA qui ne
+- [ ] **L'arrêt des IA pour la deuxième gomme sèche** (DISC§6) : vu en jeu
+      (essai O). L'arrêt avancé sur pneus usés est au banc seulement. Pas de
+      vraie stratégie : la gomme suivante de la liste, à un tour tiré de la
+      place de la voiture. **Reste l'undercut** : rentrer avant la voiture
+      suivie de près, et sa réponse, au lot 2. Une IA qui ne
       s'arrêterait pas n'est pas punie.
+- [ ] **Trois défauts vus à l'essai O**, à trancher ensemble : l'essence ×7
+      dépasse le réservoir de la voiture de 2026 ; une IA (et l'autopilote) entre
+      trop vite au stand et reçoit un drive-through ; appelée aussitôt, elle est
+      renvoyée d'un coup au stand et garde le plein interdit. Corriger le
+      dernier sans le premier ferait tomber les IA en panne.
+- [ ] **Les accrochages du départ** : agressivité déjà à 0 ;
+      `physics.setAICaution` (distance gardée derrière la voiture de devant)
+      à essayer pendant le premier tour.
 - [ ] **Les pneus pluie** : E12 d'abord. Si CSP en crée bien aux voitures qui
       n'en ont pas, aucune alerte à écrire ; sinon, avertir dans l'assistant et
       avant la séance.

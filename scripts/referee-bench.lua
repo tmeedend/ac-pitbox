@@ -1372,7 +1372,7 @@ case('the cars dumped, even where the physics is refused', function()
   window(windowTest, 'Dump cars')
   check(#w.log == 4, 'the game, then a line per car: ' .. #w.log)
   check(traced(w, 'csp=0.3.0 (3000) track=a_track physics.allowed=false') == 1, 'the game')
-  check(traced(w, 'car=1 model=a_car tyres=[0:S/Soft (S), 1:W/Wet (W), 2:H/Hard (H)] fitted=0 fuel=30 maxFuel=100 '
+  check(traced(w, 'car=1 model=a_car tyres=[0:S/Soft (S), 1:W/Wet (W), 2:H/Hard (H)] fitted=0 km=10 wear=nil grip=nil fuel=30 maxFuel=100 '
     .. 'fuelPerLap=12 lapsLeft=10') == 1, 'its tyres and its fuel')
   check(traced(w, 'programs=[0:Program 0, 1:Program 1, 2:Program 2, 3:Program 3]') == 1, 'its programs, named')
 end)
@@ -2203,6 +2203,54 @@ case('no AI is called for a compound it does not owe or cannot fit', function()
   free.start()
   free.frame(function() free.cars[1].lapCount = 6 end)
   same(free.calledWith('setAIPitStopRequest', 1), {}, 'no such rule')
+end)
+
+-- The user's race, 2026-12-31: called on lap 8, its ultrasofts were worn out
+-- two laps before.
+case('an AI on worn tyres comes in before its share of the race', function()
+  local function one(km)
+    local w = twoCompounds({}, { {}, { tyres = DRY_AND_WET, wearCurve = function(at) return 100 - at end } })
+    for k = 0, 3 do w.cars[1].wheels[k].tyreVirtualKM = 1 end
+    w.cars[1].wheels[2].tyreVirtualKM = km
+    return w.lapsCalled(1, 1, 3)
+  end
+  same(one(4), {}, 'some grip lost: not yet')
+  same(one(6), { 1, 2, 3 }, 'one worn tyre is enough')
+end)
+
+case('an AI that owes no compound stops again only if new tyres win the stop back', function()
+  local w = twoCompounds({}, { {}, { tyres = DRY_AND_WET, wearCurve = function(at) return 100 - at end } })
+  local car = w.cars[1]
+  local function wear(km) for k = 0, 3 do car.wheels[k].tyreVirtualKM = km end end
+  car.bestLapTimeMs = 100000
+  wear(0)
+  w.stop(1, 20, 20)
+  check(#w.calledWith('setAITyres', 1) == 1, 'the second compound fitted')
+  -- The bench fits nothing by itself.
+  car.compoundIndex = 1
+  w.stop(1, 20, 20)
+  check(w.events('pit_stop', 1)[2].compound_after == 1, 'on its second compound')
+  local fitted = #w.calledWith('setAITyres', 1)
+  wear(10)
+  same(w.lapsCalled(1, 5, 9), {}, '5 s a lap over four laps: not worth 30 s')
+  wear(20)
+  same(w.lapsCalled(1, 5, 5), { 5 }, '10 s a lap: worth it')
+  -- The game's new tyres.
+  wear(0)
+  w.stop(1, 20, 20)
+  check(#w.calledWith('setAITyres', 1) == fitted + 1, 'new tyres at that stop')
+  w.stop(1, 20, 20)
+  check(#w.calledWith('setAITyres', 1) == fitted + 1, 'none at a stop made for something else')
+end)
+
+case('race control shows the second compound an AI still owes, and no miss at the line', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { two_dry_compounds = true } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  w.frame(function() w.sim.focusedCar = 1 end)
+  check(window(windowRace):find('2ND COMPOUND DUE', 1, true) ~= nil, 'due, the camera on it')
+  w.frame(function() w.cars[1].isRaceFinished = true end)
+  check(window(windowRace):find('2ND COMPOUND', 1, true) == nil, 'no sanction for an AI: none said')
 end)
 
 case('a race on time calls the AIs by the time run', function()

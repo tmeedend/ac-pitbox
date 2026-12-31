@@ -191,9 +191,11 @@ local function dumpCars()
       for k = 0, (car.mgukDeliveryCount or 0) - 1 do
         programs[#programs + 1] = k .. ':' .. tostring(ac.getMGUKDeliveryName(i, k))
       end
-      trace(i, string.format('model=%s tyres=[%s] fitted=%d fuel=%s maxFuel=%s fuelPerLap=%s lapsLeft=%s '
+      trace(i, string.format('model=%s tyres=[%s] fitted=%d km=%s wear=%s grip=%s fuel=%s maxFuel=%s fuelPerLap=%s lapsLeft=%s '
         .. 'drsPresent=%s drsAvailable=%s drsActive=%s mgukDelivery=%s mgukDeliveryCount=%s programs=[%s]',
-        tostring(ac.getCarID(i)), table.concat(tyres, ', '), car.compoundIndex, shown(car.fuel), shown(car.maxFuel),
+        tostring(ac.getCarID(i)), table.concat(tyres, ', '), car.compoundIndex,
+        shown(car.wheels[0].tyreVirtualKM), shown(car.wheels[0].tyreWear), shown(tyreSets.gripOf(i, car)),
+        shown(car.fuel), shown(car.maxFuel),
         shown(car.fuelPerLap), tostring(lapsLeft(car)), tostring(car.drsPresent), tostring(car.drsAvailable),
         tostring(car.drsActive), tostring(car.mgukDelivery), tostring(car.mgukDeliveryCount),
         table.concat(programs, ', ')))

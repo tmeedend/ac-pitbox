@@ -1348,6 +1348,7 @@ probes.install({ tyreKms = stops.tyreKms })
 tyreSets.install({
   rules = rules,
   compoundsOwed = compoundsOwed,
+  wet = function() return wetNoted end,
   sinceStart = sinceStart,
   formationLaps = formationLaps,
   pitRoad = pacing.pitRoad,
@@ -1450,8 +1451,8 @@ windows.install({
     if laps > 0 then left = math.min(left, laps - car.lapCount) end
     return math.max(1, left)
   end,
-  compoundsOwed = function()
-    local s = was[0]
+  compoundsOwed = function(i)
+    local s = was[i]
     return s ~= nil and isRace() and compoundsOwed(s)
   end,
   -- Whether Pit Box will disqualify car `i` from the race, as far as the app
