@@ -8,6 +8,8 @@
 -- Pit Box reads back. A line per button, then a line per change of each AI a
 -- button has aimed at.
 
+local tyreSets = require('tyres')
+
 local M = {}
 
 local sim = ac.getSim()
@@ -17,9 +19,6 @@ local STOPPED_KMH = 2
 local FUEL_STEP_L = 0.5
 -- The window's width in characters: a longer line is whole in the log.
 local SHOWN = 50
--- More tyre sets than any car has: what CSP answers past the last one is not
--- documented.
-local MOST_TYRES = 16
 
 -- The referee's own reading of the four tyres' kilometres (`install`).
 local tyreKms
@@ -54,40 +53,6 @@ local function trace(i, text)
   ac.log(TAG .. line)
   lines[#lines + 1] = line
   if #lines > 3 then table.remove(lines, 1) end
-end
-
--- The tyre sets of a car: `{ index, short, long }`, up to the first one CSP
--- does not name, or names again.
-local function tyresOf(i)
-  local list, seen = {}, {}
-  for k = 0, MOST_TYRES - 1 do
-    local short, long = ac.getTyresName(i, k), ac.getTyresLongName(i, k)
-    local key = (short or '') .. '|' .. (long or '')
-    if key == '|' or seen[key] then break end
-    seen[key] = true
-    list[#list + 1] = { index = k, short = short or '', long = long or '' }
-  end
-  return list
-end
-
-local WET_SHORT = { w = true, wet = true, i = true, int = true, inter = true }
-local function isDry(tyre)
-  local long = tyre.long:lower()
-  return not (WET_SHORT[tyre.short:lower()] or long:find('wet') or long:find('rain') or long:find('inter'))
-end
-
--- The dry set after the one fitted, back to the first past the last; nil when
--- the car has no other.
-local function nextDry(i)
-  local fitted = ac.getCar(i).compoundIndex
-  local first, after
-  for _, tyre in ipairs(tyresOf(i)) do
-    if tyre.index ~= fitted and isDry(tyre) then
-      first = first or tyre.index
-      if tyre.index > fitted then after = after or tyre.index end
-    end
-  end
-  return after or first
 end
 
 local function stateOf(car)
@@ -198,7 +163,7 @@ function M.update()
       watch(i, car, was)
       if tyresArmed[i] and car.isInPit and car.speedKmh < STOPPED_KMH then
         tyresArmed[i] = nil
-        press('Tyres in box', i, { 'setAITyres', i, nextDry(i) })
+        press('Tyres in box', i, { 'setAITyres', i, tyreSets.nextDry(i) })
       end
       if cancelArmed[i] and left then
         cancelArmed[i] = nil
@@ -222,7 +187,7 @@ local function dumpCars()
     local car = ac.getCar(i)
     if car and car.isConnected then
       local tyres, programs = {}, {}
-      for _, t in ipairs(tyresOf(i)) do tyres[#tyres + 1] = t.index .. ':' .. t.short .. '/' .. t.long end
+      for _, t in ipairs(tyreSets.of(i)) do tyres[#tyres + 1] = t.index .. ':' .. t.short .. '/' .. t.long end
       for k = 0, (car.mgukDeliveryCount or 0) - 1 do
         programs[#programs + 1] = k .. ':' .. tostring(ac.getMGUKDeliveryName(i, k))
       end
@@ -270,7 +235,7 @@ end
 local function pits(i)
   if ui.button('Call') then press('Call', i, { 'setAIPitStopRequest', i, true }) end
   if ui.button('Cancel') then press('Cancel', i, { 'setAIPitStopRequest', i, false }) end
-  local dry = nextDry(i)
+  local dry = tyreSets.nextDry(i)
   if dry and ui.button('Tyres now') then press('Tyres now', i, { 'setAITyres', i, dry }) end
   if dry and ui.button(tyresArmed[i] and 'Tyres in box: armed' or 'Tyres in box') then
     tyresArmed[i] = true
