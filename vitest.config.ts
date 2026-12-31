@@ -22,7 +22,7 @@ export default defineConfig({
   test: {
     // A stylesheet imported `?raw` is empty without it (`bannerContrast.test.ts`).
     css: true,
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
     environment: "node",
   },
 });

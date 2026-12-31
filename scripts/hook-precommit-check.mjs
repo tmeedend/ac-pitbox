@@ -29,8 +29,11 @@ process.stdin.on("end", () => {
     process.exit(0);
   }
   // Anywhere in the command line: `git add -A && git commit -m …` must match
-  // as much as a bare `git commit`.
-  if (!/\bgit\s+(?:-C\s+\S+\s+)?commit\b/.test(command)) process.exit(0);
+  // as much as a bare `git commit`. Git's own options may stand between the
+  // two words: commits written `git -c gc.auto=0 commit` once went unchecked.
+  const value = `(?:"[^"]*"|'[^']*'|[^\\s"'])+`;
+  const option = `(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env))\\s+${value}|-${value}`;
+  if (!new RegExp(`\\bgit(?:\\.exe)?"?\\s+(?:(?:${option})\\s+)*commit(?![\\w-])`).test(command)) process.exit(0);
 
   const cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
   try {
