@@ -308,8 +308,9 @@ demandé à la main.
       Red Bull Ring à ×2) ? Oui, 141,37 L (essai N).
 - [x] laisser courir au-delà du tour 10 : aucune IA ne rentre d'elle-même pour
       de l'essence, aucune ne tombe en panne (essai N, douze tours) ;
-- [ ] une IA appelée avec `Tyres in box` : gomme changée, essence inchangée à
-      la sortie ;
+- [ ] sans toucher à un bouton, chaque IA rentre-t-elle une fois, entre le 4e
+      et le 8e tour, et repart-elle avec une autre gomme ? pas toutes au même
+      tour ? `Dump cars` avant et après : gomme changée, essence inchangée ;
 - [ ] le joueur seul en piste : son aileron s'ouvre-t-il à chaque tour, sans
       voiture devant ? dès le premier tour ? les IA ouvrent-elles le leur ?
 - [ ] `Delivery +1` : quel programme correspond au mode dépassement ? l'IA y
@@ -317,6 +318,18 @@ demandé à la main.
 - [ ] « Call the safety car » : retardés, relance, **toutes** les IA reprennent
       leur rythme (doute de `csp-en-jeu.md`) ;
 - [ ] au retour : une seule gomme courue disqualifie le joueur, deux non.
+
+### E12 — Les pneus pluie (10 min)
+
+Une voiture **qui n'a pas de pneu pluie à elle** : la Ferrari F2004 de Kunos,
+5 IA, n'importe quel circuit, 8 tours. Le règlement importe peu.
+
+- [ ] une course sous une **forte pluie** dès le départ : `Dump cars` sur la
+      grille. La liste `tyres=[…]` compte-t-elle un pneu « Rain » (`WET`) en
+      plus des trois gommes sèches ? lequel est monté sur les IA, et sur le
+      joueur ?
+- [ ] une course qui **commence sèche et finit sous la pluie** : les IA
+      rentrent-elles d'elles-mêmes changer de pneus ?
 
 ### Dans tous les essais : les messages
 

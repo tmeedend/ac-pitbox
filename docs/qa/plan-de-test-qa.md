@@ -417,17 +417,19 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] Une IA arrêtée sur la piste : voiture de sécurité ; après une minute, l’IA est retirée et la course repart un tour plus tard.
 - [ ] Course sans ravitaillement (Grand Prix depuis 2010), 50 L à bord pour 35 tours : « No refuelling: 50 L on board, at least … L to finish » sur la grille ; rien si le plein suffit.
 - [ ] La même course : aucune IA ne rentre pour de l’essence, aucune ne tombe en panne avant l’arrivée.
+- [ ] Grand Prix 2026, 10 tours sur le sec : chaque IA rentre une fois entre le 4e et le 8e tour, pas toutes ensemble, et repart avec une autre gomme sèche, sans essence ajoutée. Sous la pluie, aucune n’est appelée.
 - [ ] Grand Prix 1986 (195 L par voiture, sans ravitaillement) : au départ, aucune IA n’a plus de 195 L.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.
 
 ### J9 — Les appels de CSP à essayer (version de développement, 45 min)
 
-Trois essais à la fenêtre « Pit Box Referee - test », décrits pas à pas dans `docs/essais-championnats/README.md` ; la trace fait le relevé.
+Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas dans `docs/essais-championnats/README.md` ; la trace fait le relevé.
 
 - [ ] **E9** : les stands de l’IA (gommes, essence, annulation, nom).
 - [ ] **E10** : la sortie de la voiture de sécurité, depuis le stand.
-- [ ] **E11** : Grand Prix 2026 (essence du départ, aileron, mode dépassement).
+- [ ] **E11** : Grand Prix 2026 (arrêt des IA pour la deuxième gomme, aileron, mode dépassement).
+- [ ] **E12** : les pneus pluie, sur une voiture Kunos.
 
 ## Scénarios dans l’application
 

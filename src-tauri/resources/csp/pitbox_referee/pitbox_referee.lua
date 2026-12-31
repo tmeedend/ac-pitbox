@@ -86,6 +86,7 @@ local probes = require('probes')
 local fuel = require('fuel')
 local relays = require('relays')
 local stops = require('stops')
+local tyreSets = require('tyres')
 local rules = job and job.sanctions or {}
 local lex = require('lexicon')
 lex.set(rules.american, rules.stock_car)
@@ -1024,6 +1025,7 @@ local function watch(i)
   if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then fuel.say(car, s.allocation) end
   if race and i == 0 and car.isInPitlane and not s.inPitlane then tyresAtEntry(car, s) end
 
+  if race and i ~= 0 and canAct then tyreSets.watch(i, car, s) end
   watchPitStop(i, car, s, race)
   watchPitLane(i, car, s, race)
 
@@ -1343,6 +1345,13 @@ if job then
   job.context.pay = job.context.pay or {}
 end
 probes.install({ tyreKms = stops.tyreKms })
+tyreSets.install({
+  rules = rules,
+  compoundsOwed = compoundsOwed,
+  sinceStart = sinceStart,
+  formationLaps = formationLaps,
+  pitRoad = pacing.pitRoad,
+})
 fuel.install({ rules = rules, canAct = canAct, note = note, tell = tell, REFUEL_L = REFUEL_L })
 relays.install({
   rules = rules,

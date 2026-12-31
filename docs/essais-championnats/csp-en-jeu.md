@@ -159,6 +159,8 @@ et la séance sont « non noté », sauf mention.
 | `ac.getAppWindows` liste les fenêtres par leur titre, `ac.accessAppWindow` les prend par leur `.name` | rapporté (CMRT Complete HUD) | ❓ |
 | l'app redemande la taille de ses fenêtres `FIXED_SIZE` à chaque image, multipliée par `ac.getUI().uiScale` | rapporté (CMRT Complete HUD) | ❓ |
 | l'app multiplie par 4/3 les tailles en pixels qu'elle passe à `ui.dwriteDrawText` | rapporté (CMRT Complete HUD) | ❓ |
+| le changement de gomme : `setAIPitStopRequest`, puis `setAITyres` avant l'entrée et de nouveau au stand ; 0,3 comme seuil de pluie, 0,1 comme seuil de sec ; en deux essais sans effet, elle abandonne pour cette voiture | rapporté (Tyre AI Pitstop) | ❓ |
+| sous la pluie, elle prend le choix à CSP (`setAIRainTyres`) parce que des IA partaient en pneus pluie sur une piste presque sèche | rapporté (Tyre AI Pitstop) | ❓ |
 
 ## Ce que fait le jeu sans qu'on lui demande
 
@@ -171,6 +173,9 @@ et la séance sont « non noté », sauf mention.
 | la consommation par tour que le jeu retient est la longueur de la piste divisée par `KM_PER_LITER` (`fuel_cons.ini` de la voiture) : 4,2979 km / 2,34 = 1,8367 L, la valeur de `log.txt` | vu | 2026-12-31, essai M | ✅ | connue dès la grille, par `ac.INIConfig.carData(i, 'fuel_cons.ini')` (vu, N : le besoin calculé, 141,4 L, est le bon). À multiplier par le taux d'essence. Même calcul pour la F2004 à Monza : deux des trois pleins relevés (J, K) font 16 et 24 tours. Sur 447 voitures de l'installation, 381 ont la valeur, 61 n'ont pas le fichier, 5 pas de données |
 | `car.fuelPerLap` peut rester à 0 après deux tours de course, pour toutes les voitures | vu | 2026-12-31, essai M | ✅ | ne pas compter dessus : mesurer l'essence brûlée d'un passage de la ligne à l'autre. `Fill for the race` ne touche alors personne |
 | une voiture de 2026 peut n'avoir aucun programme de MGU-K (`mgukDeliveryCount` à 0) | vu | 2026-12-31, essai M | ✅ | `Delivery +1` n'y est pas proposé |
+| CSP crée un pneu pluie (« Rain ») aux voitures qui n'en ont pas, à partir d'une de leurs gommes ; une voiture qui a déjà le sien garde le sien seul | déduit (documentation d'acstuff, page « Tyre types », qui se dit peut-être périmée ; textes présents dans la version installée : « Creating rain tyres from », « Existing rain-enabled tire found ») | CSP 0.3.2-preview2 (4305) | ❓ | jamais vu en jeu (E12). Sur 447 voitures installées, 404 n'ont pas de pneu pluie à elles : l'alerte « pas de pneu pluie » serait fausse presque partout |
+| CSP reconnaît le pneu pluie d'une voiture à son nom, ou à `TYPE_HINT=RAIN` dans `tyres.ini` ; un nom inconnu vaut un slick. Pour la V12-R : « Existing rain-enabled tire found (Wet, W) », cinq slicks | vu (journal de CSP) | 2026-12-31, essai N | ✅ | rien à créer pour cette voiture |
+| CSP monte lui-même les pneus pluie avant de prendre le volant (`AUTOSELECT_RAIN_TYRES=1`, `rain_fx.ini`, le réglage par défaut) ; en course, il décide pour chaque IA de rentrer ou non (« got caught in the rain with no rain tyres », « decides not to go and change tyres ») | déduit (textes de la version installée) | CSP 0.3.2-preview2 (4305) | ❓ | à voir en jeu (E12) avant d'écrire quoi que ce soit : `physics.setAIRainTyres` remplacerait ce choix |
 | au départ, trois IA sur quatre n'ont pas la même gomme que le joueur | vu | A | ✅ | lire la gomme de chaque voiture, jamais celle du joueur pour toutes |
 
 ### Les IA

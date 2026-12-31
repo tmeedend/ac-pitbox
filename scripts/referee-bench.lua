@@ -2122,6 +2122,104 @@ case('the race over is said with the place on the road and the time to add', fun
   check(n == 1, 'said once')
 end)
 
+-- DISC§6, asked for Grand Prix 2026: the player was held to two dry compounds,
+-- the AIs ran the race on one.
+local DRY_AND_WET = { { 'S', 'Soft' }, { 'M', 'Medium' }, { 'W', 'Wet' } }
+local function twoCompounds(sanctions, cars, opts)
+  sanctions.two_dry_compounds = true
+  opts = opts or {}
+  opts.sessions, opts.cars = opts.sessions or race, cars
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = sanctions }, opts)
+  w.start()
+  -- Runs laps `from` to `to`, whole; returns the laps car `i` was called on.
+  function w.lapsCalled(i, from, to)
+    local laps = {}
+    for lap = from, to do
+      local before = #w.calledWith('setAIPitStopRequest', i)
+      w.frame(function() w.cars[i].lapCount = lap end)
+      w.frame()
+      if #w.calledWith('setAIPitStopRequest', i) > before then laps[#laps + 1] = lap end
+    end
+    return laps
+  end
+  return w
+end
+
+case('an AI held to two dry compounds is called in and changes them at its box', function()
+  local w = twoCompounds({ refuelling_banned = true }, { {}, { tyres = DRY_AND_WET, fuel = 50 } })
+  local laps = w.lapsCalled(1, 1, 5)
+  check(laps[1] == 5 and #laps == 1, '55 % of ten laps: on lap ' .. table.concat(laps, ','))
+  local car = w.cars[1]
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 60 end)
+  w.frame(function() car.isInPit, car.speedKmh = true, 20 end)
+  same(w.calledWith('setAITyres', 1), {}, 'not before it stands')
+  w.frame(function() car.speedKmh = 0 end)
+  w.frame()
+  same(w.calledWith('setAITyres', 1), { 1 }, 'the next dry set, once')
+  w.frame(function() car.compoundIndex, car.fuel = 1, 90 end)
+  w.frame(function() car.isInPit = false end)
+  w.frame(function() car.isInPitlane = false end)
+  local stop = w.events('pit_stop', 1)[1]
+  check(stop.compound_before == 0 and stop.compound_after == 1, 'both noted')
+  local filled = w.calledWith('setCarFuel', 1)
+  check(filled[#filled] == 50, 'the fuel the game added put back')
+  same(w.lapsCalled(1, 6, 9), {}, 'done: not called again')
+end)
+
+case('an AI that did not come is called again, never too late to run a lap after', function()
+  local w = twoCompounds({}, { {}, { tyres = DRY_AND_WET } })
+  same(w.lapsCalled(1, 1, 9), { 5, 6, 7, 8 }, 'each lap, the last left out')
+end)
+
+case('the AIs do not all come in on the same lap', function()
+  local cars = {}
+  for k = 1, 20 do cars[k] = { tyres = DRY_AND_WET } end
+  local w = twoCompounds({}, cars)
+  local on = {}
+  for lap = 1, 8 do
+    w.frame(function() for i = 0, 19 do w.cars[i].lapCount = lap end end)
+    for i = 1, 19 do
+      if not on[i] and #w.calledWith('setAIPitStopRequest', i) > 0 then on[i] = lap end
+    end
+  end
+  local most, per = 0, {}
+  for i = 1, 19 do
+    check(on[i] and on[i] >= 3 and on[i] <= 7, 'car ' .. i .. ' within the race: ' .. tostring(on[i]))
+    per[on[i] or 0] = (per[on[i] or 0] or 0) + 1
+    most = math.max(most, per[on[i] or 0])
+  end
+  check(most <= 6, 'six at most on one lap: ' .. most)
+end)
+
+case('no AI is called for a compound it does not owe or cannot fit', function()
+  local wet = twoCompounds({}, { {}, { tyres = DRY_AND_WET } })
+  wet.sim.rainWetness = 0.5
+  same(wet.lapsCalled(1, 1, 9), {}, 'a wet race: the rule is off')
+  local one = twoCompounds({}, { {}, { tyres = { { 'M', 'Medium' }, { 'W', 'Wet' } } } })
+  same(one.lapsCalled(1, 1, 9), {}, 'a single dry set')
+  local blind = twoCompounds({}, { {}, { tyres = DRY_AND_WET } }, { physics = false })
+  same(blind.lapsCalled(1, 1, 9), {}, 'no physics access')
+  local free = game({ sanctions = {} }, { sessions = race, cars = { {}, { tyres = DRY_AND_WET } } })
+  free.start()
+  free.frame(function() free.cars[1].lapCount = 6 end)
+  same(free.calledWith('setAIPitStopRequest', 1), {}, 'no such rule')
+end)
+
+case('a race on time calls the AIs by the time run', function()
+  local w = twoCompounds({}, { {}, { tyres = DRY_AND_WET } }, { sessions = { { type = SessionType.Race, laps = 0 } } })
+  local function at(minutes)
+    w.frame(function()
+      w.sim.currentSessionTime = minutes * 60000
+      w.sim.sessionTimeLeft = (60 - minutes) * 60000
+      w.cars[1].lapCount, w.cars[1].previousLapTimeMs = minutes, 90000
+    end)
+    return #w.calledWith('setAIPitStopRequest', 1)
+  end
+  check(at(20) == 0, 'a third of the hour: not yet')
+  check(at(35) == 1, 'past its share: called')
+  check(at(58) == 1, 'less than two laps left: too late')
+end)
+
 case('a race finished on one dry compound is said disqualified', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = { two_dry_compounds = true } },
     { sessions = race, cars = { {}, {} }, windows = true })

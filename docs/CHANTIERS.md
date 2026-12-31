@@ -80,8 +80,8 @@ et le détail plus bas) dès qu'elle est faite.
 On veut que l'IA fasse de vrais arrêts (gommes, essence), puis une voiture de
 sécurité visible en piste. Tout repose sur des appels de CSP jamais vus en
 jeu : le lot 1 ne livre que de quoi les essayer (`probes.lua`, dans la fenêtre
-de test, jamais dans une version livrée). Le comportement en course n'a pas
-changé.
+de test, jamais dans une version livrée). Depuis, l'essence du départ et
+l'arrêt pour la deuxième gomme sont écrits.
 
 - [ ] **La fin de E10, et E11** (`docs/essais-championnats/README.md`) ;
       leurs résultats vont dans `csp-en-jeu.md`. E9 est joué (essai J) : appel
@@ -100,13 +100,21 @@ changé.
       que la voiture annonce (4,6 L au tour contre 3,7 à l'essai M) :
       l'avertissement donne un minimum. `Fill for the race` (`probes.lua`) ne
       sert plus à rien, à retirer après E11.
+- [ ] **L'arrêt des IA pour la deuxième gomme sèche** (DISC§6) : écrit le
+      2026-12-31 (`tyres.lua`), au banc seulement ; à voir dans E11. Les
+      équipes n'ont pas encore de vraie stratégie : la gomme suivante de la
+      liste, à un tour tiré de la place de la voiture. Une IA qui ne
+      s'arrêterait pas n'est pas punie.
+- [ ] **Les pneus pluie** : E12 d'abord. Si CSP en crée bien aux voitures qui
+      n'en ont pas, aucune alerte à écrire ; sinon, avertir dans l'assistant et
+      avant la séance.
 - [ ] **Les fenêtres suivent la voiture que la caméra suit** (DISC§6.5) : au
       banc seulement, à voir en jeu.
 
 **Lot 2, à écrire d'après ce qui aura marché, pas avant** :
 
-1. l'arrêt complet de l'IA : gomme, durée, annulation à la sortie, deux gommes
-   sèches tenues par les IA aussi ;
+1. l'arrêt complet de l'IA : durée réaliste, stratégie (les deux gommes sèches,
+   elles, sont écrites) ;
 2. `holdAI` corrigé (l'essence du départ, elle, est écrite) ;
 3. les noms des équipiers d'une IA à chaque relais ;
 4. le mode dépassement de 2026, si la voiture laisse changer de programme ;
