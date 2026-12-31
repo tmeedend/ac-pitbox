@@ -648,6 +648,21 @@ mod tests {
         assert_eq!(c.as_deref(), Some("touring_group_a"), "190E EVO II");
     }
 
+    /// SPEC-classes.md section 5.4: the 155 V6 TI of 1993 is a Class 1 car,
+    /// though its tags only say `90s touring` - its id tells, before any tag.
+    #[test]
+    fn the_kunos_alfa_155_is_a_class_1_touring_car() {
+        let c = kunos_class_of(
+            "ks_alfa_romeo_155_v6",
+            "#90s touring,awd,race,manual,touring,vintage,italy",
+            "Alfa Romeo 155 TI V6",
+            "race",
+            Some(1993),
+            "420bhp",
+        );
+        assert_eq!(c.as_deref(), Some("touring_class1"));
+    }
+
     /// SPEC-classes.md section 5.4: a BTCC car of 1991 stays a Super Touring
     /// though its `touring` tag would make it a Group A - no installed car has
     /// this shape, hence a made-up one.

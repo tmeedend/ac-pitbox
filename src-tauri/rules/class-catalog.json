@@ -124,7 +124,7 @@
       "tags": [{ "alias": "group a", "unless_family": "rally" }, { "alias": "gra", "unless_family": "rally" },
         { "alias": "touring", "type": "race", "since": 1982, "until": 1992, "unless_family": "rally", "unless_class": "super_touring" }],
       "name_words": [{ "alias": "group a", "type": "race" }, { "alias": "gr.a", "type": "race" }] },
-    { "id": "touring_class1", "family": "touring", "period": { "from": 1993, "to": 1996 },
+    { "id": "touring_class1", "family": "touring", "period": { "from": 1993, "to": 1996 }, "car_ids": ["ks_alfa_romeo_155_v6"],
       "tags": [{ "alias": "class 1" }, { "alias": "dtm", "until": 1996 }, { "alias": "itc", "until": 1996 }] },
     { "id": "super_touring", "family": "touring", "period": { "from": 1993, "to": 2000 },
       "tags": [{ "alias": "super touring" }, { "alias": "stw" }, { "alias": "90s touring", "since": 1993 }, { "alias": "btcc", "since": 1991, "until": 2000 },
