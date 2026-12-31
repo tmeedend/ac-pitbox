@@ -824,6 +824,7 @@ export type IssueCode =
   | "fuel_short_ai"
   | "fuel_short_player"
   | "fuel_unknown"
+  | "fuel_rate_lowered"
   | "weather";
 
 export interface ChampionshipIssue {
