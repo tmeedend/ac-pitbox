@@ -8,12 +8,12 @@
 //!
 //! The one place where an author's free text leaves the machine (MCP§6).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::proposals::Refusal;
-use super::{short, Context, ToolError};
+use super::{closest, short, Context, ToolError, MAX_PAGE};
 use crate::library::native_description;
 use crate::overlay::{self, DescriptionTranslation, ModRow};
 
@@ -84,6 +84,8 @@ pub struct ListInput {
     pub lang: String,
     #[serde(default)]
     pub limit: usize,
+    /// Only these mods. Absent is the whole library; an empty list is refused.
+    pub ids: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -98,9 +100,12 @@ pub struct ToTranslate {
 #[derive(Debug, Serialize)]
 pub struct Batch {
     pub lang: &'static str,
-    /// Left to translate, these ones included.
+    /// Left to translate, these ones included - among `ids` when given.
     pub remaining: usize,
     pub items: Vec<ToTranslate>,
+    /// The `ids` with nothing to translate, each with its reason.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub not_listed: Vec<ToolError>,
 }
 
 /// The mod's own text, `None` when it says nothing.
@@ -119,41 +124,80 @@ fn mark_of(text: &str) -> String {
     format!("{:08x}", h.finish() as u32)
 }
 
-/// The next descriptions with nothing in `lang`: neither a translation of
-/// today's text, nor the word that it already is in that language. A mod the
-/// user described himself is left out: his text is the one shown.
+/// The text of `m` to translate into `lang`, or the code of why there is none:
+/// a translation of today's text exists, it already is in that language, or
+/// the user described the mod himself - his text is the one shown.
+fn left_to_translate(
+    ctx: &Context,
+    m: &ModRow,
+    rows: &[DescriptionTranslation],
+    lang: &str,
+) -> Result<String, &'static str> {
+    if m.description_user.is_some() {
+        return Err("UserDescription");
+    }
+    let description = text_of(ctx, m).ok_or("NoDescription")?;
+    match overlay::standing_translations(rows, Some(&description)).get(lang) {
+        None => Ok(description),
+        Some(None) => Err("AlreadyInLanguage"),
+        Some(Some(_)) => Err("AlreadyTranslated"),
+    }
+}
+
+/// The next descriptions to translate into `lang`, in the whole library or
+/// among `ids` - then each id left out comes back with its reason.
 pub fn list_descriptions_to_translate(ctx: &Context, input: &ListInput) -> Result<Batch, ToolError> {
     let lang = supported(&input.lang).ok_or_else(|| ToolError::about("UnknownLanguage", short(&input.lang)))?;
+    let mut wanted: Option<BTreeSet<&str>> = match &input.ids {
+        Some(ids) if ids.is_empty() => return Err(ToolError::new("EmptyIds")),
+        Some(ids) if ids.len() > MAX_PAGE => return Err(ToolError::about("TooManyIds", MAX_PAGE.to_string())),
+        ids => ids.as_ref().map(|ids| ids.iter().map(String::as_str).collect()),
+    };
     let known = overlay::list_description_translations(ctx.conn).map_err(ToolError::internal)?;
+    let mods = overlay::list_mods(ctx.conn).map_err(ToolError::internal)?;
     let limit = match input.limit {
         0 => DEFAULT_BATCH,
         n => n.min(MAX_BATCH),
     };
-    let (mut remaining, mut chars, mut items) = (0, 0, Vec::new());
-    for m in overlay::list_mods(ctx.conn).map_err(ToolError::internal)? {
-        if m.description_user.is_some() {
+    let (mut remaining, mut chars, mut items, mut not_listed) = (0, 0, Vec::new(), Vec::new());
+    for m in &mods {
+        // What stays in `wanted` after the loop is not in the library.
+        if wanted.as_mut().is_some_and(|w| !w.remove(m.id_interne.as_str())) {
             continue;
         }
-        let Some(description) = text_of(ctx, &m) else {
-            continue;
-        };
         let rows = known.get(&m.id_interne).map(Vec::as_slice).unwrap_or_default();
-        if overlay::standing_translations(rows, Some(&description)).contains_key(lang) {
-            continue;
-        }
+        let description = match left_to_translate(ctx, m, rows, lang) {
+            Ok(text) => text,
+            Err(code) => {
+                if wanted.is_some() {
+                    not_listed.push(ToolError::about(code, &m.id_interne));
+                }
+                continue;
+            }
+        };
         remaining += 1;
         chars += description.chars().count();
         if items.len() < limit && (items.is_empty() || chars <= MAX_BATCH_CHARS) {
             items.push(ToTranslate {
-                id: m.id_interne,
+                id: m.id_interne.clone(),
                 text_mark: mark_of(&description),
-                kind: m.kind,
+                kind: m.kind.clone(),
                 name: m.display_name.as_deref().map(short),
                 description,
             });
         }
     }
-    Ok(Batch { lang, remaining, items })
+    for id in wanted.unwrap_or_default() {
+        let known = mods.iter().filter(|m| matches!(m.kind.as_str(), "Car" | "Track"));
+        let near = closest::closest(id, known.map(|m| (m.id_interne.as_str(), m.display_name.as_deref())));
+        not_listed.push(ToolError::about("UnknownId", short(id)).closest(near));
+    }
+    Ok(Batch {
+        lang,
+        remaining,
+        items,
+        not_listed,
+    })
 }
 
 #[derive(Debug, Deserialize)]

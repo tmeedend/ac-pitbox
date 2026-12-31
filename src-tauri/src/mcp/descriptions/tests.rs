@@ -48,6 +48,7 @@ fn left(ctx: &Context, lang: &str) -> Vec<String> {
     let input = ListInput {
         lang: lang.into(),
         limit: 0,
+        ids: None,
     };
     let batch = list_descriptions_to_translate(ctx, &input).unwrap();
     assert_eq!(batch.remaining, batch.items.len(), "everything fits in one batch here");
@@ -182,6 +183,7 @@ fn a_text_changed_since_it_was_listed_is_refused() {
         let input = ListInput {
             lang: "fr".into(),
             limit: 0,
+            ids: None,
         };
         let batch = list_descriptions_to_translate(ctx, &input).unwrap();
         let listed = batch.items.iter().find(|i| i.id == "lanzo").unwrap();
@@ -253,9 +255,125 @@ fn a_batch_is_bounded_in_length() {
         let input = ListInput {
             lang: "fr".into(),
             limit: 0,
+            ids: None,
         };
         let batch = list_descriptions_to_translate(ctx, &input).unwrap();
         assert_eq!((batch.items.len(), batch.remaining), (1, 2), "one long text at a time");
+    });
+}
+
+fn list(ctx: &Context, args: Value) -> Value {
+    dispatch(ctx, "t", "list_descriptions_to_translate", &args).unwrap()
+}
+
+/// MCP§9, lot 7: asked for certain mods, only those are listed and counted.
+#[test]
+fn only_the_mods_asked_for_are_listed() {
+    run(None, |ctx, _| {
+        let out = list(ctx, json!({ "lang": "fr", "ids": ["lanzo", "lanzo"] }));
+        assert_eq!(out["remaining"], 1, "ae86 is not counted, nor lanzo twice: {out}");
+        assert_eq!(out["items"].as_array().unwrap().len(), 1, "one mod: {out}");
+        assert_eq!(out["items"][0]["id"], "lanzo", "the one asked for");
+        assert!(out.get("not_listed").is_none(), "nothing left out: {out}");
+    });
+}
+
+/// MCP§9, lot 7: without `ids` the whole library is listed, and the mods with
+/// nothing to translate are passed over without a word, as before.
+#[test]
+fn without_ids_the_whole_library_is_listed() {
+    run(None, |ctx, _| {
+        let out = list(ctx, json!({ "lang": "fr" }));
+        assert_eq!(out["remaining"], 2, "both described cars: {out}");
+        let keys: Vec<&String> = out.as_object().unwrap().keys().collect();
+        assert_eq!(keys.len(), 3, "lang, remaining and items, nothing more: {keys:?}");
+    });
+}
+
+/// MCP§9, lot 7: a batch cut short goes on with the same `ids` once saved,
+/// down to 0, without ever leaving them.
+#[test]
+fn the_same_ids_give_the_rest_of_a_cut_batch() {
+    run(None, |ctx, ac| {
+        describe(ac, "mute", "Not asked for.");
+        for (id, letter) in [("ae86", "a"), ("lanzo", "b")] {
+            describe(ac, id, &letter.repeat(MAX_BATCH_CHARS + 1));
+        }
+        let asked = json!({ "lang": "fr", "ids": ["ae86", "lanzo"] });
+        let mut done = Vec::new();
+        for left in [2, 1] {
+            let out = list(ctx, asked.clone());
+            assert_eq!(out["remaining"], left, "counted among the ids only");
+            assert_eq!(out["items"].as_array().unwrap().len(), 1, "one long text at a time");
+            let id = out["items"][0]["id"].as_str().unwrap().to_string();
+            save(
+                ctx,
+                json!([{ "id": id, "source_lang": "en", "texts": { "fr": "Un texte." } }]),
+            );
+            done.push(id);
+        }
+        done.sort();
+        assert_eq!(done, ["ae86", "lanzo"], "each once");
+        assert_eq!(list(ctx, asked)["remaining"], 0, "done");
+        assert_eq!(left(ctx, "fr"), ["mute"], "the rest of the library was not touched");
+    });
+}
+
+/// MCP§9, lot 7: an id asked for and not listed says why.
+#[test]
+fn an_id_left_out_comes_back_with_its_reason() {
+    run(None, |ctx, ac| {
+        for id in ["done", "french", "mine"] {
+            describe(ac, id, "Un texte.");
+            overlay::upsert_stock_mod(ctx.conn, id, "Car", None, Some(id), "2026-01-01", false).unwrap();
+        }
+        save(
+            ctx,
+            json!([
+                { "id": "done", "source_lang": "en", "texts": { "fr": "Fait." } },
+                { "id": "french", "source_lang": "fr" }
+            ]),
+        );
+        overlay::set_mod_field(ctx.conn, "mine", "description_user", Some("La mienne")).unwrap();
+        let out = list(
+            ctx,
+            json!({ "lang": "fr", "ids": ["lanzo", "lanzzo", "mute", "done", "french", "mine"] }),
+        );
+        assert_eq!(out["remaining"], 1, "only lanzo is left: {out}");
+        let why: BTreeMap<&str, &str> = out["not_listed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| (r["subject"].as_str().unwrap(), r["code"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            why,
+            BTreeMap::from([
+                ("lanzzo", "UnknownId"),
+                ("mute", "NoDescription"),
+                ("done", "AlreadyTranslated"),
+                ("french", "AlreadyInLanguage"),
+                ("mine", "UserDescription"),
+            ]),
+            "each with its code"
+        );
+        let unknown = out["not_listed"].as_array().unwrap().last().unwrap();
+        assert_eq!(unknown["closest"][0], "lanzo", "and what was likely meant: {unknown}");
+    });
+}
+
+/// MCP§9, lot 7: an empty `ids` is not the whole library, and a list longer
+/// than a page of search_cars is refused.
+#[test]
+fn the_ids_are_bounded() {
+    run(None, |ctx, _| {
+        let code = |n: usize| {
+            let args = json!({ "lang": "fr", "ids": vec!["lanzo"; n] });
+            dispatch(ctx, "t", "list_descriptions_to_translate", &args).map_err(|e| e.code)
+        };
+        assert_eq!(code(0).unwrap_err(), "EmptyIds", "an empty list asks for nothing");
+        assert_eq!(code(MAX_PAGE + 1).unwrap_err(), "TooManyIds", "one too many");
+        assert!(code(MAX_PAGE).is_ok(), "a full page of search_cars fits");
     });
 }
 

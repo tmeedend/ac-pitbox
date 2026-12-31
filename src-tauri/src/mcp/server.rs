@@ -146,8 +146,9 @@ in the wet, or whose weather is only known later); add nothing it does not say."
 const TRANSLATING: &str = "To translate the mods' descriptions, call get_display_language, tell the user which \
 language Pit Box is in (and that it follows Windows, when it does) and wait for them to \
 confirm the target. If they choose another one, say that those translations only show once \
-Pit Box is in that language (English also stands in for a missing one). Then go batch \
-after batch until none remains.";
+Pit Box is in that language (English also stands in for a missing one). When they only \
+want certain mods, search for their ids first and list only those. Then go batch after \
+batch until none remains.";
 
 fn to_tool(t: ToolSpec) -> Tool {
     let schema = match t.schema {
