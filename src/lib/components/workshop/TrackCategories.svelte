@@ -449,7 +449,7 @@
   .rank {
     width: 18px;
     text-align: right;
-    color: var(--faint);
+    color: var(--muted);
     font-size: 10px;
   }
   .arrow,

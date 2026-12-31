@@ -921,7 +921,7 @@
     color: var(--muted);
   }
   .caught .more {
-    color: var(--faint);
+    color: var(--muted);
   }
   .not-brand {
     margin-left: 8px;

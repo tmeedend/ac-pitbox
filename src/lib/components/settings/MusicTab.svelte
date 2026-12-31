@@ -369,7 +369,7 @@
   .hint {
     margin-top: 8px;
     font-size: 11px;
-    color: var(--faint);
+    color: var(--muted);
   }
 
   .errbox {

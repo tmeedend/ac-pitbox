@@ -143,7 +143,7 @@
     font-size: 11.5px;
   }
   .id {
-    color: var(--faint);
+    color: var(--muted);
     font-size: 10.5px;
   }
   .ids {

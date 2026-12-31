@@ -582,7 +582,7 @@
     color: var(--muted);
   }
   .cnt {
-    color: var(--faint);
+    color: var(--muted);
     font-family: var(--mono);
     margin-left: 6px;
   }

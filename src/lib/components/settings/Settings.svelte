@@ -622,7 +622,7 @@
   .lang-section .hint {
     margin-top: 8px;
     font-size: 11px;
-    color: var(--faint);
+    color: var(--muted);
     line-height: 1.5;
   }
   .upd-check {
@@ -677,7 +677,7 @@
   }
   .dev-id {
     font-size: 9px;
-    color: var(--faint);
+    color: var(--muted);
     margin-top: 2px;
   }
   .open-setup {

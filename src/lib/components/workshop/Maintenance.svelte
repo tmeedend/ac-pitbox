@@ -526,7 +526,7 @@
   }
   .hint {
     font-size: 11.5px;
-    color: var(--faint);
+    color: var(--muted);
     margin-bottom: 10px;
     line-height: 1.5;
   }

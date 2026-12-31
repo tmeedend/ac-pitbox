@@ -311,7 +311,7 @@
     line-height: 1.5;
   }
   .credit-author {
-    color: var(--faint);
+    color: var(--muted);
     font-size: 9px;
     margin-top: 4px;
   }
@@ -419,20 +419,20 @@
     color: var(--txt2);
   }
   .oss-row span:last-child {
-    color: var(--faint);
+    color: var(--muted);
     flex: none;
   }
   .oss-ver {
-    color: var(--faint);
+    color: var(--muted);
   }
   .oss-note {
-    color: var(--faint);
+    color: var(--muted);
     font-size: 9px;
     margin-top: 6px;
   }
 
   .legal {
-    color: var(--faint);
+    color: var(--muted);
     font-size: 9.5px;
     line-height: 1.8;
     padding: 14px 16px;
@@ -447,7 +447,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    color: var(--faint);
+    color: var(--muted);
     font-size: 9px;
     font-family: var(--mono);
   }

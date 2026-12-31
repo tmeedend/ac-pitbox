@@ -309,7 +309,7 @@
      mod, donc ils doivent être sélectionnables et repliables. */
   .cm-ids {
     font-size: 10px;
-    color: var(--faint);
+    color: var(--muted);
     word-break: break-all;
     user-select: text;
   }
@@ -402,7 +402,7 @@
   }
   .hint {
     font-size: 11.5px;
-    color: var(--faint);
+    color: var(--muted);
     line-height: 1.55;
   }
   .hint.small {

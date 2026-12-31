@@ -92,7 +92,7 @@
   .opt {
     font-size: 9.5px;
     letter-spacing: 1px;
-    color: var(--faint);
+    color: var(--muted);
     text-transform: uppercase;
   }
   .row2 {

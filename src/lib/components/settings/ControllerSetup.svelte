@@ -678,7 +678,7 @@
   }
   .dev-id {
     font-size: 9px;
-    color: var(--faint);
+    color: var(--muted);
   }
   .badge {
     flex: none;
@@ -733,7 +733,7 @@
     border-top: 1px solid var(--line);
   }
   .tech-id {
-    color: var(--faint);
+    color: var(--muted);
     word-break: break-all;
   }
   .cal-head {
@@ -769,7 +769,7 @@
      un abandon — sinon l'utilisateur attend devant un bouton qu'il n'a pas. */
   .cal-opt {
     margin-top: 8px;
-    color: var(--faint);
+    color: var(--muted);
     font-size: 11px;
   }
   .gauge {
@@ -822,7 +822,7 @@
   }
   .share-note {
     margin-top: 14px;
-    color: var(--faint);
+    color: var(--muted);
     font-size: 10.5px;
     line-height: 1.5;
   }

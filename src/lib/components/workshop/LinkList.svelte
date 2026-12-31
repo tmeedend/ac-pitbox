@@ -168,7 +168,7 @@
   }
   .hint {
     font-size: 11.5px;
-    color: var(--faint);
+    color: var(--muted);
     line-height: 1.55;
     max-width: 620px;
     margin-bottom: 12px;
@@ -225,7 +225,7 @@
   }
   .url {
     font-size: 10px;
-    color: var(--faint);
+    color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -253,7 +253,7 @@
   }
   .watch .dir {
     font-size: 10px;
-    color: var(--faint);
+    color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

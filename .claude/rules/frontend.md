@@ -77,6 +77,9 @@ de `export let`, pas de stores `writable` pour l'état local, pas de `$:`.
   `.btn`, `.input`, `.mono`, `.pill`, `.gp-focus`, `.warnbox`/`.errbox` et
   `.lbl-screen`/`.lbl-sub`/`.lbl`/`.lbl-key` sont globales. Déplacer du markup
   n'emporte pas son style.
+- **Un texte à lire est en `var(--muted)`** (explication, consigne, résultat,
+  identifiant) ; `--faint`, sous le contraste lisible, reste à ce qui est vide,
+  inactif ou décoratif.
 - **Les clés `StorageKey.*` sont suffixées par type** (`storage.ts`) quand le
   composant est rendu plusieurs fois (`pitbox.view.cars` /
   `pitbox.view.tracks`) ; sans suffixe, voitures et circuits partagent le
