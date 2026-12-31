@@ -38,6 +38,8 @@ export const DISCIPLINES = [
   "stock_car",
   "karting",
 ] as const;
+/** The tile of the user's own rulesets, beside the disciplines. */
+export const MINE = "mine";
 
 /** The shares of a real weekend a season runs (CHAMP§14.1bis). */
 export const SHARES = {

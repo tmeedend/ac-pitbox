@@ -71,7 +71,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Fiche en showroom** | la mise en page des fiches voiture et circuit est adoptée ; reste à garder le focus dans les autres fenêtres de l'app | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Modes de CSP dans la galerie des types** | rien d'implémenté ; le format est lu dans le code de CM et de CSP (2026-12-30) ; à essayer d'abord : lancer un de ces modes par notre `presetFile` | SESSION§1.1, `docs/CHANTIERS.md` |
 | **Arrêts de l'IA et voiture de sécurité physique** | lot 1 fait (2026-12-30) : de quoi essayer les appels de CSP en jeu, boutons, trace et protocole ; E9 et E10 joués ; reste E11, puis le lot 2 écrit d'après eux ; un doute sur `holdAI` | `docs/essais-championnats/README.md`, `docs/CHANTIERS.md` |
-| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), deux étapes de l'assistant de création de championnat ; un essai en jeu des modules sortis de `pitbox_referee.lua` | `docs/CHANTIERS.md` |
+| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`) ; un essai en jeu des modules sortis de `pitbox_referee.lua` | `docs/CHANTIERS.md` |
 
 ---
 
@@ -4780,12 +4780,7 @@ pastille `livery.png` ni de « dont N ajouté ».
          dans un fichier de 3 000 lignes. Une petite session chacune, risque
          faible à moyen (l'import), couvertes par leurs tests (repéré le
          2026-10-10).
-      3. **Assistant de création de championnat (revue du 2026-12-13)** : les
-         étapes « week-end » et « plateau » de `CreateWizard.svelte` vers
-         leurs composants, comme « saison » et « calendrier » (une session,
-         risque moyen : `create()` lit leur état, aucun test de composant, à
-         voir à l'écran).
-      4. **`pacing.lua`, après son essai en jeu** : `leaderProgress`
+      3. **`pacing.lua`, après son essai en jeu** : `leaderProgress`
          recalcule l'avance du leader sans la protection de `progress`
          contre le compteur de tours en avance ; les unifier peut changer le
          tour où les drapeaux jaunes tombent, donc pas un simple

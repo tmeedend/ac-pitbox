@@ -10,17 +10,13 @@
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
-  import { listModSkins, type SkinItem } from "$lib/launch/launch";
   import { CarSkins } from "$lib/launch/carSkins.svelte";
-  import { nearFirst } from "$lib/launch/gridRules";
-  import ImageSelectDropdown from "$lib/components/ui/ImageSelectDropdown.svelte";
   import {
     advisedSettings,
     roundWeekends,
     type RoundWeekend,
     championshipCarClasses,
     disciplineFits,
-    generatorPool,
     carLiveries,
     trackLayouts,
     listRulesets,
@@ -28,16 +24,15 @@
     teamDisciplines,
     teamSeasons,
     trackAliases,
-    type PoolMode,
     type Ruleset,
     type SeasonSettings,
     type Team,
   } from "$lib/championship/championship";
   import {
     disciplineName,
-    SESSION_KEYS,
-    TEMPLATE_KEYS,
     carClassName,
+    durationText,
+    lengthText,
     categoryName,
     classCountsText,
     counted,
@@ -45,30 +40,19 @@
     realFieldLine,
     rulesetName,
   } from "$lib/championship/labels";
-  import { savedTeams, teamsOfDiscipline } from "$lib/championship/field";
   import {
-    DISCIPLINES,
+    MINE,
     SHARES,
-    eraSpan,
-    withinYears,
-    ERA_YEARS,
     fieldPlanOf,
     defaultPlayerCategory,
-    fieldShortfall,
     installedSuggested as installedSuggestedCars,
     seasonCars,
-    poolYears,
-    POOL_CHOICES,
-    defaultPool,
     disciplinePick,
     carFits,
     chronological,
-    closestYearFirst,
-    poolPlaces,
     liveryOrder,
     ofEra,
     otherCategories,
-    repairPool,
     shiftedBands,
     type Fits,
     type PoolChoice,
@@ -89,27 +73,23 @@
     realWeekendOf,
     roundCounts,
     roundDate,
-    sessionMinutes,
-    timeMultiplier,
     type PracticeChoice,
     type QualifyingChoice,
     type Share,
     type WeekendChoice,
   } from "$lib/championship/wizard";
+  import { WizardPool } from "$lib/championship/wizardPool.svelte";
   import { defaultWeather } from "$lib/championship/realWeather";
   import { createFromWizard, teamOfCar, trackFacts, type WeatherKind, type WizardChoice } from "$lib/championship/wizardCreate";
   import { drawField, drawnTeams, placeFor, type FieldInput, type FieldUnit } from "$lib/championship/fieldDraw";
-  import { classDraws, classRepeats, classTotals } from "$lib/championship/generator";
+  import { classTotals } from "$lib/championship/generator";
   import { carPerf } from "$lib/detail/carSpecs";
   import { familiesOfTags, familyLookup, familyTagsOf } from "$lib/library/families";
   import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
   import type { WeatherIntent } from "$lib/weather/weather";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
-  import RangeSlider from "$lib/components/ui/RangeSlider.svelte";
-  import Slider from "$lib/components/ui/Slider.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
-  import DisciplineCar from "./DisciplineCar.svelte";
   import OpponentPicker from "$lib/components/launch/OpponentPicker.svelte";
   import type { FilterMap } from "$lib/library/filters";
   import WizardSeason from "./WizardSeason.svelte";
@@ -122,7 +102,10 @@
   import WizardFuel from "./WizardFuel.svelte";
   import WizardGrid from "./WizardGrid.svelte";
   import WizardNumbers from "./WizardNumbers.svelte";
-  import { webSearchUrl } from "$lib/online/outside";
+  import WizardDiscipline from "./WizardDiscipline.svelte";
+  import WizardOpponents from "./WizardOpponents.svelte";
+  import WizardWeekend from "./WizardWeekend.svelte";
+  import WizardTeams, { type TeamsMode } from "./WizardTeams.svelte";
   import WizardRounds from "./WizardRounds.svelte";
   import SeasonWeather from "./SeasonWeather.svelte";
 
@@ -140,7 +123,6 @@
   } = $props();
 
   const STEPS = ["discipline", "season", "weekend", "field", "calendar"] as const;
-  const MINE = "mine";
 
   let rulesets = $state<Ruleset[]>([]);
   let cars = $state<ModCard[]>([]);
@@ -170,19 +152,14 @@
   let wearFollows = $state(true);
   let counts = $state<Record<string, number>>({});
   let perTeam = $state(2);
-  let teamsMode = $state<"create" | "saved" | "none">("create");
+  let teamsMode = $state<TeamsMode>("create");
   let picked = $state<string[]>([]);
   let playerCar = $state("");
   // `null`: the default, which follows the player's car's class.
   let chosenCategory = $state<string | null>(null);
   let length = $state<"short" | "half" | "full">("full");
-  // The opponents' pool, the player's car picker, the saved teams of every
-  // discipline, and the season's weather (CHAMP§14.1bis).
-  // `null`: the default, the first choice that fills the field.
-  let chosenPool = $state<PoolChoice | null>(null);
-  // The years of « same era » set by hand; `null`: the season's era.
-  let eraYears = $state<[number, number] | null>(null);
-  let manualPool = $state<string[]>([]);
+  // The player's car picker, the saved teams of every discipline, and the
+  // season's weather (CHAMP§14.1bis).
   let picking = $state<"player" | "pool" | "team" | null>(null);
   let filters = $state<FilterMap>({});
   let pinned = $state<string[]>([]);
@@ -265,19 +242,6 @@
 
   const nameOf = (id: string) => (id === MINE ? t("disciplines.sheet.mine") : disciplineName(id));
   const ofDiscipline = (id: string) => rulesets.filter((r) => (id === MINE ? !r.builtin : r.builtin && r.discipline === id));
-  function shipped(id: string): string {
-    const all = ofDiscipline(id);
-    const seasons = all.filter((r) => r.season != null).length;
-    const formats = all.length - seasons;
-    const real = all.filter((r) => r.real).length;
-    return [
-      seasons ? counted("seasons", seasons) : null,
-      real ? counted("realSeasons", real) : null,
-      formats ? counted("formats", formats) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  }
 
   /** A discipline's default: `disciplinePick`. */
   function pickDiscipline(id: string) {
@@ -304,7 +268,7 @@
     playerCar = defaultPlayerCar(r, null);
     chosenCategory = null;
     pickPool(null);
-    manualPool = [];
+    pool.manual = [];
     edited = null;
     chosenWeather = null;
     chosenSpread = null;
@@ -312,19 +276,11 @@
   }
 
   /** Another choice of opponents: the cars put by hand were of the last one. */
-  function pickPool(k: PoolChoice | null) {
-    // The same choice clicked again keeps its years.
-    if (k !== poolChoice) eraYears = null;
-    chosenPool = k;
+  function pickPool(k: PoolChoice | null, years?: [number, number]) {
+    if (years) pool.pickYears(years);
+    else pool.pick(k);
     byHand = {};
     looked = null;
-  }
-
-  /** The years of « same era ». It becomes the choice made: left the default,
-   * too few years would pass the field to another choice under the hand. */
-  function pickEraYears(years: [number, number]) {
-    pickPool("era");
-    eraYears = years;
   }
 
   /** The player's car a ruleset starts with: its first suggested car
@@ -416,7 +372,7 @@
   /** A car the ruleset's classes take; any, for a ruleset without classes. */
   const ofRuleset = (m: ModCard) => !memberOf || m.id_interne in memberOf;
   /** What goes with the discipline and the ruleset's classes. */
-  const goesWithSeason = (m: ModCard) => !!fit && (tagged(m) || carFits(m, fit)) && ofRuleset(m);
+  const goesWithSeason = (m: ModCard) => !!fit && (pool.tagged(m) || carFits(m, fit)) && ofRuleset(m);
   // The player's car once the classes are known: the one picked by default
   // may be of none (a GT2 for a GT3 season).
   $effect(() => {
@@ -446,135 +402,19 @@
     counts = { ...fieldPlan.counts };
     perTeam = fieldPlan.perTeam;
   }
-  const saved = $derived(savedTeams(teamsOfDiscipline(teams, ruleset?.discipline ?? null, disciplinesOfTeam, allTeams), [], seasonsOfTeam));
 
-  // The opponents' pool, every choice counted before anything is created
-  // (CHAMP§14.1bis): the lists the wizard draws itself are a hand-picked
-  // pool; « same car » counts the player's car's liveries, « same category »
-  // is the generator's own, asked of the backend.
-  const ids = (list: ModCard[]) => list.map((m) => m.id_interne);
-  let categoryPool = $state<string[]>([]);
-  let liveries = $state<SkinItem[]>([]);
-  // The player's livery in the same car; `null`: the first.
-  let playerSkin = $state<string | null>(null);
-  $effect(() => {
-    const car = playerCar;
-    categoryPool = [];
-    liveries = [];
-    playerSkin = null;
-    if (!car) return;
-    let current = true;
-    generatorPool({ mode: { type: "same_category" }, opponents: 0, player_car: car, player_skin: null })
-      .then((p) => current && (categoryPool = p))
-      .catch((e) => (error = errorText(e)));
-    listModSkins(car)
-      .then((sk) => current && (liveries = sk))
-      .catch((e) => (error = errorText(e)));
-    return () => (current = false);
-  });
-  // In a per-class season, a car of no class is never drawn: not counted either.
-  const tagged = (m: ModCard) => m.id_interne in classTagged;
-  const inClass = (id: string) => !classRows.length || id in classOf;
-  const everyYear = $derived(fit ? seasonCars(cars, fit, ruleset?.season ?? null, tagged) : []);
-  const eraCandidates = $derived(everyYear.filter((m) => inClass(m.id_interne)));
-  const span = $derived(eraSpan(eraCandidates, ruleset?.season ?? null, new Date().getFullYear()));
-  /** The season's own era, where the handles start. */
-  const ownEra = $derived<[number, number] | null>(ruleset?.season != null ? [ruleset.season - ERA_YEARS, ruleset.season] : span);
-  const inEraYears = (year: number | null) => withinYears(year, eraYears ?? ownEra, ownEra);
-  const undatedOut = $derived(inEraYears(null) ? 0 : eraCandidates.filter((m) => m.year === null).length);
-  const lists = $derived.by(() => {
-    return {
-      suggested: ruleset ? installedSuggested(ruleset) : [],
-      era: ids(everyYear.filter((m) => inEraYears(m.year))),
-      family: ids(everyYear),
-      manual: manualPool,
-    };
-  });
-  const poolCounts = $derived<Record<PoolChoice, number>>({
-    ...Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.filter(inClass).length])),
-    same_car: Math.max(0, liveries.length - 1),
-    category: categoryPool.filter(inClass).length,
-  } as Record<PoolChoice, number>);
   const places = $derived(total - 1);
   const cardOf = $derived(new Map(cars.map((m) => [m.id_interne, m])));
-  /** A choice's cars in the order the field takes them: the closest to the
-   * season's year first, and among those of a year the player's equals. The
-   * ruleset's own list and the player's keep their order. */
-  const poolIds = (k: PoolChoice): string[] => {
-    if (k === "same_car") return [playerCar];
-    if (k === "suggested" || k === "manual") return lists[k];
-    const near = nearFirst(k === "category" ? categoryPool : lists[k], (id) => cardOf.get(id), cardOf.get(playerCar) ?? null);
-    return closestYearFirst(near, (id) => cardOf.get(id)?.year, ruleset?.season ?? null);
-  };
-  /** The places some of a choice's cars fill, liveries counted. */
-  const placesOf = (k: PoolChoice, pool: string[]) =>
-    k === "same_car" ? poolCounts.same_car : poolPlaces(pool, liveriesOf, playerCar);
-  /** The places a choice fills: class by class, one class's liveries never
-   * filling another's places. */
-  const filledBy = (k: PoolChoice): number =>
-    classRows.length
-      ? classDraws(poolIds(k), counts, classOf, playerCar).reduce(
-          (n, d) => n + (d.cars.length ? Math.min(d.opponents, placesOf(k, d.cars)) : 0),
-          0,
-        )
-      : placesOf(k, poolIds(k));
-  const filled = $derived(Object.fromEntries(POOL_CHOICES.map((k) => [k, filledBy(k)])) as Record<PoolChoice, number>);
-  const lacks = (pool: string[], classId: string) => !pool.some((id) => classOf[id] === classId);
-  const installed = $derived(Object.keys(classOf));
-  // The default never leaves empty a class another choice would fill.
-  const defaultCounts = $derived<Record<PoolChoice, number>>(
-    Object.fromEntries(
-      POOL_CHOICES.map((k) => [
-        k,
-        classRows.some((c) => !lacks(installed, c.id) && lacks(poolIds(k), c.id)) ? 0 : filled[k],
-      ]),
-    ) as Record<PoolChoice, number>,
+  const pool = new WizardPool(
+    () => ({ ruleset, cars, cardOf, fit, playerCar, counts, places, classRows, classOf, classTagged, liveriesOf }),
+    (e) => (error = errorText(e)),
   );
-  // When every choice leaves a class empty, the one that finds the most.
-  const poolChoice = $derived(
-    chosenPool ?? defaultPool(Object.values(defaultCounts).some(Boolean) ? defaultCounts : filled, places),
-  );
-  const emptyClasses = $derived(classRows.filter((c) => counts[c.id] > 0 && lacks(poolIds(poolChoice), c.id)));
-  const repeatingClasses = $derived(
-    classRepeats(poolIds(poolChoice), counts, classOf, playerCar, (pool) => placesOf(poolChoice, pool)),
-  );
-  const poolMode = $derived<PoolMode>(
-    poolChoice === "same_car"
-      ? { type: "same_car" }
-      : poolChoice === "category"
-        ? { type: "same_category" }
-        : { type: "manual", car_ids: lists[poolChoice] },
-  );
-  const found = $derived(poolCounts[poolChoice]);
-  const shortfall = $derived(fieldShortfall(filled[poolChoice], places));
-  const repair = $derived(repairPool(poolChoice, filled, places));
-  const poolName = (k: PoolChoice) => t(`championship.wizard.pool.${k}`);
-  const poolItems = $derived(
-    POOL_CHOICES.map((k) => ({
-      value: k,
-      label: `${poolName(k)} · ${k === "same_car" ? t("championship.wizard.liveryCount", { count: poolCounts[k] }) : poolCounts[k]}`,
-      // A choice that finds nothing is greyed; « By hand » opens the picker,
-      // and the years of « same era » may be widened to cars it has.
-      disabled: k !== "manual" && poolCounts[k] === 0 && k !== poolChoice && !(k === "era" && span),
-    })),
-  );
-  // What the chosen pool gives, or why it is empty (CHAMP§14.1bis).
-  const poolLine = $derived.by(() => {
-    if (!found && eraYears) return t("championship.wizard.poolWhyEmpty.eraYears", { from: eraYears[0], to: eraYears[1] });
-    if (!found) return t(`championship.wizard.poolWhyEmpty.${poolChoice}`);
-    if (poolChoice === "same_car") return t("championship.wizard.poolGives.liveries", { count: found });
-    const years = poolYears(cars.filter((m) => poolIds(poolChoice).includes(m.id_interne) && inClass(m.id_interne)));
-    const key = classRows.length ? "byClass" : "plain";
-    return years
-      ? t(`championship.wizard.poolGives.${key}Years`, { count: found, from: years[0], to: years[1] })
-      : t(`championship.wizard.poolGives.${key}`, { count: found });
-  });
   const carName = (id: string) => cardOf.get(id)?.display_name ?? id;
   const playerYear = $derived(cardOf.get(playerCar)?.year);
 
   // The field itself, drawn as the creation draws it (CHAMP§14.1bis).
-  const sameCar = $derived(poolChoice === "same_car");
-  const liveryFacts = $derived(liveries.map((l) => ({ id: l.id, team: l.team })));
+  const sameCar = $derived(pool.choice === "same_car");
+  const liveryFacts = $derived(pool.liveries.map((l) => ({ id: l.id, team: l.team })));
   const close = $derived(
     Object.fromEntries(cars.map((m) => [m.id_interne, { year: m.year, ratio: carPerf(m.bhp, m.weight).ratio }])),
   );
@@ -586,9 +426,9 @@
     playerCategory,
     inTeams: teamsMode !== "none",
     playerCar,
-    playerSkin: sameCar ? playerSkin : null,
-    pool: poolIds(poolChoice),
-    sameCar: sameCar ? liveryOrder(liveries, perTeam, playerSkin) : null,
+    playerSkin: sameCar ? pool.playerSkin : null,
+    pool: pool.ids,
+    sameCar: sameCar ? liveryOrder(pool.liveries, perTeam, pool.playerSkin) : null,
     liveries: liveryIds,
     close,
     classOf,
@@ -614,7 +454,7 @@
   // and the pool's cars no place was left for. One of no class of a per-class
   // field has nowhere to go: not offered.
   const others = $derived.by(() => {
-    if (!fit || classRows.length || sameCar || poolChoice === "manual") return [];
+    if (!fit || classRows.length || sameCar || pool.choice === "manual") return [];
     const families = categoryFamilies();
     const lookup = familyLookup(families);
     const seated = new Set(draw.entries.map((e) => e.car_id));
@@ -623,12 +463,12 @@
       fit,
       ruleset?.season ?? null,
       (c) => familiesOfTags(familyTagsOf(c), lookup, families, c.class_family),
-      poolChoice === "family" || poolChoice === "era",
+      pool.choice === "family" || pool.choice === "era",
     ).filter(
       (id) =>
         !seated.has(id) &&
         !draw.unused.includes(id) &&
-        (poolChoice !== "era" || inEraYears(cardOf.get(id)?.year ?? null)),
+        (pool.choice !== "era" || pool.inEraYears(cardOf.get(id)?.year ?? null)),
     );
   });
   function bringIn(id: string) {
@@ -721,8 +561,6 @@
     plannedWeekend(format, baseLengths, real, { share: 1, practice: practice === "none" ? "none" : "real", qualifying: "real" }, typicalLap),
   );
   const perRound = $derived(averageRoundMinutes(format, baseLengths, real, choice, roundLaps, weekends));
-  const hasPractice = $derived(format.some((x) => x.kind === "practice"));
-  const hasQualifying = $derived(format.some((x) => x.kind === "qualifying" || x.kind === "qualifying_by_exit"));
   // Each round's race length (CHAMP§14.1bis): its own when the real round
   // has one, else the season's at its share, on its track.
   function raceLength(r: PlannedRound): string | null {
@@ -737,8 +575,6 @@
     if (race.minutes !== null) return lengthText(race.minutes);
     return race.laps !== null ? t("championship.wizard.laps", { n: race.laps }) : null;
   }
-  const lengthText = (minutes: number) =>
-    minutes % 60 === 0 ? t("championship.wizard.hoursOnly", { h: minutes / 60 }) : durationText(minutes);
   // The main layout says nothing; an unread name is not replaced by its folder.
   function layoutName(r: PlannedRound): string | null {
     if (!r.track || !r.layout || r.layout === mainLayout(r.track)) return null;
@@ -754,11 +590,6 @@
     share = k;
     ({ practice, qualifying } = presetOf(k));
   }
-  const longest = $derived(Math.max(1, ...atReal.map(sessionMinutes)));
-  function durationText(minutes: number): string {
-    const m = Math.round(minutes);
-    return m < 60 ? t("championship.wizard.minutes", { n: m }) : t("championship.wizard.hours", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") });
-  }
   // Each share says how long a round drives at it.
   const shareItems = $derived<{ value: string; label: string }[]>([
     ...(["real", "half", "quarter", "express"] as const).map((k) => ({
@@ -770,7 +601,7 @@
 
   // The cars the season's list will hold, against each round's places
   // (CHAMP§14.1bis): the season's check blocks a round that has fewer.
-  const classSizes = $derived(classTotals(poolIds(poolChoice), counts, classOf, playerCar));
+  const classSizes = $derived(classTotals(pool.ids, counts, classOf, playerCar));
   const gridSize = $derived(classRows.length ? Object.values(classSizes).reduce<number>((a, n) => a + (n ?? 0), 0) : total);
   function tooFewPlaces(r: (typeof rounds)[number]): number | null {
     const n = r.track ? pitsByTrack[trackKey(r)] : null;
@@ -818,7 +649,7 @@
     field: $state.snapshot(fieldInput) as FieldInput,
     teams: teamsMode,
     savedTeamIds: [...picked],
-    poolMode,
+    poolMode: pool.mode,
     liveryFacts,
     aiLevel,
     aggression,
@@ -877,85 +708,28 @@
         {#if step >= STEPS.indexOf("weekend") && ruleset && classesRead}<WizardFuel choice={choices(ruleset)} />{/if}
 
         {#if STEPS[step] === "discipline"}
-          <div class="tiles">
-            {#each DISCIPLINES as d (d)}
-              <button class="tile" class:on={discipline === d} type="button" onclick={() => pickDiscipline(d)} ondblclick={() => openDiscipline(d)}>
-                <DisciplineCar discipline={d} />
-                <span class="tname">{nameOf(d)}</span>
-                <span class="tline">{t(`championship.wizard.about.${d}`)}</span>
-                <span class="tcount mono">{shipped(d)}</span>
-              </button>
-            {/each}
-            <button class="tile dashed" class:on={discipline === MINE} type="button" disabled={!ofDiscipline(MINE).length} onclick={() => pickDiscipline(MINE)} ondblclick={() => openDiscipline(MINE)}>
-              <span class="tname">{t("disciplines.sheet.mine")}</span>
-              <span class="tcount mono">{counted("formats", ofDiscipline(MINE).length)}</span>
-            </button>
-            <button class="tile dashed" type="button" onclick={onimport}>
-              <span class="tname">{t("championship.wizard.importChamp")}</span>
-            </button>
-          </div>
+          <WizardDiscipline picked={discipline} {ofDiscipline} onpick={pickDiscipline} onopen={openDiscipline} {onimport} />
         {:else if STEPS[step] === "season"}
           <WizardSeason rulesets={ofDiscipline(discipline)} mine={discipline === MINE} {rulesetId} onpick={pickRuleset} />
         {:else if STEPS[step] === "weekend"}
-          {#if !ruleset?.real?.weekend.length}<p class="quiet">{t("championship.wizard.noRealWeekend")}</p>{/if}
-          <div class="sessions">
-            {#each planned as p, i (i)}
-              {@const whole = atReal[i] ?? p}
-              <div class="srow">
-                <span class="sk">{p.stage ? `Q${p.stage}` : t(SESSION_KEYS[p.kind])}</span>
-                <span class="track">
-                  <i class="whole" style:width="{(sessionMinutes(whole) / longest) * 100}%"></i>
-                  <i class="part" style:width="{(sessionMinutes(p) / longest) * 100}%"></i>
-                </span>
-                <span class="sv mono">
-                  {#if p.kind === "one_lap_qualifying"}{t("championship.wizard.oneLap")}
-                  {:else if p.km !== null}≈ {durationText(sessionMinutes(p))} · {t("championship.wizard.km", { n: p.km.toLocaleString(i18n.locale) })}
-                  {:else if p.laps !== null}{t("championship.wizard.laps", { n: p.laps })}
-                  {:else}{durationText(p.minutes ?? 0)}{/if}
-                </span>
-              </div>
-            {/each}
-          </div>
-          {#if ruleset?.real?.weekend.length && ruleset?.sources.length}
-            <details>
-              <summary class="source">{t("disciplines.sheet.sources")}</summary>
-              <p class="source">{t("championship.wizard.source", { source: ruleset.sources.map((s) => s.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]).filter((v, i, a) => a.indexOf(v) === i).join(", ") })}</p>
-            </details>
-          {/if}
-          <div class="lbl">{t("championship.wizard.shareTitle")}</div>
-          <Seg items={shareItems} value={share} onselect={(v) => pickShare(v as Share)} />
-          {#if hasPractice}
-            <div class="lbl">{t("championship.wizard.practice.title")}</div>
-            <Seg
-              items={(["real", "short", "none"] as const).map((k) => ({ value: k, label: t(`championship.wizard.practice.${k}`) }))}
-              value={practice}
-              onselect={(v) => (practice = v as PracticeChoice)}
-            />
-          {/if}
-          {#if hasQualifying}
-            <div class="lbl">{t("championship.wizard.qualifying.title")}</div>
-            <Seg
-              items={(["real", "short"] as const).map((k) => ({ value: k, label: t(`championship.wizard.qualifying.${k}`) }))}
-              value={qualifying}
-              onselect={(v) => (qualifying = v as QualifyingChoice)}
-            />
-          {/if}
-          <p class="quiet">
-            {t("championship.wizard.perSeason", {
-              time: durationText(perRound),
-              season: durationText(perRound * rounds.length),
-            })}
-          </p>
-          {#if sprintRounds}<p class="quiet">{counted("sprintWeekends", sprintRounds)}</p>{/if}
-          {#if share === "custom"}
-            <Slider label={t("championship.wizard.share.custom")} value={custom} min={10} max={100} step={5} display="{custom} %" oninput={(v) => (custom = v)} />
-          {/if}
-          <div class="follows">
-            <span class="lbl">{t("championship.wizard.timeFollows", { n: timeMultiplier(shareValue) })}</span>
-            <Switch on={timeFollows} label={t("championship.wizard.timeFollows", { n: timeMultiplier(shareValue) })} onclick={() => (timeFollows = !timeFollows)} />
-            <span class="lbl">{t("championship.wizard.wearFollows")}</span>
-            <Switch on={timeFollows && wearFollows} disabled={!timeFollows} label={t("championship.wizard.wearFollows")} onclick={() => (wearFollows = !wearFollows)} />
-          </div>
+          <WizardWeekend
+            {ruleset}
+            {format}
+            {planned}
+            {atReal}
+            {shareItems}
+            {shareValue}
+            {perRound}
+            rounds={rounds.length}
+            {sprintRounds}
+            onshare={pickShare}
+            {share}
+            bind:custom
+            bind:practice
+            bind:qualifying
+            bind:timeFollows
+            bind:wearFollows
+          />
         {:else if STEPS[step] === "field"}
           <div class="realline">
             {#if ruleset?.real?.field && ruleset.season}
@@ -990,65 +764,7 @@
               {#if k}<span class="pill"><i class="sw" style:background={classColor(k.id)}></i>{carClassName(k)}</span>{/if}
             {/if}
           </div>
-          <div class="lbl">{t("championship.wizard.poolTitle")}</div>
-          <Seg items={poolItems} value={poolChoice} onselect={(v) => pickPool(v as PoolChoice)} />
-          {#if poolChoice === "era" && span && ownEra}
-            <div class="years">
-              <RangeSlider
-                label={t("championship.wizard.eraYears.label")}
-                lowLabel={t("championship.wizard.eraYears.from")}
-                highLabel={t("championship.wizard.eraYears.to")}
-                low={eraYears?.[0] ?? ownEra[0]}
-                high={eraYears?.[1] ?? ownEra[1]}
-                min={span[0]}
-                max={span[1]}
-                onchange={(low, high) => pickEraYears([low, high])}
-              />
-            </div>
-          {/if}
-          <p class="quiet small">{poolLine}{undatedOut ? ` · ${t("championship.wizard.eraYears.undatedOut", { count: undatedOut })}` : ""}</p>
-          {#if poolChoice === "same_car" && liveries.length}
-            <ImageSelectDropdown
-              label={t("championship.wizard.playerLivery")}
-              options={liveries.map((l) => ({ id: l.id, name: l.name, image: previewSrc(l.livery ?? l.preview) }))}
-              selectedId={playerSkin ?? liveries[0].id}
-              placeholder={t("championship.wizard.playerLivery")}
-              emptyText={t("session.noSkinsAvailable")}
-              onselect={(id) => (playerSkin = id)}
-            />
-          {/if}
-          {#if poolChoice === "manual"}
-            <button class="btn pick" type="button" onclick={() => (picking = "pool")}>{t("championship.wizard.pickOpponents")}</button>
-          {/if}
-          {#if classRows.length}
-            {#each emptyClasses as c (c.id)}
-              {#if lacks(installed, c.id)}
-                <div class="warnbox">
-                  {t("championship.wizard.noClassCar", { name: carClassName(c) })}
-                  <button class="link" type="button" onclick={() => void openUrl(webSearchUrl(carClassName(c))).catch((e) => console.error("openUrl", e))}>
-                    {t("championship.wizard.searchClass", { name: carClassName(c) })}
-                  </button>
-                </div>
-              {:else}
-                <p class="warnbox">{t("championship.wizard.noClassCarInPool", { name: carClassName(c) })}</p>
-              {/if}
-            {/each}
-            {#each classRows as c (c.id)}
-              {@const short = repeatingClasses.find((x) => x.id === c.id)}
-              {#if short}
-                <p class="warnbox">{t("championship.wizard.classRepeats", { name: carClassName(c), found: short.found, places: short.places })}</p>
-              {/if}
-            {/each}
-          {:else if shortfall}
-            <div class="warnbox short">
-              <span>{t(shortfall.kind === "empty" ? "championship.wizard.poolEmpty" : "championship.wizard.poolRepeats", { found: shortfall.found, places: shortfall.places })}</span>
-              {#if repair}
-                <button class="btn" type="button" onclick={() => pickPool(repair.choice)}>
-                  {t("championship.wizard.takePool", { choice: poolName(repair.choice), count: repair.found })}
-                </button>
-              {/if}
-            </div>
-          {/if}
+          <WizardOpponents {pool} {classRows} onpick={pickPool} onmanual={() => (picking = "pool")} />
           <WizardGrid
             {draw}
             labels={teamLabels}
@@ -1063,37 +779,15 @@
             onbring={draw.units.length > 1 ? bringIn : undefined}
             onaddteam={teamsMode !== "none" && !classRows.length && total + perTeam <= 40 ? () => (counts[teamed ?? ""] += perTeam) : undefined}
           />
-          <div class="lbl">{t("championship.wizard.teamsTitle")}</div>
-          <Seg
-            items={[
-              { value: "create", label: t("championship.wizard.teams.create") },
-              { value: "saved", label: t("championship.wizard.teams.saved"), disabled: !teams.length },
-              { value: "none", label: t("championship.wizard.teams.none") },
-            ]}
-            value={teamsMode}
-            onselect={(v) => (teamsMode = v as typeof teamsMode)}
+          <WizardTeams
+            {teams}
+            discipline={ruleset?.discipline ?? null}
+            {disciplinesOfTeam}
+            {seasonsOfTeam}
+            bind:mode={teamsMode}
+            bind:picked
+            bind:allTeams
           />
-          {#if teamsMode === "saved"}
-            <div class="follows">
-              <span class="lbl">{t("championship.wizard.allTeams")}</span>
-              <Switch on={allTeams} label={t("championship.wizard.allTeams")} onclick={() => (allTeams = !allTeams)} />
-            </div>
-            <div class="saved">
-              {#each saved as g (g.season ?? "")}
-                <div class="lbl-key">{g.season ?? t("championship.field.noSeason")}</div>
-                <div class="chips">
-                  {#each g.teams as tm (tm.id)}
-                    <button
-                      class="chip"
-                      class:on={picked.includes(tm.id)}
-                      type="button"
-                      onclick={() => (picked = picked.includes(tm.id) ? picked.filter((x) => x !== tm.id) : [...picked, tm.id])}
-                    ><i class="sw" style:background={tm.color}></i>{tm.name}</button>
-                  {/each}
-                </div>
-              {/each}
-            </div>
-          {/if}
           {#if ruleset?.suggested_cars.length}
             <div class="lbl">{t("disciplines.sheet.cars")}</div>
             <div class="chips">
@@ -1244,8 +938,8 @@
     choice={{
       title: t(picking === "pool" ? "championship.wizard.pickOpponents" : "championship.wizard.pickCar"),
       order: chronological,
-      openOn: fit ? (seasonCars(cars, fit, ruleset.season, tagged).find(ofRuleset)?.id_interne ?? null) : null,
-      chosen: manualPool,
+      openOn: fit ? (seasonCars(cars, fit, ruleset.season, pool.tagged).find(ofRuleset)?.id_interne ?? null) : null,
+      chosen: pool.manual,
       noteOf: (m) =>
         suggested.includes(m.id_interne)
           ? t("championship.wizard.suggestedCar")
@@ -1254,7 +948,7 @@
             : null,
     }}
     onadd={(list) => {
-      manualPool = list;
+      pool.manual = list;
       closePicker();
     }}
     onreplace={(id) => {
@@ -1352,57 +1046,9 @@
     margin: 0;
   }
   .what,
-  .quiet,
-  .source {
+  .quiet {
     color: var(--muted);
     margin: 0;
-  }
-  summary.source {
-    cursor: pointer;
-  }
-  .source {
-    font-size: 12px;
-  }
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 10px;
-  }
-  .tile {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--txt);
-    text-align: left;
-    cursor: pointer;
-  }
-  .tile.dashed {
-    border-style: dashed;
-    background: none;
-    justify-content: center;
-  }
-  .tile.on {
-    border-color: var(--rosso-border);
-    background: var(--rosso-dim);
-  }
-  .tile:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .tname {
-    font-weight: 600;
-  }
-  .tline {
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .tcount {
-    color: var(--faint);
-    font-size: 11px;
   }
   .chips {
     display: flex;
@@ -1419,10 +1065,6 @@
     background: var(--card);
     color: var(--txt);
     cursor: pointer;
-  }
-  .chip.on {
-    border-color: var(--rosso-border);
-    background: var(--rosso-dim);
   }
   .chip.static {
     cursor: default;
@@ -1455,45 +1097,6 @@
     cursor: pointer;
     text-align: left;
   }
-  .sessions {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .srow {
-    display: grid;
-    grid-template-columns: 170px minmax(0, 1fr) 170px;
-    align-items: center;
-    gap: 10px;
-  }
-  .track {
-    position: relative;
-    height: 12px;
-  }
-  .track i {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    border-radius: 3px;
-  }
-  .whole {
-    border: 1px dashed var(--faint);
-  }
-  .part {
-    background: var(--rosso);
-    transition: width 0.2s;
-  }
-  .sv {
-    color: var(--txt2);
-    text-align: right;
-  }
-  .follows {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 12px;
-    align-items: center;
-  }
   .count {
     display: flex;
     flex-direction: column;
@@ -1504,12 +1107,6 @@
     align-items: center;
     gap: 8px;
     color: var(--txt2);
-  }
-  .years {
-    max-width: 320px;
-  }
-  .small {
-    font-size: 12px;
   }
   .numbers {
     margin-left: auto;
@@ -1526,17 +1123,6 @@
   }
   .pick {
     align-self: flex-start;
-  }
-  .short {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .saved {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
   }
   .recap {
     position: sticky;

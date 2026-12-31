@@ -747,3 +747,14 @@ export function eventName(e: EventScale): string {
   if (!m) return e.id;
   return m % 60 === 0 ? t("championship.event.hours", { n: m / 60 }) : t("championship.event.minutes", { n: m });
 }
+
+/** A driving time: « 45 min », « 1 h 30 ». */
+export function durationText(minutes: number): string {
+  const m = Math.round(minutes);
+  return m < 60
+    ? t("championship.wizard.minutes", { n: m })
+    : t("championship.wizard.hours", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") });
+}
+/** A race's length, whole hours without their minutes: « 24 h ». */
+export const lengthText = (minutes: number) =>
+  minutes % 60 === 0 ? t("championship.wizard.hoursOnly", { h: minutes / 60 }) : durationText(minutes);
