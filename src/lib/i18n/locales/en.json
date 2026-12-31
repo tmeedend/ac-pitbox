@@ -5603,7 +5603,8 @@
         "f4": "Formula 4",
         "f2_2005": "Formula 2 — 2005",
         "f2_2006": "Formula 2 — 2006–2011",
-        "f2_2012": "Formula 2 — 2012–2016",
+        "f2_2012": "Formula 2 — 2012–2014",
+        "f2_2015": "Formula 2 — 2015–2016",
         "f2_2017": "Formula 2 — 2017–2020",
         "f3_2016": "Formula 3 — 2016–2018",
         "f3_2021": "Formula 3 — 2021, three races"
@@ -5616,6 +5617,7 @@
         "f2_2005": "The second tier's first season. The feature race on Saturday, from qualifying, with one mandatory stop to change at least two tyres; the sprint on Sunday, its grid the first eight of the feature race reversed. Two points for the pole, two for the fastest lap of each race — only for a driver who covered 90 % of the winner's laps.",
         "f2_2006": "The feature race on Saturday, from qualifying, with one mandatory stop to change at least two tyres; the sprint on Sunday, its grid the first eight of the feature race reversed. Two points for the pole, one for the fastest lap of each race, for a driver who covered 90 % of the winner's laps. From 2008 the fastest lap also asked for a top-ten finish: Pit Box keeps the 90 % only, for the whole period.",
         "f2_2012": "A larger scale: 25 points for the feature race win, 15 for the sprint's. Four points for the pole, two for the fastest lap of each race, if its driver is classified in the top ten. In the feature race, both dry compounds must be used, as in Grand Prix. The sprint's grid is the first eight of the feature race reversed.",
+        "f2_2015": "The rules of 2012 to 2014, with one more: a short incident brings the virtual safety car, no longer the real one at once.",
         "f2_2017": "The second tier under its current name, with the rules of 2012 to 2016: 25 points for the feature race win, 15 for the sprint's, four for the pole, two for the fastest lap of each race in the top ten, both dry compounds in the feature race. Not confirmed: the sources reviewed give no change from the period before, and Pit Box takes none. The V8 car of 2017, then the V6 of 2018.",
         "f3_2016": "The third tier of 2016 to 2018, in two races: race 1 from qualifying, race 2 from the first eight of race 1 reversed. 25 points for race 1's win, 15 for race 2's. Four points for the pole, two for the fastest lap of each race, if its driver is classified in the top ten. Its car is the closest one: the third tier's V6 of 2019.",
         "f3_2021": "The year of three races: race 1 from the first twelve of qualifying reversed, race 2 from the first twelve of race 1 reversed, race 3 from qualifying. Races 1 and 2 give 15 points to the winner, race 3 gives 25. Two points for the fastest lap of each race, if its driver is classified in the top ten. Not sourced: the pole, taken as four points, given in race 3."
@@ -5628,6 +5630,7 @@
         "f2_2005": "Formula 2",
         "f2_2006": "Formula 2",
         "f2_2012": "Formula 2",
+        "f2_2015": "Formula 2",
         "f2_2017": "Formula 2",
         "f3_2016": "Formula 3",
         "f3_2021": "Formula 3, three races"

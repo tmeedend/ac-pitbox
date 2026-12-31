@@ -117,7 +117,7 @@ fn the_virtual_safety_car_and_the_full_course_yellow_where_sourced() {
         let car = crate::stewarding::sanctions(&r.judged, r.season).safety_car;
         car.filter(|c| c.virtual_first).map(|c| c.virtual_kmh)
     };
-    for id in ["f2", "f3", "f2_2017", "f3_2016", "f3_2021"] {
+    for id in ["f2", "f3", "f2_2015", "f2_2017", "f3_2016", "f3_2021"] {
         assert_eq!(first(&format!("builtin-formula-{id}")), Some(None), "{id}: at a pace");
     }
     for id in ["f2_2006", "f2_2012", "regional", "f4"] {
@@ -273,7 +273,7 @@ fn every_shipped_real_calendar_is_dated_in_order() {
     }
 }
 
-/// DISC§14: the four current Formula tiers and the six historic periods,
+/// DISC§14: the four current Formula tiers and the seven historic periods,
 /// neutral names, sourced, with their bonuses race by race.
 #[test]
 fn the_formula_formats_are_shipped() {
@@ -284,7 +284,7 @@ fn the_formula_formats_are_shipped() {
     let ids: Vec<&str> = all.iter().filter_map(|r| r.variant.as_deref()).collect();
     assert_eq!(
         ids,
-        ["f2", "f3", "regional", "f4", "f2_2005", "f2_2006", "f2_2012", "f2_2017", "f3_2016", "f3_2021"],
+        ["f2", "f3", "regional", "f4", "f2_2005", "f2_2006", "f2_2012", "f2_2015", "f2_2017", "f3_2016", "f3_2021"],
         "four tiers, then one per period"
     );
     assert!(

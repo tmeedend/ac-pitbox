@@ -543,7 +543,7 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 sources) : les autres séries les empruntent, faute de source.
 Les vitesses NASCAR sont celles d'aujourd'hui, pour toutes les saisons.
 
-**La voiture de sécurité virtuelle** (Grand Prix dès 2015, F2 depuis 2017, F3
+**La voiture de sécurité virtuelle** (Grand Prix dès 2015, F2 depuis 2015, F3
 de l'époque 2016–2018, de 2021 et d'aujourd'hui) sort à la place de
 la vraie pour un incident : chacun ralentit où il est, à la même vitesse, sans
 regroupement ni file. Sa fin est annoncée, le feu vert tombe 12 s après, où que
@@ -584,9 +584,21 @@ secondes sont de Pit Box.
 | Voie des stands ouverte sous la virtuelle | F2 et F3 n'y laissent entrer que pour changer de pneus ou réparer |
 | Entrée fermée à 80 km/h : le joueur en urgence est puni comme un autre, d'un drive-through | un arrêt d'urgence est permis (carburant, pneu, dégât) ; l'entrée sans motif vaut un stop-go de trois minutes |
 | F2 2017 à l'allure des saisons suivantes | 80 km/h sur toute la piste, cette seule année (art. 40.5) ; l'époque 2017–2020 n'a qu'une règle |
-| GP2 2012–2016 : voiture de sécurité seule | une virtuelle dans ses dernières saisons au mieux |
 | GT 2016 : voiture de sécurité seule | une neutralisation existait, sa vitesse cette année-là n'est pas sourcée |
-| F3 2016–2018 à l'allure du Grand Prix | elle existait en 2016, son fonctionnement n'est pas sourcé |
+| F2 2015–2016 et F3 2016–2018 à l'allure du Grand Prix | elle existait, son fonctionnement ces années-là n'est pas sourcé |
+
+Les saisons de promotion qui l'ont, et la source de chacune :
+
+| Saisons | Source |
+| --- | --- |
+| F2 2015 | sortie à Monaco (Formula Scout et Autosport, 22 mai 2015) |
+| F2 2016 | sortie à Hockenheim (The Checkered Flag, 30 juillet 2016) |
+| F2 2017 | règlement sportif, art. 40 |
+| F2 2018, 2019, 2020 et actuelle | règlement sportif de l'année (2019, art. 40 ; 2021, 2024 et 2026 lus pour l'actuelle) |
+| F3 2016 | sortie à Hockenheim (Motorsport, 6 août 2016) |
+| F3 2017 | sortie à Spa et en Hongrie (Autosport, 26 août et 29 juillet 2017) |
+| F3 2018 | sortie à Silverstone (Autosport, 7 juillet 2018) |
+| F3 2021 et actuelle | règlement sportif de l'année (2021, 2026) |
 
 **Une IA coincée hors de la piste abandonne** : moins de 15 m en 20 s, et elle
 rentre à son stand comme au drapeau noir, sans disqualification ni voiture de
@@ -1950,7 +1962,7 @@ d'une marque.
 | Formule 4 | 25-18-15-12-10-8-6-4-2-1 à chaque course (non sourcé) | débutants à part | trois courses : sur la qualification, sur les 10 premiers de la course 1 inversés (non sourcé), sur le deuxième meilleur tour (§14.3) |
 | Formule 2 — 2005 | 10-8-6-5-4-3-2-1 / 6-5-4-3-2-1 | pole 2 ; meilleur tour 2 par course, à 90 % des tours ; arrêt obligatoire en principale, deux pneus | la principale sur la qualification, le sprint sur ses 8 premiers inversés |
 | Formule 2 — 2006–2011 | 10-8-6-5-4-3-2-1 / 6-5-4-3-2-1 | pole 2 ; meilleur tour 1 par course, à 90 % des tours ; arrêt obligatoire en principale, deux pneus | le même |
-| Formule 2 — 2012–2016 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 ; deux gommes sèches en principale | le même |
+| Formule 2 — 2012–2014, 2015–2016 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 ; deux gommes sèches en principale | le même |
 | Formule 2 — 2017–2020 | celui de 2012–2016 (à confirmer) | celui de 2012–2016 | le même |
 | Formule 3 — 2016–2018 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 | course 1 sur la qualification, course 2 sur ses 8 premiers inversés |
 | Formule 3 — 2021 | courses 1 et 2 : 15-12-10-8-6-5-4-3-2-1 ; course 3 : 25-18-15-12-10-8-6-4-2-1 | pole 4 en course 3 (non sourcé) ; meilleur tour 2 par course, dans les 10 | course 1 sur les 12 premiers de la qualification inversés, course 2 sur les 12 premiers de la course 1 inversés, course 3 sur la qualification |
@@ -1995,7 +2007,7 @@ les championnats hors d'Europe.
 | Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
 | Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
 | Voiture de sécurité | tous | app Pit Box (§6.4) |
-| Voiture de sécurité virtuelle | F2 2017–, F3 2016–2018, 2021 et actuelle | app Pit Box (§6.4) ; ignorée en 2012–2016 |
+| Voiture de sécurité virtuelle | F2 2015–, F3 2016–2018, 2021 et actuelle | app Pit Box (§6.4) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes

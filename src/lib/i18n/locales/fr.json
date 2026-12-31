@@ -5603,7 +5603,8 @@
         "f4": "Formule 4",
         "f2_2005": "Formule 2 — 2005",
         "f2_2006": "Formule 2 — 2006–2011",
-        "f2_2012": "Formule 2 — 2012–2016",
+        "f2_2012": "Formule 2 — 2012–2014",
+        "f2_2015": "Formule 2 — 2015–2016",
         "f2_2017": "Formule 2 — 2017–2020",
         "f3_2016": "Formule 3 — 2016–2018",
         "f3_2021": "Formule 3 — 2021, trois courses"
@@ -5616,6 +5617,7 @@
         "f2_2005": "La première saison du deuxième échelon. La course principale le samedi, sur la qualification, avec un arrêt obligatoire pour changer au moins deux pneus ; le sprint le dimanche, sa grille sur les huit premiers de la course principale inversés. Deux points pour la pole, deux pour le meilleur tour de chaque course — seulement pour un pilote qui a couvert 90 % des tours du vainqueur.",
         "f2_2006": "La course principale le samedi, sur la qualification, avec un arrêt obligatoire pour changer au moins deux pneus ; le sprint le dimanche, sa grille sur les huit premiers de la course principale inversés. Deux points pour la pole, un pour le meilleur tour de chaque course, pour un pilote qui a couvert 90 % des tours du vainqueur. Dès 2008, le meilleur tour demandait aussi une arrivée dans les dix premiers : Pit Box ne garde que les 90 %, pour toute la période.",
         "f2_2012": "Un barème plus large : 25 points pour la victoire de la course principale, 15 pour celle du sprint. Quatre points pour la pole, deux pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Dans la course principale, les deux gommes sèches doivent être utilisées, comme en Grand Prix. La grille du sprint est faite des huit premiers de la course principale inversés.",
+        "f2_2015": "Les règles de 2012 à 2014, avec une de plus : un incident court fait sortir la voiture de sécurité virtuelle, et non plus la vraie d'emblée.",
         "f2_2017": "Le deuxième échelon sous son nom actuel, avec les règles de 2012 à 2016 : 25 points pour la victoire de la course principale, 15 pour celle du sprint, quatre pour la pole, deux pour le meilleur tour de chaque course dans les dix premiers, les deux gommes sèches dans la course principale. À confirmer : les sources consultées ne donnent aucun changement par rapport à la période précédente, et Pit Box n'en prend aucun. La voiture V8 de 2017, puis la V6 de 2018.",
         "f3_2016": "Le troisième échelon de 2016 à 2018, en deux courses : la course 1 sur la qualification, la course 2 sur les huit premiers de la course 1 inversés. 25 points pour la victoire de la course 1, 15 pour celle de la course 2. Quatre points pour la pole, deux pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Sa voiture est la plus proche : la V6 du troisième échelon de 2019.",
         "f3_2021": "L'année des trois courses : la course 1 sur les douze premiers de la qualification inversés, la course 2 sur les douze premiers de la course 1 inversés, la course 3 sur la qualification. Les courses 1 et 2 donnent 15 points au vainqueur, la course 3 en donne 25. Deux points pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Non sourcé : la pole, prise à quatre points, donnés dans la course 3."
@@ -5628,6 +5630,7 @@
         "f2_2005": "Formule 2",
         "f2_2006": "Formule 2",
         "f2_2012": "Formule 2",
+        "f2_2015": "Formule 2",
         "f2_2017": "Formule 2",
         "f3_2016": "Formule 3",
         "f3_2021": "Formule 3, trois courses"
