@@ -21,8 +21,10 @@
 </script>
 
 <script lang="ts">
-  // The right end of a sheet's top line (REFONTE§6.1): its state, the
-  // favourite heart and the ⋮ menu. In the header of most sheets.
+  // The right end of a sheet's top line (REFONTE§6.1): the favourite heart, its
+  // state, then what acts - the ⋮ menu in the header of most sheets, only the
+  // bin on a car's or a track's (REFONTE§7.2). The state stands between the
+  // heart and the bin, so that one is not hit for the other.
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import StateBadge from "$lib/components/ui/StateBadge.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -31,8 +33,10 @@
     deployment?: FicheDeployment;
     favorite?: { on: boolean; ontoggle: () => void };
     actions?: FicheAction[];
+    /** The bin: it only asks, the confirmation is the caller's. */
+    remove?: { label: string; busy: boolean; onclick: () => void };
   }
-  let { deployment, favorite, actions }: Props = $props();
+  let { deployment, favorite, actions, remove }: Props = $props();
 
   let menuPos = $state<{ x: number; y: number } | null>(null);
 
@@ -52,6 +56,11 @@
   }
 </script>
 
+{#if favorite}
+  <button class="fav" class:on={favorite.on} type="button" onclick={favorite.ontoggle} title={t("common.favorite")}>
+    {favorite.on ? "♥" : "♡"}
+  </button>
+{/if}
 {#if deployment}
   <StateBadge
     active={deployment.active}
@@ -61,9 +70,18 @@
     showcase={deployment.showcase ?? false}
   />
 {/if}
-{#if favorite}
-  <button class="fav" class:on={favorite.on} type="button" onclick={favorite.ontoggle} title={t("common.favorite")}>
-    {favorite.on ? "♥" : "♡"}
+{#if remove}
+  <button
+    class="trash"
+    type="button"
+    onclick={remove.onclick}
+    disabled={remove.busy}
+    title={remove.label}
+    aria-label={remove.label}
+  >
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2.5 4.2 H13.5 M6 4.2 V2.4 H10 V4.2 M3.9 4.2 L4.6 13.6 H11.4 L12.1 4.2 M6.6 6.8 V11 M9.4 6.8 V11" />
+    </svg>
   </button>
 {/if}
 {#if actions?.length}
@@ -86,6 +104,27 @@
   .fav:hover,
   .fav.on {
     color: var(--rosso-bright);
+  }
+  .trash {
+    display: flex;
+    padding: 5px;
+    background: transparent;
+    color: var(--txt2);
+  }
+  .trash:hover:not(:disabled) {
+    color: var(--rosso-bright);
+  }
+  .trash:disabled {
+    opacity: 0.5;
+  }
+  .trash svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   /* Icône construite en CSS (3 carrés empilés) plutôt qu'un glyphe Unicode —
      le rendu du caractère « ⋮ » dépend trop de la police (fin, peu lisible,

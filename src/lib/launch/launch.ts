@@ -486,21 +486,3 @@ export function openContentManager(): Promise<void> {
 export function isSteamRunning(): Promise<boolean> {
   return invoke<boolean>("is_steam_running");
 }
-
-/** Lance l'aperçu 3D natif (acShowroom.exe) ciblé sur une voiture (+ skin
- * optionnel). Process indépendant, affiché par-dessus l'app : c'est
- * l'utilisateur qui ferme le showroom pour revenir à Pit Box. */
-export function openNativeShowroom(carId: string, skinId?: string | null): Promise<void> {
-  return invoke<void>("open_native_showroom", { carId, skinId: skinId ?? null });
-}
-
-/** Une scène de showroom installée dans AC (`content/showroom/<id>`). */
-export interface ShowroomOption {
-  id: string;
-  name: string;
-}
-
-/** Showrooms installés, pour le choix de scène des réglages. */
-export function listShowrooms(): Promise<ShowroomOption[]> {
-  return invoke<ShowroomOption[]>("list_showrooms");
-}

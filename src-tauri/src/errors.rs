@@ -204,7 +204,6 @@ pub const JUNCTIONS_WINDOWS_ONLY: &str = "errors.junctionsWindowsOnly";
 pub const KEPT_ARCHIVE_MISSING: &str = "errors.keptArchiveMissing";
 pub const NO_KEPT_ARCHIVE: &str = "errors.noKeptArchive";
 pub const NO_CONTENT_IN_ARCHIVE: &str = "errors.noContentInArchive";
-pub const SHOWROOM_EXE_MISSING: &str = "errors.showroomExeMissing";
 pub const DOCUMENTS_NOT_FOUND: &str = "errors.documentsNotFound";
 pub const UNNAMED_MOD_FOLDER: &str = "errors.unnamedModFolder";
 pub const PATH_OUTSIDE_RESOURCES: &str = "errors.pathOutsideResources";

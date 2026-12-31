@@ -5,9 +5,10 @@
   //
   // What acts on these, and what is worth knowing without being worth reading
   // each time, shows when the block is pointed at or focused, on the line it
-  // belongs to: "Why this class?" after the class, the pencil after the name,
-  // the way to write a missing description. Their room is always kept, so nothing moves — but the car or the picture may stand in it:
-  // only what is marked `data-takes` pushes it aside (`DetailMainTab`).
+  // belongs to: "Why this class?" after the class, a pencil after the name and
+  // another after the brand, the way to write a missing description. Their
+  // room is always kept, so nothing moves — but the car or the picture may
+  // stand in it: only what is marked `data-takes` pushes it aside (`DetailMainTab`).
   import type { ModDetail } from "$lib/library/library";
   import type { CategoryOp } from "$lib/library/categoryDecision";
   import type { FicheIdentity } from "$lib/detail/identityEdit";
@@ -17,6 +18,8 @@
   import { countryLabel, flagFor } from "$lib/flags.svelte";
   import { usageLine } from "$lib/detail/odometer";
   import { t } from "$lib/i18n/index.svelte";
+  import { editBrand } from "$lib/workshop/termFocus.svelte";
+  import Pencil from "$lib/components/ui/Pencil.svelte";
   import Emblem from "$lib/components/ui/Emblem.svelte";
   import ClassChip, { type FicheCategoryEdit } from "./ClassChip.svelte";
   import ClassWhyLine from "./ClassWhyLine.svelte";
@@ -89,6 +92,12 @@
       {#if d.brand}
         <span class="fact" data-takes>
           {#if emblem}<Emblem src={previewSrc(emblem.path) ?? ""} plaque={emblem.plaque} size={16} />{/if}{d.brand}
+          <!-- The brand itself, in its editor (TAXO§10): this car's own brand is
+               in the form of the pencil beside the name. -->
+          {#if d.kind === "Car"}
+            {@const brand = d.brand}
+            <span class="more brand-pen"><Pencil label={t("detail.editBrand", { brand })} onclick={() => void editBrand(brand)} /></span>
+          {/if}
         </span>
       {/if}
       <span class="fact" data-takes>{usageLine(d)}</span>
@@ -163,6 +172,10 @@
   .line .more {
     padding: 2px 8px;
     background: rgb(8 8 12 / 78%);
+  }
+  .line .brand-pen {
+    padding: 0;
+    background: none;
   }
   .id:hover .more,
   .id:focus-within .more {

@@ -758,12 +758,9 @@ braquage, cache, états de chargement et de repli — est dans
   rang.
 - Le pilote affiché au volant se choisit sur son écran (SESSION§5).
 
-**L'aperçu natif** (bouton de la fiche) lance `acshowroom`, pour le rendu fidèle
-du jeu : un **processus indépendant**, par-dessus l'app, que l'utilisateur ferme
-lui-même. Une animation de chargement en haut à droite de l'image accompagne son
-démarrage. **Réglage** : le décor (`content/showroom/<id>`), parmi ceux
-installés — défaut `studio_white`, le seul instantané et sans musique. Intégrer
-sa fenêtre dans la page a été abandonné (`showroom-3d-preview-research.md`).
+**La fiche n'ouvre plus le showroom du jeu** (`acShowroom.exe`) : l'aperçu
+ci-dessus le remplace. Le décor choisi autrefois reste dans `config.json`, sans
+effet (`showroom-3d-preview-research.md`).
 
 ---
 

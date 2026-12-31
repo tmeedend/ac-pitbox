@@ -1,5 +1,5 @@
-// The gestures of a car or track sheet (§6.3): the ⋮ menu — activate,
-// showroom, export, reinstall, delete — and the version history's activate
+// The gestures of a car or track sheet (§6.3): those of its files — activate,
+// reinstall, open, delete — and the version history's activate
 // and delete (§10), with the pack's uninstall (§4.4). Each one writes to disk
 // through the backend, then reloads the sheet and tells the library.
 //
@@ -11,11 +11,8 @@ import { confirm, message, open } from "@tauri-apps/plugin-dialog";
 import { activateSound } from "$lib/inventory/submods";
 import { t } from "$lib/i18n/index.svelte";
 import { errorText } from "$lib/errors";
-import { openContentExport } from "$lib/share/pending.svelte";
 import { activateMod, deactivateMod, openModFolder, type ModDetail } from "$lib/library/library";
 import { deleteMods } from "$lib/library/showcase.svelte";
-import { openNativeShowroom } from "$lib/launch/launch";
-import { editBrand } from "$lib/workshop/termFocus.svelte";
 import { showInGameFolder } from "$lib/gamestate/gameFolder.svelte";
 import {
   deleteModVersion,
@@ -42,14 +39,6 @@ async function askSoundOnSwitch(sound: string, version: string): Promise<"keep" 
   return "cancel";
 }
 
-/** One entry of the sheet's ⋮ menu, as `FicheHeader` renders it. */
-export interface MenuAction {
-  label: string;
-  onclick: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-}
-
 /** What the actions read from the sheet. Getters: every one of them changes
  * under it. */
 export interface ActionsHost {
@@ -61,9 +50,6 @@ export interface ActionsHost {
   /** The car's sound mod switched on, if any (§8.3): a version switch takes it
    * off the version left, so the sheet asks first. */
   activeSound(): { id: string; name: string } | null;
-  /** The livery to open the showroom with, once the sheet's skins are known:
-   * asked before they are, SKIN= leaves empty and the car shows all white. */
-  showroomSkin(): Promise<string | null>;
   /** Reads the mod again (activation state, versions). */
   reload(): Promise<void>;
   /** Reads the mod and what hangs on it again (skins, layouts, sounds). */
@@ -83,8 +69,6 @@ export class DetailActions {
   deleteBusy = $state(false);
   reinstallBusy = $state(false);
   packBusy = $state(false);
-  /** The native 3D preview (acShowroom.exe) is starting. */
-  showroomBusy = $state(false);
   reinstallOk = $state(false);
   /** What became of a deleted version (§10) — recycle bin or permanent
    * deletion. A notice, not an error. */
@@ -255,27 +239,6 @@ export class DetailActions {
     }
   }
 
-  /** The native 3D preview (acShowroom.exe), started as an **independent
-   * process** over the app, with the game's video settings; the user closes
-   * it to come back. Embedding its window in the page was tried and dropped
-   * (see showroom.rs). A showroom already open keeps the livery it started
-   * with — there is no known way to change it live — so the next one takes
-   * the new livery. */
-  async openShowroom() {
-    const d = this.#host.detail;
-    if (!d || this.showroomBusy) return;
-    this.showroomBusy = true;
-    this.#host.setError("");
-    try {
-      const skin = await this.#host.showroomSkin();
-      await openNativeShowroom(d.id_interne, skin);
-    } catch (e) {
-      this.#fail(e);
-    } finally {
-      this.showroomBusy = false;
-    }
-  }
-
   /** The mod's real folder in Windows Explorer — also for Kunos content,
    * read-only. */
   async openFolder() {
@@ -294,68 +257,10 @@ export class DetailActions {
     void showInGameFolder({ kind: this.#host.isCar ? "car" : "track", id }, this.#host.detail?.display_name ?? id);
   }
 
-  /** The ⋮ menu (§6.3): `FicheHeader` renders and places it, only the list
-   * is made here. The favourite heart and the state badge are not in it: they
-   * are read all the time, they are not actions. */
-  menu(): MenuAction[] {
+  /** The archive or folder kept for the active version (§10/§11), if any —
+   * what the "Reinstall" gesture needs. */
+  get keptArchive(): string | null {
     const d = this.#host.detail;
-    if (!d) return [];
-    const isCar = this.#host.isCar;
-    const items: MenuAction[] = [];
-    // In the showcase (ESPACE§6): no activation, no showroom, no export —
-    // the banner's "Recover the files" replaces them, and the only deletion
-    // left is the complete one.
-    if (!d.is_stock && !d.showcase) {
-      items.push({
-        label: d.active ? t("common.deactivate") : t("common.activate"),
-        onclick: d.active ? () => void this.deactivate() : () => void this.activate(),
-        disabled: this.busy,
-      });
-    }
-    if (isCar && !d.showcase) {
-      items.push({
-        label: this.showroomBusy ? t("detail.showroomLaunching") : t("detail.showroom"),
-        onclick: () => void this.openShowroom(),
-        disabled: this.showroomBusy,
-      });
-    }
-    if (isCar && d.brand) {
-      const brand = d.brand;
-      items.push({ label: t("detail.editBrand", { brand }), onclick: () => void editBrand(brand) });
-    }
-    items.push({ label: t("detail.openFolder"), onclick: () => void this.openFolder() });
-    items.push({ label: t("detail.showInGameFolder"), onclick: () => this.showInGameFolder() });
-    if (!d.is_stock && !d.showcase) {
-      items.push({
-        label: t("share.export"),
-        onclick: () => openContentExport("MOD", d.id_interne),
-      });
-    }
-    if (!d.is_stock) {
-      if (keptArchive(d) && !d.showcase) {
-        items.push({
-          label: this.reinstallBusy ? t("detail.reinstalling") : t("detail.reinstallFromArchive"),
-          onclick: () => void this.reinstall(),
-          disabled: this.reinstallBusy,
-        });
-      }
-      items.push({
-        label: this.deleteBusy
-          ? t("common.working")
-          : d.showcase
-            ? t("showcase.deleteCompletelyMenu")
-            : t("detail.deleteFromLibrary"),
-        onclick: () => void this.delete(),
-        disabled: this.deleteBusy,
-        danger: true,
-      });
-    }
-    return items;
+    return d?.versions.find((v) => v.id === d.active_version_id)?.kept_archive_path ?? null;
   }
-}
-
-/** The archive or folder kept for the active version (§10/§11), if any —
- * what the "Reinstall" entry needs. */
-function keptArchive(d: ModDetail): string | null {
-  return d.versions.find((v) => v.id === d.active_version_id)?.kept_archive_path ?? null;
 }

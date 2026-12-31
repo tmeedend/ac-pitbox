@@ -45,7 +45,6 @@
     isCar: boolean;
     /** Content revision of the page — see `contentRevision` in DetailPage. */
     revision: number;
-    showroomBusy: boolean;
     /** Settings panel of the 3D preview; the page keeps it across tabs. */
     skins: SkinItem[];
     skinIndex: number;
@@ -69,7 +68,6 @@
     detail: d,
     isCar,
     revision,
-    showroomBusy,
     skins,
     skinIndex,
     thumbSkinId,
@@ -333,7 +331,7 @@
     <div class="commands" style:--room="{size.height - 90}px">
       <!-- Keyed on the car: the sounds of one do not stay open on the next. -->
       {#key d.id_interne}
-        <SceneTools {has3d} {why} modId={d.id_interne} sounds={isCar && !d.showcase ? sounds : null} {showroomBusy} />
+        <SceneTools {has3d} {why} modId={d.id_interne} sounds={isCar && !d.showcase ? sounds : null} />
       {/key}
     </div>
   </section>

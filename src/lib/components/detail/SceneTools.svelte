@@ -25,10 +25,8 @@
     modId: string;
     /** `null` when nothing can be heard: a track, a car whose files are gone. */
     sounds: SheetSounds | null;
-    /** The native showroom is starting. */
-    showroomBusy: boolean;
   }
-  let { has3d, why, modId, sounds, showroomBusy }: Props = $props();
+  let { has3d, why, modId, sounds }: Props = $props();
 
   const in3d = $derived(preview3dPrefs().enabled);
   const inside = $derived(interiorView());
@@ -137,10 +135,6 @@
     </button>
     {#if sounds.panelOpen}<EngineSoundPanel {modId} {sounds} onclose={closeSound} />{/if}
   {/if}
-  {#if showroomBusy}
-    <!-- acShowroom opens over the app: a sign for the time it takes to start. -->
-    <span class="spinner" title={t("detail.showroomLoading")}></span>
-  {/if}
 </div>
 
 <style>
@@ -197,18 +191,5 @@
     overflow: hidden;
     font-size: 12px;
     color: var(--txt2);
-  }
-  .spinner {
-    width: 15px;
-    height: 15px;
-    border: 2px solid var(--line);
-    border-top-color: var(--rosso);
-    border-radius: 50%;
-    animation: scene-spin 0.8s linear infinite;
-  }
-  @keyframes scene-spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 </style>

@@ -37,6 +37,7 @@
   import { SheetWiki } from "$lib/wiki/sheetWiki.svelte";
   import { myTimes, onSessionEnded, type ComboTimes } from "$lib/results/results";
   import FicheActions from "./FicheActions.svelte";
+  import FilesBlock from "./FilesBlock.svelte";
   import SheetNameLine from "./SheetNameLine.svelte";
   import { setEntityNote } from "$lib/detail/userMeta";
   import { saveTechSheet } from "$lib/detail/techSheet";
@@ -314,7 +315,7 @@
     }
   }
 
-  /** Le menu ⋮ et l'historique des versions (§6.3, §10) : `$lib/detail/actions`. */
+  /** Les gestes sur les fichiers et l'historique des versions (§6.3, §10) : `$lib/detail/actions`. */
   const actions = new DetailActions({
     get id() {
       return id;
@@ -332,19 +333,12 @@
       const on = isCar ? sounds.list.find((s) => s.is_active) : undefined;
       return on ? { id: on.id, name: on.display_name_user ?? on.name } : null;
     },
-    async showroomSkin() {
-      // Attend que le skin sélectionné soit connu (sinon course possible avec
-      // le chargement de la fiche → showroom ouvert sans skin, voiture blanche).
-      await skinsLoadPromise;
-      return skins[previewSkin]?.id ?? null;
-    },
     reload,
     refresh: refreshEntity,
     changed: () => onchange?.(),
     close: () => onclose(),
     setError: (message) => (actionError = message),
   });
-  const menuItems = $derived(actions.menu());
 
   /** Recharge la fiche + les couches + les ressources (après compositing/
    * import) en préservant le layout sélectionné : activer une couche ajoute
@@ -512,13 +506,6 @@
     }
   }
 
-  // Résolu une fois les skins de la fiche courante chargés (§skin sélectionné) —
-  // le showroom l'attend pour ne jamais ouvrir avant de connaître le skin
-  // sélectionné (sinon SKIN= part vide → voiture toute blanche au 1er affichage,
-  // course entre le chargement de `detail` et celui de `skins`).
-  let skinsLoadResolve: (() => void) | null = null;
-  let skinsLoadPromise: Promise<void> = Promise.resolve();
-
   // A tab asked for while this very sheet is already open: the opening effect
   // below does not run again for the same car, so nothing would consume the
   // request — the tab stayed put, and the request came out at the next sheet
@@ -569,9 +556,6 @@
       }
     });
     if (isCar) {
-      skinsLoadPromise = new Promise((resolve) => {
-        skinsLoadResolve = resolve;
-      });
       // `untrack` obligatoire, et pas par précaution : `getPreferredSkin` lit
       // le cache de `ui_prefs.json`, qui est un `$state`. Lu à découvert dans
       // le corps de cet effet, il l'abonne à **toutes** les préférences de
@@ -604,8 +588,7 @@
           // ici laisserait l'utilisateur sans moyen évident de choisir ce qu'il
           // a sous les yeux.
           if (wi >= 0) selectSkin(wi);
-        })
-        .finally(() => skinsLoadResolve?.());
+        });
       sounds.load(current);
     } else {
       trackSkins.load(current);
@@ -814,7 +797,14 @@
         <FicheActions
           deployment={{ active: d.active, stock: d.is_stock, unmanaged: d.is_unmanaged, showcase: d.showcase }}
           favorite={{ on: d.is_favorite, ontoggle: toggleFav }}
-          actions={menuItems}
+          remove={d.is_stock
+            ? undefined
+            : {
+                // The menus' own words, less the bin they draw.
+                label: (d.showcase ? t("showcase.deleteCompletelyMenu") : t("detail.deleteFromLibrary")).replace("🗑 ", ""),
+                busy: actions.deleteBusy,
+                onclick: () => void actions.delete(),
+              }}
         />
       {/snippet}
     </Tabs>
@@ -844,7 +834,6 @@
         detail={d}
         {isCar}
         revision={contentRevision}
-        showroomBusy={actions.showroomBusy}
         {skins}
         skinIndex={previewSkin}
         {thumbSkinId}
@@ -929,6 +918,7 @@
            temps que l'origine et les décisions d'import. -->
       <div class="tab-body install">
         <div class="col">
+          <FilesBlock detail={d} {actions} />
           {#if isCar && !d.showcase}
             <EngineSoundBlock
               modId={d.id_interne}
@@ -940,7 +930,7 @@
             />
           {/if}
           <AttachedBlock rows={attached} onopen={(a) => void openAttachedFiche(a)} />
-          <ExtrasBlock modId={id} ongamefolder={() => actions.showInGameFolder()} />
+          <ExtrasBlock modId={id} />
           <DecisionsBlock modId={id} />
         </div>
         <div class="col">

@@ -4,8 +4,7 @@ Ce que fait l'aperçu 3D de la fiche voiture, et les règles qu'il faut connaît
 pour le modifier sans le casser. **Les mesures, les bancs d'essai et les pistes
 essayées puis écartées sont dans `preview3d-research.md`** ; ce que le format
 KN5 fait réellement quand il s'écarte du §3, dans `kn5-format.md`. Ce que
-l'utilisateur voit de l'aperçu (zone héros, bascule photo/3D, coexistence avec
-le showroom de CM) est décrit au SESSION§4.
+l'utilisateur voit de l'aperçu (zone héros, bascule photo/3D) est décrit au SESSION§4.
 
 ---
 

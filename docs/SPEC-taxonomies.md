@@ -352,7 +352,7 @@ Google Images, la source de Playnite pour les icônes de jeu, a été écarté :
 
 **L'emblème dans une puce n'apparaît que si la puce porte une valeur unique.** Dès qu'elle en porte plusieurs (`Catégorie : ET Prototype, Race`), les emblèmes sont omis : ils rendraient la puce illisible et casseraient sa hauteur de 26 px.
 
-**Chemin vers l'éditeur :** sur la fiche d'une voiture, le menu ⋮ propose « Éditer la marque … », qui ouvre `Classement › Marques` déplié sur elle.
+**Chemin vers l'éditeur :** sur la fiche d'une voiture, un crayon paraît au survol à côté de la marque et ouvre `Classement › Marques` déplié sur elle.
 
 **Pas d'édition dans le filtre.** Le popover porte déjà l'inclusion et l'exclusion ; y ajouter de la curation mélangerait deux modes dans un espace étroit, et obligerait à dupliquer le même éditeur.
 

@@ -347,8 +347,6 @@ pub fn run() {
             commands::session::read_session_result,
             commands::session::open_content_manager,
             commands::session::launch_replay,
-            commands::session::open_native_showroom,
-            commands::session::list_showrooms,
             commands::sessionlog::session_return,
             commands::sessionlog::session_media,
             commands::sessionlog::session_view,

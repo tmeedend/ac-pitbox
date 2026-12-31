@@ -191,8 +191,7 @@ L'article a **son onglet**, « Page Wikipédia », le même libellé pour une vo
 circuit. **L'onglet est toujours là**, avec ou sans article.
 
 **Sans article, il propose d'en associer un** : la recherche (§7.6) y est ouverte d'emblée,
-sous une phrase qui dit pourquoi il n'y en a pas, jamais en alerte. C'est la seule porte :
-le menu ⋮ n'en parle pas.
+sous une phrase qui dit pourquoi il n'y en a pas, jamais en alerte. C'est la seule porte.
 
 | État | Ce que dit l'onglet |
 |---|---|

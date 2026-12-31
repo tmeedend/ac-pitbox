@@ -26,7 +26,6 @@
   import { nav, setSectionGuard } from "$lib/shell/nav.svelte";
   import { preview3dDirty, revertPreview3dPrefs, savePreview3dPrefs } from "$lib/preview3d/preview3dPrefs.svelte";
   import { gridThumbsDirty, revertGridThumbPrefs, saveGridThumbPrefs } from "$lib/gridthumbs/gridThumbPrefs.svelte";
-  import { listShowrooms, type ShowroomOption } from "$lib/launch/launch";
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { resolveProfile, type ProfileSource } from "$lib/shell/gamepadNav";
   import {
@@ -117,23 +116,10 @@
       draft.prefs.deploy_mode !== config.prefs.deploy_mode,
   );
 
-  // Scènes de showroom installées dans AC (aperçu 3D). Lues une fois au montage,
-  // depuis le dossier AC **enregistré** — changer le chemin ici ne rafraîchit la
-  // liste qu'au prochain passage sur l'écran.
-  let installedShowrooms = $state<ShowroomOption[]>([]);
-  // Une scène choisie puis désinstallée doit rester visible dans la liste,
-  // sinon le select s'affiche vide et donne l'illusion d'un réglage perdu.
-  const showrooms = $derived.by(() => {
-    const chosen = config.prefs.showroom_scene;
-    if (!chosen || installedShowrooms.some((s) => s.id === chosen)) return installedShowrooms;
-    return [...installedShowrooms, { id: chosen, name: `${chosen} (?)` }];
-  });
-
   onMount(async () => {
     const read = await getConfig();
     config = read;
     draft = structuredClone(read);
-    installedShowrooms = await listShowrooms().catch(() => []);
   });
 
   // Périphérique de contrôle (§7.4) : réglages indépendants de `config`
@@ -431,23 +417,6 @@
           </select>
         </label>
         <p class="hint">{t("settings.bigpictureViewHint")}</p>
-      </section>
-
-      <section class="lang-section">
-        <label>
-          <span>{t("settings.showroomScene")}</span>
-          <select
-            class="input"
-            value={config.prefs.showroom_scene ?? ""}
-            onchange={(e) => setPref("showroom_scene", e.currentTarget.value || null)}
-          >
-            <option value="">{t("settings.showroomSceneDefault")}</option>
-            {#each showrooms as s (s.id)}
-              <option value={s.id}>{s.name}</option>
-            {/each}
-          </select>
-        </label>
-        <p class="hint">{t("settings.showroomSceneHint")}</p>
       </section>
 
       <section class="lang-section">

@@ -40,8 +40,8 @@ pub struct Prefs {
     /// et la liste des vues appartient au frontend, qui est le seul à savoir
     /// ce qu'il sait afficher.
     pub bigpicture_view: Option<String>,
-    /// Scène utilisée par l'aperçu 3D (`content/showroom/<id>`, nom de dossier).
-    /// `None` = `showroom::DEFAULT_SHOWROOM`, la plus légère.
+    /// Scene of the native showroom, which the app no longer opens (SESSION§4):
+    /// not read any more, kept so that a file that has it stays as it is.
     pub showroom_scene: Option<String>,
     /// L'utilisateur a refusé la proposition d'importer les presets de Content
     /// Manager (§6.1). Un refus est **définitif** : la proposition ne revient

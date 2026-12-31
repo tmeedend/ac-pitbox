@@ -224,24 +224,3 @@ pub fn launch_replay(app: AppHandle, replay_path: std::path::PathBuf) -> Result<
     Ok(())
 }
 
-/// Lance l'aperçu 3D natif (`acShowroom.exe`, distinct de Content Manager)
-/// ciblé sur une voiture (+ skin optionnel). Process indépendant, affiché
-/// par-dessus l'app avec les réglages vidéo du jeu : l'utilisateur le ferme
-/// lui-même pour revenir à Pit Box.
-#[tauri::command]
-pub fn open_native_showroom(
-    app: AppHandle,
-    db: State<Db>,
-    car_id: String,
-    skin_id: Option<String>,
-) -> Result<(), String> {
-    // A car in the showcase has no model for the showroom to load (ESPACE§6).
-    crate::skeleton::guard_mod(&*db.0.lock().map_err(|e| e.to_string())?, &car_id)?;
-    crate::showroom::open_native_showroom(&crate::config::load(&app), &car_id, skin_id.as_deref())
-}
-
-/// Showrooms installés dans AC, pour le choix de scène des réglages.
-#[tauri::command]
-pub fn list_showrooms(app: AppHandle) -> Vec<crate::showroom::ShowroomOption> {
-    crate::showroom::list_showrooms(&crate::config::load(&app))
-}

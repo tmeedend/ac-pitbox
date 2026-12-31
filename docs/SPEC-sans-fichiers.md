@@ -184,11 +184,11 @@ Elle apparaît à quatre endroits, et n'est jamais portée par le seul survol (r
 
 ## 5.1 Où
 
-Les points d'entrée existants de la suppression, **inchangés de place** :
+Les points d'entrée existants de la suppression :
 
 | Endroit | Libellé |
 |---|---|
-| Fiche d'un mod, menu ⋮ | « Supprimer… » |
+| Fiche d'un mod, corbeille à droite de la barre d'onglets | « Supprimer… », en infobulle |
 | Bibliothèque, sélection multiple | « Supprimer… » |
 | Mod déjà en vitrine, fiche ou sélection | « Supprimer complètement… » (plus rien d'autre à proposer) |
 
@@ -291,7 +291,7 @@ Pour l'export (`EXPORT§`) : une app et un « autre mod » (mannequins et tenues
 | Fiche : écoute du moteur | clé de contact désactivée, même phrase |
 | Fiche : Ressources et Ajouts au jeu | Ressources : la notice gardée, s'il y en a une ; Ajouts au jeu : vide |
 | Fiche : activer, choix de version | désactivés, remplacés par « Récupérer les fichiers » |
-| Fiche : showroom Content Manager, régénérer la vignette, exporter le mod | désactivés |
+| Fiche : régénérer la vignette, exporter le mod | désactivés |
 | Colonne de session, choix de voiture ou de circuit | **entre dans la session** comme un autre, au clic dans la bibliothèque ou au choix d'une livrée ou d'un tracé sur sa fiche : un clic refusé sans un mot laissait croire à une panne. La colonne dit tout de suite qu'il est en vitrine et propose « Récupérer les fichiers », et « Démarrer la session » est désactivé avec la raison — de même pour un choix qui passe en vitrine après coup. Au premier démarrage, Pit Box n'en choisit jamais un d'office |
 | Sélecteur d'adversaires, grilles enregistrées | exclu du vivier ; une grille qui en contient lance sans lui, sans le signaler. La voiture ou le circuit du joueur, eux, refusent la session (`launch::launch`, en filet derrière l'écran) |
 | Mise à jour disponible (CUP) | **affichée normalement** : « Mettre à jour » est le moyen le plus simple de récupérer les fichiers |
@@ -385,7 +385,7 @@ Le nom de fichier d'origine est la meilleure clé de recherche qui existe ; avec
 
 ## 9.1 Backend
 
-**La liste blanche** (`skeleton::is_kept`) est la seule définition d'un squelette, pour la vitrine comme pour l'export. **Un seul garde-fou** (`skeleton::guard`, `errors::CONTENT_FREED`) refuse de poser, composer, lancer, écouter, ouvrir dans le showroom, exporter en archive ou prévisualiser en 3D un mod en vitrine ; activation en masse, profils et réparation générale le comptent comme « ignoré ». `maintenance::broken_reason` teste `content_state` avant tout.
+**La liste blanche** (`skeleton::is_kept`) est la seule définition d'un squelette, pour la vitrine comme pour l'export. **Un seul garde-fou** (`skeleton::guard`, `errors::CONTENT_FREED`) refuse de poser, composer, lancer, écouter, exporter en archive ou prévisualiser en 3D un mod en vitrine ; activation en masse, profils et réparation générale le comptent comme « ignoré ». `maintenance::broken_reason` teste `content_state` avant tout.
 
 ## 9.3 Frontend
 

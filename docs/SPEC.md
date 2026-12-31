@@ -471,7 +471,7 @@ Les caractéristiques mécaniques ne sont **pas** des tags : un tag filtre et gr
 
 **Favori** : état personnel (cœur), ni tag ni caractéristique.
 
-**La fiche pleine page (`DetailPage.svelte`) est la seule fiche.** Trois onglets (§6.3bis) : **La voiture / Le circuit**, **Médias et documents** — avec son décompte entre parenthèses dès qu'il est connu, récupéré en fond sans retarder l'affichage —, et **Installation**, sans décompte : c'est une section, pas une collection. Les actions secondaires de l'en-tête (activer/désactiver, exporter, réinstaller, supprimer, aperçu natif, ouvrir le dossier) sont dans un menu **⋮** ; le cœur et le badge « Contenu de base » restent visibles.
+**La fiche pleine page (`DetailPage.svelte`) est la seule fiche.** Trois onglets (§6.3bis) : **La voiture / Le circuit**, **Médias et documents** — avec son décompte entre parenthèses dès qu'il est connu, récupéré en fond sans retarder l'affichage —, et **Installation**, sans décompte : c'est une section, pas une collection. Le cœur, l'état et la corbeille sont à droite des onglets ; les autres gestes (activer/désactiver, exporter, réinstaller, ouvrir le dossier) sont en tête d'Installation, avec ce qu'ils font (REFONTE§7.1).
 
 **Un seul curseur** (`ui/Slider.svelte`) et **un seul composant d'onglets** (`ui/Tabs.svelte`) pour toute l'app : le remplissage d'un curseur se calcule dans le composant, à partir de ses bornes ; un composant d'onglets s'inscrit tout seul auprès de la manette (§7.4bis). Variante `flush` pour la fiche.
 
@@ -509,12 +509,12 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 ### 6.3 Coquille de fiche unique (REFONTE§6.1, §12)
 
-**Les fiches — app, mod « autre », son, pack, couche, skin — partagent un seul en-tête** (`FicheHeader.svelte`) : retour, tuile, nom, sous-titre, état, favori, menu ⋮. La fiche voiture et circuit porte les mêmes éléments ailleurs : dans la barre d'onglets et dans la scène (§6.3bis).
+**Les fiches — app, mod « autre », son, pack, couche, skin — partagent un seul en-tête** (`FicheHeader.svelte`) : retour, tuile, nom, sous-titre, favori, état, menu ⋮. La fiche voiture et circuit porte les mêmes éléments ailleurs : dans la barre d'onglets et dans la scène (§6.3bis).
 
 - **La tuile montre la chose réelle** quand elle existe (badge de marque, vignette), un **pictogramme de type** sinon — jamais deux lettres tirées du nom.
 - **Le nom d'affichage se reprend à la main sur tous les types** (§5bis.3), à côté du nom dérivé ; un nom repris fait passer l'identifiant technique en sous-titre.
 - **L'auteur est dans le sous-titre.**
-- **Les actions vivent dans le ⋮**, sauf un contrôle par fiche quand il en est la raison d'être (la clé de contact d'un mod de son).
+- **Les actions vivent dans le ⋮**, sauf sur la fiche voiture et circuit, qui n'en a pas (REFONTE§7.1), et sauf un contrôle par fiche quand il en est la raison d'être (la clé de contact d'un mod de son).
 
 **Un seul vocabulaire d'état** (`StateBadge.svelte`), dans l'en-tête et dans la colonne « État » du tableau : **Actif** (vert), **Inactif** (orange), **En attente** (jaune — actif mais perdant l'arbitrage sur un emplacement disputé), **De base** (bleu), **Non géré** (gris), et **En vitrine** (ESPACE§).
 
@@ -526,7 +526,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 | **Mes temps et notes** | meilleurs temps (RESULTAT§10) et note de l'utilisateur (REFONTE§7.4) |
 | **Page Wikipédia** | l'article, ou de quoi en associer un (WIKI§7.1) |
 | **Médias et documents** | Screenshots, Replays, Ressources, Backgrounds (§6.1) |
-| **Installation** | son moteur (§8.3), ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
+| **Installation** | gérer ce mod (REFONTE§7.1), son moteur (§8.3), ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
 
 **Les étiquettes vivent dans Installation** : on les ouvre quand la dérivation de la catégorie s'est trompée ; le premier onglet montre le résultat, la **catégorie**, en puce près du titre. Les **extensions CSP** sont dans Installation : elles décrivent l'installation, pas le contenu.
 

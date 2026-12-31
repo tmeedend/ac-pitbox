@@ -208,7 +208,7 @@ La même image alimente la tuile d'en-tête de la fiche.
 Sauf la voiture et le circuit : leur nom est dans la scène, leur état dans la barre d'onglets (§7.2).
 
 ```
-←  [tuile]  Nom d'affichage ✎  [Catégorie]              ● État   ♡   ⋮
+←  [tuile]  Nom d'affichage ✎  [Catégorie]              ♡   ● État   ⋮
             Sous-titre lisible : marque · année · par auteur
 ```
 
@@ -256,9 +256,16 @@ Ne vaut pas pour l'aperçu d'une voiture et d'un circuit, qui est une scène (§
 | **Mes temps et notes (n)** | toujours ; `n` = nombre de temps, omis à zéro ; une pastille quand une note existe | meilleurs temps (RESULTAT§10) et note (§7.4) |
 | **Page Wikipédia** | toujours | l'article, ou de quoi en associer un (WIKI§7.1) |
 | **Médias et documents (n)** | toujours | Screenshots, Replays, Backgrounds, Ressources |
-| **Installation** | toujours | Origine, couches, décisions d'import, ajouts au jeu, étiquettes, extensions CSP |
+| **Installation** | toujours | Gérer ce mod, origine, couches, décisions d'import, ajouts au jeu, étiquettes, extensions CSP |
 
 Mêmes libellés pour une voiture et pour un circuit.
+
+**« Gérer ce mod » ouvre l'onglet Installation, en haut à gauche** : activer ou désactiver,
+exporter, voir dans le dossier du jeu, ouvrir le dossier, réinstaller depuis l'archive gardée.
+Chaque geste dit ce qu'il fait. Dessous, un avertissement dit ce qu'on risque à modifier ou
+supprimer des fichiers à la main dans ces dossiers ; il parle de Steam pour le contenu du jeu,
+et n'existe pas pour un mod installé hors de Pit Box, que le joueur doit retirer lui-même. Du
+contenu du jeu et un mod en vitrine n'ont que les deux gestes qui montrent un dossier.
 
 Suppression des onglets de premier niveau **Ressources** et **Ajouts au jeu** : le plus
 souvent vides, et il fallait cliquer pour le découvrir. Ajouts au jeu ne redescend pas en
@@ -277,8 +284,11 @@ donc Médias et documents, pas Installation.
 
 La voiture ou le circuit est le fond de l'écran, ce qui l'identifie est posé dessus. De haut
 en bas : la barre d'onglets, la scène, le bandeau de chiffres. **L'en-tête commun (§6.1) ne
-vaut pas pour ces deux fiches** : `←`, l'état, le favori et le ⋮ sont dans la barre d'onglets,
-le nom est dans la scène. Les autres onglets le rappellent en une ligne (drapeau, nom, année,
+vaut pas pour ces deux fiches** : `←`, puis à droite le favori, l'état et la corbeille sont dans
+la barre d'onglets, le nom est dans la scène. **Pas de menu ⋮** : les gestes sont dans
+l'onglet Installation (§7.1). La corbeille est la dernière, séparée du favori par l'état pour
+ne pas être cliquée à sa place, et **demande toujours confirmation** (ESPACE§5.2) ; le contenu
+du jeu n'en a pas. Les autres onglets le rappellent en une ligne (drapeau, nom, année,
 auteur).
 
 **La scène prend la hauteur que laissent les onglets et le bandeau, tant que l'image ou la
@@ -298,7 +308,7 @@ erreurs) lui prennent leur hauteur, ils ne la recouvrent pas.
 
 Ce qui est inconnu disparaît, sans séparateur ni trou. **Ce qui agit apparaît au survol et au
 focus**, sur la ligne concernée, à une place toujours réservée : « Pourquoi cette classe ? »
-près de la classe, le crayon d'identité près du nom, le crayon de la description sous elle. Sans description, « Ajouter
+près de la classe, le crayon d'identité près du nom, celui de la marque près d'elle (il ouvre `Classement › Marques`, TAXO§10), le crayon de la description sous elle. Sans description, « Ajouter
 une description » est sur la ligne de l'auteur.
 
 **La voiture ou l'image prend la plus grande place que laissent l'identité, la grille et les

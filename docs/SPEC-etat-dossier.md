@@ -59,8 +59,7 @@ L'écran est le quatrième onglet de **Fichiers** (Importer · Profils · Mainte
 
 | D'où | Geste | Arrivée |
 |---|---|---|
-| Fiche d'un mod, onglet Ajouts au jeu | lien « Voir dans le dossier du jeu » en pied d'onglet | l'écran, puce Provenance posée sur ce mod |
-| Fiche d'un mod, menu ⋮ | « Voir dans le dossier du jeu » | idem |
+| Fiche d'un mod, onglet Installation, « Gérer ce mod » | « Voir dans le dossier du jeu » | l'écran, puce Provenance posée sur ce mod |
 | Onglet Maintenance (voisin) | lien « Voir les dérives » sous la réparation générale | l'onglet Dossier du jeu, puce État = dérive |
 
 Toutes passent par `openInSection` (`SPEC.md` §7.2bis), pour que « précédent » ramène à la fiche.
