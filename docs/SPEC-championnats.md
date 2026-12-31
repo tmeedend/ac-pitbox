@@ -1384,7 +1384,8 @@ rend l'étape où on l'avait laissée.
   voitures conseillées disent si elles sont installées. **La voiture du joueur** est
   une voiture des classes du règlement quand il en déclare (une GT3 pour une
   saison GT3) : par défaut la première voiture conseillée installée, sinon
-  celle de la discipline la plus proche de l'année de la saison. Elle se
+  celle de la discipline la plus proche de l'année de la saison. Son année
+  suit son nom quand on la connaît. Elle se
   choisit dans la fenêtre d'une session (`SESSION§3`), ses filtres et sa
   recherche, avec les vignettes et « Correspond à la
   saison » coché par défaut (ce qui va avec la discipline et les classes du

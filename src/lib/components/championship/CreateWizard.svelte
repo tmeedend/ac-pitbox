@@ -569,6 +569,7 @@
       : t(`championship.wizard.poolGives.${key}`, { count: found });
   });
   const carName = (id: string) => cardOf.get(id)?.display_name ?? id;
+  const playerYear = $derived(cardOf.get(playerCar)?.year);
 
   // The field itself, drawn as the creation draws it (CHAMP§14.1bis).
   const sameCar = $derived(poolChoice === "same_car");
@@ -981,7 +982,7 @@
           {/if}
           <div class="lbl">{t("championship.generator.playerCar")}</div>
           <div class="player">
-            <button class="btn pick" type="button" onclick={() => (picking = "player")}>{carName(playerCar) || t("championship.wizard.pickCar")}</button>
+            <button class="btn pick" type="button" onclick={() => (picking = "player")}>{carName(playerCar) || t("championship.wizard.pickCar")}{#if playerYear}{" "}({playerYear}){/if}</button>
             {#if classRows.length && classOf[playerCar]}
               {@const k = classRows.find((c) => c.id === classOf[playerCar])}
               {#if k}<span class="pill"><i class="sw" style:background={classColor(k.id)}></i>{carClassName(k)}</span>{/if}

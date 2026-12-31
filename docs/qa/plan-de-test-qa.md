@@ -488,6 +488,11 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 - [ ] Créer le championnat avec des années resserrées : l’onglet Plateau n’a que des voitures de ces années, celle du joueur mise à part.
 - [ ] À la manette : chaque poignée s’atteint, se règle après validation et se quitte.
 
+### A5 — Championnat : circuit d’une manche et voiture du joueur (2 min)
+
+- [ ] Page d’une manche, champ Circuit : taper « spa » puis « monza » en entier : le circuit reste proposé à la dernière lettre, et « Monza 1966 » avec Monza.
+- [ ] Nouveau championnat, étape du plateau : l’année suit le nom de la voiture du joueur ; rien si elle est inconnue.
+
 ## Signaler un problème
 
 Pour chaque ❌, une fiche :

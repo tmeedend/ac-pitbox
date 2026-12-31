@@ -8,6 +8,16 @@ export function fold(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+/** What the typed text leaves of a list of suggestions: those containing it,
+ * and none once the only one left is the text itself. A full name typed in
+ * another case ("spa" for "Spa"), or one that others contain ("Monza",
+ * "Monza 1966"), still has something to offer. */
+export function suggestionsFor(typed: string, suggestions: string[]): string[] {
+  const text = typed.trim();
+  const left = suggestions.filter((s) => fold(s).includes(fold(text)));
+  return left.length === 1 && left[0] === text ? [] : left;
+}
+
 /** Levenshtein distance: the fewest insertions, deletions and substitutions
  * of one character that turn `a` into `b`. */
 export function editDistance(a: string, b: string): number {

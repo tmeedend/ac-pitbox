@@ -11,7 +11,7 @@
   // The panel is `position: fixed`, measured on the field in real window pixels
   // and divided by the interface zoom (`zoomFactor`, which carries the
   // explanation for the whole app).
-  import { fold } from "$lib/text";
+  import { suggestionsFor } from "$lib/text";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
 
   interface Props {
@@ -35,13 +35,7 @@
   let panel = $state<HTMLElement | null>(null);
   let pos = $state({ left: 0, top: 0, width: 0 });
 
-  /** What the typed text leaves of the list. Whoever typed exactly a suggestion
-   * has nothing left to be offered. */
-  const shown = $derived.by(() => {
-    const typed = fold(value.trim());
-    if (suggestions.some((s) => fold(s) === typed) && typed !== "") return [];
-    return suggestions.filter((s) => fold(s).includes(typed)).slice(0, MAX_ITEMS);
-  });
+  const shown = $derived(suggestionsFor(value, suggestions).slice(0, MAX_ITEMS));
   const visible = $derived(open && shown.length > 0);
 
   function pick(s: string) {
