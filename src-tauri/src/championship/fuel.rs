@@ -167,7 +167,9 @@ impl Thirsts<'_> {
         if rate <= most {
             return None;
         }
-        setup.fuel_rate = (f64::from(setup.fuel_rate) * most / rate) as u32;
+        // What one percent becomes on the clock: `rate` may be capped.
+        setup.fuel_rate = 1;
+        setup.fuel_rate = (most * 100.0 / crate::quickdrive::applied_rates(setup).1) as u32;
         let name = self.lib.car_label(car).map_or_else(|| car.clone(), |c| c.name);
         Some(
             ChampionshipIssue::new(IssueCode::FuelRateLowered, Severity::Info)
@@ -353,6 +355,16 @@ mod tests {
             (579, Some("The thirsty".into())),
             "a short race at x7"
         );
+        // A clock at x100: 10000 %, sent as 5000 %, the most the game takes.
+        with_season(&cars, 2, 100, 1991, |conn, places, champ, ruleset| {
+            let (setup, detail) =
+                super::super::launch::build_setup(champ, &[], &[], ruleset, 0, 0, serde_json::json!({}), &|_| None)
+                    .unwrap();
+            let mut setup: RaceSetup = serde_json::from_value(setup).unwrap();
+            (setup.wear_follows_time, setup.time_multiplier) = (true, Some(100));
+            Thirsts::new(conn, places.cfg).fit_tank(champ, ruleset, &champ.rounds[0], &detail, &mut setup);
+            assert_eq!(setup.fuel_rate, 31, "3189 % at most, below the 5000 % sent");
+        });
         assert_eq!(
             lowered(&cars[..1], 78, 100, 1991),
             (100, None),
