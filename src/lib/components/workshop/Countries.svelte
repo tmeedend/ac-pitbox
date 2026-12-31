@@ -187,8 +187,8 @@
 
   function countText(r: Row): string {
     const parts: string[] = [];
-    if (r.cars) parts.push(t(r.cars === 1 ? "index.carOne" : "index.cars", { count: r.cars }));
-    if (r.tracks) parts.push(t(r.tracks === 1 ? "index.trackOne" : "index.tracks", { count: r.tracks }));
+    if (r.cars) parts.push(t("index.cars", { count: r.cars }));
+    if (r.tracks) parts.push(t("index.tracks", { count: r.tracks }));
     return parts.join(" · ") || t("countriesTab.noMod");
   }
 </script>

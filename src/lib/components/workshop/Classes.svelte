@@ -108,7 +108,7 @@
     {#if counts.none > 0}
       <p class="none">
         {t("classTab.unclassed", { count: counts.none })}
-        <button type="button" class="btn link" onclick={() => showCars(UNSET_VALUE)}>{t("classTab.showCars")}</button>
+        <button type="button" class="btn link" onclick={() => showCars(UNSET_VALUE)}>{t("classTab.showTheseCars")}</button>
       </p>
     {/if}
     {#if toConfirm > 0}
@@ -129,7 +129,7 @@
             {#if open === TO_CONFIRM}
               <div class="detail">
                 <p class="info">{t("classTab.confirmHelp")}</p>
-                <button type="button" class="btn link" onclick={() => showCars(TO_CONFIRM)}>{t("classTab.showCars")}</button>
+                <button type="button" class="btn link" onclick={() => showCars(TO_CONFIRM)}>{t("classTab.showTheseCars")}</button>
               </div>
             {/if}
           </li>

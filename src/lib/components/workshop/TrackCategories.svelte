@@ -157,7 +157,7 @@
     else armed = key;
   }
 
-  const tracksText = (n: number) => t(n === 1 ? "index.trackOne" : "index.tracks", { count: n });
+  const tracksText = (n: number) => t("index.tracks", { count: n });
 </script>
 
 <div class="cats">

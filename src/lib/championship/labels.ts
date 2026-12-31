@@ -388,11 +388,9 @@ export type Counted =
   | "rounds" | "entries" | "teams" | "laps" | "days" | "cars" | "drivers" | "roundsRun"
   | "items" | "contacts" | "penalties" | "wins" | "podiums" | "missing" | "ownRounds" | "sprintRounds" | "sprintWeekends" | "reachedRounds" | "seasons" | "formats" | "realSeasons";
 
-/** « 23 rounds », « 1 round »: a number and what it counts, in the plural the
- * language gives it (zero is singular in French). */
+/** « 23 rounds », « 1 round »: a number and what it counts. */
 export function counted(what: Counted, n: number): string {
-  const one = new Intl.PluralRules(i18n.locale).select(n) === "one";
-  return t(`championship.count.${what}${one ? "One" : ""}`, { count: n });
+  return t(`championship.count.${what}`, { count: n });
 }
 
 /** The weekend a season advises (DISC§3). */

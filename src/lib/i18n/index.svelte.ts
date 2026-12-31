@@ -58,11 +58,20 @@ function lookup(dict: Dict, key: string): string | undefined {
   return typeof cur === "string" ? cur : undefined;
 }
 
+/** The singular of `key` - the key named `…One` beside it - when `count` calls
+ * for it in this language: zero is singular in French, plural in English. A
+ * language without that key keeps its own plural rather than English. */
+function singular(key: string, count: string | number | undefined): string | undefined {
+  if (count === undefined || new Intl.PluralRules(i18n.locale).select(Number(count)) !== "one") return undefined;
+  return lookup(locales[i18n.locale], `${key}One`);
+}
+
 /** Traduit `key` (chemin en points, ex. "library.filters.author") dans la
  * langue courante, avec repli sur l'anglais puis sur la clé elle-même.
- * `params` interpole `{nom}` dans le texte trouvé. */
+ * `params` interpole `{nom}` dans le texte trouvé, et `count` y choisit le
+ * singulier (`singular`). */
 export function t(key: string, params?: Record<string, string | number>): string {
-  const str = lookup(locales[i18n.locale], key) ?? lookup(locales[FALLBACK], key) ?? key;
+  const str = singular(key, params?.count) ?? lookup(locales[i18n.locale], key) ?? lookup(locales[FALLBACK], key) ?? key;
   if (!params) return str;
   return Object.entries(params).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), str);
 }

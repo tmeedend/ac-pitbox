@@ -223,7 +223,7 @@
     <!-- The pool count in the label is the point: it says what the filter
          bought — this many rows to read instead of the whole library. -->
     <button class="oppo-add" type="button" disabled={poolCount === 0} onclick={onchoose}
-      >{poolCount === 1 ? t("launch.chooseFromPoolOne") : t("launch.chooseFromPool", { count: poolCount })}</button
+      >{t("launch.chooseFromPool", { count: poolCount })}</button
     >
   </div>
 </section>

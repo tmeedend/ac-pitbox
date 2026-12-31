@@ -182,7 +182,7 @@
   }
 
   const carsText = (n: number) =>
-    n === 0 ? t("brandsTab.noCar") : n === 1 ? t("brandsTab.carOne") : t("brandsTab.cars", { count: n });
+    n === 0 ? t("brandsTab.noCar") : t("brandsTab.cars", { count: n });
 
   /** A logo choice: written at once (`brand_logos.json`), the logos re-read.
    * In the tab's queue, as the merges: a merge's re-application of the library
@@ -534,7 +534,7 @@
                     {/if}
                     <div>
                       <button type="button" class="btn" disabled={busy || !moving.length} onclick={() => fileByName(r.name)}>
-                        {moving.length === 1 ? t("brandsTab.fileHereOne") : t("brandsTab.fileHere", { count: moving.length })}
+                        {t("brandsTab.fileHere", { count: moving.length })}
                       </button>
                     </div>
                   {/if}

@@ -189,7 +189,10 @@ for (const f of front.filter((f) => f.endsWith(".svelte"))) {
   for (const m of sources.matchAll(/[`"']([a-zA-Z][a-zA-Z0-9_.]*)\$\{/g)) prefixes.add(m[1]);
   for (const m of sources.matchAll(/[`"']([a-zA-Z][a-zA-Z0-9_.]*[._])[`"']/g)) prefixes.add(m[1]);
 
-  const dead = keys.filter((k) => !sources.includes(k) && ![...prefixes].some((p) => k.startsWith(p)));
+  // Le singulier d'une clé vivante (`…One`) n'est écrit nulle part : `t()` le
+  // choisit d'après `count`.
+  const live = (k) => sources.includes(k) || [...prefixes].some((p) => k.startsWith(p));
+  const dead = keys.filter((k) => !live(k) && !(k.endsWith("One") && live(k.slice(0, -3))));
   for (const k of dead) {
     report("i18n-unused-key", "src/lib/i18n/locales/en.json", 1, `\`${k}\` n'est plus atteignable`);
   }

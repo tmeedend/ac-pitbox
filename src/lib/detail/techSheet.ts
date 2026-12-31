@@ -197,7 +197,7 @@ export function mechanicsRows(sheet: TechSheet, locale: string): MechanicsRow[] 
     figure && { key, picto: key, label: { text: fieldLabel(field), source: "ui" }, figure };
 
   const rpm = number("rpm_limit", (n) => t("techsheet.rpm", { n: formatNumber(n, locale, 0) }));
-  const gears = number("gears", (n) => (n === 1 ? t("techsheet.gearsOne") : t("techsheet.gears", { count: n })));
+  const gears = number("gears", (n) => t("techsheet.gears", { count: n }));
   const config = choice("engine_config", rpm);
   return [
     config,

@@ -24,7 +24,7 @@
     {#each reportLines(report) as l (l.field)}
       <div class="line">
         <span class="col">{t(COLUMN_LABEL[l.field])}</span>
-        {l.counts.map(([k, n]) => (n === 1 ? t(`techsheet.report.${k}One`) : t(`techsheet.report.${k}`, { count: n }))).join(" · ")}
+        {l.counts.map(([k, n]) => t(`techsheet.report.${k}`, { count: n })).join(" · ")}
       </div>
     {/each}
   </Toast>

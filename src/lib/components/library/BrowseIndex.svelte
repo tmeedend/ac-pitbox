@@ -64,7 +64,7 @@
   const iconOf = (id: string) => familyIcon(families.find((f) => f.id === id)?.icon);
 
   function countText(n: number): string {
-    const unit = isCar ? (n === 1 ? "index.carOne" : "index.cars") : n === 1 ? "index.trackOne" : "index.tracks";
+    const unit = isCar ? "index.cars" : "index.tracks";
     return t(unit, { count: n });
   }
 

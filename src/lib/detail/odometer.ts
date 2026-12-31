@@ -11,6 +11,8 @@ export function usageLine(d: ModDetail): string {
   if (d.distance_km != null && d.distance_km > 0) {
     parts.push(`${t("detail.odometer")} ${d.distance_km.toFixed(1)} km`);
   }
-  parts.push(d.tried ? t("detail.triedYes") : t("detail.triedNo"));
+  // Two sentences: the word agrees with the car or the track.
+  if (d.kind === "Track") parts.push(d.tried ? t("detail.trackTriedYes") : t("detail.trackTriedNo"));
+  else parts.push(d.tried ? t("detail.triedYes") : t("detail.triedNo"));
   return parts.join(" · ");
 }

@@ -33,7 +33,7 @@
     const n = t(`families.${id}`);
     return n === `families.${id}` ? id : n;
   };
-  const effectText = (n: number) => (n === 1 ? t("rules.effectOne") : t("rules.effect", { count: n }));
+  const effectText = (n: number) => t("rules.effect", { count: n });
 
   /** What a line does, in the data's own words. */
   function what(l: ProposalLine): string {

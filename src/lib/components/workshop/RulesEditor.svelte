@@ -254,7 +254,7 @@
           ? t("rules.yearSince", { year: r.since })
           : t("rules.yearUnknown", { tags: (r.unknown_tagged ?? []).join(", ") });
 
-  const effectText = (n: number) => (n === 0 ? "—" : n === 1 ? t("rules.effectOne") : t("rules.effect", { count: n }));
+  const effectText = (n: number) => (n === 0 ? "—" : t("rules.effect", { count: n }));
 
   const SECTION_TITLE: Record<Section, string> = {
     brand_fix: "rules.brandFixTitle",

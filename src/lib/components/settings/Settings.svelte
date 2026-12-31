@@ -570,7 +570,6 @@
         </button>
       </section>
     {:else if activeTab === "paths"}
-      <p class="lbl-sub">{t("settings.tabPathsHint")}</p>
       <ConfigFields bind:config={draft} {validation} />
       <ConfirmBar
         dirty={pathsDirty}

@@ -43,7 +43,7 @@
   );
 
   const effectText = (n: number) =>
-    n === 0 ? "—" : n === 1 ? t("rules.effectOne") : t("rules.effect", { count: n });
+    n === 0 ? "—" : t("rules.effect", { count: n });
 </script>
 
 {#if view?.reverted}

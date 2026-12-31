@@ -69,6 +69,10 @@ de `export let`, pas de stores `writable` pour l'état local, pas de `$:`.
   part sans délai, son échec est réessayé puis journalisé, et la file
   d'écritures a un `catch` (sinon une promesse rejetée gèle toutes les
   suivantes jusqu'au prochain démarrage).
+- **Le singulier est la clé voisine `…One`** (`results` / `resultsOne`), que
+  `t()` choisit seul d'après `{count}` et la langue (zéro est singulier en
+  français) : jamais de `n === 1 ?` à l'appel, ni de nombre en dur dans la clé.
+  Le français de l'app **vouvoie** le joueur (Story Mode à part).
 - **`t("clé")` renvoie la clé elle-même si elle manque**, en anglais aussi :
   elle s'affiche telle quelle. Une clé littérale est vérifiée par
   `check-conventions` (`i18n-missing-key`) ; une clé construite
