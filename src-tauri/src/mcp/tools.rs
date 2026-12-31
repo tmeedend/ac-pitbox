@@ -282,6 +282,30 @@ fn draft_schema() -> Value {
     let stop_sanctions = json!({ "type": "object", "description": "The real regulations' sanctions of the mandatory stop. Usual (one-make cup): 5 s outside, 1 s a second short or less, 20 s short.", "properties": {
         "outside": sanction, "short_within_second": sanction, "short": sanction
     }, "required": ["outside", "short_within_second", "short"] });
+    // Apart: inside `judged` it passes the macro's recursion limit.
+    let params = json!({ "type": "object", "description": "Only what differs from the usual values.", "properties": {
+        "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
+        "track_limit_seconds": { "type": "integer", "description": "Seconds added per excursion beyond them. Usual: 5." },
+        "jump_start_drive_through": { "type": "boolean", "description": "A drive-through rather than 5 s / 10 s. Usual: true before 2020." },
+        "drs_gap_ms": { "type": "integer", "description": "Gap to the car ahead. Usual: 1000." },
+        "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." },
+        "stop_from_minute": { "type": "integer", "description": "Mandatory stop window opens, minutes from the start. Usual: 20." },
+        "stop_to_minute": { "type": "integer", "description": "It closes. Usual: 30." },
+        "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." },
+        "stop_count": { "type": "integer", "description": "How many mandatory stops. Usual: 1." },
+        "stop_measure": { "enum": ["stationary", "pit_lane"], "description": "What the minimum measures: the time at the stop (usual) or from pit-lane entry to exit." },
+        "stop_min_category": { "type": "string", "description": "The minimum holds for this driver category only (GT: Bronze)." },
+        "stop_sanctions": stop_sanctions,
+        "stop_driver_change": { "type": "boolean", "description": "A crew changes driver at the mandatory stop." },
+        "max_stint_minutes": { "type": "integer" }, "max_continuous_minutes": { "type": "integer" },
+        "min_driver_minutes": { "type": "integer" }, "max_driver_minutes": { "type": "integer" },
+        "safety_car_pits_closed": { "type": "boolean", "description": "Pits closed until the leader's first passage on the line behind the safety car (ovals). Usual: open." },
+        "safety_car_lapped": safety_car_lapped,
+        "safety_car_slower_percent": safety_car_slower_percent,
+        "virtual_safety_car": virtual_safety_car,
+        "virtual_safety_car_kmh": virtual_safety_car_kmh,
+        "virtual_safety_car_pits_closed": virtual_safety_car_pits_closed
+    }});
     let judged = json!({ "type": "object", "description": "The rules Pit Box judges in the race or on the way back (needs Custom Shaders Patch). Each one off when absent.", "properties": {
         "track_limits": { "type": "boolean" }, "jump_start": { "type": "boolean" },
         "rolling_start": { "type": "boolean", "description": "A rolling start: a formation lap the app paces, the green on the line. Usual: endurance, current GT sprint, American open-wheel, stock car." },
@@ -291,29 +315,7 @@ fn draft_schema() -> Value {
         "safety_car": { "type": "boolean", "description": "A safety car after a serious incident (a car stopped on the track) or at the player's call; at each stage end too. Usual: Grand Prix from 1993, endurance, GT, American open-wheel, stock car." },
         "driving_times": { "type": "boolean", "description": "A crew's relays and driving times (params max_stint_minutes…)." },
         "mandatory_stop": { "type": "boolean", "description": "Pit stops in a window of the race, of a minimum length, sanctioned as params.stop_sanctions say (usual: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window); disqualified without one." },
-        "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
-            "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
-            "track_limit_seconds": { "type": "integer", "description": "Seconds added per excursion beyond them. Usual: 5." },
-            "jump_start_drive_through": { "type": "boolean", "description": "A drive-through rather than 5 s / 10 s. Usual: true before 2020." },
-            "drs_gap_ms": { "type": "integer", "description": "Gap to the car ahead. Usual: 1000." },
-            "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." },
-            "stop_from_minute": { "type": "integer", "description": "Mandatory stop window opens, minutes from the start. Usual: 20." },
-            "stop_to_minute": { "type": "integer", "description": "It closes. Usual: 30." },
-            "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." },
-            "stop_count": { "type": "integer", "description": "How many mandatory stops. Usual: 1." },
-            "stop_measure": { "enum": ["stationary", "pit_lane"], "description": "What the minimum measures: the time at the stop (usual) or from pit-lane entry to exit." },
-            "stop_min_category": { "type": "string", "description": "The minimum holds for this driver category only (GT: Bronze)." },
-            "stop_sanctions": stop_sanctions,
-            "stop_driver_change": { "type": "boolean", "description": "A crew changes driver at the mandatory stop." },
-            "max_stint_minutes": { "type": "integer" }, "max_continuous_minutes": { "type": "integer" },
-            "min_driver_minutes": { "type": "integer" }, "max_driver_minutes": { "type": "integer" },
-            "safety_car_pits_closed": { "type": "boolean", "description": "Pits closed until the leader's first passage on the line behind the safety car (ovals). Usual: open." },
-            "safety_car_lapped": safety_car_lapped,
-            "safety_car_slower_percent": safety_car_slower_percent,
-            "virtual_safety_car": virtual_safety_car,
-            "virtual_safety_car_kmh": virtual_safety_car_kmh,
-            "virtual_safety_car_pits_closed": virtual_safety_car_pits_closed
-        }}
+        "params": params
     }});
     // Apart: one json! more and the ruleset's literal passes the macro recursion limit.
     let car_classes = json!({ "type": "array", "description": "Multiclass: the car classes, each found by the car's tags first, then its family (get_car).", "items": {
