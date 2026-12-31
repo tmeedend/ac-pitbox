@@ -142,6 +142,30 @@ fn the_virtual_safety_car_and_the_full_course_yellow_where_sourced() {
     }
 }
 
+/// DISC§6.4: the pit entry closed under the full course yellow in endurance
+/// from 2023; open before, and in GT.
+#[test]
+fn the_pits_close_under_the_full_course_yellow_where_sourced() {
+    let closed: Vec<String> = rulesets()
+        .iter()
+        .filter(|r| {
+            crate::stewarding::sanctions(&r.judged, r.season)
+                .safety_car
+                .is_some_and(|c| c.virtual_pits_closed)
+        })
+        .map(|r| r.id.clone())
+        .collect();
+    assert_eq!(
+        closed,
+        [
+            "builtin-proto-world",
+            "builtin-proto-european",
+            "builtin-proto-world-2024"
+        ],
+        "today's endurance and 2024; neither 2014-2016 nor GT"
+    );
+}
+
 /// DISC§6.4: the safety car where the series had one, with its variant:
 /// Grand Prix from 1993, endurance, American open-wheel, stock car; none
 /// before, nor in karting; never both judged and listed as not judged.

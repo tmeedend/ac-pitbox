@@ -702,8 +702,13 @@ local function pitLaneFine(car, over)
   tell(car, amount and string.format('Pit lane speeding: %s%d fine', f.dollars and '$' or '€', amount) or 'Pit lane speeding: fine')
 end
 
+-- What neutralises the race, as the messages name it.
+local function neutralisedBy()
+  return pacing.neutralised() == 'virtual' and pacing.virtualName():lower() or 'safety car'
+end
+
 local PIT_ROAD_CLOSED = {
-  closed = 'Pits closed under the safety car',
+  closed = 'Pits closed under the %s',
   lapped = 'Pits closed to lapped cars: lead lap first',
   stage = 'Pits closed: stage ending',
 }
@@ -715,7 +720,7 @@ local function watchPitLane(i, car, s, race)
     if state ~= 'open' then
       -- Under green a pass-through; behind the safety car, as it was.
       s.enteredClosed = state == 'stage' and 'pit_lane_closed' or (lex.american() and 'tail_of_field' or 'safety_car')
-      tell(car, PIT_ROAD_CLOSED[state], 'bad', { said = 'pits closed' })
+      tell(car, PIT_ROAD_CLOSED[state]:format(neutralisedBy()), 'bad', { said = 'pits closed' })
     end
   end
   -- What was owed on the way in: a penalty called while already in the lane
@@ -886,7 +891,7 @@ local function watchHeld(i, car, s)
   local held = penaltiesHeld() and not (car.isInPitlane and not s.heldAtEntry)
   if held and (entering or not s.held) then
     tell(car, string.format('No %s under the %s', kind == 'Drive-through' and 'drive-through' or 'stop-and-go',
-      pacing.neutralised() == 'virtual' and pacing.virtualName():lower() or 'safety car'), 'warn')
+      neutralisedBy()), 'warn')
   elseif s.held and not held then
     if i ~= 0 then
       if canAct then physics.setAIPitStopRequest(i, true) end

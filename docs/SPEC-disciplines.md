@@ -559,14 +559,30 @@ prend un drive-through ; les dépassements ne sont pas jugés un à un.
 **En endurance et en GT, la même neutralisation se fait à 80 km/h**, la vitesse
 que le règlement fixe : l'app l'appelle alors « Full course yellow ». Tout le
 reste est celui de la virtuelle ci-dessus, fin annoncée et sanction comprises,
-et la vraie voiture de sécurité qui la suit reprend sa propre allure. Elle vaut
-pour le championnat du monde (dès 2014 : règlement 2014, art. 82 A ; 2027,
-art. 14.5), la série européenne (2026, art. 14.5) et le GT actuel (2018,
-art. 199 ; 2026, art. 39.4).
+et la vraie voiture de sécurité qui la suit reprend sa propre allure. La
+vitesse se dit comme le règlement l'écrit, avec les miles entre parenthèses
+pour qui joue en miles : « 80 km/h (50 mph) ».
+
+**L'entrée des stands est ouverte ou fermée** selon la série. Fermée, elle l'est
+cinq secondes après l'annonce\* et jusqu'au vert : le joueur qui y entre est
+averti et prend un drive-through, comme derrière la vraie.
+
+| Série et années | Vitesse | Entrée des stands | Suite si l'incident dure |
+| --- | --- | --- | --- |
+| Championnat du monde 2014 | 80 km/h (art. 82 A) | ouverte (art. 82 A) | la voiture de sécurité peut suivre (art. 82 A.4) |
+| Championnat du monde 2015–2016 | 80 km/h\* | ouverte : la fermeture date de 2023 (championnat du monde, 13 février 2023) | comme en 2014\* |
+| Championnat du monde 2024 | 80 km/h (art. 14.5, par la presse) | fermée depuis 2023 | comme en 2026\* |
+| Championnat du monde actuel (2026) | 80 km/h (art. 14.5.1) | fermée, sauf urgence (art. 14.5.2) | la voiture de sécurité peut suivre (art. 14.5.4) |
+| Série européenne (2026) | 80 km/h (art. 14.5) | fermée, sauf urgence | la voiture de sécurité peut suivre (art. 14.5.4) |
+| GT actuel (2018, 2025, 2026) | 80 km/h (2018, art. 199 ; notes de course 2025 ; 2026, art. 39.4) | ouverte ; fermée pour la seule neutralisation courte, exceptionnelle, que Pit Box ne court pas | la voiture de sécurité (2018, art. 201 ; 2026, art. 40.1) |
+
+\* Non sourcé pour l'année : pris de la plus proche. Les 30 s et les cinq
+secondes sont de Pit Box.
 
 | Écart assumé | Dans la réalité |
 | --- | --- |
-| Voie des stands ouverte sous la virtuelle comme à 80 km/h | F2 et F3 n'y laissent entrer que pour changer de pneus ou réparer ; l'endurance d'aujourd'hui et la neutralisation courte du GT la ferment, sauf urgence |
+| Voie des stands ouverte sous la virtuelle | F2 et F3 n'y laissent entrer que pour changer de pneus ou réparer |
+| Entrée fermée à 80 km/h : le joueur en urgence est puni comme un autre, d'un drive-through | un arrêt d'urgence est permis (carburant, pneu, dégât) ; l'entrée sans motif vaut un stop-go de trois minutes |
 | F2 2017 à l'allure des saisons suivantes | 80 km/h sur toute la piste, cette seule année (art. 40.5) ; l'époque 2017–2020 n'a qu'une règle |
 | GP2 2012–2016 : voiture de sécurité seule | une virtuelle dans ses dernières saisons au mieux |
 | GT 2016 : voiture de sécurité seule | une neutralisation existait, sa vitesse cette année-là n'est pas sourcée |

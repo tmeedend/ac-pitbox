@@ -193,6 +193,8 @@ pub struct JudgedParams {
     /// Virtual safety car: the speed the rules fix, km/h (a full course
     /// yellow); at the safety car's pace when unset.
     pub virtual_safety_car_kmh: Option<u32>,
+    /// Virtual safety car: the pit entry closed for its whole length.
+    pub virtual_safety_car_pits_closed: Option<bool>,
     /// Stages: the pit road closes this many laps before the end of each.
     pub stage_pits_closed_laps: Option<u32>,
     /// Stages: a caution within this many laps of the end of one ends it.
@@ -234,6 +236,7 @@ impl JudgedParams {
             safety_car_slower_percent,
             virtual_safety_car,
             virtual_safety_car_kmh,
+            virtual_safety_car_pits_closed,
             stage_pits_closed_laps,
             stage_ends_at_caution_laps
         )

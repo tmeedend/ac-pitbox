@@ -777,8 +777,12 @@ pastille `livery.png` ni de « dont N ajouté ».
       - [ ] **Neutralisation : ce qui reste à sourcer** (DISC§6.4) : la
             vitesse du GT 2016 (sa présentation aux équipes pèse plus de
             10 Mo, non lue), le fonctionnement de celle de F3 2016–2018, les
-            saisons de GP2 qui en avaient une. Voie des stands fermée ou
-            réservée aux pneus sous elle : à juger un jour, si ça manque.
+            saisons de GP2 qui en avaient une ; les règlements du championnat
+            du monde de 2015, 2016 et 2024 et le règlement 2025 de la série
+            européenne (introuvables en ligne : la presse et les années
+            voisines en tiennent lieu). L'arrêt d'urgence quand l'entrée est
+            fermée, et l'entrée réservée aux pneus sous la virtuelle de F2 et
+            F3 : à juger un jour, si ça manque.
       - [ ] **Hyperpole des prototypes** (qualification éliminatoire et ses
             pilotes imposés) : le Grand Prix a la sienne (DISC§9.4), le
             format des prototypes (deux parties, un pilote imposé) reste à

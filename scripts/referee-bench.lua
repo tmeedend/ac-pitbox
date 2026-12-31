@@ -753,6 +753,48 @@ case('a full course yellow holds everyone at the speed the rules fix', function(
   check(#w.events('green', 0) == 1 and dt[#dt].rule == 'safety_car', 'raced on: a drive-through at the green')
 end)
 
+-- DISC§6.4: the world championship and the European series close the pit
+-- entry under it, to its end; GT and the world championship to 2022 do not.
+case('the pit entry closed under a full course yellow, where the rules close it', function()
+  local function called(closed)
+    local w = underway({ virtual = true, virtual_kmh = 80, virtual_pits_closed = closed },
+      { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
+    w.frame(function() w.cars[2].speedKmh = 0 end)
+    later(w, 11)
+    w.frame()
+    return w
+  end
+  local function pit(w)
+    w.frame(function() w.cars[0].isInPitlane = true end)
+    w.frame(function() w.cars[0].isInPitlane = false end)
+    return #w.events('drive_through', 0)
+  end
+  local w = called(true)
+  check(w.said('^Full course yellow, pits closed: hold 80 km/h$'), 'said with it')
+  check(pit(w) == 0, 'at the entry as it was called: in')
+  later(w, 6)
+  w.frame()
+  check(pit(w) == 1 and w.said('^Pits closed under the full course yellow$'), 'then closed: a drive-through')
+  w.frame(function() w.cars[2].speedKmh = 100 end)
+  later(w, 13)
+  w.frame()
+  check(#w.events('green', 0) == 1 and pit(w) == 1, 'open at the green')
+  local o = called(nil)
+  later(o, 6)
+  o.frame()
+  check(o.said('^Full course yellow: hold 80 km/h$') and pit(o) == 0, 'open where the rules leave them so')
+end)
+
+-- The rules' own number first, whatever the player reads (DISC§6.5).
+case('a full course yellow says its 80 km/h, with the miles in brackets for who reads them', function()
+  local w = underway({ virtual = true, virtual_kmh = 80 }, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
+  w.imperial = true
+  w.frame(function() w.cars[2].speedKmh = 0 end)
+  later(w, 11)
+  w.frame()
+  check(w.said('^Full course yellow: hold 80 km/h %(50 mph%)$'), 'in race control')
+end)
+
 -- The fixed speed is the full course yellow's alone (DISC§6.4).
 case('the safety car after a full course yellow runs at its own pace', function()
   local w = underway({ virtual = true, virtual_kmh = 80 }, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
@@ -1373,6 +1415,9 @@ case('the race strip says what to hold while the race is neutralised', function(
   texts = stripTexts()
   check(texts:find('FULL COURSE YELLOW', 1, true) and texts:find('80 KM/H', 1, true), 'at a fixed speed: ' .. texts)
   check(window(windowPace):find('FULL COURSE YELLOW', 1, true) ~= nil, 'its name: ' .. window(windowPace))
+  y.imperial = true
+  check(stripTexts():find('80 KM/H (50 MPH)', 1, true), 'read in miles, the strip: ' .. stripTexts())
+  check(window(windowPace):find('Hold 80 km/h (50 mph), no overtaking', 1, true), 'and the pace window: ' .. window(windowPace))
 end)
 
 -- A penalty called, car 0 through the pit lane too fast and out.

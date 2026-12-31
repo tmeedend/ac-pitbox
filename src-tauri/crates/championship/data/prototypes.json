@@ -4,7 +4,7 @@
     "Shipped names are i18n keys (disciplines.prototypes.variant.<id>, disciplines.prototypes.season.y<year>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
     "Classes are listed from fastest to slowest: that is the order of the by-class grid.",
     "Hypercar is matched by the prototype tags (lmh, lmdh, lmgtp), never by the `hypercar` tag, which belongs to the supercar family (road cars).",
-    "Full course yellow (`virtual_safety_car_kmh`): 80 km/h in the world championship since 2014 (2014 art. 82 A, still so in the 2027 regulations, art. 14.5) and in the European series (2026 art. 14.5). The pits were open under it in 2014 and are closed today: not judged. The North American series: none sourced.",
+    "Full course yellow (`virtual_safety_car_kmh`): 80 km/h in the world championship since 2014 (2014 art. 82 A, still so in the 2027 regulations, art. 14.5) and in the European series (2026 art. 14.5). `virtual_safety_car_pits_closed`: the pit entry open under it in 2014 (art. 82 A) and until 2022, closed since 2023 (the championship's own « What's new in 2023 »; 2026 and 2027 art. 14.5.2) but for an emergency stop, which is not told apart; the European series 2026 art. 14.5, and announced for it with 2023. The North American series: none sourced.",
     "Driver categories are the FIA's (Platinum, Gold, Silver, Bronze). Their AI levels are Pit Box's choice, the same steps as the GT's.",
     "`historic`: past periods of the world championship, as the current ones. 2014–2016 (`world_2014_2016`): LMP1, LMP2, GTE Pro and GTE Am, each class scored alone, 25-18-15-12-10-8-6-4-2-1 and half a point to every other classified car (the `repeat_last_finishers` reach), one point for each class's pole; the 24 h counts its race points twice (the event's `points_factor`: 50, 36, 30… and 1 past the 10th), never its pole. Every result counts: no source says otherwise. Rolling start, as Le Mans since 1971. Tyre blankets: not found, as the current world ruleset. The draft this comes from also cited fia.com (Le Mans doubled, 2015), europeanlemansseries.com (the shared scale, 2015) and 24h-lemans.com (no more doubled points after 2016), without their pages: only the season pages are listed. 2014 split LMP1 into hybrid and non-hybrid cars; Pit Box keeps one LMP1 class, as 2016. The cars AC ships, read in their files: Audi R18 e-tron quattro and Toyota TS040 (2014), Porsche 919 Hybrid 2015 and 2016 (LMP1), Corvette C7.R (GTE). Not advised: `lotus_evora_gte` is the road car concept (class street), and the 911 RSR 2017 first raced in 2017.",
     "Each Group C season says where its facts come from (`sources`). The official regulations were out of reach: Wikipedia season and Le Mans pages, English and German, read in their text, with what is inferred said as such. `not_found` in a current ruleset lists what no reachable source gave: Pit Box judges without it, and the sheet says so.",
@@ -139,7 +139,7 @@
         { "id": "24h", "race_minutes": 1440, "points": [50, 36, 30, 24, 20, 16, 12, 8, 4, 2] }
       ],
       "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
-      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false, "safety_car": true, "params": { "virtual_safety_car": true, "virtual_safety_car_kmh": 80 } },
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false, "safety_car": true, "params": { "virtual_safety_car": true, "virtual_safety_car_kmh": 80, "virtual_safety_car_pits_closed": true } },
       "unjudged": ["knockout_qualifying"],
       "not_found": [
         "Crew size per class: 2 to 3, Pit Box's choice.",
@@ -169,7 +169,7 @@
         "mandatory_stop": false,
         "safety_car": true,
         "driving_times": true,
-        "params": { "min_driver_minutes": 40, "virtual_safety_car": true, "virtual_safety_car_kmh": 80 }
+        "params": { "min_driver_minutes": 40, "virtual_safety_car": true, "virtual_safety_car_kmh": 80, "virtual_safety_car_pits_closed": true }
       },
       "unjudged": ["one_qualifying_per_class"],
       "not_found": [

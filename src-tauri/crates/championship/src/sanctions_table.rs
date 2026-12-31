@@ -153,6 +153,11 @@ fn neutralised(s: &Sanctions, u: Unsourced) -> String {
                 Some(kmh) => format!(" ; à {kmh} km/h sans regroupement pour un incident court"),
                 None => " ; virtuelle pour un incident court".into(),
             });
+            if car.virtual_pits_closed {
+                base.push_str(", voie des stands fermée");
+            }
+            // How long an incident is a short one: Pit Box's own (DISC§6.4).
+            base.push_str(", la vraie au-delà de 30 s*");
         }
         let pass = if s.safety_car_stop_and_go {
             "stop-go de 10 s"

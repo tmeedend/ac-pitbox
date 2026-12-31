@@ -386,6 +386,9 @@ pub struct SafetyCar {
     /// full course yellow of endurance and GT.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub virtual_kmh: Option<u32>,
+    /// The pit entry is closed under the virtual one (endurance from 2023).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub virtual_pits_closed: bool,
     /// The speed published for the round's circuit (stock car), which the
     /// launch sets (`caution_speeds`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -754,6 +757,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             slower_percent: p.safety_car_slower_percent.unwrap_or(SAFETY_CAR_SLOWER_PERCENT),
             virtual_first: p.virtual_safety_car.unwrap_or(false),
             virtual_kmh: p.virtual_safety_car_kmh,
+            virtual_pits_closed: p.virtual_safety_car_pits_closed.unwrap_or(false),
             mph: None,
         }),
         american: judged.american,

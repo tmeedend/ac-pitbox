@@ -108,6 +108,9 @@ describe("ruleLines", () => {
       key: "championship.rules.fullCourseYellow",
       params: { kmh: 80 },
     });
+    expect(keys(race), "its pits open unless said").not.toContain("virtualPitsClosed");
+    race.sanctions!.safety_car!.virtual_pits_closed = true;
+    expect(keys(race)).toContain("virtualPitsClosed");
   });
 
   it("says several stops and the driver change they require", () => {

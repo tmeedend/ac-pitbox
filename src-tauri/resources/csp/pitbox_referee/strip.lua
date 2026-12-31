@@ -109,7 +109,7 @@ end
 local function hold(p)
   if not p or p.kind == 'pit' then return 'PIT LANE' end
   if p.ahead then return (lex.distanceText(15) .. ' behind '):upper() .. tv.nameOf(p.ahead) end
-  return (lex.speedText(p.target)):upper()
+  return (p.fixed and lex.fixedSpeedText(p.target) or lex.speedText(p.target)):upper()
 end
 
 local function neutralised(app, car, kind)

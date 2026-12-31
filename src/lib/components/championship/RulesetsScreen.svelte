@@ -600,6 +600,9 @@
                           {#if p.virtual_safety_car}· {p.virtual_safety_car_kmh
                               ? t("disciplines.sheet.fullCourseYellow", { kmh: p.virtual_safety_car_kmh })
                               : t("disciplines.sheet.virtualSafetyCar")}{/if}
+                          {#if p.virtual_safety_car && p.virtual_safety_car_pits_closed}· {t(
+                              "disciplines.sheet.virtualPitsClosed",
+                            )}{/if}
                         </span>
                       {/if}
                       {#if k === "fuel_allocation"}

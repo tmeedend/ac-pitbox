@@ -424,8 +424,10 @@ end
 local function virtualSafetyCar()
   startPacing('virtual', nil, 1, runningOrder())
   local me = ac.getCar(0)
+  local fixed, closed = rules.safety_car.virtual_kmh, rules.safety_car.virtual_pits_closed
   note(me, 'virtual_safety_car', { pace_kmh = paced.kmh })
-  tell(me, M.virtualName() .. ': hold ' .. (lex.speedText(paced.kmh)), 'warn', { said = M.virtualName():lower(), all = true })
+  tell(me, string.format('%s%s: hold %s', M.virtualName(), closed and ', pits closed' or '',
+    fixed and lex.fixedSpeedText(fixed) or lex.speedText(paced.kmh)), 'warn', { said = M.virtualName():lower(), all = true })
 end
 
 -- The safety car out, in the ruleset's variant — a stage end takes the default
@@ -585,9 +587,14 @@ end
 -- 'closed': behind the safety car, until the leader has run a lap and the
 -- field is bunched — the second lap opens it anyway. 'lapped': open, but to
 -- the cars on the leader's lap first (stock car). 'stage': under green, the
--- laps before the end of a stage.
+-- laps before the end of a stage. Under a full course yellow that closes them
+-- (endurance from 2023), 'closed' to its end, once a player already at the
+-- entry as it was called has had the time to be in.
 function M.pitRoad(car)
   if paced then
+    if paced.kind == 'virtual' and rules.safety_car.virtual_pits_closed then
+      return sim.currentSessionTime - paced.since >= VIRTUAL_BRAKE_MS and 'closed' or 'open'
+    end
     if not paced.pitsClosedUntil then return 'open' end
     local leader = queueLeader()
     if not paced.pitsOpenAt and leader.lapCount >= paced.pitsClosedUntil
@@ -768,7 +775,7 @@ function M.info(car)
   -- Without physics access nobody is held nor judged: no pace to show.
   if not (paced and canAct) then return nil end
   local info = { kind = paced.kind, speed = car.speedKmh, target = paced.kmh, last = paced.lastLapSaid,
-    ending = paced.endAt ~= nil }
+    ending = paced.endAt ~= nil, fixed = paced.kind == 'virtual' and rules.safety_car.virtual_kmh ~= nil }
   if paced.kind == 'virtual' then return info end
   local followed
   if paced.kind == 'formation' then

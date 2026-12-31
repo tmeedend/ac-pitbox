@@ -273,6 +273,9 @@ fn variants(s: &Sanctions) -> Vec<String> {
                 Some(kmh) => format!("Full course yellow at {kmh} km/h"),
                 None => "Virtual safety car".to_owned(),
             });
+            if sc.virtual_pits_closed {
+                v.push("Full course yellow, pits closed".to_owned());
+            }
         }
     }
     if let Some(Some(f)) = s.fuel.as_ref().and_then(|f| f.first()) {
@@ -470,7 +473,10 @@ fn describe(s: &Sanctions) -> Vec<String> {
         r.push(format!(
             "Safety car{}: pits {}, {lapped}",
             match sc.virtual_kmh.filter(|_| sc.virtual_first) {
-                Some(kmh) => format!(", full course yellow at {kmh} km/h first"),
+                Some(kmh) => format!(
+                    ", full course yellow at {kmh} km/h first (pits {})",
+                    if sc.virtual_pits_closed { "closed" } else { "open" }
+                ),
                 None if sc.virtual_first => ", virtual first".into(),
                 None => String::new(),
             },

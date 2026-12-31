@@ -80,6 +80,7 @@ export function ruleLines(rules: SessionRules | undefined): RuleLine[] {
           ? { key: "championship.rules.fullCourseYellow", params: { kmh } }
           : { key: "championship.rules.virtualSafetyCar" },
       );
+      if (s.safety_car.virtual_pits_closed) out.push({ key: "championship.rules.virtualPitsClosed" });
     }
   }
   return out;
