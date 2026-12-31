@@ -341,13 +341,14 @@
 <!-- Back from the Windows settings: Developer Mode may have changed. -->
 <svelte:window onfocus={() => void validateConfig(draft).then((v) => (validation = v))} />
 
-<div class="settings" class:wide={activeTab === "preview" || activeTab === "thumbs"}>
+<div class="settings">
   <header>
     <h2 class="lbl-screen">{t("settings.title")}</h2>
   </header>
 
   <Tabs tabs={tabItems} active={activeTab} onselect={(v) => void selectTab(v as SettingsTab)} />
 
+  <div class="tab-content" class:wide={activeTab === "preview" || activeTab === "thumbs"}>
   <!-- Above the tab and not in it: a General write can fail from Wikipedia's
        switch too, and Paths reports its own confirmation here. -->
   {#if error}<div class="errbox">{error}</div>{/if}
@@ -582,17 +583,19 @@
       />
     {/if}
   {/if}
+  </div>
 </div>
 
 <style>
-  .settings {
+  /* The tab's content only: the strip above takes the width it needs. */
+  .tab-content {
     max-width: 640px;
   }
   /* L'onglet Aperçu prend toute la largeur : il porte un aperçu 3D et treize
      curseurs, et le but est de voir l'effet d'un réglage **sans scroller**.
      Les autres onglets restent en colonne étroite — un formulaire large est
      plus difficile à lire, pas plus facile. */
-  .settings.wide {
+  .tab-content.wide {
     max-width: none;
   }
   header {

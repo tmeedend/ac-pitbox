@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { sessionCarPhoto } from "./sessionPhoto";
+import { drivenSkin, sessionCarPhoto } from "./sessionPhoto";
+
+describe("drivenSkin", () => {
+  const skins = [{ id: "8_larini" }, { id: "7_nannini" }, { id: "white" }];
+
+  it("keeps the livery picked, then the one kept for the car, then the first", () => {
+    expect(drivenSkin(skins, "white", "7_nannini")?.id).toBe("white");
+    expect(drivenSkin(skins, null, "7_nannini")?.id).toBe("7_nannini");
+    expect(drivenSkin(skins, null, null)?.id).toBe("8_larini");
+  });
+
+  it("replaces a livery the car no longer has", () => {
+    expect(drivenSkin(skins, "gone", null)?.id).toBe("8_larini");
+  });
+
+  it("gives none for a car without liveries", () => {
+    expect(drivenSkin([], "white", null)).toBeNull();
+  });
+});
 
 const stored = "cars/a/v1.01/skins/red/preview.jpg";
 const mod = "cars/a/v1.02/skins/blue/preview.jpg";

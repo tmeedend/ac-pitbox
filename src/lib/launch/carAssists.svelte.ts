@@ -18,16 +18,25 @@
 // The ideal line does **not** follow: it is not a capability of the car but a
 // display aid, and it stays with the rules of the session.
 
-import type { AssistLevel } from "./launch";
+import type { AssistLevel, SessionType } from "./launch";
 
-export const carAssists = $state<{ abs: AssistLevel; tractionControl: AssistLevel }>({
+export const carAssists = $state<{
+  abs: AssistLevel;
+  tractionControl: AssistLevel;
+  /** The session type these values belong to. The settings screen reads its
+   * preset back at every mount: without this, a choice made in the column
+   * while that screen was closed was undone by opening it — or by launching. */
+  type: SessionType | null;
+}>({
+  type: null,
   abs: "factory",
   tractionControl: "factory",
 });
 
-/** Written by a load (the settings screen's own mount, a per-type preset, a
- * saved session) — never by an effect facing the one that reads it. */
-export function setCarAssists(abs: AssistLevel, tractionControl: AssistLevel): void {
+/** Written by a load (the app's start, a per-type preset, a saved session) —
+ * never by an effect facing the one that reads it. */
+export function setCarAssists(type: SessionType, abs: AssistLevel, tractionControl: AssistLevel): void {
+  carAssists.type = type;
   carAssists.abs = abs;
   carAssists.tractionControl = tractionControl;
 }

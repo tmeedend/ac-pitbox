@@ -283,7 +283,7 @@
 
   /** Sur quelle page de l'écran on est (L5§1) — la sous-entrée n'existe
    * que sous un type qui aligne un plateau. */
-  const onOpponentsPage = $derived(sessionNav.page === "opponents" && hasOpponents(setup.session_type));
+  const onOpponentsPage = $derived(sessionNav.page === "opponents" && hasOpponents(sessionNav.type));
 
   /** Le circuit choisi n'est pas catégorisé comme circuit fermé, et le type
    * demandé se chronomètre au tour. Comparé sans le `#` : la catégorie est
@@ -417,11 +417,14 @@
       grid.restorePool(p, player);
       // Par le store, qui est la valeur vivante : les écrire dans `setup` seul
       // laisserait la carte voiture du panneau gauche afficher les anciennes.
-      setCarAssists(v.abs, v.tractionControl);
+      // Pour ce même type, il est déjà à jour, et peut-être plus que le preset.
+      if (carAssists.type !== type) setCarAssists(type, v.abs, v.tractionControl);
       applySeason(v.season);
       const opt = weatherById(v.intent);
       if (opt) await selectIntent(opt);
     }
+    // Sans preset, les valeurs affichées deviennent celles de ce type.
+    else carAssists.type = type;
     // Ne remplit que s'il n'y a vraiment rien à préserver (première visite
     // de l'écran course/trackday, ou aucun adversaire restauré) — jamais en
     // écrasant silencieusement un plateau déjà construit (SESSION§3.3, bug réel).
@@ -723,7 +726,7 @@
     // Par le store, qui est la valeur vivante : l'écrire dans `setup` seul
     // laisserait la carte du panneau gauche afficher l'ancienne.
     setPlayerHandicap(s.setup.player_ballast ?? 0, s.setup.player_restrictor ?? 0);
-    setCarAssists(s.setup.abs ?? "factory", s.setup.traction_control ?? "factory");
+    setCarAssists(s.setup.session_type, s.setup.abs ?? "factory", s.setup.traction_control ?? "factory");
     // Le type fait partie de ce qui est rechargé, et il vit désormais dans la
     // colonne de session : sans ça, la liste resterait sur l'ancien.
     sessionNav.type = s.setup.session_type;
@@ -760,14 +763,15 @@
 
 <div class="flow">
   <!-- Le titre suit la navigation (L5§1.6) : le type, puis le type et sa
-       page adversaires.
+       page adversaires. Lu dans la navigation et non dans `setup`, qui porte le
+       type par défaut tant que l'écran charge.
        Save/Load session… ont quitté cet en-tête pour la colonne, sous le bouton
        de lancement : à côté des boutons de la grille ils se lisaient comme une
        même famille, et on ne savait plus ce qui enregistrait quoi. -->
   <header class="bar">
     <h1 class="lbl-screen">
-      {t(`launch.type.${setup.session_type}`)}{#if onOpponentsPage}<span class="crumb">
-          · {t("launch.opponentsLabel")}</span
+      {t(`launch.type.${sessionNav.type}`)}{#if onOpponentsPage}<span class="crumb"
+          >&nbsp;· {t("launch.opponentsLabel")}</span
         >{/if}
     </h1>
   </header>

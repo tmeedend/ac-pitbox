@@ -9,7 +9,8 @@
   import TrackFields from "./TrackFields.svelte";
   import CarFields from "./CarFields.svelte";
   import { listModSkins, type SkinItem } from "$lib/launch/launch";
-  import { sessionCarPhoto } from "$lib/launch/sessionPhoto";
+  import { drivenSkin, sessionCarPhoto } from "$lib/launch/sessionPhoto";
+  import { getPreferredSkin } from "$lib/preferred";
   import SessionBlock from "./SessionBlock.svelte";
   import { sessionNav } from "$lib/shell/sessionNav.svelte";
   import { photoLayout } from "$lib/shell/sessionPhotos";
@@ -17,7 +18,7 @@
   import { gameSession } from "$lib/launch/gameSession.svelte";
   import { savedSessions } from "$lib/launch/savedSessionList.svelte";
   import { bumpLibraryVersion, libraryVersion } from "$lib/library/libraryVersion.svelte";
-  import { nav, requestSection, openInSection } from "$lib/shell/nav.svelte";
+  import { nav, requestSection, openInSection, pickSession } from "$lib/shell/nav.svelte";
   import { previewSrc, getModDetail, activateMod } from "$lib/library/library";
   import { withoutBrand } from "$lib/library/displayName";
   import { peekUiPref } from "$lib/uiPrefs.svelte";
@@ -198,6 +199,13 @@
         carDetail = d;
         carSkins = skins;
         carDetailOf = carId;
+        // The session says which livery runs, and sends that one: written into
+        // it when none was picked, or when the car no longer has it.
+        const car = nav.sessionCar;
+        const skin = drivenSkin(skins, car.skin, getPreferredSkin(carId)?.id ?? null);
+        if (skin && skin.id !== car.skin) {
+          pickSession("Car", { ...car, skin: skin.id, preview: skin.preview ?? car.preview });
+        }
       }
     });
   });

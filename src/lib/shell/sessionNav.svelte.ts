@@ -19,6 +19,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type { SessionType } from "$lib/launch/launch";
+import { setCarAssists } from "$lib/launch/carAssists.svelte";
 import { summarySettings, type SummarySettings } from "$lib/launch/sessionSummary";
 import { defaultSetup } from "$lib/launch/setupRules";
 import { readPreset, type TypePreset } from "$lib/launch/typePresets";
@@ -97,6 +98,10 @@ async function loadSessionNav(): Promise<void> {
     if (preset?.ai_level != null) sessionNav.center = preset.ai_level;
     if (preset?.ai_spread != null) sessionNav.spread = preset.ai_spread;
     // Read back as the settings screen does, migrations included.
+    if (preset) {
+      const v = readPreset(preset);
+      setCarAssists(sessionNav.type, v.abs, v.tractionControl);
+    }
     for (const t of SESSION_TYPES) {
       const p = state?.presets?.[t];
       if (p) sessionNav.settings[t] = summarySettings(readPreset(p).setup);

@@ -8,6 +8,7 @@
   // car and a rule that adds the right tag.
   import { onMount } from "svelte";
   import { errorText } from "$lib/errors";
+  import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import { invokeSafe } from "$lib/invokeSafe";
   import { t } from "$lib/i18n/index.svelte";
   import { className } from "$lib/library/carClasses.svelte";
@@ -101,7 +102,9 @@
 
   {#if error}<div class="errbox">{error}</div>{/if}
 
-  {#if !loading}
+  {#if loading}
+    <LoadingState />
+  {:else}
     {#if counts.none > 0}
       <p class="none">
         {t("classTab.unclassed", { count: counts.none })}

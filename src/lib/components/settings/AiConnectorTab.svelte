@@ -126,7 +126,7 @@
     {/each}
   {/if}
 
-  <div class="lbl-sub section">{t("mcp.sentTitle")}</div>
+  <h3 class="lbl section">{t("mcp.sentTitle")}</h3>
   <p class="text">{t("mcp.sent")}</p>
   {#if FEATURE_CHAMPIONSHIPS}<p class="text">{t("mcp.sentChampionships")}</p>{/if}
   <p class="text">{t("mcp.neverSent")}</p>
@@ -140,7 +140,7 @@
     </Field>
   {/if}
 
-  <div class="lbl-sub section">{t("mcp.clientsTitle")}</div>
+  <h3 class="lbl section">{t("mcp.clientsTitle")}</h3>
 
   <Field label={t("mcp.claude")} hint={t("mcp.claudeHint")}>
     <div class="row">
@@ -199,7 +199,10 @@
     margin-left: 6px;
   }
   .section {
-    margin: 18px 0 6px;
+    margin: 26px 0 8px;
+  }
+  .warnbox {
+    margin: 12px 0 0;
   }
   .text {
     margin: 0 0 8px;

@@ -487,7 +487,7 @@
         </div>
       </div>
     </div>
-    <p class="implicit-note">{t("launch.implicitNote")}</p>
+    {#if !(airOff && roadOff && windOff)}<p class="implicit-note">{t("launch.implicitNote")}</p>{/if}
   {/if}
 
   <!-- ÉTAT DE PISTE (L5§4) : une rubrique de ce bloc et non une carte à

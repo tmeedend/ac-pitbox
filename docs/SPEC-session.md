@@ -111,6 +111,13 @@ ligne idéale reste dans les règles de la course (SESSION§3).
 italique quand rien n'est posé, sinon la liste des réglages non neutres en
 rouge (`Lest 50 kg · Bride 10 %`, `ABS Off`). ABS et antipatinage ne comptent
 comme posés que s'ils diffèrent de `Factory`. Le repli n'est pas mémorisé.
+Ces valeurs sont celles du type choisi **dès le démarrage**, l'écran de réglages
+ouvert ou non, et ce que la colonne affiche est ce qui part au jeu.
+
+**La livrée affichée est celle qui part**, choisie par la règle de la fiche :
+celle qu'on a prise, sinon celle gardée pour la voiture, sinon la première de la
+liste. Une session n'est jamais lancée sans livrée quand la voiture en a :
+Content Manager enverrait alors la dernière qu'il a lui-même utilisée.
 
 Règles communes aux champs de la colonne :
 
