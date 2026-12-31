@@ -197,6 +197,8 @@ comme un choix.
   pas en anglais ; les balises, noms et unités intacts. Dans Pit Box, une
   fiche montre « Traduction » et le bouton de l'original, et Réglages ›
   Connecteur IA compte les descriptions traduites.
+- **Variante** : « Traduis toutes les Porsche. » L'IA cherche d'abord les
+  Porsche, ne traduit qu'elles, et dit celles qui n'avaient rien à traduire.
 
 ## Passages
 

@@ -147,7 +147,7 @@ d'un modèle, et l'IA n'a besoin que de ce qui répond à la demande.
 | `explain_classification` | d'où vient le rangement d'une voiture ou d'un circuit (lot 5, §9) |
 | `list_rules` | les règles de classement, avec le nombre de mods que chacune touche (lot 5, §9) |
 | `get_display_language` | la langue affichée par Pit Box, et si elle suit Windows (lot 7, §9) |
-| `list_descriptions_to_translate` | les prochaines descriptions sans texte dans une langue (lot 7, §9) |
+| `list_descriptions_to_translate` | les prochaines descriptions sans texte dans une langue, dans toute la bibliothèque ou parmi les mods demandés (`ids`) (lot 7, §9) |
 
 Les identifiants rendus sont ceux de la bibliothèque (`ks_nordschleife`,
 `rss_gtm_lanzo_v8`) : ce sont eux que le brouillon référence.
@@ -648,6 +648,15 @@ assistant de traduire les descriptions ; elles arrivent sur les fiches
   qui est enregistré quitte la liste : une traduction interrompue reprend où
   elle en était. N'y figurent ni un mod sans description, ni un mod que
   l'utilisateur a décrit lui-même.
+- **On peut ne traduire que certains mods** (une marque, une classe, une
+  voiture) : l'IA cherche leurs identifiants et les passe dans `ids`, 200 au
+  plus. La liste et le nombre qui reste ne portent alors que sur eux, et les
+  mêmes `ids` donnent la suite après chaque enregistrement. Un identifiant
+  demandé qui n'est pas listé revient dans `not_listed` avec sa raison :
+  `UnknownId` (avec les plus proches), `NoDescription`, `AlreadyTranslated`,
+  `AlreadyInLanguage` ou `UserDescription`. Une liste vide est refusée
+  (`EmptyIds`), une liste trop longue aussi (`TooManyIds`) : ni l'une ni
+  l'autre ne vaut « toute la bibliothèque ».
 - **L'IA dit la langue d'origine** de chaque texte
   (`save_description_translations`). Un texte déjà dans la langue cible, ou
   sans rien à traduire, est noté comme tel et n'est plus proposé. Un texte qui

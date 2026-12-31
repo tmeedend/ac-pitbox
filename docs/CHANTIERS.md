@@ -1772,8 +1772,10 @@ pastille `livery.png` ni de « dont N ajouté ».
         Rust lit le format régional de Windows et la webview sa langue : les
         deux peuvent différer. Mesuré sur la bibliothèque de référence :
         640 descriptions distinctes, 374 000 caractères, presque toutes en
-        anglais. **Reste** : l'essai avec un vrai assistant, sur toute la
-        bibliothèque ;
+        anglais. Un premier essai réel (« traduis toutes les Porsche »)
+        restait bloqué sur l'ordre alphabétique : `ids` limite la liste aux
+        mods demandés (2026-12-31). **Reste** : refaire cet essai, et
+        l'essai sur toute la bibliothèque ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas
         aujourd'hui).
