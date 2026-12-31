@@ -451,26 +451,30 @@ local function keepOut(i)
 end
 
 -- Before the start, while the tank can still be filled: the player short of
--- fuel is told, in the setup menu and once more on the grid.
+-- fuel is told, once, on the grid — the game shows no app in its menu.
 local function tellShort(car, s)
-  local where = sim.isInMainMenu and 'menu' or 'grid'
-  if s.fuelChecked == where then return end
-  s.fuelChecked = where
+  if s.fuelChecked or sim.isInMainMenu then return end
+  s.fuelChecked = true
   local needed = fuelToFinish(0)
   if needed and car.fuel < needed then
     tell(car, string.format('No refuelling: %.0f L on board, at least %.0f L to finish', car.fuel, needed), 'warn')
   end
 end
 
--- At the start: an AI gets the fuel to finish, as far as its tank holds.
+-- At the start: an AI gets the fuel to finish, as far as its tank holds and
+-- its allocation goes (DISC§12.3: Grand Prix 1986 has both rules), what is
+-- added counted in it.
 local function fillAI(i, car, s)
   local needed = fuelToFinish(i)
   if not needed then return end
   s.keptOut = true
   keepOut(i)
-  local litres = math.min(needed, car.maxFuel)
+  local a = s.allocation
+  local litres = math.min(needed, car.maxFuel, a and car.fuel + a.left or math.huge)
   note(car, 'start_fuel', { before = car.fuel, needed = needed })
-  if car.fuel < litres then physics.setCarFuel(i, litres) end
+  if car.fuel >= litres then return end
+  physics.setCarFuel(i, litres)
+  if a then a.left = a.left - (litres - car.fuel) end
 end
 
 -- The start: a car that left its slot before it, and its compound. A

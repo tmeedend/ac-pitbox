@@ -164,15 +164,28 @@ case('without refuelling, the player short of fuel is told before the start', fu
   end
   w.sim.isInMainMenu = true
   w.frame()
-  w.frame()
-  check(told() == 1, 'in the setup menu, once')
+  check(told() == 0, 'not in the game\'s menu: no app shows there (seen in the game)')
   w.sim.isInMainMenu = false
   w.frame()
   w.frame()
-  check(told() == 2, 'once more on the grid')
+  check(told() == 1, 'on the grid, once')
   w.start()
   w.wait(1)
-  check(told() == 2, 'not in the race: too late')
+  check(told() == 1, 'not in the race: too late')
+end)
+
+-- Grand Prix 1986: 195 L a car, and no refuelling.
+case('without refuelling, an AI is filled no further than its allocation', function()
+  local w = game({ sanctions = { refuelling_banned = true, fuel = { { litres = 30 }, { litres = 30 }, { litres = 30 } } } },
+    { sessions = race, cars = {
+      { fuel = 30, kmPerLitre = 2.5 }, { fuel = 12, kmPerLitre = 2.5 }, { fuel = 40, kmPerLitre = 2.5, maxFuel = 60 } } })
+  w.start()
+  same(w.calledWith('setCarFuel', 1), { 22 }, 'enough to finish, within it')
+  same(w.calledWith('setCarFuel', 2), { 30 }, 'over it: cut, not filled again')
+  local thirsty = game({ sanctions = { refuelling_banned = true, fuel = { { litres = 15 }, { litres = 15 } } } },
+    { sessions = race, cars = { { fuel = 15, kmPerLitre = 2.5 }, { fuel = 12, kmPerLitre = 2.5 } } })
+  thirsty.start()
+  same(thirsty.calledWith('setCarFuel', 1), { 15 }, 'not enough to finish: the allocation, no more')
 end)
 
 case('fuel to finish is nobody else\'s business', function()
