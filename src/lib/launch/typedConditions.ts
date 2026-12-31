@@ -11,6 +11,23 @@ export const windOf = (s: RaceSetup): TypedWind => ({
   wind_direction_deg: s.wind_direction_deg,
 });
 
+/** The setup once a saved session is loaded over `current`. What an older
+ * session does not name of the weather or the track, it did not have: the plan
+ * or the real weather of the session before would play instead of its own. */
+export const loadedOver = (current: RaceSetup, saved: Partial<RaceSetup>): RaceSetup => ({
+  ...current,
+  // Read back from its grip alone, as a session from before track states.
+  track_state: null,
+  weather_plan: null,
+  weather_live: null,
+  weather_archive: null,
+  weather_minutes: null,
+  weather_pure_start: undefined,
+  time_multiplier: null,
+  wear_follows_time: undefined,
+  ...saved,
+});
+
 /** What a loaded session holds to: its own values, as if typed - the file does
  * not say which were suggested, and it must run as it was saved. Not those the
  * real weather had written, which are nobody's choice. */

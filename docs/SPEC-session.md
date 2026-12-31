@@ -698,7 +698,8 @@ pour une même famille. La liste n'est **pas filtrée par
 type** — un filtre invisible fait croire qu'une sauvegarde a échoué — mais
 **triée** type courant en tête ; charger une session bascule le type. **Elle part telle qu'elle a été enregistrée** :
 son air, sa piste et son vent tiennent comme une correction du joueur (§3.3),
-jusqu'à ce qu'il change de météo ou de saison.
+jusqu'à ce qu'il change de météo ou de saison, et rien ne reste du plan ou de la
+météo réelle de la session d'avant.
 
 **Contenu d'une session enregistrée** : les réglages **et le duo** — voiture et
 skin, circuit, tracé et **skins de circuit actifs** (`trackSkins`). Le

@@ -59,7 +59,7 @@
   import { presetFromSetup, readPreset } from "$lib/launch/typePresets";
   import { summarySettings } from "$lib/launch/sessionSummary";
   import { SEASON_MID, defaultSetup } from "$lib/launch/setupRules";
-  import { tempsOf, typedBySession, windOf, type TypedTemps, type TypedWind } from "$lib/launch/typedConditions";
+  import { loadedOver, tempsOf, typedBySession, windOf, type TypedTemps, type TypedWind } from "$lib/launch/typedConditions";
   import { loadLaunchState, saveLaunchState, selectionOf, type TypePresets } from "$lib/launch/launchState.svelte";
   import { restoreCar, restoreTrack } from "$lib/launch/sessionRestore";
 
@@ -338,6 +338,9 @@
   /** The plan a loaded session came with: read after the load, it is not a new
    * plan, and suggests nothing over the session's own air and wind. */
   let loadedPlan: RaceSetup["weather_plan"] = null;
+  /** Sessions loaded: the conditions start afresh on each, the mode clicked and
+   * what a mode left aside were of the one before. */
+  let loads = $state(0);
   async function selectPlanWeather(tile: string | null) {
     const next = tile ?? "";
     if (next === planTile) return;
@@ -367,6 +370,10 @@
     const pastRead = !live && !!setup.weather_archive;
     if (!typedTemps && !live?.real_temperature) {
       if (!pastRead) setup.ambient_c = c.ambient;
+      setup.road_c = c.road;
+    } else if (typedTemps && setup.road_c === null) {
+      // Held to its air, but its track was never said (a Content Manager
+      // preset): the field would show 0.
       setup.road_c = c.road;
     }
     if (!typedWind && !live?.real_wind && !pastRead) {
@@ -724,13 +731,15 @@
     // que les mods disparus, pour la même raison — il n'y a rien à décider.
     const warnings: string[] = notes.map((k) => errorText(k));
 
-    setup = { ...setup, ...s.setup, opponents: (s.setup.opponents ?? []).map(restoreOpponent) };
+    setup = loadedOver(setup, { ...s.setup, opponents: (s.setup.opponents ?? []).map(restoreOpponent) });
     // It runs as it was saved: its hour, its real weather or its plan are not
     // changes that suggest air and wind again.
     ({ temps: typedTemps, wind: typedWind } = typedBySession(setup));
     lastHour = setup.time_hours;
     lastReal = realOf(setup);
     loadedPlan = setup.weather_plan;
+    planTile = "";
+    loads += 1;
     // Par le store, qui est la valeur vivante : l'écrire dans `setup` seul
     // laisserait la carte du panneau gauche afficher l'ancienne.
     setPlayerHandicap(s.setup.player_ballast ?? 0, s.setup.player_restrictor ?? 0);
@@ -753,6 +762,7 @@
     );
     season = s.season;
     selectedIntent = s.intent;
+    void refreshConditions(false);
 
     await restoreCar(s.setup.car_id, s.setup.car_skin, libCards, (id) => grid.ensureSkins(id), warnings);
     await restoreTrack(s.setup.track_id, s.setup.track_layout, s.trackSkins, libCards, warnings);
@@ -880,23 +890,25 @@
              les yeux. Elles n'étaient pas voisines par commodité de mise en
              page, elles ne faisaient qu'un. -->
         <div>
-          <ConditionsBlock
-            {setup}
-            {weathers}
-            conditions={conditionChoices}
-            {selectedIntent}
-            {currentWeather}
-            {trackSupportsSeason}
-            {sun}
-            {trackSupportsRain}
-            {season}
-            states={trackStateList}
-            onselectintent={selectIntent}
-            onselectseason={selectSeason}
-            onoverridetemps={overrideTemps}
-            onoverridewind={overrideWind}
-            onplanweather={selectPlanWeather}
-          />
+          {#key loads}
+            <ConditionsBlock
+              {setup}
+              {weathers}
+              conditions={conditionChoices}
+              {selectedIntent}
+              {currentWeather}
+              {trackSupportsSeason}
+              {sun}
+              {trackSupportsRain}
+              {season}
+              states={trackStateList}
+              onselectintent={selectIntent}
+              onselectseason={selectSeason}
+              onoverridetemps={overrideTemps}
+              onoverridewind={overrideWind}
+              onplanweather={selectPlanWeather}
+            />
+          {/key}
         </div>
       </div>
     </div>
