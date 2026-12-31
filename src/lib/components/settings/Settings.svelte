@@ -462,7 +462,7 @@
             {:else if modUpdates.lastCheck}
               <span class="hint">
                 {modUpdates.list.length
-                  ? t("modUpdates.foundCount", { n: modUpdates.list.length })
+                  ? t("modUpdates.foundCount", { count: modUpdates.list.length })
                   : t("modUpdates.upToDate")}
               </span>
             {/if}

@@ -628,9 +628,9 @@ export function importSummary(report: ArchiveResult[]): string {
   );
   const errs = report.filter((a) => a.error).length;
   return (
-    (natureBreakdown(report) ?? t("importOverlay.summaryBase", { n })) +
-    (skipped ? t("importOverlay.summarySkipped", { skipped }) : "") +
-    (errs ? t("importOverlay.summaryErrs", { errs }) : "")
+    (natureBreakdown(report) ?? t("importOverlay.summaryBase", { count: n })) +
+    (skipped ? t("importOverlay.summarySkipped", { count: skipped }) : "") +
+    (errs ? t("importOverlay.summaryErrs", { count: errs }) : "")
   );
 }
 
@@ -671,7 +671,7 @@ function natureBreakdown(report: ArchiveResult[]): string | null {
   const parts = [...counts].map(([key, n]) =>
     key.startsWith("other:")
       ? t("importOverlay.natureOther", { n, what: t(`others.cat.${key.slice("other:".length)}`).toLowerCase() })
-      : t(`importOverlay.nature.${key}`, { n }),
+      : t(`importOverlay.nature.${key}`, { count: n }),
   );
   return t("importOverlay.summaryNatures", { list: parts.join(", ") });
 }

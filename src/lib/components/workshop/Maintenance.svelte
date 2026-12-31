@@ -171,7 +171,7 @@
       const r = await runRepair(() => repairAll(reinstallBroken));
       if (!r) return; // une réparation tourne déjà
       const parts = [
-        t("maintenance.repairProjectionsDone", { repaired: r.projections.repaired, alreadyOk: r.projections.already_ok }),
+        t("maintenance.repairProjectionsDone", { count: r.projections.repaired, alreadyOk: r.projections.already_ok }),
       ];
       if (r.projections.failed.length) {
         parts.push(t("maintenance.repairProjectionsFailed", { count: r.projections.failed.length }));

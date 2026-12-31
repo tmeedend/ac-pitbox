@@ -24,7 +24,7 @@
 {#if certain.length}
   <div class="notice">
     {#if !keepCertain}
-      <p>{t("online.layersSetAside", { names: names(certain) })}</p>
+      <p>{t("online.layersSetAside", { count: certain.length, names: names(certain) })}</p>
     {/if}
     <label class="tog">
       <input type="checkbox" bind:checked={keepCertain} />

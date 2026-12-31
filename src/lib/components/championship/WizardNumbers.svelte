@@ -77,7 +77,7 @@
             </div>
           </div>
           <div class="quiet small">
-            {t("championship.wizard.classInstalled", { count: installedIn(c.id) })} · {t("championship.wizard.classShape", { teams: cb.chunks.length, size: cb.size, alone: cb.alone })}
+            {t("championship.wizard.classInstalled", { count: installedIn(c.id) })} · {t("championship.wizard.classShape", { count: cb.chunks.length, size: cb.size, alone: cb.alone })}
           </div>
         </div>
       </div>
