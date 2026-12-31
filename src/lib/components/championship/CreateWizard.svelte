@@ -97,7 +97,7 @@
     type WeekendChoice,
   } from "$lib/championship/wizard";
   import { defaultWeather } from "$lib/championship/realWeather";
-  import { createFromWizard, teamOfCar, trackFacts, type WeatherKind } from "$lib/championship/wizardCreate";
+  import { createFromWizard, teamOfCar, trackFacts, type WeatherKind, type WizardChoice } from "$lib/championship/wizardCreate";
   import { drawField, drawnTeams, placeFor, type FieldInput, type FieldUnit } from "$lib/championship/fieldDraw";
   import { classDraws, classRepeats, classTotals } from "$lib/championship/generator";
   import { carPerf } from "$lib/detail/carSpecs";
@@ -119,6 +119,7 @@
   import { scrollToTop } from "$lib/shell/shellScroll";
   import { isSprintWeekend } from "$lib/championship/weekend";
   import CarSheet from "$lib/components/launch/CarSheet.svelte";
+  import WizardFuel from "./WizardFuel.svelte";
   import WizardGrid from "./WizardGrid.svelte";
   import WizardNumbers from "./WizardNumbers.svelte";
   import { webSearchUrl } from "$lib/online/outside";
@@ -805,35 +806,35 @@
     reached = Math.max(reached, i);
   }
 
+  /** What the wizard would create now. */
+  const choices = (ruleset: Ruleset): WizardChoice => ({
+    name: name.trim() || rulesetName(ruleset),
+    ruleset: $state.snapshot(ruleset),
+    weekend: choice,
+    roundWeekends: $state.snapshot(weekends),
+    spread,
+    timeFollows,
+    wearFollows,
+    field: $state.snapshot(fieldInput) as FieldInput,
+    teams: teamsMode,
+    savedTeamIds: [...picked],
+    poolMode,
+    liveryFacts,
+    aiLevel,
+    aggression,
+    fixed: { weather: fixedSky, airC, hour },
+    bandShift,
+    rounds: $state.snapshot(rounds),
+    weather: weatherKind,
+    intent,
+  });
+
   async function create() {
     if (!ruleset || busy) return;
     busy = true;
     error = null;
     try {
-      const id = await createFromWizard(
-        {
-          name: name.trim() || rulesetName(ruleset),
-          ruleset: $state.snapshot(ruleset),
-          weekend: choice,
-          roundWeekends: $state.snapshot(weekends),
-          spread,
-          timeFollows,
-          wearFollows,
-          field: $state.snapshot(fieldInput) as FieldInput,
-          teams: teamsMode,
-          savedTeamIds: [...picked],
-          poolMode,
-          liveryFacts,
-          aiLevel,
-          aggression,
-          fixed: { weather: fixedSky, airC, hour },
-          bandShift,
-          rounds: $state.snapshot(rounds),
-          weather: weatherKind,
-          intent,
-        },
-        carName,
-      );
+      const id = await createFromWizard(choices(ruleset), carName);
       oncreated(id);
     } catch (e) {
       error = errorText(e);
@@ -873,6 +874,7 @@
       <section class="step">
         <h2 class="lbl-sub">{t(`championship.wizard.question.${STEPS[step]}`)}</h2>
         <p class="what">{t(`championship.wizard.decides.${STEPS[step]}`)}</p>
+        {#if step >= STEPS.indexOf("weekend") && ruleset && classesRead}<WizardFuel choice={choices(ruleset)} />{/if}
 
         {#if STEPS[step] === "discipline"}
           <div class="tiles">

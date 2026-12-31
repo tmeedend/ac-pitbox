@@ -824,7 +824,7 @@ export type IssueCode =
   | "fuel_short_ai"
   | "fuel_short_player"
   | "fuel_unknown"
-  | "fuel_rate_lowered"
+  | "tank_short"
   | "weather";
 
 export interface ChampionshipIssue {
@@ -1191,6 +1191,9 @@ export interface SourceLink {
 export const championshipSources = (id: string) => invoke<SourceLink[]>("championship_sources", { id });
 export const listChampionships = () => invoke<ListItem[]>("championship_list");
 export const championshipView = (id: string) => invoke<ChampionshipView>("championship_view", { id });
+/** The fuel warnings of a season not saved yet (CHAMP§14.1bis). */
+export const fuelIssues = (championship: Championship) =>
+  invoke<ChampionshipIssue[]>("championship_fuel_issues", { championship });
 export const createChampionship = (name: string) => invoke<Championship>("championship_create", { name });
 export const duplicateChampionship = (id: string, name: string) =>
   invoke<Championship>("championship_duplicate", { id, name });

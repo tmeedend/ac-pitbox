@@ -236,7 +236,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   fuel_short_ai: "championship.issue.fuelShortAi",
   fuel_short_player: "championship.issue.fuelShortPlayer",
   fuel_unknown: "championship.issue.fuelUnknown",
-  fuel_rate_lowered: "championship.issue.fuelRateLowered",
+  tank_short: "championship.issue.tankShort",
 };
 
 /** A season of a discipline, by its discipline (DISC§2). */
@@ -358,6 +358,15 @@ export function issueKey(i: ChampionshipIssue): string {
 
 /** An issue's text. */
 export const issueText = (i: ChampionshipIssue): string => t(issueKey(i), { subject: i.subject ?? "", lap: i.lap ?? "" });
+
+/** An issue's text where a season's rounds are read together: fuel running
+ * short says no lap, each round has its own. */
+export function seasonIssueText(i: ChampionshipIssue): string {
+  const subject = i.subject ?? "";
+  if (i.code === "tank_short") return t("championship.issue.tankShortSeason", { subject });
+  if (i.code === "fuel_short_ai" || i.code === "fuel_short_player") return t("championship.issue.fuelShortSeason", { subject });
+  return issueText(i);
+}
 
 /** A discipline's own name (CHAMP§14.1bis). */
 export const disciplineName = (id: string): string =>

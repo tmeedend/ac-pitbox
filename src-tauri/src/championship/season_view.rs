@@ -227,10 +227,9 @@ impl Launches<'_> {
         // A race already run is past warning.
         let run = |rank: usize| self.lines.iter().any(|r| r.round_id == round.id && r.session == rank);
         if !detail.sessions.iter().any(|&(k, rank)| k.is_race() && run(rank)) {
-            let mut setup = setup.clone();
             issues.extend(
                 self.thirsts
-                    .fit_tank(self.champ, self.ruleset, round, &detail, &mut setup),
+                    .tank_short(self.champ, self.ruleset, round, &detail, &setup),
             );
             let minutes = estimated_race(&preview.timeline, preview.open_length);
             issues.extend(
@@ -472,6 +471,16 @@ pub fn draft_issues(
         .map(|round| round.into_iter().map(|l| l.timeline).collect())
         .collect();
     (issues, timelines)
+}
+
+/// What a season not saved yet says of its cars' fuel (CHAMP§14.1bis): the
+/// wizard warns before it creates it.
+pub fn fuel_issues(conn: &Connection, places: &Places, champ: &Championship) -> Vec<ChampionshipIssue> {
+    use IssueCode::{FuelShortAi, FuelShortPlayer, TankShort};
+    let ruleset = season_ruleset(conn, champ);
+    let mut issues = draft_issues(conn, places, champ, &ruleset).0;
+    issues.retain(|i| matches!(i.code, FuelShortAi | FuelShortPlayer | TankShort));
+    issues
 }
 
 /// The championship screen's view, read off the window: it reads the mods'

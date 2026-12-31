@@ -402,6 +402,24 @@ pub fn championship_keep_real_weather(
     crate::overlay::keep_real_weather(&conn, &id, &round_id, &archive).map_err(db_err)
 }
 
+/// The fuel warnings of a season the wizard is about to create
+/// (CHAMP§14.1bis). Nothing is saved.
+#[tauri::command]
+pub async fn championship_fuel_issues(
+    app: AppHandle,
+    championship: Championship,
+) -> Result<Vec<pitbox_championship::validate::ChampionshipIssue>, String> {
+    let config_dir = super::weather::config_dir(&app)?;
+    read_off_window(app, move |conn, cfg| {
+        let places = championship::Places {
+            cfg,
+            config_dir: &config_dir,
+        };
+        Ok(championship::fuel_issues(conn, &places, &championship))
+    })
+    .await
+}
+
 /// The session one launch of a round sends to the game, laid on the session
 /// screen's own settings (`base`). The launch is named by its first session,
 /// its rank in the round (CHAMP§6). Refused while validation blocks the round.
@@ -431,12 +449,11 @@ pub async fn championship_launch_setup(
             .iter()
             .position(|r| r.id == round_id)
             .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-        let (mut setup, detail) =
+        let (setup, detail) =
             launch::build_setup(&classed, &results, &penalties, &ruleset, round, first, base, &|id| {
                 let ac = cfg.ac_install_path.as_deref()?;
                 crate::weather::plans::find_plan(&config_dir, ac, id)
             })?;
-        championship::fit_fuel_to_tank(conn, cfg, &classed, &ruleset, round, &detail, &mut setup);
         if champ.state == ChampionshipState::Draft {
             crate::overlay::set_championship_state(conn, &champ.id, ChampionshipState::Active, &championship::now())
                 .map_err(db_err)?;

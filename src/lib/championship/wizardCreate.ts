@@ -9,11 +9,14 @@ import {
   type WeatherIntent,
 } from "$lib/weather/weather";
 import {
+  advisedSettings,
   applyRecommended,
   createChampionship,
   deleteChampionship,
   deleteTeam,
+  fuelIssues,
   type Championship,
+  type ChampionshipIssue,
   saveChampionship,
   saveTeam,
   type Generator,
@@ -103,12 +106,20 @@ export async function createFromWizard(
   return c.id;
 }
 
-async function fill(
-  c: Championship,
-  w: WizardChoice,
-  carName: (id: string) => string,
-  madeTeams: string[],
-): Promise<void> {
+/** The fuel warnings of the season as it would be created, nothing written
+ * (CHAMP§14.1bis). */
+export async function wizardFuelIssues(w: WizardChoice): Promise<ChampionshipIssue[]> {
+  const settings = await advisedSettings(w.ruleset.id);
+  const c = { id: "wizard", name: w.name, team_ids: [], rounds: [], entries: [], settings } as unknown as Championship;
+  await layOut(c, w);
+  // Real weather is read once the season exists: without it no launch is
+  // built, and the sky does not change the fuel.
+  c.settings.conditions.weather = { type: "simple", weather: "3_clear" };
+  return fuelIssues(c);
+}
+
+/** The season's settings, rounds and field, on `c`; returns the field drawn. */
+async function layOut(c: Championship, w: WizardChoice): Promise<ReturnType<typeof drawField>> {
   c.ruleset_id = w.ruleset.id;
   c.settings = await applyRecommended(w.ruleset.id, c.settings);
   c.settings.ai_level = w.aiLevel;
@@ -141,7 +152,6 @@ async function fill(
     cond.ambient_c = w.fixed.airC;
     cond.time_hours = w.fixed.hour;
   }
-  const drawn = w.weather === "drawn" ? await drawnPlan(w.intent) : null;
 
   // The rounds, each weekend on its track: a race distance in its laps, a
   // short session in its minutes (CHAMP§14.1bis).
@@ -154,8 +164,6 @@ async function fill(
     // are dated on save (CHAMP§5.6).
     round.date = roundDate(p);
     round.real_date = p.real?.date ?? null;
-    // The plan is the round's, drawn on its own seed (METEO§5.5).
-    if (drawn) round.overrides.weather = drawn;
     const { metres } = await trackFacts(p.track.id_interne, p.layout);
     // A round of its own length runs it, and scores at its event (CHAMP§7).
     round.event = roundEvent(w.ruleset.events, p.real) ?? round.event;
@@ -182,6 +190,21 @@ async function fill(
     player_skin: draw.entries[0].skin,
   } satisfies Generator;
   fillCrews(c.entries, w.ruleset.crew);
+  return draw;
+}
+
+async function fill(
+  c: Championship,
+  w: WizardChoice,
+  carName: (id: string) => string,
+  madeTeams: string[],
+): Promise<void> {
+  const draw = await layOut(c, w);
+  // The plan is each round's, drawn on its own seed (METEO§5.5).
+  if (w.weather === "drawn") {
+    const drawn = await drawnPlan(w.intent);
+    for (const round of c.rounds) round.overrides.weather = drawn;
+  }
 
   const named = drawnTeams(draw.units, w.field.sameCar && w.liveryFacts, (id) => teamOfCar(carName(id)));
   for (const [i, unit] of draw.units.filter((u) => u.team).entries()) {

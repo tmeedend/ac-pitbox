@@ -96,8 +96,8 @@ pub enum IssueCode {
     /// to watch; its name in `subject`.
     FuelUnknown,
     /// Without refuelling (DISC§6), a full tank does not last the race at the
-    /// consumption set: lowered at the launch; the car's name in `subject`.
-    FuelRateLowered,
+    /// consumption set: the thirstiest car's name in `subject`, the lap in `lap`.
+    TankShort,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
