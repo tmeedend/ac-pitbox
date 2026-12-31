@@ -150,6 +150,8 @@ et la séance sont « non noté », sauf mention.
 | une IA est retenue à son stand par `setAITimeToStart(1, 100000)` redemandé à chaque image | rapporté (Smart Grid) | ❓ |
 | la voiture de sécurité sort par la voie des stands, jamais posée sur la piste ; retirée de la grille avant le départ, les autres avancées d'une place | rapporté (Race Regulations) | ❓ |
 | `setCarPosition` peut prendre la direction à l'envers de `car.look` | rapporté (Race Regulations) | ❓ |
+| le jeu appelle de lui-même une IA au stand pour l'essence ; `setAIPitStopRequest(i, false)`, redemandé tant qu'elle est en piste, l'en empêche. Redemandé une fois dans la voie des stands, il la bloque à l'arrêt | rapporté (Tyre AI Pitstop) | ❓ |
+| `setCarFuel` sur les IA, une fois la course ouverte : tours prévus × consommation mesurée aux essais, plus une marge, au plus le réservoir. Rien n'est fait quand le ravitaillement est interdit et que le réservoir ne suffit pas | rapporté (Tyre AI Pitstop) | ❓ |
 | `engageGear(i, 1)` est tenté pour faire repartir une IA | rapporté (Race Regulations) | ❓ |
 | le DRS à la seconde se commande pour le joueur et les IA (CSP 0.1.79, course seule hors ligne) | rapporté (RARE) | ❓ |
 | l'app surveille le DRS sans empêcher le joueur de l'ouvrir | rapporté (ACRL DRS) | ❓ |
@@ -165,6 +167,7 @@ et la séance sont « non noté », sauf mention.
 | --- | --- | --- | --- | --- |
 | au départ, sans rien régler, 50 L pour le joueur (la valeur par défaut) et environ 38,8 L pour les IA : le jeu choisit l'essence des IA | vu | A | ✅ | ne pas supposer la même essence pour tous |
 | le jeu ne donne pas aux IA de quoi finir une longue course : pour 35 tours, 28,3, 32,3 ou 36,4 L, soit 7, 8 ou 9 fois 4,04 L. C'est la consommation par tour écrite dans `log.txt` (« Using fuel per lap 1.836715 »), fois le taux ×2, fois 1,1 (déduit) | vu | 2026-12-31, essai M | ✅ | brûlé : environ 3,5 L au tour par IA, 4,6 L par le joueur ; panne sèche vers le tour 8 à 10 pour elles, 11 pour lui et ses 50 L. Il leur faudrait environ 120 L, à lui 160 L pour un réservoir de 145 |
+| la consommation par tour que le jeu retient est la longueur de la piste divisée par `KM_PER_LITER` (`fuel_cons.ini` de la voiture) : 4,2979 km / 2,34 = 1,8367 L, la valeur de `log.txt` | vu | 2026-12-31, essai M | ✅ | connue dès la grille, par `ac.INIConfig.carData(i, 'fuel_cons.ini')` (jamais essayé). À multiplier par le taux d'essence. Même calcul pour la F2004 à Monza : deux des trois pleins relevés (J, K) font 16 et 24 tours. Sur 447 voitures de l'installation, 381 ont la valeur, 61 n'ont pas le fichier, 5 pas de données |
 | `car.fuelPerLap` peut rester à 0 après deux tours de course, pour toutes les voitures | vu | 2026-12-31, essai M | ✅ | ne pas compter dessus : mesurer l'essence brûlée d'un passage de la ligne à l'autre. `Fill for the race` ne touche alors personne |
 | une voiture de 2026 peut n'avoir aucun programme de MGU-K (`mgukDeliveryCount` à 0) | vu | 2026-12-31, essai M | ✅ | `Delivery +1` n'y est pas proposé |
 | au départ, trois IA sur quatre n'ont pas la même gomme que le joueur | vu | A | ✅ | lire la gomme de chaque voiture, jamais celle du joueur pour toutes |

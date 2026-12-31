@@ -95,13 +95,17 @@ changé.
       jamais ravitailler d'elle-même. E9 n'a pas tranché : aucune IA n'est
       rentrée d'elle-même en cinq tours, avec ou sans consigne.
 - [ ] **L'essence du départ sans ravitaillement** : le jeu choisit celle des
-      IA, moins que le joueur (`csp-en-jeu.md`, « Essence et gommes ») . **Elle ne
+      IA, moins que le joueur (`csp-en-jeu.md`, « Essence et gommes »). **Elle ne
       suffit pas** (essai M) : pour 35 tours, les IA partent avec 7 à 9 tours
       d'essence, le joueur avec 11. Quand le ravitaillement est
       interdit, l'essence ajoutée est retirée aux IA aussi : qui part trop court ne peut
-      pas finir. Concerne tout Grand Prix depuis 2010. Reste
-      à voir ce que font les IA vers le tour 8. `car.fuelPerLap` restait à 0 : la
-      consommation est à mesurer nous-mêmes.
+      pas finir. Concerne tout Grand Prix depuis 2010. `car.fuelPerLap`
+      restait à 0, mais la consommation se lit dans la voiture
+      (`fuel_cons.ini`). À écrire : au départ d'une course sans ravitaillement,
+      chaque IA reçoit tours × consommation × taux, plus 10 %, au plus son
+      réservoir, et `setAILapsToComplete` au-delà de la course pour que le jeu
+      ne l'appelle pas ; le joueur est prévenu s'il n'a pas de quoi finir.
+      Voiture sans `fuel_cons.ini` : à décider.
 
 **Lot 2, à écrire d'après ce qui aura marché, pas avant** :
 
