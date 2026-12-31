@@ -59,6 +59,7 @@
   import { presetFromSetup, readPreset } from "$lib/launch/typePresets";
   import { summarySettings } from "$lib/launch/sessionSummary";
   import { SEASON_MID, defaultSetup } from "$lib/launch/setupRules";
+  import { tempsOf, typedBySession, windOf, type TypedTemps, type TypedWind } from "$lib/launch/typedConditions";
   import { loadLaunchState, saveLaunchState, selectionOf, type TypePresets } from "$lib/launch/launchState.svelte";
   import { restoreCar, restoreTrack } from "$lib/launch/sessionRestore";
 
@@ -306,8 +307,8 @@
   // parce qu'on peut vouloir corriger la température sans toucher au vent.
   // Les valeurs et pas un drapeau : la météo réelle écrit par-dessus, et la
   // quitter doit pouvoir les rendre (METEO§9.1).
-  let typedTemps: Pick<RaceSetup, "ambient_c" | "road_c"> | null = null;
-  let typedWind: Pick<RaceSetup, "wind_speed_kmh" | "wind_direction_deg"> | null = null;
+  let typedTemps: TypedTemps | null = null;
+  let typedWind: TypedWind | null = null;
   async function selectIntent(opt: WeatherOption) {
     if (!opt.available || !opt.weather) return;
     selectedIntent = opt.id;
@@ -323,8 +324,9 @@
   // real weather wrote (LiveWeatherPanel) would otherwise stay under a tile it
   // has nothing to do with (METEO§9.1).
   let lastReal = "";
+  const realOf = (s: RaceSetup) => (s.weather_live ? "now" : s.weather_archive ? "past" : "");
   $effect(() => {
-    const real = setup.weather_live ? "now" : setup.weather_archive ? "past" : "";
+    const real = realOf(setup);
     if (lastReal && real !== lastReal && real !== "now") {
       untrack(() => {
         if (real === "") Object.assign(setup, typedTemps, typedWind);
@@ -333,11 +335,14 @@
     }
     lastReal = real;
   });
+  /** The plan a loaded session came with: read after the load, it is not a new
+   * plan, and suggests nothing over the session's own air and wind. */
+  let loadedPlan: RaceSetup["weather_plan"] = null;
   async function selectPlanWeather(tile: string | null) {
     const next = tile ?? "";
     if (next === planTile) return;
     planTile = next;
-    await refreshConditions(true);
+    await refreshConditions(!loadedPlan || setup.weather_plan !== loadedPlan);
   }
   async function refreshConditions(resetOverride: boolean) {
     if (resetOverride) {
@@ -370,10 +375,10 @@
     }
   }
   function overrideTemps() {
-    typedTemps = { ambient_c: setup.ambient_c, road_c: setup.road_c };
+    typedTemps = tempsOf(setup);
   }
   function overrideWind() {
-    typedWind = { wind_speed_kmh: setup.wind_speed_kmh, wind_direction_deg: setup.wind_direction_deg };
+    typedWind = windOf(setup);
   }
   let lastHour = $state(-1);
   $effect(() => {
@@ -720,9 +725,12 @@
     const warnings: string[] = notes.map((k) => errorText(k));
 
     setup = { ...setup, ...s.setup, opponents: (s.setup.opponents ?? []).map(restoreOpponent) };
-    // The corrections kept aside were the previous session's.
-    if (typedTemps) overrideTemps();
-    if (typedWind) overrideWind();
+    // It runs as it was saved: its hour, its real weather or its plan are not
+    // changes that suggest air and wind again.
+    ({ temps: typedTemps, wind: typedWind } = typedBySession(setup));
+    lastHour = setup.time_hours;
+    lastReal = realOf(setup);
+    loadedPlan = setup.weather_plan;
     // Par le store, qui est la valeur vivante : l'écrire dans `setup` seul
     // laisserait la carte du panneau gauche afficher l'ancienne.
     setPlayerHandicap(s.setup.player_ballast ?? 0, s.setup.player_restrictor ?? 0);

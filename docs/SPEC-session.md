@@ -580,7 +580,7 @@ météo) ».
   **après** les sept entrées du jeu, par ordre alphabétique ; le groupe est
   absent quand il n'y en a aucun. Lecture seule — Pit Box n'écrit rien chez CM —,
   lue **à l'ouverture de l'écran**. Leur **description** s'affiche sous les
-  quatre valeurs, comme celle des natifs. Les pourcentages **s'arrondissent**
+  quatre valeurs, comme celle des natifs, que Pit Box traduit. Les pourcentages **s'arrondissent**
   (une troncature rendrait 28 pour `0.29`). Bornage large, au sens physique (un
   pourcentage entre 0 et 100, un lap gain d'au moins 1). Un fichier illisible
   est ignoré en silence. L'identité d'un état est son **nom de fichier**, comme
@@ -696,7 +696,9 @@ session… (N)` dans la colonne, sous le bouton de lancement, sur les deux pages
 l'écran de session — loin des boutons de la grille, pour qu'on ne les prenne pas
 pour une même famille. La liste n'est **pas filtrée par
 type** — un filtre invisible fait croire qu'une sauvegarde a échoué — mais
-**triée** type courant en tête ; charger une session bascule le type.
+**triée** type courant en tête ; charger une session bascule le type. **Elle part telle qu'elle a été enregistrée** :
+son air, sa piste et son vent tiennent comme une correction du joueur (§3.3),
+jusqu'à ce qu'il change de météo ou de saison.
 
 **Contenu d'une session enregistrée** : les réglages **et le duo** — voiture et
 skin, circuit, tracé et **skins de circuit actifs** (`trackSkins`). Le
