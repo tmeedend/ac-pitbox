@@ -228,6 +228,9 @@
   });
 
   let searching = $state(false);
+  /** The panel whose silence a search has since proved over: Wikipedia
+   * answers, so the sentence that says otherwise goes. */
+  let answeredAfter = $state.raw<WikiPanel | null>(null);
   /** The pairing changed: back to the article, read again. */
   function linked() {
     searching = false;
@@ -346,12 +349,20 @@
     </p>
   {:else}
     <h2 class="lbl">{t("wiki.linkArticle")}</h2>
-    <p class="muted">{explanation}</p>
-    <WikiSearch {modKey} {panel} onlinked={linked} />
+    {#if panel.state !== "unavailable"}
+      <p class="muted">{explanation}</p>
+    {:else if answeredAfter !== panel}
+      <p class="muted">{explanation}</p>
+      <button class="btn retry" type="button" onclick={onreload}>{t("wiki.retry")}</button>
+    {/if}
+    <WikiSearch {modKey} {panel} onlinked={linked} onanswered={() => (answeredAfter = panel)} />
   {/if}
 </div>
 
 <style>
+  .retry {
+    align-self: flex-start;
+  }
   /* **L'article coule avec la page, il n'a pas son propre ascenseur.**
      La boîte de texte de la fiche n'impose aucune hauteur : un conteneur en
      `overflow: auto` posé dedans ne borne donc rien, il grandit — et on se

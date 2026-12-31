@@ -2331,6 +2331,7 @@
     "stateNoArticle": "L'entité liée n'a d'article dans aucune des langues lues.",
     "stateOffline": "L'enrichissement en ligne est désactivé.",
     "stateUnavailable": "Wikipédia n'a pas répondu.",
+    "retry": "Réessayer",
     "linkArticle": "Associer un article Wikipédia",
     "wrongArticle": "Ce n'est pas le bon article ?",
     "detach": "Détacher l'article",

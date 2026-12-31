@@ -18,10 +18,13 @@
     panel: WikiPanel;
     /** The pairing changed: an article was picked, or unlinked. */
     onlinked: () => void;
+    /** A search found something: Wikipedia is reachable. An empty answer does
+     * not say so, a failure looks the same. */
+    onanswered?: () => void;
     /** Beside the search button: the way out, where there is one. */
     trailing?: Snippet;
   }
-  let { modKey, panel, onlinked, trailing }: Props = $props();
+  let { modKey, panel, onlinked, onanswered, trailing }: Props = $props();
 
   let query = $state(untrack(() => panel.query));
   let results = $state<WikiSuggestion[] | null>(null);
@@ -32,6 +35,7 @@
     busy = true;
     results = await searchWikiCandidates(query);
     busy = false;
+    if (results.length) onanswered?.();
   }
 
   async function choose(entityId: string) {

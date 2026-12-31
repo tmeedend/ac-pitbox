@@ -2331,6 +2331,7 @@
     "stateNoArticle": "The linked entity has no article in any of the languages read.",
     "stateOffline": "Online enrichment is switched off.",
     "stateUnavailable": "Wikipedia did not answer.",
+    "retry": "Try again",
     "linkArticle": "Link a Wikipedia article",
     "wrongArticle": "Not the right article?",
     "detach": "Unlink the article",

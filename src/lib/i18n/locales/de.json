@@ -2205,6 +2205,7 @@
     "stateNoArticle": "Das verknüpfte Objekt hat in keiner der gelesenen Sprachen einen Artikel.",
     "stateOffline": "Die Online-Anreicherung ist ausgeschaltet.",
     "stateUnavailable": "Wikipedia hat nicht geantwortet.",
+    "retry": "Erneut versuchen",
     "linkArticle": "Wikipedia-Artikel verknüpfen",
     "wrongArticle": "Nicht der richtige Artikel?",
     "detach": "Artikel lösen",

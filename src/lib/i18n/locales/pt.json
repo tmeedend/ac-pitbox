@@ -2205,6 +2205,7 @@
     "stateNoArticle": "A entidade vinculada não tem artigo em nenhum dos idiomas consultados.",
     "stateOffline": "O enriquecimento online está desligado.",
     "stateUnavailable": "A Wikipédia não respondeu.",
+    "retry": "Tentar de novo",
     "linkArticle": "Associar um artigo da Wikipédia",
     "wrongArticle": "Não é o artigo certo?",
     "detach": "Desvincular o artigo",

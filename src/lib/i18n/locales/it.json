@@ -2205,6 +2205,7 @@
     "stateNoArticle": "L'entità collegata non ha un articolo in nessuna delle lingue lette.",
     "stateOffline": "L'arricchimento online è disattivato.",
     "stateUnavailable": "Wikipedia non ha risposto.",
+    "retry": "Riprova",
     "linkArticle": "Associa un articolo di Wikipedia",
     "wrongArticle": "Non è l'articolo giusto?",
     "detach": "Scollega l'articolo",

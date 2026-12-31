@@ -201,7 +201,7 @@ le menu ⋮ n'en parle pas.
 | ambiguïté | que plusieurs articles se valaient |
 | entité sans article lisible | qu'aucune langue lue n'a d'article |
 | enrichissement désactivé | le réglage, sans reproche (§8) |
-| Wikipédia muet | qu'il n'a pas répondu |
+| Wikipédia muet | qu'il n'a pas répondu, avec un bouton **Réessayer** qui relance la recherche automatique ; la phrase s'efface dès qu'une recherche à la main a trouvé quelque chose |
 
 ### 7.2 Quand le contenu de l'onglet change
 
