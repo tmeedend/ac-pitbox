@@ -87,8 +87,8 @@ changé.
       leurs résultats vont dans `csp-en-jeu.md`. E9 est joué (essai J) : appel
       au stand, plein et gomme marchent. E10 aussi, pour
       l'essentiel (essai K) : une IA attend à son stand en course et en sort
-      seule. Restent : les autres suivent-elles une voiture à 80 km/h, et une
-      attente de plusieurs tours tient-elle sans abandon ?
+      seule. Restent : les autres suivent-elles une voiture à 80 km/h, et rentre-t-elle
+      à l'appel ? À jouer sur piste sèche (essai L).
 - [ ] **Le doute sur `holdAI`** (DISC§12.3) : il appelle
       `overrideAIRequestedFuel(i, litres)` sans troisième argument, ce qui vaut
       « ravitailler après 10 000 tours ». Une IA du Groupe C pourrait ne plus
