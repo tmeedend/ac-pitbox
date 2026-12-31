@@ -109,14 +109,14 @@ end
 local function hold(p)
   if not p or p.kind == 'pit' then return 'PIT LANE' end
   if p.ahead then return (lex.distanceText(15) .. ' behind '):upper() .. tv.nameOf(p.ahead) end
-  return (lex.speedText(p.target)):upper()
+  return (p.fixed and lex.fixedSpeedText(p.target) or lex.speedText(p.target)):upper()
 end
 
 local function neutralised(app, car, kind)
   H = 42
   local p = app.pace()
   local size, small = T.size.boardSmall * 0.75, T.size.message
-  local name = lex.say(kind == 'virtual' and 'Virtual safety car' or 'Safety car'):upper()
+  local name = lex.say(kind == 'virtual' and app.virtualName() or 'Safety car'):upper()
   local lap, laps = app.racing(car)
   local state = p and (p.last and 'IN THIS LAP' or p.ending and 'ENDING')
     or 'LAP ' .. lap .. (laps and ' / ' .. laps or '')

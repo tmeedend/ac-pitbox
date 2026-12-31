@@ -1,5 +1,6 @@
 {
   "$comment": [
+    "Timetables (CHAMP§6.3): one meeting only has sourced hours, the Nürburgring of 21 April 1991, from the event's preliminary timetable (its page warns that the final one may differ); its Saturday 12-lap qualifying race and the 12-lap race of the Sunday morning are not modelled. No other hour was found, British or German: typical everywhere else.",
     "Touring seasons, one shipped ruleset each (docs/SPEC-disciplines.md, DISC§13). The British Super Touring seasons 1994-1999, and the classic German series 1984-1996. Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
     "Shipped names are i18n keys (disciplines.touring.season, disciplines.touring.sheet.super_touring, disciplines.touring.note.y<year>): no real championship, manufacturer or mod name reaches a ruleset's name. A mod maker's period cars are named only in `suggested_cars`, by their own names, with a link to its shop.",
     "Scales, pole points and the lap led point are those of the season pages. The pole point is per race: each race has its own qualifying.",
@@ -179,7 +180,7 @@
       "1988": ["https://de.wikipedia.org/wiki/Deutsche_Tourenwagen-Meisterschaft_1988"],
       "1989": ["https://de.wikipedia.org/wiki/Deutsche_Tourenwagen-Meisterschaft_1989"],
       "1990": ["https://forums.autosport.com/topic/63735-points-format-dtm-1984-1996"],
-      "1991": ["https://de.wikipedia.org/wiki/Deutsche_Tourenwagen-Meisterschaft_1991", "https://en.wikipedia.org/wiki/1991_Deutsche_Tourenwagen_Meisterschaft", "https://www.touringcars.net/database/qualifying.php?id=726", "https://www.touringcars.net/database/qualifying.php?id=744"],
+      "1991": ["https://de.wikipedia.org/wiki/Deutsche_Tourenwagen-Meisterschaft_1991", "https://en.wikipedia.org/wiki/1991_Deutsche_Tourenwagen_Meisterschaft", "https://www.touringcars.net/database/qualifying.php?id=726", "https://www.touringcars.net/database/qualifying.php?id=744", "https://www.nordschleife1927.de/rennsport/eifelrennen-berichte/53-int-adac-eifelrennen-1991-zeitplan"],
       "1992": ["https://de.wikipedia.org/wiki/Deutsche_Tourenwagen-Meisterschaft_1992", "https://en.wikipedia.org/wiki/1992_Deutsche_Tourenwagen_Meisterschaft", "https://www.touringcars.net/database/qualifying.php?id=748"],
       "1993": ["https://de.wikipedia.org/wiki/Deutsche_Tourenwagen-Meisterschaft_1993"],
       "1994": ["https://de.wikipedia.org/wiki/Deutsche_Tourenwagen-Meisterschaft_1994"],
@@ -215,7 +216,7 @@
           "calendar": [
             { "track": "Zolder", "date": "1991-03-31" },
             { "track": "Hockenheimring", "date": "1991-04-14" },
-            { "track": "Nürburgring", "date": "1991-04-21" },
+            { "track": "Nürburgring", "date": "1991-04-21", "weekend": [{ "kind": "practice", "minutes": 45, "day": -2, "start": 12.5 }, { "kind": "qualifying", "minutes": 45, "day": -2, "start": 16 }, { "kind": "practice", "minutes": 45, "day": -1, "start": 9.5 }, { "kind": "qualifying", "minutes": 45, "day": -1, "start": 13 }, { "kind": "race", "day": 0, "start": 14.1667 }, { "kind": "race", "day": 0, "start": 15 }] },
             { "track": "AVUS", "date": "1991-05-05" },
             { "track": "Wunstorf", "date": "1991-06-09" },
             { "track": "Norisring", "date": "1991-06-30" },

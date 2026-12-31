@@ -6,6 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::conditions::SeasonConditions;
 use crate::format::SessionKind;
 use crate::grid::GridRule;
 use crate::model::{Placed, SeasonSettings, Session};
@@ -68,12 +69,20 @@ pub fn round_weekends(rules: &Ruleset) -> Vec<RoundWeekend> {
                 !round.weekend.is_empty() && !real.iter().map(|s| s.kind).eq(season.weekend.iter().map(|s| s.kind));
             RoundWeekend {
                 date: round.date.clone(),
-                sessions: merge(&real, &template, !own, round.race_start),
+                sessions: merge(&real, &template, !own, round.race_start.map(|h| (h, placed_by(round)))),
                 real,
                 own,
             }
         })
         .collect()
+}
+
+fn placed_by(round: &RealRound) -> Placed {
+    if round.race_start_unconfirmed {
+        Placed::Unconfirmed
+    } else {
+        Placed::Sourced
+    }
 }
 
 /// What a round's source says of its sessions: its own weekend, a length it
@@ -112,8 +121,14 @@ fn counterpart(from: &[SessionKind], i: usize, to: &[SessionKind]) -> Option<usi
 
 /// The source's sessions with the template's grids, days and hours; with
 /// `complete`, the kinds the source leaves out are added where the template
-/// has them. `race_start`: when the race itself is known to have started.
-fn merge(real: &[RealSession], template: &[Session], complete: bool, race_start: Option<f32>) -> Vec<Session> {
+/// has them. `race_start`: when the race itself is known to have started, and
+/// how well.
+fn merge(
+    real: &[RealSession],
+    template: &[Session],
+    complete: bool,
+    race_start: Option<(f32, Placed)>,
+) -> Vec<Session> {
     let template = with_days(template);
     let t_kinds: Vec<_> = template.iter().map(|s| s.kind).collect();
     let r_kinds: Vec<_> = real.iter().map(|s| s.kind).collect();
@@ -176,8 +191,13 @@ fn merge(real: &[RealSession], template: &[Session], complete: bool, race_start:
         }
         out.push(s);
     }
-    if let (Some(start), Some(race)) = (race_start, out.iter_mut().rfind(|s| s.kind == SessionKind::Race)) {
-        (race.day, race.start_hours, race.placed) = (Some(0), Some(start), Some(Placed::Sourced));
+    if let (Some((start, placed)), Some(race)) = (race_start, out.iter_mut().rfind(|s| s.kind == SessionKind::Race)) {
+        (race.day, race.start_hours, race.placed) = (Some(0), Some(start), Some(placed));
+    }
+    // A template without days (the oval) runs it all on the day of the
+    // session the source dates.
+    for i in (1..out.len()).rev() {
+        out[i - 1].day = out[i - 1].day.or(out[i].day);
     }
     let steps: Vec<Option<f32>> = (0..slots.len())
         .map(|i| {
@@ -188,12 +208,17 @@ fn merge(real: &[RealSession], template: &[Session], complete: bool, race_start:
         .collect();
     // A race the source gives a distance runs at some 150 km/h; without any,
     // an hour: only to place the hours around it.
+    let usual = SeasonConditions::default();
     let minutes = |i: usize| {
         let source = slots[i].0.map(|r| &real[r]);
         let known = source.and_then(|s| s.minutes.or(s.km.map(|(_, most)| most * 60 / 150)));
         match kinds[i].is_race() {
             true => known.unwrap_or(60),
-            false => known.or(out[i].duration).unwrap_or(0),
+            // Without any length, the season's own default.
+            false => known.or(out[i].duration).unwrap_or(match kinds[i] {
+                SessionKind::Practice => usual.practice_min,
+                _ => usual.qualifying_min,
+            }),
         }
     };
     let lengths: Vec<f32> = (0..slots.len()).map(|i| minutes(i) as f32 / 60.0).collect();
@@ -259,7 +284,8 @@ fn settle_hours(sessions: &mut [Session], lengths: &[f32], steps: &[Option<f32>]
     const STEP: f32 = 12.0;
     let up = |h: f32| (h * STEP - 0.01).ceil() / STEP;
     let down = |h: f32| (h * STEP + 0.01).floor() / STEP;
-    let sourced = |s: &Session| s.placed == Some(Placed::Sourced) && s.start_hours.is_some();
+    let sourced =
+        |s: &Session| matches!(s.placed, Some(Placed::Sourced | Placed::Unconfirmed)) && s.start_hours.is_some();
     // A template without days (the oval) runs it all on the race's.
     let day = |s: &Session| s.day.unwrap_or(0);
     let mut end: Option<f32> = None;
@@ -310,6 +336,9 @@ impl RealSeason {
         }
         for r in &self.calendar {
             timetable(&real_sessions(self, r)).map_err(|e| format!("{}: {e}", r.date))?;
+            if r.race_start_unconfirmed && r.race_start.is_none() {
+                return Err(format!("{}: an unconfirmed race hour that is not there", r.date));
+            }
             if r.race_start.is_some_and(|h| !(0.0..24.0).contains(&h)) {
                 return Err(format!("{}: a race outside the day", r.date));
             }

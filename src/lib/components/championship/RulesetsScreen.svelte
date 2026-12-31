@@ -597,7 +597,12 @@
                         <span class="detail">
                           {t(p.safety_car_pits_closed ? "disciplines.sheet.safetyCarPitsClosed" : "disciplines.sheet.safetyCarPitsOpen")}
                           · {t(SAFETY_CAR_LAPPED_KEYS[p.safety_car_lapped ?? "stay"])}
-                          {#if p.virtual_safety_car}· {t("disciplines.sheet.virtualSafetyCar")}{/if}
+                          {#if p.virtual_safety_car}· {p.virtual_safety_car_kmh
+                              ? t("disciplines.sheet.fullCourseYellow", { kmh: p.virtual_safety_car_kmh })
+                              : t("disciplines.sheet.virtualSafetyCar")}{/if}
+                          {#if p.virtual_safety_car && p.virtual_safety_car_pits_closed}· {t(
+                              "disciplines.sheet.virtualPitsClosed",
+                            )}{/if}
                         </span>
                       {/if}
                       {#if k === "fuel_allocation"}
@@ -608,6 +613,7 @@
                               car ? carClassName(car) : f.class,
                               f.per_1000_km != null ? t("disciplines.sheet.fuelPer1000", { n: f.per_1000_km }) : null,
                               f.per_24h != null ? t("disciplines.sheet.fuelPer24h", { n: f.per_24h }) : null,
+                              f.per_race != null ? t("disciplines.sheet.fuelPerRace", { n: f.per_race }) : null,
                               f.max_refuels_per_1000_km != null
                                 ? t("disciplines.sheet.refuels", { n: f.max_refuels_per_1000_km })
                                 : null,

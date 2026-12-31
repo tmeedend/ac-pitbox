@@ -777,6 +777,7 @@ end
 local function hintOf(p)
   local target, series = lex.speedText(p.target)
   local gap = lex.distanceText(15)
+  if p.fixed then target, series = lex.fixedSpeedText(p.target), '' end
   if p.kind == 'virtual' then return string.format('Hold %s%s, no overtaking', target, series), C.muted end
   if p.kind == 'pit' then
     -- The sanction the alert says, the period's (DISC§6.6).
@@ -820,7 +821,7 @@ function windowPace()
   if not p then return end
   local pit = p.kind == 'pit'
   local name = lex.say(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car'
-    or p.kind == 'virtual' and 'Virtual safety car' or 'Formation lap')
+    or p.kind == 'virtual' and app.virtualName() or 'Formation lap')
   local fast = pit and p.over
   local W, y = begin('pace', fast and (name .. ' · too fast') or name, fast and C.mark or nil)
   local x = G.side

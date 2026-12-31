@@ -89,6 +89,12 @@ function M.speedText(kmh)
   return text, string.format(' (%d %s)', math.floor((american and kmh * KMH_TO_MPH or kmh) + 0.5), american and 'mph' or 'km/h')
 end
 
+-- A speed the rules fix, as they write it, then in the player's unit when
+-- they read miles: « 80 km/h (50 mph) ».
+function M.fixedSpeedText(kmh)
+  return imperial() and string.format('%d km/h (%d mph)', kmh, M.speed(kmh)) or kmh .. ' km/h'
+end
+
 -- A distance in metres, in the player's unit: metres, or feet.
 function M.distance(m)
   return math.floor((imperial() and m * M_TO_FT or m) + 0.5)

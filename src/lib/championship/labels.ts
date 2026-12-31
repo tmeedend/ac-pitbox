@@ -67,6 +67,8 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   grand_prix_two_qualifying: "championship.template.grandPrixTwoQualifying",
   grand_prix_race_apart: "championship.template.grandPrixRaceApart",
   grand_prix_knockout: "championship.template.grandPrixKnockout",
+  grand_prix_one_lap: "championship.template.grandPrixOneLap",
+  grand_prix_one_lap_single: "championship.template.grandPrixOneLapSingle",
   sprint: "championship.template.sprint",
   modern_sprint: "championship.template.modernSprint",
   race_only: "championship.template.raceOnly",
@@ -97,6 +99,8 @@ export const TEMPLATES: Template[] = [
   "grand_prix_two_qualifying",
   "grand_prix_race_apart",
   "grand_prix_knockout",
+  "grand_prix_one_lap",
+  "grand_prix_one_lap_single",
   "sprint",
   "modern_sprint",
   "race_only",
@@ -229,6 +233,9 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   playoffs_inconsistent: "championship.issue.playoffsInconsistent",
   playoffs_calendar_too_short: "championship.issue.playoffsCalendarTooShort",
   track_out_of_era: "championship.issue.trackOutOfEra",
+  fuel_short_ai: "championship.issue.fuelShortAi",
+  fuel_short_player: "championship.issue.fuelShortPlayer",
+  fuel_unknown: "championship.issue.fuelUnknown",
 };
 
 /** A season of a discipline, by its discipline (DISC§2). */
@@ -348,6 +355,9 @@ export function issueKey(i: ChampionshipIssue): string {
   return ISSUE_KEYS[i.code as Exclude<IssueCode, "weather">] ?? "championship.issue.unknown";
 }
 
+/** An issue's text. */
+export const issueText = (i: ChampionshipIssue): string => t(issueKey(i), { subject: i.subject ?? "", lap: i.lap ?? "" });
+
 /** A discipline's own name (CHAMP§14.1bis). */
 export const disciplineName = (id: string): string =>
   id === "grand_prix" ? t("disciplines.grandPrix.name") : t(`${FORMAT_DISCIPLINES[id]}name`);
@@ -382,6 +392,8 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   grand_prix_or_sprint: "disciplines.format.grandPrixOrSprint",
   grand_prix_knockout: "disciplines.format.grandPrixKnockout",
   grand_prix_knockout_or_sprint: "disciplines.format.grandPrixKnockoutOrSprint",
+  grand_prix_one_lap: "disciplines.format.grandPrixOneLap",
+  grand_prix_one_lap_single: "disciplines.format.grandPrixOneLapSingle",
   one_make_single: "disciplines.format.oneMakeSingle",
   one_make_double: "disciplines.format.oneMakeDouble",
   one_make_double_two_practices: "disciplines.format.oneMakeDoubleTwoPractices",

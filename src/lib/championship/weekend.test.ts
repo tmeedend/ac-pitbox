@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchView, Placed, SessionKind } from "./championship";
-import { agendaDays, clock, dayBlocks, daysLater, daysUnread, hoursOf, sameSessions, sessionClocks, sessionNumber, splitCost, sprintQualifying } from "./weekend";
+import { agendaDays, clock, dayBlocks, daysLater, daysUnread, hourSource, hoursOf, sameSessions, sessionClocks, sessionNumber, splitCost, sprintQualifying } from "./weekend";
 
 function launch(day: number, sessions: number[], start: number, spans: [number, number, boolean?][], x = 1): LaunchView {
   return {
@@ -137,5 +137,18 @@ describe("daysLater", () => {
     expect(daysLater(23.9), "the same day").toBe(0);
     expect(daysLater(37.8), "the next day").toBe(1);
     expect(daysLater(49), "two days later").toBe(2);
+  });
+});
+
+describe("hourSource", () => {
+  it("stars a real season's hour without a source, or with one that does not say it is the scheduled one (CHAMP§6.3)", () => {
+    expect(hourSource("typical", true)?.starred).toBe(true);
+    expect(hourSource("unconfirmed", true)?.starred).toBe(true);
+    expect(hourSource("sourced", true)?.starred).toBe(false);
+  });
+
+  it("stars nothing in a season that claims no real hour, nor an hour typed by hand", () => {
+    expect(hourSource("typical", false)?.starred).toBe(false);
+    expect(hourSource(null, true)).toBeNull();
   });
 });

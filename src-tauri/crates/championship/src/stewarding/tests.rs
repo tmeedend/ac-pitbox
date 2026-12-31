@@ -10,23 +10,120 @@ use crate::ruleset::Judged;
 fn a_car_is_held_to_its_class_allocation() {
     let y = |year| crate::ruleset::builtin_by_id(&format!("builtin-group-c-{year}")).unwrap();
     let s1983 = y(1983);
-    let km = CarFuel::of(&s1983, Some("c1"), None, None).expect("the 1000 km allocation");
+    let km = CarFuel::of(&s1983, Some("c1"), None, None, None).expect("the 1000 km allocation");
     assert_eq!(
         (km.litres, km.per_km, km.refuels_per_km),
         (None, Some(0.6), Some(0.005))
     );
     let le_mans = s1983.event(Some("24h"));
-    let quarter = CarFuel::of(&s1983, Some("c2"), le_mans, Some(0.25));
+    let quarter = CarFuel::of(&s1983, Some("c2"), le_mans, Some(0.25), None);
     assert_eq!(quarter, None, "no C2 allocation for the 24 h in 1983");
-    let c1 = CarFuel::of(&s1983, Some("c1"), le_mans, Some(0.25)).unwrap();
+    let c1 = CarFuel::of(&s1983, Some("c1"), le_mans, Some(0.25), None).unwrap();
     assert_eq!(c1.litres, Some(650.0), "2600 L, a quarter of it");
-    assert_eq!(CarFuel::of(&s1983, Some("c1"), le_mans, None), None, "length unknown");
     assert_eq!(
-        CarFuel::of(&y(1986), Some("c1"), None, None),
+        CarFuel::of(&s1983, Some("c1"), le_mans, None, None),
+        None,
+        "length unknown"
+    );
+    assert_eq!(
+        CarFuel::of(&y(1986), Some("c1"), None, None, None),
         None,
         "1986: the 24 h only"
     );
-    assert_eq!(CarFuel::of(&s1983, None, None, None), None, "no class");
+    assert_eq!(CarFuel::of(&s1983, None, None, None, None), None, "no class");
+}
+
+/// DISC§12.3: Grand Prix 1986 gives every car, whatever its class, 195 L for
+/// the race, spread over the length written for the round.
+#[test]
+fn a_1986_grand_prix_car_has_195_litres_for_the_race() {
+    let gp = crate::ruleset::builtin_by_id("builtin-gp-1986").unwrap();
+    assert!(gp.judged.fuel_allocation && gp.judged.refuelling_banned);
+    let litres = |class, date: Option<&str>, km: f64| {
+        let fuel = CarFuel::of(&gp, class, None, None, gp.reference_km(date)).expect("held");
+        assert_eq!((fuel.litres, fuel.refuels_per_km), (None, None));
+        (fuel.per_km.unwrap() * km).round()
+    };
+    assert_eq!(litres(None, Some("1986-05-11"), 260.0), 195.0, "Monaco, 260 km");
+    assert_eq!(
+        litres(Some("x"), Some("1986-07-13"), 315.0),
+        195.0,
+        "Brands Hatch, 315 km"
+    );
+    assert_eq!(litres(None, None, 150.0), 98.0, "half of the season's 300 km");
+    assert_eq!(CarFuel::of(&gp, None, None, None, None), None, "length unknown");
+    for year in [1984, 1985, 1987] {
+        let r = crate::ruleset::builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        assert!(r.fuel.is_empty() && !r.judged.fuel_allocation, "{year}: not filled in");
+    }
+}
+
+/// DISC§12.3: the allocation follows the consumption the game runs, and goes
+/// with it.
+#[test]
+fn the_fuel_allocation_follows_the_consumption_rate() {
+    let fuel = |rate| {
+        let mut s = Sanctions {
+            fuel: Some(vec![
+                Some(CarFuel {
+                    litres: Some(650.0),
+                    per_km: Some(0.5),
+                    refuels_per_km: Some(0.005),
+                }),
+                None,
+            ]),
+            ..all()
+        };
+        s.at_fuel_rate(rate);
+        s.fuel
+    };
+    let ten = fuel(10.0).unwrap();
+    let car = ten[0].as_ref().unwrap();
+    assert_eq!((car.litres, car.per_km), (Some(6500.0), Some(5.0)));
+    assert_eq!(car.refuels_per_km, Some(0.005), "the stops stay");
+    assert_eq!(ten[1], None);
+    assert_eq!(fuel(0.0), None, "no consumption, nothing to hold");
+}
+
+/// DISC§12.3: the lap a car runs dry on, from its consumption: held by km the
+/// lap's length is not needed, but where refuelling is banned its tank holds
+/// it too, and an amount for the race needs it.
+#[test]
+fn a_car_runs_dry_where_its_allocation_or_its_tank_ends() {
+    let by_km = |per_km| CarFuel {
+        litres: None,
+        per_km: Some(per_km),
+        refuels_per_km: None,
+    };
+    let f = by_km(0.75);
+    assert_eq!(
+        f.dry_lap(78, None, 1.0, 1.0, None),
+        Some(59),
+        "three quarters of the race"
+    );
+    assert_eq!(f.dry_lap(78, None, 2.0, 1.0, None), None, "it finishes");
+    assert_eq!(f.dry_lap(75, Some(4.0), 4.0 / 3.0, 1.0, None), None, "to the last drop");
+    assert_eq!(
+        f.dry_lap(75, Some(4.0), 1.5, 1.0, Some(100.0)),
+        Some(38),
+        "150 km on a tank of 100 L"
+    );
+    assert_eq!(
+        by_km(3.0).dry_lap(20, Some(4.0), 1.0, 4.0, None),
+        Some(16),
+        "at four times the consumption, both follow"
+    );
+    let whole = CarFuel {
+        litres: Some(300.0),
+        per_km: None,
+        refuels_per_km: None,
+    };
+    assert_eq!(whole.dry_lap(100, Some(5.0), 1.0, 1.0, None), Some(61));
+    assert_eq!(
+        whole.dry_lap(100, None, 1.0, 1.0, None),
+        None,
+        "a lap of unknown length"
+    );
 }
 
 fn all() -> Sanctions {
@@ -703,9 +800,27 @@ fn each_grand_prix_period_sanctions_its_own_way() {
     let fine = Fine {
         per_kmh: Some(100),
         max: Some(1000),
+        dollars: false,
     };
     assert_eq!(s.pit_lane_fine, Some(fine), "2015: the sourced fine");
     assert!(s.track_limits.is_none(), "2015: not counted yet");
+    for year in 2009..=2013 {
+        let fine = gp(year).pit_lane_fine.expect("a fine");
+        assert_eq!(
+            (fine.per_kmh, fine.max, fine.dollars),
+            (Some(200), None, false),
+            "{year}: 200 euros, no ceiling"
+        );
+    }
+    assert_eq!(
+        gp(2008).pit_lane_fine,
+        Some(Fine {
+            per_kmh: Some(250),
+            max: None,
+            dollars: true
+        }),
+        "2008: 250 US dollars, as its regulations say"
+    );
     assert!(gp(2016).track_limits.is_some(), "2016: counted");
     assert_eq!(
         gp(2024).jump_start,
@@ -743,6 +858,41 @@ fn the_laps_before_the_black_flag_are_the_seasons() {
         (3, true),
         "stock car today: three, starred"
     );
+}
+
+/// DISC§6.6: the laps behind the safety car do not count towards them where a
+/// season's regulations say so, nor those under the virtual one from 2016.
+#[test]
+fn the_laps_behind_the_safety_car_are_out_of_the_deadline_where_sourced() {
+    use ExcludedLaps::*;
+    for (year, want) in [
+        (1998, None),
+        (2007, None),
+        (2008, Some(SafetyCar)),
+        (2010, Some(SafetyCar)),
+        (2015, Some(SafetyCar)),
+        (2016, Some(SafetyCarOrVirtual)),
+        (2026, Some(SafetyCarOrVirtual)),
+    ] {
+        let s = gp(year);
+        assert_eq!(s.black_flag_laps_excluded, want, "{year}");
+        assert_eq!(
+            s.chosen(true).black_flag_laps_excluded,
+            Some(SafetyCarOrVirtual),
+            "{year}, today's"
+        );
+    }
+    let of = |id: &str| {
+        let r = crate::ruleset::builtin_by_id(id).expect("shipped");
+        let s = sanctions(&r.judged, r.season);
+        (s.black_flag_laps_excluded, s.chosen(true).black_flag_laps_excluded)
+    };
+    assert_eq!(
+        of("builtin-american-indianapolis"),
+        (Some(SafetyCar), Some(SafetyCar)),
+        "IndyCar: served under green only"
+    );
+    assert_eq!(of("builtin-stock-car-y2026"), (None, None), "stock car: not sourced");
 }
 
 /// A round launched before the seasons had their laps keeps the three it ran
@@ -919,7 +1069,7 @@ fn a_late_penalty_costs_the_seasons_time() {
         (2009, false),
         (2010, false),
         (2012, false),
-        (2013, true),
+        (2013, false),
         (2014, false),
     ] {
         assert_eq!(starred(year), expected, "{year}");

@@ -10,8 +10,8 @@
     "Tyre blankets: none in any of these tiers."
   ],
   "sources": {
-    "f2": ["https://en.wikipedia.org/wiki/2025_FIA_Formula_2_Championship"],
-    "f3": ["https://en.wikipedia.org/wiki/2025_FIA_Formula_3_Championship"],
+    "f2": ["https://www.fia.com/system/files/documents/2026_fia_f2_sporting_regulations_v3_24-06-2026.pdf", "https://www.fia.com/sites/default/files/2024_fia_f2_sporting_regulations_v3_11-06-2024.pdf", "https://en.wikipedia.org/wiki/2025_FIA_Formula_2_Championship"],
+    "f3": ["https://api.fia.com/system/files/documents/2026_fia_f3_sporting_regulations_v3_24-06-2026.pdf", "https://en.wikipedia.org/wiki/2025_FIA_Formula_3_Championship"],
     "regional": [
       "https://en.wikipedia.org/wiki/2025_Formula_Regional_European_Championship",
       "https://www.fia.com/"
@@ -20,17 +20,27 @@
     "f2_2005": ["https://en.wikipedia.org/wiki/GP2_Series", "https://en.wikipedia.org/wiki/2005_GP2_Series"],
     "f2_2006": ["https://en.wikipedia.org/wiki/GP2_Series", "https://en.wikipedia.org/wiki/2011_GP2_Series"],
     "f2_2012": ["https://en.wikipedia.org/wiki/GP2_Series", "https://en.wikipedia.org/wiki/2012_GP2_Series"],
-    "f2_2017": ["https://en.wikipedia.org/wiki/2017_FIA_Formula_2_Championship"],
+    "f2_2015": [
+      "https://en.wikipedia.org/wiki/GP2_Series",
+      "https://formulascout.com/vandoorne-beats-rossi-to-monaco-feature-race-win/27890",
+      "https://www.autosport.com/formula2/news/monaco-gp2-mclaren-f1-junior-stoffel-vandoorne-wins-feature-race-5006743/5006743/",
+      "https://www.thecheckeredflag.co.uk/2016/07/sirotkin-secures-super-hockenheim-victory-despite-vsc-drama/"
+    ],
+    "f2_2017": ["https://www.fia.com/sites/default/files/2018_fia_f2_sporting_regulations_v5_07-06-18.pdf", "https://www.fia.com/sites/default/files/2019_fia_f2_sporting_regulations_v2_11-05-19.pdf", "https://www.fia.com/sites/default/files/2020_fia_f2_sporting_regulations_v2_04-03-20.pdf", "https://en.wikipedia.org/wiki/2017_FIA_Formula_2_Championship"],
     "f3_2016": [
+      "https://www.autosport.com/fia-f3/news/gp3-drivers-want-virtual-safety-car-changes-after-spa-incidents-5002042/5002042/",
+      "https://www.motorsport.com/fia-f3/news/gp3-drivers-question-vsc-after-hockenheim-confusion-805552/805552/",
+      "https://www.autosport.com/fia-f3/news/spa-gp3-mercedes-junior-george-russell-leads-art-1-2-3-to-victory-4996601/4996601/",
+      "https://www.autosport.com/fia-f3/news/gp3-silverstone-hubert-wins-disrupted-race-to-reclaim-points-lead-5297199/5297199/",
       "https://en.wikipedia.org/wiki/GP3_Series",
       "https://en.wikipedia.org/wiki/2016_GP3_Series",
       "https://en.wikipedia.org/wiki/2018_GP3_Series"
     ],
-    "f3_2021": ["https://en.wikipedia.org/wiki/2021_FIA_Formula_3_Championship"]
+    "f3_2021": ["https://www.fia.com/sites/default/files/2021_fia_f3_sporting_regulations_v4_22-07-21_0.pdf", "https://en.wikipedia.org/wiki/2021_FIA_Formula_3_Championship"]
   },
   "set_aside": [
     "Formula 3000 (1985-2004), the national and European Formula 3 before 2016, the all-women series, the championships outside Europe: no car for them yet.",
-    "The virtual safety car: not judged, as in Grand Prix. The safety car is judged with its usual variant (pits open, lapped cars stay): whether each series lets lapped cars take their lap back is still to source."
+    "The virtual safety car, as in Grand Prix: a minimum time in each sector in the regulations read (F2 2018 to 2021, 2024 and 2026, F3 2019, 2021 and 2026), its end said 10 to 15 s before the green. The F2 of 2017 (art. 40.5) limited the track to 80 km/h instead: its period, 2017-2020, runs as its three other seasons. By the press, seen out in races of the second tier in 2015 (Monaco) and 2016 (Hockenheim), hence a period of its own, and of the third in 2016 (Hockenheim), 2017 (Spa) and 2018 (Silverstone); how it worked was not found, it runs as the others. None in the second tier before 2015. Its pits, open to a change of tyres or repairs only, are not judged. Formula Regional and Formula 4: none sourced. The safety car is judged with its usual variant (pits open, lapped cars stay): whether each series lets lapped cars take their lap back is still to source."
   ],
   "categories": [
     { "id": "rookie", "ai_level": [80, 90] },
@@ -53,8 +63,8 @@
       "race_bonuses": [{ "pole": 0, "fastest_lap": 1 }, { "pole": 2, "fastest_lap": 1 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "sprint_feature_top10", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true },
-      "unjudged": ["virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true, "params": { "virtual_safety_car": true } },
+      "unjudged": [],
       "cars": ["tier2_v6_2024", "tier2_v6"]
     },
     {
@@ -64,8 +74,8 @@
       "race_bonuses": [{ "pole": 0, "fastest_lap": 1 }, { "pole": 2, "fastest_lap": 1 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "sprint_feature_top12", "grid": "qualifying", "race_minutes": 45, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
-      "unjudged": ["virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true, "params": { "virtual_safety_car": true } },
+      "unjudged": [],
       "cars": ["tier3_v6_2026", "tier3_v6"]
     },
     {
@@ -120,14 +130,26 @@
     },
     {
       "id": "f2_2012",
-      "years": [2012, 2016],
+      "years": [2012, 2014],
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
       "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
       "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true },
-      "unjudged": ["virtual_safety_car"],
+      "unjudged": [],
+      "cars": ["tier2_v8"]
+    },
+    {
+      "id": "f2_2015",
+      "years": [2015, 2016],
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
+      "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
+      "fastest_lap_within": 10,
+      "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true, "params": { "virtual_safety_car": true } },
+      "unjudged": [],
       "cars": ["tier2_v8"]
     },
     {
@@ -138,8 +160,8 @@
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true },
-      "unjudged": ["virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true, "params": { "virtual_safety_car": true } },
+      "unjudged": [],
       "cars": ["tier2_v8", "tier2_v6"]
     },
     {
@@ -150,8 +172,8 @@
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
-      "unjudged": ["virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true, "params": { "virtual_safety_car": true } },
+      "unjudged": [],
       "cars": ["tier3_v6"]
     },
     {
@@ -162,8 +184,8 @@
       "race_bonuses": [{ "pole": 0, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }, { "pole": 4, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "three_races_reversed", "grid": "qualifying", "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
-      "unjudged": ["virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true, "params": { "virtual_safety_car": true } },
+      "unjudged": [],
       "cars": ["tier3_v6"]
     }
   ]

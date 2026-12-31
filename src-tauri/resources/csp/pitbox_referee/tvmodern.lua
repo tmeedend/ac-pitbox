@@ -94,7 +94,7 @@ local function tower(t, C, name)
   if kind == 'safety_car' or kind == 'virtual' then
     rect(X, Y, X + TOWER_W, Y + HEAD_H, C.flag)
     -- « VIRTUAL SAFETY CAR » takes the lap's room at the size of the other.
-    text(lex.say(kind == 'virtual' and 'Virtual safety car' or 'Safety car'):upper(), 22, X + 14, Y + 9, C.onFlag, t.fonts.name)
+    text(lex.say(kind == 'virtual' and app.virtualName() or 'Safety car'):upper(), 22, X + 14, Y + 9, C.onFlag, t.fonts.name)
     textRight(said, 22, X + TOWER_W - 14, Y + 9, C.onFlag, t.fonts.name)
   else
     text(said, 24, X + 14, Y + 8, C.name, t.fonts.name)

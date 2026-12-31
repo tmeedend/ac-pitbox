@@ -54,14 +54,14 @@ et le détail plus bas) dès qu'elle est faite.
 | **Plans météo** | cœur pur (crate `weather/`), lancement, écran (Simple / Plan / Live, éditeur), plans Pure et historique de ce qui est tombé faits ; reste un premier lancement réel (plan Pit Box, plan Pure, météo réelle) | `docs/SPEC-meteo.md`, `docs/CHANTIERS.md` |
 | **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
-| **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1997–1999, Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) fusionné dans `main` le 2026-12-13, sa suite (décalage des plages enregistré) aussi ; textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
+| **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1997–1999, Grand Prix 1962, 1967, 1970, 1975, 1990, 1991, 2000, 2004, 2005, 2013, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) fusionné dans `main` le 2026-12-13, sa suite (décalage des plages enregistré) aussi ; textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
 | **Arbitrage en piste** | la revue des championnats est terminée et fusionnée dans `main` (lots 1 à 9, le 2026-12-30) ; il ne reste que l'arbitrage en piste, un lot à part | `docs/CHANTIERS.md` |
-| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent) et leurs saisons réelles 2021 (héritées de leur période, 2026-12-19 ; `mod_names` sans entrée sourcée, Hyperion 2020 hors stock-car, layouts d'ovale : voir le détail)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; GT mondial 1997 et 1998 (2026-12-19 ; week-end 1997 non sourcé, brides et temps de conduite non arbitrés) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
-| **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle de F2 et F3, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux bleus, dépassement sous drapeau jaune non jugé — les jaunes eux-mêmes, avant la voiture de sécurité, sont faits : voir « Sanctions d'époque », pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
+| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, sept périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent) et leurs saisons réelles 2021 (héritées de leur période, 2026-12-19 ; `mod_names` sans entrée sourcée, Hyperion 2020 hors stock-car, layouts d'ovale : voir le détail)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; GT mondial 1997 et 1998 (2026-12-19 ; week-end 1997 non sourcé, brides et temps de conduite non arbitrés) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
+| **Disciplines et règlements — reste à faire** | hors v1 (vitesse de la neutralisation du GT 2016, Hyperpole des prototypes, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux bleus, dépassement sous drapeau jaune non jugé — les jaunes eux-mêmes, avant la voiture de sécurité, sont faits : voir « Sanctions d'époque », pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
 | **Saison à week-ends de formats différents** | en partie : une manche réelle porte son week-end (sprints 2021 et 2026) ; reste le mélange de formats et d'engagés ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
-| **Horaires réels sans source** | à compléter si une source se trouve : quatre courses de 1991, presque tout hors Grand Prix | `docs/CHANTIERS.md` |
+| **Horaires réels sans source** | à compléter si une source se trouve : quatre courses de 1967, quatre de 1991, onze de 1962, 1970 et 1975, quatorze de 1986, quatre de 1979, cinq de 1994, le tourisme et une partie du GT et du Groupe C ; celles qui n'ont que Racing Sports Cars portent un astérisque | `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; **livré dans l'installateur depuis la 0.13.0, sans ses outils de championnat** (à rallumer avec eux : `championship::OFFERED`) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; lot 7 fait (traduire les descriptions des mods, 2026-12-28), à essayer avec un vrai assistant ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
@@ -71,7 +71,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Fiche en showroom** | la mise en page des fiches voiture et circuit est adoptée ; reste à garder le focus dans les autres fenêtres de l'app | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Modes de CSP dans la galerie des types** | rien d'implémenté ; le format est lu dans le code de CM et de CSP (2026-12-30) ; à essayer d'abord : lancer un de ces modes par notre `presetFile` | SESSION§1.1, `docs/CHANTIERS.md` |
 | **Arrêts de l'IA et voiture de sécurité physique** | lot 1 fait (2026-12-30) : de quoi essayer les appels de CSP en jeu, boutons, trace et protocole ; E9 et E10 joués ; reste E11, puis le lot 2 écrit d'après eux ; un doute sur `holdAI` | `docs/essais-championnats/README.md`, `docs/CHANTIERS.md` |
-| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), deux étapes de l'assistant de création de championnat, et trois blocs de `pitbox_referee.lua` ; un essai en jeu de `pacing.lua` | `docs/CHANTIERS.md` |
+| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), deux étapes de l'assistant de création de championnat ; un essai en jeu des modules sortis de `pitbox_referee.lua` | `docs/CHANTIERS.md` |
 
 ---
 
@@ -796,33 +796,51 @@ pastille `livery.png` ni de « dont N ajouté ».
       Restent aussi des saisons GT livrées : l'assistant à regarder à l'écran
       avec 1997, 1998, 2003 et 2016.
 
-- [ ] **Horaires réels sans source (2026-12-29).** Ces manches gardent des
-      horaires typiques (CHAMP§6.3), à compléter si une source se trouve :
-      - Grand Prix 1991 : Phoenix, Interlagos, Mexico, Adélaïde. 1967 : toutes ;
-      - Grand Prix 2013 : la troisième séance d'essais de Montréal. 1990 et
-        1991 : les essais (seules la qualification et la course sont
-        sourcées, la course par un seul site) ;
-      - endurance mondiale 2024 : Spa, Austin, Bahreïn ; ailleurs, l'heure de
-        la course seule. Groupe C 1989 : toutes ;
-      - GT mondial 1997 : tout sauf Silverstone et Donington ; 1998, 2003 et
-        GT européen 2016 : toutes ;
-      - tourisme (1991, 1992, 1997, 1998, 1999), stock-car 2021 et monoplaces
-        américaines 2021 : toutes.
+- [ ] **Horaires réels sans source (2026-12-30).** Recherche faite pour
+      toutes les saisons livrées ; ces manches gardent des horaires typiques
+      (CHAMP§6.3), à compléter si une source se trouve :
+      - Grand Prix 1967 : Kyalami, Monaco, Mosport, Monza. 1991 : Phoenix,
+        Interlagos, Mexico, Adélaïde (un seul site en donne l'heure, avec des
+        décalages horaires faux : écarté). 1990 : les essais ;
+      - Grand Prix 1962 : Zandvoort, Monaco, Spa, Aintree, Watkins Glen. 1970 :
+        Jarama. 1975 : Buenos Aires, Interlagos, Monaco, Zolder, Watkins Glen.
+        Zandvoort, Hockenheim et Watkins Glen 1970 et Kyalami 1975 n'ont qu'une
+        source, qui ne dit pas si l'heure est celle prévue. 1986 : toutes sauf
+        Monaco ; Detroit n'a que Racing Sports Cars. 1979 : Buenos Aires,
+        Interlagos, Kyalami, Jarama. 1994 : Interlagos, Aida, Estoril, Suzuka,
+        Adélaïde, et les essais. ChicaneF1 donne 14:00 à toutes les courses,
+        Monaco compris : ce n'est pas une source ;
+      - Groupe C 1989 : Suzuka, Dijon, Jarama, Donington, Mexico ;
+      - GT mondial 1997 : Hockenheim, Helsinki, Nürburgring, Spa, A1-Ring,
+        Mugello, Laguna Seca. 1998 : Oschersleben, Hockenheim, Dijon,
+        Budapest, Suzuka. 2003 : Barcelone et Spa. Leurs essais et
+        qualifications : aucun, sauf Laguna Seca 1998 ;
+      - tourisme 1991, 1992, 1997, 1998 et 1999 : tout, sauf le Nürburgring du
+        21 avril 1991.
+      Pistes non lues : web.archive.org (sites officiels de l'époque, il refuse
+      les lectures automatiques) et les journaux d'époque, à ouvrir à la main.
 
 - [ ] **Disciplines et règlements — reste à faire (2026-12-09).** Ce que
       la v1 laisse de côté, une case par point ; la spec (DISC§19) n'en
       garde que la liste. Hors v1 :
-      - [ ] **Voiture de sécurité virtuelle en F2 et F3** : faite pour le
-            Grand Prix (DISC§6.4) ; il reste à sourcer leurs saisons et à
-            poser `virtual_safety_car` sur leurs règlements.
+      - [ ] **Neutralisation : ce qui reste à sourcer** (DISC§6.4) : la
+            vitesse du GT 2016 (sa présentation aux équipes pèse plus de
+            10 Mo, non lue), le fonctionnement de celle de F2 2015–2016 et de
+            F3 2016–2018 ; les règlements du championnat
+            du monde de 2015, 2016 et 2024 et le règlement 2025 de la série
+            européenne (introuvables en ligne : la presse et les années
+            voisines en tiennent lieu). L'arrêt d'urgence quand l'entrée est
+            fermée, et l'entrée réservée aux pneus sous la virtuelle de F2 et
+            F3 : à juger un jour, si ça manque.
       - [ ] **Hyperpole des prototypes** (qualification éliminatoire et ses
             pilotes imposés) : le Grand Prix a la sienne (DISC§9.4), le
             format des prototypes (deux parties, un pilote imposé) reste à
             écrire ; en v1, une seule qualification.
-      - [ ] **Qualification sur un tour** (Grand Prix 2003–2005) ; en v1, une
-            seule qualification. Le type de session existe et l'app la
-            conduit pour le Tourisme 1998–1999 (DISC§13.2) : reste à la donner
-            aux saisons de Grand Prix.
+      - [ ] **Qualification sur un tour, Grand Prix 2003–2005** (faite,
+            DISC§9.5) : **à voir en jeu**, et trois points sans source — les
+            heures des deux séances de 2003, la première manche de 2004
+            (dernière course de 2003 ou classement final de 2003, les textes
+            se contredisent), la voiture à un seul temps au cumul de 2005.
       - [ ] **Pneus de départ imposés aux qualifiés de Q3** (Grand Prix,
             années à sourcer).
       - [ ] **Choix « Règles de course » pour une session isolée** : la partie
@@ -1048,7 +1066,7 @@ pastille `livery.png` ni de « dont N ajouté ».
 
       **À voir en jeu**, laissé par la revue : l'état « en piste » et l'écran de
       retour avec la frise des séances ; un lest au-delà de 100 sur un
-      adversaire. **Laissé** : `grid.rs` et `championship/mod.rs` à découper.
+      adversaire. **Laissé** : `grid.rs` à découper.
       **Hors périmètre, à ne pas corriger en passant** : les six premières
       manches de 2005, l'Hyperpole, les week-ends mixtes du GT 2016.
 - [ ] **Refonte des écrans de championnat (2026-12-11).** Instruction :
@@ -1113,7 +1131,7 @@ pastille `livery.png` ni de « dont N ajouté ».
       **Grand Prix 1967, 2000, 2004, 2005 et 2013 ajoutés** (2026-12-19,
       branche `claude/saisons-reelles-gp-1967-2013`, un commit par saison ;
       choix de lecture dans le `$comment` de `grand-prix.json`, règles dans
-      DISC§9). Testés sur trois bibliothèques fabriquées (`wizard.test.ts` :
+      DISC§9). Testés sur trois bibliothèques fabriquées (`wizardSeasons.test.ts` :
       contenu de base seul, une seule voiture de l'époque, tout installé), et
       un test de chargement contrôle dates et nombre de manches de tous les
       calendriers livrés. **Sourcé** : les cinq calendriers (Wikipédia), les
@@ -1121,7 +1139,7 @@ pastille `livery.png` ni de « dont N ajouté ».
       d'Australie), de 2004 et de 2005 (horaires du règlement sportif), les
       durées de 2013, les distances de 1967 (une par manche, au kilomètre).
       **Resté absent faute de source** : le week-end et le plateau de 1967 ;
-      la durée de la qualification sur un tour de 2004–2005 ; le texte FIA du
+      le texte FIA du
       minimum de 305 km pour 2000, 2004 et 2005 (le 305 est celui du conseil du
       règlement, vérifié sur la première course de chaque saison) ; le layout du
       circuit d'Indianapolis en 2004 et 2005 (la page lue ne nomme pas le road
@@ -1129,6 +1147,19 @@ pastille `livery.png` ni de « dont N ajouté ».
       Zandvoort, Mosport et Watkins Glen en 1967 (pages qui ne les donnent que
       par leur longueur). Les troisièmes pilotes du vendredi 2004–2005 et les
       Formule 2 du Nürburgring 1967 sont écrits, pas modélisés.
+      **Grand Prix 1962, 1970 et 1975 ajoutés** (2026-12-30), sur le modèle de
+      1967, avec les voitures conseillées de ces quatre saisons, sans vrai nom
+      de pilote ni d'écurie, comme les suivantes.
+      **1997, 1979 et 1994 ajoutés** (2026-12-30), pas encore courus en jeu.
+      1994 et 1997 n'ont pas de voiture conseillée : ni le contenu officiel ni
+      un mod connu ici n'est de ces années.
+      **2010 et 1986 ajoutés** (2026-12-30), 1986 avec ses 195 L d'essence par
+      voiture (DISC§12.3), pas encore courus en jeu. Reste à voir en
+      jeu : une IA appelée à purger juste avant ou pendant la voiture de
+      sécurité s'arrête peut-être pour rien derrière elle ; elle est rappelée
+      au vert.
+      Piège payé : l'encart Wikipédia de Zandvoort 1970 dit 90 tours,
+      la course en a fait 80 ; recouper les tours avec ceux du vainqueur.
       **Limites repérées, non corrigées** : un layout se porte par un mot
       (`Old`, `Bugatti`) et un mod qui dit l'époque dans son nom plutôt que
       dans son layout (« Spa 1967 », « Hockenheimring 2001 » à layout unique)
@@ -4736,15 +4767,7 @@ pastille `livery.png` ni de « dont N ajouté ».
          leurs composants, comme « saison » et « calendrier » (une session,
          risque moyen : `create()` lit leur état, aucun test de composant, à
          voir à l'écran).
-      4. **`pitbox_referee.lua` (revue du 2026-12-30)** : 1 826 lignes et
-         environ 150 des 200 variables locales que LuaJIT admet en tête de
-         fichier (le banc échoue quand il en reste moins de 20). Sortir les
-         relais d'équipage, la dotation de carburant et les arrêts
-         obligatoires vers leurs fichiers, par le patron `M.install` de
-         `pacing.lua`. Une session, risque moyen : ces blocs partagent
-         l'état de la course, le banc les couvre mais ne remplace pas un
-         essai en jeu. À faire juste avant une séance d'essais.
-      5. **`pacing.lua`, après son essai en jeu** : `leaderProgress`
+      4. **`pacing.lua`, après son essai en jeu** : `leaderProgress`
          recalcule l'avance du leader sans la protection de `progress`
          contre le compteur de tours en avance ; les unifier peut changer le
          tour où les drapeaux jaunes tombent, donc pas un simple
@@ -4790,6 +4813,17 @@ pastille `livery.png` ni de « dont N ajouté ».
       voiture de sécurité, le banc ne prouvant pas que CSP charge le nouveau
       module. Démarrage sans régression (cartes à l'écran en 989 ms, 962 ms
       le 2026-12-19, 579 cartes).
+
+      **Revue du 2026-12-30, seconde passe** (championnats), sans changement
+      de comportement, un commit chacun : `championship/mod.rs` coupé en
+      saisons, écran de la saison (`season_view.rs`) et écran de retour
+      (`returning.rs`) ; `launch_issues` découpée ; les tests des disciplines
+      et ceux de l'assistant (`wizard.test.ts`) rangés par sujet ; les relais
+      (`relays.lua`), la dotation de carburant (`fuel.lua`) et les arrêts
+      obligatoires (`stops.lua`) sortis de `pitbox_referee.lua` (1 868 → 1 394
+      lignes). **Reste** : un essai en jeu d'une course à équipage, avec arrêt
+      obligatoire et dotation, le banc ne prouvant pas que CSP charge les
+      nouveaux modules. **Démarrage non mesuré** : Pit Box était ouvert.
 
 ## Sanctions d'époque (DISC§6.6)
 

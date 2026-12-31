@@ -16,7 +16,7 @@
   import { installedTracks, type ChampionshipIssue, type ChampionshipView } from "$lib/championship/championship";
   import { addRound, moveToSlot, roundTag } from "$lib/championship/edit";
   import { edit } from "$lib/championship/open.svelte";
-  import { issueKey } from "$lib/championship/labels";
+  import { issueText } from "$lib/championship/labels";
   import { isMissingContent } from "$lib/championship/missing";
   import { readingFailed } from "$lib/championship/realWeather";
   import { realReader } from "$lib/championship/realWeatherReader.svelte";
@@ -125,9 +125,7 @@
 
 {#if first}
   <p class="warnbox">
-    {#if firstRound >= 0}<span class="mono">{roundTag(firstRound)}</span>{" · "}{/if}{t(issueKey(first), {
-      subject: first.subject ?? "",
-    })}
+    {#if firstRound >= 0}<span class="mono">{roundTag(firstRound)}</span>{" · "}{/if}{issueText(first)}
   </p>
 {/if}
 

@@ -25,6 +25,9 @@ pub enum Counts {
 pub struct SessionRules {
     /// What makes the order of a qualifying; `None` for any other session.
     pub counts: Option<Counts>,
+    /// The running order and the fuel of a one-lap qualifying (DISC§9.5):
+    /// read from the season's results, so filled by the caller.
+    pub one_lap: Option<crate::one_lap::Briefing>,
     /// What each place pays, the lap led included.
     pub pay: SessionPay,
     /// To the fastest lap of the race, and the places it scores from

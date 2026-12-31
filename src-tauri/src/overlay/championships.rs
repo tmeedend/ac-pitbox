@@ -1231,7 +1231,12 @@ mod tests {
         let conn = open(&path).unwrap();
         let mut c = season();
         c.settings.spread = true;
-        let kept = [Some(Placed::Sourced), Some(Placed::Typical), None, None];
+        let kept = [
+            Some(Placed::Sourced),
+            Some(Placed::Typical),
+            Some(Placed::Unconfirmed),
+            None,
+        ];
         for (s, p) in c.rounds[0].sessions.iter_mut().zip(kept) {
             (s.day, s.start_hours, s.placed) = (Some(-1), Some(11.0), p);
         }

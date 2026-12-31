@@ -204,7 +204,7 @@ fn sanctions_of(ruleset: &Ruleset, event: Option<&str>) -> Sanctions {
         .is_some_and(|r| r.grid() == GridRule::BestOfQualifying);
     if ruleset.judged_for(event).fuel_allocation {
         let class = ruleset.fuel.first().map(|f| f.class.as_str());
-        let fuel = CarFuel::of(ruleset, class, ruleset.event(event), played);
+        let fuel = CarFuel::of(ruleset, class, ruleset.event(event), played, ruleset.reference_km(None));
         s.fuel = fuel.map(|f| vec![Some(f); CARS]);
     }
     if let Some(crew) = ruleset.crew.filter(|c| c.max > 1) {
@@ -269,7 +269,13 @@ fn variants(s: &Sanctions) -> Vec<String> {
         v.push(format!("Safety car, pits closed: {}", sc.pits_closed));
         v.push(format!("Safety car, lapped: {:?}", sc.lapped));
         if sc.virtual_first {
-            v.push("Virtual safety car".to_owned());
+            v.push(match sc.virtual_kmh {
+                Some(kmh) => format!("Full course yellow at {kmh} km/h"),
+                None => "Virtual safety car".to_owned(),
+            });
+            if sc.virtual_pits_closed {
+                v.push("Full course yellow, pits closed".to_owned());
+            }
         }
     }
     if let Some(Some(f)) = s.fuel.as_ref().and_then(|f| f.first()) {
@@ -466,7 +472,14 @@ fn describe(s: &Sanctions) -> Vec<String> {
         };
         r.push(format!(
             "Safety car{}: pits {}, {lapped}",
-            if sc.virtual_first { ", virtual first" } else { "" },
+            match sc.virtual_kmh.filter(|_| sc.virtual_first) {
+                Some(kmh) => format!(
+                    ", full course yellow at {kmh} km/h first (pits {})",
+                    if sc.virtual_pits_closed { "closed" } else { "open" }
+                ),
+                None if sc.virtual_first => ", virtual first".into(),
+                None => String::new(),
+            },
             if sc.pits_closed { "closed" } else { "open" }
         ));
     }

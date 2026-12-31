@@ -727,7 +727,7 @@ impl<'a> Earlier<'a> {
 
     /// The latest earlier session matching `want`, classified with its
     /// penalties.
-    fn latest(&self, want: impl Fn(SessionKind, usize) -> bool) -> Option<Vec<String>> {
+    pub(crate) fn latest(&self, want: impl Fn(SessionKind, usize) -> bool) -> Option<Vec<String>> {
         self.at(self.latest_key(want)?)
     }
 
@@ -1278,6 +1278,28 @@ mod tests {
             RaceGrid::Ordered { order, .. } => assert_eq!(order, ["b", "a", "c"], "80 s before 80.5 s, c behind"),
             other => panic!("Pit Box builds this grid: {other:?}"),
         }
+    }
+
+    /// DISC§9.5: the grid of a one-lap weekend is the last lap's alone (2003)
+    /// or the sum of both (2005, first six rounds), a car timed in one only
+    /// behind; Pit Box builds it, the race in a launch of its own.
+    #[test]
+    fn a_one_lap_weekend_grids_on_its_last_lap_or_on_the_sum_of_both() {
+        let mut r = round("r1");
+        r.sessions = Template::GrandPrixOneLap.sessions();
+        let mut c = champ(vec![entry("a", None), entry("b", None), entry("c", None)], vec![r]);
+        let mut results = quali(1, &[("a", Some(80_000)), ("b", Some(82_000)), ("c", Some(70_000))]);
+        results.extend(quali(3, &[("b", Some(79_500)), ("a", Some(80_000)), ("c", None)]));
+        results.iter_mut().for_each(|l| l.kind = SessionKind::OneLapQualifying);
+        let order = |c: &Championship| match race_grid(c, &results, &[], &f1(), (0, 4)) {
+            RaceGrid::Ordered { order, .. } => order,
+            other => panic!("Pit Box builds this grid: {other:?}"),
+        };
+        assert_eq!(order(&c), ["b", "a", "c"], "Saturday's lap alone");
+        c.rounds[0].sessions[4].grid = Some(GridRule::AverageOfQualifying);
+        assert_eq!(order(&c), ["a", "b", "c"], "160 s before 161.5 s, one time behind two");
+        let (_, launch) = c.rounds[0].launch_of(&c.settings, 4).unwrap();
+        assert_eq!(launch.sessions, [4], "the race alone");
     }
 
     /// DISC§12.2: the grid by class — each class behind the one before it in

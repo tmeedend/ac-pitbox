@@ -9,6 +9,7 @@ const issue = (code: IssueCode, severity: ChampionshipIssue["severity"], round_i
   session: null,
   entry_id: null,
   subject: null,
+  lap: null,
   weather: null,
 });
 

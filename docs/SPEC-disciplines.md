@@ -544,7 +544,8 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 sources) : les autres séries les empruntent, faute de source.
 Les vitesses NASCAR sont celles d'aujourd'hui, pour toutes les saisons.
 
-**La voiture de sécurité virtuelle** (Grand Prix dès 2015) sort à la place de
+**La voiture de sécurité virtuelle** (Grand Prix dès 2015, F2 depuis 2015, F3
+de l'époque 2016–2018, de 2021 et d'aujourd'hui) sort à la place de
 la vraie pour un incident : chacun ralentit où il est, à la même vitesse, sans
 regroupement ni file. Sa fin est annoncée, le feu vert tombe 12 s après, où que
 soit le premier : le règlement sportif de la FIA dit entre 10 et 15 s (2015,
@@ -555,6 +556,50 @@ vraie, comptée après cinq secondes pour freiner, et plus après son arrivée)
 prend un drive-through ; les dépassements ne sont pas jugés un à un.
 
 \* Non sourcé : le règlement ne fixe aucun délai, la direction de course juge.
+
+**En endurance et en GT, la même neutralisation se fait à 80 km/h**, la vitesse
+que le règlement fixe : l'app l'appelle alors « Full course yellow ». Tout le
+reste est celui de la virtuelle ci-dessus, fin annoncée et sanction comprises,
+et la vraie voiture de sécurité qui la suit reprend sa propre allure. La
+vitesse se dit comme le règlement l'écrit, avec les miles entre parenthèses
+pour qui joue en miles : « 80 km/h (50 mph) ».
+
+**L'entrée des stands est ouverte ou fermée** selon la série. Fermée, elle l'est
+cinq secondes après l'annonce\* et jusqu'au vert : le joueur qui y entre est
+averti et prend un drive-through, comme derrière la vraie.
+
+| Série et années | Vitesse | Entrée des stands | Suite si l'incident dure |
+| --- | --- | --- | --- |
+| Championnat du monde 2014 | 80 km/h (art. 82 A) | ouverte (art. 82 A) | la voiture de sécurité peut suivre (art. 82 A.4) |
+| Championnat du monde 2015–2016 | 80 km/h\* | ouverte : la fermeture date de 2023 (championnat du monde, 13 février 2023) | comme en 2014\* |
+| Championnat du monde 2024 | 80 km/h (art. 14.5, par la presse) | fermée depuis 2023 | comme en 2026\* |
+| Championnat du monde actuel (2026) | 80 km/h (art. 14.5.1) | fermée, sauf urgence (art. 14.5.2) | la voiture de sécurité peut suivre (art. 14.5.4) |
+| Série européenne (2026) | 80 km/h (art. 14.5) | fermée, sauf urgence | la voiture de sécurité peut suivre (art. 14.5.4) |
+| GT actuel (2018, 2025, 2026) | 80 km/h (2018, art. 199 ; notes de course 2025 ; 2026, art. 39.4) | ouverte ; fermée pour la seule neutralisation courte, exceptionnelle, que Pit Box ne court pas | la voiture de sécurité (2018, art. 201 ; 2026, art. 40.1) |
+
+\* Non sourcé pour l'année : pris de la plus proche. Les 30 s et les cinq
+secondes sont de Pit Box.
+
+| Écart assumé | Dans la réalité |
+| --- | --- |
+| Voie des stands ouverte sous la virtuelle | F2 et F3 n'y laissent entrer que pour changer de pneus ou réparer |
+| Entrée fermée à 80 km/h : le joueur en urgence est puni comme un autre, d'un drive-through | un arrêt d'urgence est permis (carburant, pneu, dégât) ; l'entrée sans motif vaut un stop-go de trois minutes |
+| F2 2017 à l'allure des saisons suivantes | 80 km/h sur toute la piste, cette seule année (art. 40.5) ; l'époque 2017–2020 n'a qu'une règle |
+| GT 2016 : voiture de sécurité seule | une neutralisation existait, sa vitesse cette année-là n'est pas sourcée |
+| F2 2015–2016 et F3 2016–2018 à l'allure du Grand Prix | elle existait, son fonctionnement ces années-là n'est pas sourcé |
+
+Les saisons de promotion qui l'ont, et la source de chacune :
+
+| Saisons | Source |
+| --- | --- |
+| F2 2015 | sortie à Monaco (Formula Scout et Autosport, 22 mai 2015) |
+| F2 2016 | sortie à Hockenheim (The Checkered Flag, 30 juillet 2016) |
+| F2 2017 | règlement sportif, art. 40 |
+| F2 2018, 2019, 2020 et actuelle | règlement sportif de l'année (2019, art. 40 ; 2021, 2024 et 2026 lus pour l'actuelle) |
+| F3 2016 | sortie à Hockenheim (Motorsport, 6 août 2016) |
+| F3 2017 | sortie à Spa et en Hongrie (Autosport, 26 août et 29 juillet 2017) |
+| F3 2018 | sortie à Silverstone (Autosport, 7 juillet 2018) |
+| F3 2021 et actuelle | règlement sportif de l'année (2021, 2026) |
 
 **Une IA coincée hors de la piste abandonne** : moins de 15 m en 20 s, et elle
 rentre à son stand comme au drapeau noir, sans disqualification ni voiture de
@@ -876,7 +921,9 @@ astérisque chaque valeur non sourcée.
 | 1950–1990 | une minute ajoutée | aucune limite | aucune limite | place gagnée à rendre |
 | 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre |
 | 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | place gagnée à rendre |
-| 2002–2013 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
+| 2002–2007 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
+| 2008 | drive-through ou stop-go de 10 s | drive-through | amende de 250 $ US par km/h, sans plafond | place gagnée à rendre |
+| 2009–2013 | drive-through ou stop-go de 10 s | drive-through | amende de 200 € par km/h, sans plafond | place gagnée à rendre |
 | 2014–2015 | drive-through ou stop-go de 10 s | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
 | 2016–2019 | drive-through ou stop-go de 10 s | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) ; place gagnée à rendre, sinon 5 s |
 | 2020–2023 | 5 s, 10 s ou drive-through | selon l'excès | idem | idem |
@@ -893,7 +940,9 @@ astérisque chaque valeur non sourcée.
 - **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
   jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
 - **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
-  là où il est sourcé, jamais inventé.
+  là où il est sourcé, jamais inventé, et dans la monnaie du règlement : des
+  dollars en 2008, des euros ensuite. La majoration en cas de récidive, que
+  le règlement de 2008 laisse possible, n'est pas appliquée.
 - **En qualification, le jeu juge seul les sorties de piste**, à toute
   époque : un tour est perdu là où il compte une coupe (§6.5), et Pit Box
   n'en annule ni n'en retire aucun autre.
@@ -926,7 +975,33 @@ astérisque chaque valeur non sourcée.
   | Stock-car 2004–, ovale court, Tourisme, GT, et toute série sans source | 3 tours* | celui du Grand Prix ; NASCAR laisse le moment à ses officiels |
 
   « Trois tours complets » se lit comme trois tours, celui de l'appel compris :
-  la même chose que la règle de 2010. Les séries de la FIA sans
+  la même chose que la règle de 2010.
+
+  **Les tours derrière la voiture de sécurité ne comptent pas dans ce délai**
+  là où un règlement lu le dit : une voiture qui passe la ligne sous elle
+  garde autant de tours pour purger.
+
+  | Séries | Tours hors délai | Source |
+  | --- | --- | --- |
+  | Grand Prix avant 2008 | aucun | aucun règlement lu |
+  | Grand Prix 2008–2015 | derrière la voiture de sécurité | règlements sportifs de la FIA de 2008 à 2015 |
+  | Grand Prix 2016– | derrière elle ou sous la voiture de sécurité virtuelle | ceux de 2016, 2017, 2020, 2021, 2022, 2025 et 2026 |
+  | Monoplaces américaines | derrière la voiture de sécurité | règlements IndyCar 2016 et 2026, règle 7.2.3 : une pénalité ne se purge que sous drapeau vert |
+  | Stock-car, Tourisme et GT à règlement propre | aucun | aucune |
+
+  Sous « Penalties: modern », la règle d'aujourd'hui vaut partout, sauf dans
+  les séries américaines, qui gardent la leur.
+
+  **Dans ces mêmes séries, une pénalité ne se purge pas sous la voiture de
+  sécurité**, réelle, ou virtuelle là où le tableau la compte : les mêmes
+  règlements l'interdisent. Un passage par les stands n'y purge rien ; le
+  joueur est prévenu quand elle sort et à chaque entrée dans la voie (« No
+  drive-through under the safety car »), puis les tours qu'il lui reste sont
+  redits au vert, où les IA sont rappelées. Une voiture déjà dans la voie des
+  stands quand la voiture de sécurité sort y purge sa pénalité. Ailleurs, sans
+  règlement lu, elle se purge comme sous drapeau vert.
+
+  Les séries de la FIA sans
   sanctions à elles suivent le Grand Prix de leur année, donc immédiat avant
   1991. Aucun règlement livré n'appelle de pénalité à purger là où le drapeau
   est immédiat : seul un règlement de l'utilisateur peut y mener. Sous
@@ -936,8 +1011,8 @@ astérisque chaque valeur non sourcée.
   de son délai, le drapeau noir n'ayant pas eu le temps de tomber, ou
   après — devient du temps : 20 s pour un drive-through, 30 s pour un
   stop-go de 10 s, comme celle de l'arrêt obligatoire (§6.1). Ce temps est
-  dans les données de chaque saison : sourcé pour le Grand Prix de 2010 à
-  2012 et depuis 2014, et **25 s pour l'une comme pour l'autre en 2008 et
+  dans les données de chaque saison : sourcé pour le Grand Prix
+  depuis 2010, et **25 s pour l'une comme pour l'autre en 2008 et
   2009** (règlements sportifs de la FIA) ; ailleurs, 20 et 30 s avec un astérisque.
   Un stop-go d'une autre durée coûte la différence en plus ou en moins. Sous
   « Penalties: modern », 20 et 30 s partout. Les règlements ne l'appliquent
@@ -1186,26 +1261,37 @@ le barème change. Le nombre de courses de 1950 à 1960 compte les 500 miles
 d'Indianapolis, qui comptaient pour le championnat ; c'est lui qui sert à la
 transposition (§4.1).
 
-**Saisons réelles livrées** (`CHAMP§7`) : 1967, 1990, 1991, 2000, 2004, 2005,
-2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
+**Saisons réelles livrées** (`CHAMP§7`) : 1962, 1967, 1970, 1975, 1979, 1986,
+1990, 1991, 1994, 1997, 2000, 2004, 2005, 2010, 2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
 `grand-prix.json`, les règles qu'ils fixent sont ici :
 
-- **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
-  **une** qualification, sans durée tant qu'aucune n'est sourcée : le format du
-  règlement n'a qu'une qualification, la grille est `qualifying` et la
-  qualification sur un tour reste hors jugement.
+- **Une qualification sur un tour** (2003–2005, §9.5) donne autant de séances
+  que la saison en courait, chacune un tour par voiture.
 - **Une qualification éliminatoire** (§9.4) donne **trois** qualifications,
-  chacune à sa durée : 20, 15 et 10 minutes en 2013, 18, 15 et 12 en 2021, 18,
+  chacune à sa durée : 20, 15 et 10 minutes en 2010 et 2013, 18, 15 et 12 en 2021, 18,
   15 et 13 en 2026.
 - **Un week-end qui change en cours de saison** (2005 : deux tours additionnés
   jusqu'à la sixième manche, un seul ensuite) porte le format des manches qui
-  restent ; ses premières manches n'ont pas encore le leur.
+  restent ; ses premières manches portent chacune le leur (§9.5).
 - **Un week-end de sprint** (2021 : trois ; 2026 : six) est celui de sa manche,
   avec ses séances, ses horaires et ses grilles (`CHAMP§6.3`).
-- **Les essais ne portent une durée que si elle est sourcée** (2000, 2004,
-  2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1967 n'a
-  ni week-end ni plateau, aucune source ne les donnant ; chacune de ses manches
-  porte sa propre distance, aucune ne faisant les 300 km du règlement.
+- **Les essais ne portent une durée que si elle est sourcée** (1997, 2000,
+  2004, 2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi).
+  1994 a ses deux qualifications d'une heure, et des essais sans durée. 1962,
+  1967, 1970, 1975, 1979 et 1986 n'ont ni week-end ni plateau, faute de source ;
+  chacune de leurs manches porte sa propre distance et l'heure de sa course
+  quand une source la donne. 1994, 1997 et 2010 ont leur
+  week-end, sans plateau.
+- **Une course arrêtée avant son terme garde la distance prévue** (1975 :
+  Montjuïc, Monaco, Silverstone, Österreichring) ; une course raccourcie
+  avant son départ a la distance du départ (Monza 1979 : 50 tours).
+- **Un circuit refait sur un autre tracé porte `Old`** (Spa, Charade,
+  Hockenheim, Interlagos) : l'édition d'aujourd'hui court « à la place de »
+  lui. L'Österreichring est un circuit à part, comme la Nordschleife : le Red
+  Bull Ring ne passe pas pour lui.
+- **Les voitures conseillées** sont celles du contenu officiel qui ont couru la
+  saison : 1962, 1967, 1970, 1975 et 1986 en ont. 1979 et 2010 conseillent
+  un mod, la RSS Formula 1979 et la RSS Formula 2010. Les autres saisons n'en ont pas encore.
 - **Les troisièmes pilotes du vendredi** (2004–2005) ne courent pas et ne
   comptent pas au plateau ; les Formule 2 du Grand Prix d'Allemagne 1967 ne
   sont pas modélisées.
@@ -1221,6 +1307,7 @@ transposition (§4.1).
 | Règle des 107 % | 1996–2002, 2011– | réglage de la saison, appliqué à la grille que Pit Box construit (§9.3) |
 | Longueur de course | 300 km et 2 h dès 1958, 305 km dès 1989, 290 km dès 2027 | longueur de référence (§3) |
 | Ravitaillement interdit | 1984–1993, 2010– | app Pit Box |
+| 195 L d'essence par voiture pour la course | 1986 | app Pit Box (§12.3) |
 | Pas de changement de pneus en course | 2005 | app Pit Box |
 | Deux composés secs en course, sauf pneus pluie ou intermédiaires | 2007– | app Pit Box, jugé au retour |
 | DRS à moins d'une seconde | 2011–2025 | app Pit Box |
@@ -1232,10 +1319,7 @@ transposition (§4.1).
 | Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
 
 **Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
-concernée : la qualification sur un
-tour (2003–2005, que le Tourisme a désormais, §13.2), courue comme une
-qualification unique, et les pneus de départ imposés aux qualifiés de la
-dernière partie.
+concernée : les pneus de départ imposés aux qualifiés de la dernière partie.
 
 **En 2026, l'app ne juge ni le mode ligne droite ni le mode dépassement** : la
 voiture les offre ou non, sans contrôle. Le règlement réel (FIA 2026, section
@@ -1313,6 +1397,33 @@ avant, sur une qualification unique, ne s'en écarte pas pour autant (§3).
   élimination.
 - Sous la règle des 107 % (§9.3), seule Q1, que tous courent, juge.
 - Une partie non courue : la grille se fait sur celles qui l'ont été.
+
+### 9.5 La qualification sur un tour, 2003–2005
+
+Chaque séance se court comme celle du Tourisme (§13.2) : le joueur seul en
+piste, un tour lancé, les temps des IA tirés. L'ordre de passage n'a donc
+aucun effet en piste : **il est dit au joueur**, avec sa place dans l'ordre,
+sur la page de la manche et par l'app à l'ouverture de la séance. L'astérisque
+marque ce qui n'est pas sourcé, ici comme dans la fiche de la saison.
+
+| Saison | Séances | Ordre de passage | Grille |
+| --- | --- | --- | --- |
+| 2003 | vendredi 13 h\*, samedi 13 h\* | celui du championnat ; puis l'inverse du vendredi | le samedi seul |
+| 2004 | samedi 14 h, deux parties à la suite | l'arrivée de la course précédente, vainqueur d'abord ; puis l'inverse de la première partie | la seconde partie seule |
+| 2005, manches 1 à 6 | samedi 13 h, dimanche 10 h | l'arrivée de la course précédente inversée, vainqueur en dernier ; puis l'inverse du samedi | le cumul des deux tours |
+| 2005, dès la 7e | samedi 13 h | l'arrivée de la course précédente inversée | ce tour |
+
+- **À la première manche**, l'ordre vient de la saison d'avant, que Pit Box n'a
+  pas : la règle est dite, sans place. De même tant que la séance dont l'ordre
+  dépend n'est pas courue.
+- **Une voiture sans temps** est comptée au fond de sa séance : elle part donc
+  la première de la suivante. Au cumul de 2005, une voiture qui n'a qu'un
+  temps part derrière celles qui en ont deux\*.
+- **L'essence de la course** n'est qu'un rappel, sur la séance qui fait la
+  grille : Pit Box ne la règle pas et ne la vérifie pas.
+- Une saison créée avant, sur une qualification ordinaire, la garde et ne
+  s'écarte pas du règlement pour autant (§3) ; l'ordre et l'essence ne se
+  disent que d'une séance sur un tour.
 
 ## 10. La discipline Coupe de marque
 
@@ -1426,7 +1537,7 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 | Fenêtre d'arrêt partagée en deux groupes de catégories | sprint | ignoré : décidée épreuve par épreuve ; une seule fenêtre |
 | Catégorie Pro-Am des 24 h | endurance | ignoré |
 | Départ lancé | les deux | app Pit Box (§6.3) |
-| Voiture de sécurité | les deux | app Pit Box (§6.4) |
+| Voiture de sécurité, neutralisation à 80 km/h | les deux | app Pit Box (§6.4) |
 
 ### 11.2 Ce que le modèle ajoute
 
@@ -1509,6 +1620,7 @@ vont par deux, une impaire seule.
 | Manches | cinq week-ends de deux courses d'une heure | trois courses de 3 h, une de 1000 km, les 24 Heures de Spa |
 | Barème | course qualificative 8-6-4-3-2-1, course principale 25-18-15-12-10-8-6-4-2-1 | 3 h : 25-18-15-12-10-8-6-4-2-1 ; 1000 km : 33-24-19-15-12-9-6-4-2-1 ; 24 h : 12-9-7-6-5-4-3-2-1 après 6 h et 12 h, puis le barème des 3 h |
 | Pole | un point, au poleman de la course qualificative | un point, à la voiture en pole |
+| Essais | deux séances, 40 puis 80 min (30 puis 60 à Brands Hatch) | deux séances de 90 min : essais libres, puis pré-qualifications (60 min à Spa) |
 | Grille | la course principale part sur l'arrivée de la qualificative | au meilleur tour des trois qualifications de 15 min, une par pilote |
 | Équipages | deux pilotes | trois ou quatre |
 | Catégories | Pro, Silver, Pro/Am, Am | Pro, Pro/Am, Am |
@@ -1607,6 +1719,7 @@ aucune n'est conseillée.
 | Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…) | Groupe C | ignoré : elles marquaient, mais AC n'en livre pas, et la fiche le dit |
 | Départ lancé | tous | app Pit Box (§6.3) |
 | Voiture de sécurité | tous sauf le Groupe C | app Pit Box (§6.4) |
+| Neutralisation à 80 km/h | championnat du monde et série européenne | app Pit Box (§6.4) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6).
@@ -1660,6 +1773,17 @@ départ compte dans l'allocation.
   saison qui a une allocation pour les 24 h — prend celle-ci, ramenée à sa
   part jouée comme les fenêtres d'arrêt (§6.1) ; sans estimation de la
   durée de la course, elle n'est pas tenue.
+- **Grand Prix 1986 : 195 L par voiture pour la course**, quelle que soit sa
+  longueur et pour tout le plateau, toutes les voitures ayant alors un moteur
+  turbo. La quantité se répartit sur la distance écrite de la manche (celle
+  de la vraie course, 300 km pour une manche inventée) : une course à moitié
+  distance en reçoit la moitié. Le ravitaillement étant interdit, il ne reste
+  qu'à finir avec. Les autres saisons à limite de carburant (1984, 1985, 1987,
+  1988) ne l'ont pas encore.
+- **L'allocation suit la consommation réglée** : à consommation ×4 (une course
+  raccourcie dont l'usure suit la vitesse du temps), elle est quatre fois plus
+  grande, et le compte reste celui de la vraie course. À consommation nulle,
+  elle n'est pas tenue.
 - **Le joueur voit l'allocation restante** à l'écran, comme le compteur que
   les équipes avaient dès 1984.
 - **Les IA y sont tenues aussi** : l'app leur fixe l'essence demandée à
@@ -1670,6 +1794,18 @@ départ compte dans l'allocation.
   1 000 km, ramenés de même à la course jouée (arrondis au plus proche, au
   moins un). Un ravitaillement au-delà est refusé comme un ajout au-delà de
   l'allocation.
+
+**Une voiture qui ne peut pas finir est annoncée avant le départ.** À la
+préparation de la manche, Pit Box compare la consommation que donnent les
+fichiers de chaque voiture (`fuel_cons.ini`, kilomètres par litre) à son
+allocation sur la distance prévue, et au réservoir là où le ravitaillement est
+interdit : « Les IA en Lotus 98T tomberont en panne sèche vers le tour 59. »,
+une ligne par modèle, et une à part pour la voiture du joueur. Rien n'est
+corrigé et la course se lance. Le tour est une estimation : la consommation
+du fichier est une moyenne, et plus d'un mod y a laissé celle de la voiture
+dont il est parti. Une voiture dont les fichiers ne la donnent pas (une sur
+neuf environ) est signalée, une fois par modèle, le joueur compris :
+« Lotus 98T : consommation inconnue, à surveiller. »
 
 Une course dont l'allocation n'est pas sourcée ne l'arbitre pas, et la
 fiche de la saison le dit : de 1986 à 1988, seules les 24 h ont la leur.
@@ -1869,7 +2005,7 @@ d'une marque.
 | Formule 4 | 25-18-15-12-10-8-6-4-2-1 à chaque course (non sourcé) | débutants à part | trois courses : sur la qualification, sur les 10 premiers de la course 1 inversés (non sourcé), sur le deuxième meilleur tour (§14.3) |
 | Formule 2 — 2005 | 10-8-6-5-4-3-2-1 / 6-5-4-3-2-1 | pole 2 ; meilleur tour 2 par course, à 90 % des tours ; arrêt obligatoire en principale, deux pneus | la principale sur la qualification, le sprint sur ses 8 premiers inversés |
 | Formule 2 — 2006–2011 | 10-8-6-5-4-3-2-1 / 6-5-4-3-2-1 | pole 2 ; meilleur tour 1 par course, à 90 % des tours ; arrêt obligatoire en principale, deux pneus | le même |
-| Formule 2 — 2012–2016 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 ; deux gommes sèches en principale | le même |
+| Formule 2 — 2012–2014, 2015–2016 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 ; deux gommes sèches en principale | le même |
 | Formule 2 — 2017–2020 | celui de 2012–2016 (à confirmer) | celui de 2012–2016 | le même |
 | Formule 3 — 2016–2018 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 | course 1 sur la qualification, course 2 sur ses 8 premiers inversés |
 | Formule 3 — 2021 | courses 1 et 2 : 15-12-10-8-6-5-4-3-2-1 ; course 3 : 25-18-15-12-10-8-6-4-2-1 | pole 4 en course 3 (non sourcé) ; meilleur tour 2 par course, dans les 10 | course 1 sur les 12 premiers de la qualification inversés, course 2 sur les 12 premiers de la course 1 inversés, course 3 sur la qualification |
@@ -1914,7 +2050,7 @@ les championnats hors d'Europe.
 | Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
 | Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
 | Voiture de sécurité | tous | app Pit Box (§6.4) |
-| Voiture de sécurité virtuelle | F2 et F3, dès 2012 | ignoré (§19) |
+| Voiture de sécurité virtuelle | F2 2015–, F3 2016–2018, 2021 et actuelle | app Pit Box (§6.4) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes
@@ -2348,7 +2484,7 @@ Le faux départ est arbitré comme ailleurs (§6).
 
 ## 19. Hors v1
 
-Voiture de sécurité virtuelle en F2 et F3 ; qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
+Qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points) ; la radio de l'équipe à la voix (DISC§6.5), par

@@ -405,6 +405,9 @@ pub enum Placed {
     Typical,
     /// The real season's timetable.
     Sourced,
+    /// The real season's, from one source that does not say whether it is the
+    /// scheduled hour (`RealRound::race_start_unconfirmed`).
+    Unconfirmed,
 }
 
 impl Session {

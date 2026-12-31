@@ -142,6 +142,16 @@ Réglages : **Super Touring 1998**, session **One-lap qualifying**, **10** min, 
 - [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (le Tourisme n’a pas d’amende sourcée).
 - [ ] Saison **Grand Prix 1998**, session **Qualifying** : « Wheels off » pendant un tour lancé annonce « Lap invalid: no time this lap », et ce tour ne donne aucun temps (le banc compte toujours une coupe ; en jeu, seule une coupe comptée par le jeu perd le tour, à toute époque).
 
+Dans Pit Box, sur un championnat **Grand Prix 2003**, **2004** puis **2005** créé avec les réglages conseillés :
+
+- [ ] 2003 : deux séances sur un tour, vendredi et samedi ; 2004 : deux le samedi ; 2005 : une le samedi et une le dimanche matin aux six premières manches, une seule ensuite.
+- [ ] La page de la manche dit l’ordre de passage de chaque séance ; à la première manche, sans place ; dès la deuxième, « Ton passage : n sur N ».
+- [ ] « Avec l’essence de la course (rappel, non vérifié) » figure sur la dernière séance seulement ; aucune sanction ni correction d’essence.
+- [ ] En jeu, à l’ouverture : « Running order: you go out n of N », puis « This lap is run on race fuel » sur la dernière.
+- [ ] 2005, manche 1 : la grille suit la somme des deux tours. 2003 et 2004 : le second tour seul.
+- [ ] Fiches 2003 et 2005 : l’astérisque et ce qu’il couvre.
+- [ ] Un championnat 2004 créé avant garde sa qualification ordinaire, sans avertissement d’écart.
+
 ### B4 — Qualification en plusieurs parties (6 min)
 
 Réglages : une saison à Q1, Q2 (GT ou Grand Prix récent), session **Qualifying**, ×5.
@@ -161,7 +171,11 @@ Réglages : **GT**, **GT — endurance**, session de course, **8** tours, ×5.
 - [ ] Au vert, toutes les IA reprennent leur rythme, dernières comprises.
 - [ ] Voiture de sécurité dehors, **Restart** du jeu : la nouvelle course part sans elle, sans pénalité en attente.
 - [ ] Au départ, une IA lente à quitter la grille ne fait pas sortir la voiture de sécurité avant 40 s.
-- [ ] En Grand Prix 2026, une voiture arrêtée sur la piste : « Virtual safety car », personne ne se regroupe, « Virtual safety car ending » puis le vert 12 s après. Arrêtée plus de 30 s : la vraie voiture de sécurité.
+- [ ] En Grand Prix 2026, une voiture arrêtée sur la piste : « Virtual safety car », personne ne se regroupe, « Virtual safety car ending » puis le vert 12 s après. Arrêtée plus de 30 s : la vraie voiture de sécurité. Pareil en Formule 2 et Formule 3 d’aujourd’hui et en Formule 2 2015–2016 ; en 2012–2014, la vraie sort d’emblée.
+- [ ] En **GT — endurance**, une voiture arrêtée sur la piste : « Full course yellow: hold 80 km/h », le même nom dans le bandeau, Pace (TARGET 80 KM/H) et la tour de TV moderne, jamais « Virtual safety car » ; « Full course yellow ending » puis le vert 12 s après. Rouler plus vite : drive-through au vert.
+- [ ] Case « mph (game setting) » cochée : « hold 80 km/h (50 mph) » dans Race control, le bandeau et la dernière ligne de Pace ; le bandeau garde tout son texte.
+- [ ] En **prototypes, championnat du monde** (ou 2024, ou série européenne) : « Full course yellow, pits closed: hold 80 km/h ». Entrer aux stands plus de 5 s après : « Pits closed under the full course yellow » et drive-through. En GT et en championnat du monde 2014–2016 : les stands restent ouverts, rien.
+- [ ] Même chose avec une pénalité à purger : « No drive-through under the full course yellow ».
 - [ ] L’horloge du relais démarre au vert, pas pendant le tour de formation.
 - [ ] Ctrl+H : le relais passe au coéquipier, les messages de temps de conduite restent lisibles.
 
@@ -247,8 +261,13 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] Après le drapeau noir, plus aucun message ni pénalité pour le joueur.
    - [ ] Continuer de rouler malgré le drapeau noir (You drive car 0) : ni fenêtre Safety car ni fenêtre Pit lane ; passer la ligne en tête : Result ne s’ouvre pas. Il s’ouvre quand le premier classé passe la ligne, avec ses tours (5 sur 5) et « DQ You » en dernier.
    - [ ] « Call the safety car », puis doubler deux voitures sous elle : un seul « Stop-go 10 s: box within 3 laps ». En Grand Prix 2005, un seul « Drive-through: box within 3 laps ».
+   - [ ] Grand Prix 2010 : une pénalité à purger, puis « Call the safety car » ; le nombre de tours restants ne baisse pas derrière elle, et reprend au vert. En Grand Prix 2005, il baisse à chaque tour.
+   - [ ] Même essai en 2010 : « No drive-through under the safety car » quand elle sort. Passer par les stands derrière elle : le même message, la pénalité reste en attente. Au vert : « Drive-through: box within N laps » ; repasser par les stands la purge. En Grand Prix 2005, elle se purge derrière elle, sans message.
+   - [ ] Grand Prix 2016, neutralisation virtuelle : « No drive-through under the virtual safety car », même effet. En 2015, la pénalité se purge sous la virtuelle.
 3. **Hors course** (session **Qualifying**)
    - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans l’alerte, en bleu, sans pénalité.
+   - [ ] Grand Prix 2010, même chose : « Pit lane speeding: €N fine », 200 € par km/h entamé, sans plafond.
+   - [ ] Grand Prix 2008, même chose, en dollars : « Pit lane speeding: $N fine », 250 $ par km/h entamé. En 2007, sans montant.
    - [ ] Grand Prix 1998, même chose : « Pit lane speeding: fine », sans montant.
 4. **Penalties: modern**
    - [ ] Settings montre « Penalties », sur **Period** ; une saison Trans-Am TA2 ne le montre pas.
@@ -429,6 +448,37 @@ Trois essais à la fenêtre « Pit Box Referee - test », décrits pas à pas da
 - [ ] Réglages, « Chaque manche », vitesse du temps ×4, « Dégâts, carburant, usure » : choisir « Suivent la vitesse du temps » : les curseurs disparaissent, la ligne annonce 400 % pour les deux.
 - [ ] Choisir « Valeurs choisies » : deux curseurs à 100 %, la vitesse du temps ne les change pas. Choisir « Écran de session » : la ligne le dit, plus de curseur.
 - [ ] Sur une manche, choisir une autre source, puis « rétablir » : la manche reprend celle de la saison.
+
+- [ ] Fiche du règlement GT — endurance, et règles d’une manche : « neutralisation à 80 km/h (full course yellow) pour un incident court », suivie en prototypes actuels de « entrée des stands fermée pendant cette neutralisation » ; en F2 et F3 : « voiture de sécurité virtuelle » ; en GT 2016, ni l’une ni l’autre.
+
+### A3 — Championnat : Grands Prix d’époque (6 min)
+
+- [ ] Nouveau championnat, Grand Prix 1967 : voitures conseillées Ferrari 312/67 et Lotus 49. 1962 : Lotus 25. 1970 : Lotus 72D. 1975 : Ferrari 312T. Chacune se dit installée quand elle l’est.
+- [ ] 1962, 1970, 1975 : 9, 13 et 14 manches, du 20 mai au 29 décembre 1962, du 7 mars au 25 octobre 1970, du 12 janvier au 5 octobre 1975. Le plateau réel est dit non sourcé.
+- [ ] 1970, avec le Spa d’aujourd’hui seulement : la manche belge court « à la place de » l’ancien tracé. Avec le Red Bull Ring seulement : la manche autrichienne ne le dit pas installé comme Österreichring.
+- [ ] 1975, distance réelle : Montjuïc fait 284 km (75 tours), pas les 29 tours courus ; départ à 12:30, dit « horaire de la saison réelle ». Buenos Aires garde un horaire typique, suivi d’un astérisque (survol : « horaire typique »). Kyalami affiche 14:00* : le survol dit que l’heure vient d’une seule source.
+- [ ] Fiche du règlement 1975 : demi-points en Espagne et en Autriche.
+- [ ] Grand Prix 2010 : 19 manches, du 14 mars au 14 novembre, voiture conseillée RSS Formula 2010. Suzuka : qualification le dimanche à 10:00, course à 15:00. Bahreïn : sans tracé « Endurance » installé, la manche court « à la place de ».
+- [ ] Grand Prix 1986 : 16 manches, du 23 mars au 26 octobre, voiture conseillée Lotus 98T. Monaco part à 15:30, sans astérisque ; Detroit affiche 15:00* (une seule source).
+- [ ] Fiche du règlement 1986 : « Allocation de carburant pour la course », 195 L pour la course.
+- [ ] En jeu, 1986, Lotus 98T, course à 10 % de la distance, consommation à 100 % : au départ, l’essence est ramenée à 20 L environ et le message dit « Fuel allocation: start fuel cut to the allocation », puis ce qu’il reste. Les IA finissent sans panne.
+- [ ] Même saison, une IA en RSS Formula 2010 (1,1 km par litre) : l’écran de la manche et la Préparation disent « Les IA en … tomberont en panne sèche vers le tour N. » ; la course se lance quand même. La donner au joueur : « Votre … tombera en panne sèche vers le tour N, sauf à économiser l’essence. » Consommation à 0 % : plus d’avertissement. Avec des Lotus 98T seules : aucun.
+- [ ] Même saison, une voiture sans consommation dans ses fichiers, sur deux IA puis pour le joueur : « … : consommation inconnue, à surveiller. », une seule ligne par modèle ; rien en 1991 ni à consommation 0 %.
+- [ ] Grand Prix 1990 et 1991 : Hockenheim demande l’ancien tracé (« Old »), comme en 1986 et en 2000.
+- [ ] Grand Prix 1979 : 15 manches, du 21 janvier au 7 octobre, voiture conseillée RSS Formula 1979 (dite absente ou à activer si elle l’est). Long Beach part à 13:00, Montréal à 14:20 ; Buenos Aires garde un horaire typique avec astérisque. Monza, distance réelle : 290 km. Résultats retenus : 4 sur les 7 premières manches, 4 sur les 8 dernières.
+- [ ] Grand Prix 1994 : 16 manches, du 27 mars au 13 novembre, aucune voiture conseillée. Deux qualifications d’une heure à 13:00, vendredi et samedi ; à Monaco, jeudi et samedi, course à 15:30. Aida accepte Okayama. Interlagos : horaire avec astérisque.
+- [ ] Grand Prix 1997 : 17 manches, du 9 mars au 26 octobre, aucune voiture conseillée. Quatre essais (11:00, 13:00, 9:00, 10:15), une qualification à 13:00. Buenos Aires demande le tracé 6, Hockenheim l’ancien. Tous les résultats comptent.
+- [ ] Même course, vitesse du temps ×10 et « Suivent la vitesse du temps » : le plein de 195 L reste entier.
+
+### A4 — Championnat : années de « Même époque » (4 min)
+
+- [ ] Nouveau championnat, Grand Prix récent, étape du plateau, « Même époque » : un curseur « Années » à deux poignées, de dix ans avant la saison à dix ans après (jamais au-delà de l’année en cours) ; les poignées partent des dix ans d’avant et de la saison. Avec un autre choix d’adversaires, il disparaît.
+- [ ] Resserrer les années : le nombre de « Même époque », la grille et les voitures écartées suivent ; les voitures sans année connue sortent, et leur nombre est dit. Couvrir de nouveau les dix ans d’avant et la saison : elles reviennent.
+- [ ] Grand Prix 1967 : le curseur va de 1957 à 1977, poignées sur 1957 et 1967. Pousser la poignée de droite : des voitures d’après 1967 entrent.
+- [ ] Amener les deux poignées sur la même année : elles restent côte à côte et se reprennent toutes les deux. Pousser l’une au-delà de l’autre l’entraîne.
+- [ ] Resserrer jusqu’à manquer de voitures : l’étape reste sur « Même époque » et dit que les livrées se répètent, ou que seule la voiture du joueur courrait.
+- [ ] Créer le championnat avec des années resserrées : l’onglet Plateau n’a que des voitures de ces années, celle du joueur mise à part.
+- [ ] À la manette : chaque poignée s’atteint, se règle après validation et se quitte.
 
 ## Signaler un problème
 

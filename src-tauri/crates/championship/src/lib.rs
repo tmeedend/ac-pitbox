@@ -49,6 +49,7 @@ pub mod knockout;
 pub mod laps;
 pub mod lock;
 pub mod model;
+pub mod one_lap;
 pub mod playoffs;
 pub mod real_weekend;
 pub mod recommended;

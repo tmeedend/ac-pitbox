@@ -27,6 +27,8 @@ export type Template =
   | "grand_prix_two_qualifying"
   | "grand_prix_race_apart"
   | "grand_prix_knockout"
+  | "grand_prix_one_lap"
+  | "grand_prix_one_lap_single"
   | "sprint"
   | "modern_sprint"
   | "race_only"
@@ -152,8 +154,9 @@ export type ConditionOverrides = Partial<{
   tyre_blankets: boolean;
 }>;
 
-/** A template's usual hour, or the one the real season's source gives. */
-export type Placed = "typical" | "sourced";
+/** A template's usual hour, the one the real season's source gives, or one
+ * from a single source that does not say whether it is the scheduled hour. */
+export type Placed = "typical" | "sourced" | "unconfirmed";
 
 export interface Session {
   kind: SessionKind;
@@ -453,6 +456,10 @@ export interface JudgedParams {
   safety_car_lapped?: SafetyCarLapped | null;
   /** Safety car: a virtual one first, for a short incident. */
   virtual_safety_car?: boolean | null;
+  /** Its fixed speed, a full course yellow; the safety car's pace when absent. */
+  virtual_safety_car_kmh?: number | null;
+  /** The pit entry closed under it. */
+  virtual_safety_car_pits_closed?: boolean | null;
 }
 
 /** What the minimum of a mandatory stop measures (DISC§6.1). */
@@ -482,11 +489,13 @@ export const CUP_STOP_SANCTIONS: StopSanctions = {
   short: { type: "seconds", seconds: 20 },
 };
 
-/** The fuel of one car class for a whole race, in litres (DISC§12.3). */
+/** The fuel of one car class (empty: every car) for a whole race, in litres (DISC§12.3). */
 export interface FuelAllocation {
   class: string;
   per_1000_km: number | null;
   per_24h: number | null;
+  /** For a race whatever its length (Grand Prix 1986). */
+  per_race?: number | null;
   max_refuels_per_1000_km: number | null;
 }
 
@@ -638,6 +647,7 @@ export interface RealRound {
   race_minutes?: number | null;
   race_km?: number | null;
   race_start?: number | null;
+  race_start_unconfirmed?: boolean;
   weekend?: RealSession[];
 }
 
@@ -811,6 +821,9 @@ export type IssueCode =
   | "playoffs_inconsistent"
   | "playoffs_calendar_too_short"
   | "track_out_of_era"
+  | "fuel_short_ai"
+  | "fuel_short_player"
+  | "fuel_unknown"
   | "weather";
 
 export interface ChampionshipIssue {
@@ -821,6 +834,8 @@ export interface ChampionshipIssue {
   session: number | null;
   entry_id: string | null;
   subject: string | null;
+  /** The lap of the race it is about. */
+  lap: number | null;
   weather: WeatherPlanIssue | null;
 }
 
@@ -911,6 +926,13 @@ export interface KnockoutStage {
  *  the crate's `session_rules` gives them. */
 export interface SessionRules {
   counts: "best_lap" | "one_flying_lap" | null;
+  /** The running order and the fuel of a one-lap qualifying (DISC§9.5). */
+  one_lap?: {
+    order: "standings" | "previous_race" | "reversed_previous_race" | "reversed_first";
+    /** The player's place in it, and how many go out; absent until known. */
+    place?: [number, number];
+    race_fuel: boolean;
+  } | null;
   pay: { places: number[]; lap_led: number };
   fastest_lap: number;
   fastest_lap_within: number | null;
@@ -925,7 +947,13 @@ export interface RaceSanctions {
   jump_start?: "drive_through" | "graduated" | "drive_through_or_stop_and_go" | "minute_added" | "stop_and_go";
   rolling_start: boolean;
   stages?: number[];
-  safety_car?: { pits_closed: boolean; lapped: SafetyCarLapped; virtual?: boolean };
+  safety_car?: {
+    pits_closed: boolean;
+    lapped: SafetyCarLapped;
+    virtual?: boolean;
+    virtual_kmh?: number;
+    virtual_pits_closed?: boolean;
+  };
   pit_lane_speed: boolean;
   refuelling_banned: boolean;
   tyre_change_banned: boolean;

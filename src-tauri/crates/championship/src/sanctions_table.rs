@@ -4,7 +4,7 @@
 //! `PITBOX_UPDATE_DOCS=1 cargo test -p pitbox-championship sanctions_table`.
 
 use crate::stewarding::{
-    sanctions, Cell, Fine, JumpStart, PitLanePenalty, Sanctions, StopSanction, Unsourced, JUMP_HEAVY_M,
+    sanctions, Cell, ExcludedLaps, Fine, JumpStart, PitLanePenalty, Sanctions, StopSanction, Unsourced, JUMP_HEAVY_M,
 };
 
 const DOC: &str = concat!(
@@ -45,16 +45,28 @@ fn outside_race(s: &Sanctions) -> String {
         None => "rien".into(),
         Some(Fine {
             per_kmh: Some(per),
-            max: Some(max),
-        }) => format!("amende de {per} € par km/h, {max} € au plus"),
+            max,
+            dollars,
+        }) => {
+            let unit = if dollars { "$ US" } else { "€" };
+            let most = max.map_or(String::new(), |m| format!(", {m} {unit} au plus"));
+            format!("amende de {per} {unit} par km/h{most}")
+        }
         Some(_) => "amende, sans montant".into(),
     }
 }
 
 fn black_flag(s: &Sanctions) -> String {
+    let excluded = match s.black_flag_laps_excluded {
+        None => "",
+        Some(ExcludedLaps::SafetyCar) => " hors voiture de sécurité, sans purger sous elle",
+        Some(ExcludedLaps::SafetyCarOrVirtual) => {
+            " hors voiture de sécurité, réelle ou virtuelle, sans purger sous elle"
+        }
+    };
     match s.black_flag_laps {
         0 => "immédiat".into(),
-        laps => format!("après {laps} tours"),
+        laps => format!("après {laps} tours{excluded}"),
     }
 }
 
@@ -126,12 +138,27 @@ fn neutralised(s: &Sanctions, u: Unsourced) -> String {
         // circuit by circuit, for the stock car: the other series borrow it.
         base.push_str(&match (s.stock_car, car.virtual_first) {
             (true, _) => " ; à la vitesse publiée du circuit".to_string(),
-            (_, true) => format!(
-                " ; tour {} % plus long ; virtuelle pour un incident court",
-                car.slower_percent
-            ),
-            _ => format!(" ; tour {} % plus long*", car.slower_percent),
+            (_, sourced) => {
+                // The series that borrow the Grand Prix's sanctions borrow its pace.
+                let star = if sourced && !u.has(Cell::SafetyCarPass) {
+                    ""
+                } else {
+                    "*"
+                };
+                format!(" ; tour {} % plus long{star}", car.slower_percent)
+            }
         });
+        if car.virtual_first {
+            base.push_str(&match car.virtual_kmh {
+                Some(kmh) => format!(" ; à {kmh} km/h sans regroupement pour un incident court"),
+                None => " ; virtuelle pour un incident court".into(),
+            });
+            if car.virtual_pits_closed {
+                base.push_str(", voie des stands fermée");
+            }
+            // How long an incident is a short one: Pit Box's own (DISC§6.4).
+            base.push_str(", la vraie au-delà de 30 s*");
+        }
         let pass = if s.safety_car_stop_and_go {
             "stop-go de 10 s"
         } else {

@@ -559,6 +559,8 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Grand Prix à deux qualifications | essais ven. 10 h + qualification ; qualification sam. 13 h ; course dim. 14 h, grille au meilleur temps des deux (`DISC§9.2`) |
 | Grand Prix, course à part | essais sam. 11 h + qualification ; course dim. 14 h, grille construite par Pit Box (`DISC§9.3`) |
 | Grand Prix, qualification éliminatoire | trois essais ven. et sam. ; Q1, Q2, Q3 sam. 16 h, chacune son lancement ; course dim. 15 h, grille construite par Pit Box (`DISC§9.4`) |
+| Grand Prix, deux qualifications sur un tour | essais ven. 11 h, tour ven. 13 h ; essais sam. 9 h, tour sam. 13 h ; course dim. 14 h, grille sur le second (`DISC§9.5`) |
+| Grand Prix, une qualification sur un tour | essais ven. 11 h et sam. 9 h, tour sam. 13 h ; course dim. 14 h (`DISC§9.5`) |
 | Sprint | essais sam. 11 h + qualification + sprint ; course dim. 14 h |
 | Sprint moderne | EL1 ven. 12 h 30, qualification sprint ven. 16 h 30, sprint sam. 11 h, qualification sam. 15 h, course dim. 14 h ; chaque course part de sa qualification (`GridRule::SessionResult`) |
 | Course seule | course |
@@ -615,12 +617,17 @@ la frise le dit au survol de l'heure :
 
 - **horaire de la saison réelle** : sourcé, à l'heure du circuit, tel que
   programmé (un départ retardé le jour même garde l'heure prévue ; un départ
-  déplacé avant le week-end prend la nouvelle) ;
+  déplacé avant le week-end prend la nouvelle) ; dans les séries américaines,
+  l'heure est celle du drapeau vert, pas du début de l'émission ;
+- **horaire de la saison réelle, d'après une seule source** : elle ne dit pas
+  si l'heure est celle prévue ou celle observée ; un astérisque la suit ;
 - **horaire typique** : celui du modèle, poussé au besoin pour tenir entre les
-  horaires sourcés du même jour ;
+  horaires sourcés du même jour (une séance sans durée y compte pour sa durée
+  par défaut) ; dans une manche de la saison réelle, un astérisque le suit,
+  comme toute valeur non sourcée ;
 - **sans mention** : réglé à la main.
 
-Les deux premiers obéissent à l'étalement de la saison, même dans une manche
+Les trois premiers obéissent à l'étalement de la saison, même dans une manche
 qui a son propre week-end ; un horaire réglé à la main s'applique toujours.
 Quand la saison n'étale pas, une séance court le jour de la course, ou le
 premier jour réglé à la main après elle.
@@ -704,8 +711,8 @@ pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
 règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
 celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
 pas sourcée. Aujourd'hui : le Super Tourisme 1997 à 1999, le championnat
-allemand 1991 et 1992, le Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013,
-2021 et 2026, le GT mondial 1997, 1998 et 2003 et européen 2016 (sprint et endurance),
+allemand 1991 et 1992, le Grand Prix 1962, 1967, 1970, 1975, 1979, 1986, 1990,
+1991, 1994, 1997, 2000, 2004, 2005, 2010, 2013, 2021 et 2026, le GT mondial 1997, 1998 et 2003 et européen 2016 (sprint et endurance),
 l'endurance mondiale 2024, le Groupe C 1989, le stock-car 2021 et les
 monoplaces américaines 2021. **Une saison réelle ne dépend
 d'aucune bibliothèque** : ce sont des faits sur la saison telle qu'elle a été
@@ -1176,6 +1183,8 @@ Anomalies, par niveau :
 | `PlayerNotEntered` | bloquant | le joueur n'est pas dans la liste |
 | `GridExceedsTrack` | bloquant | plus d'engagés que de places au départ |
 | `TrackOutOfEra` | avertissement | l'année du circuit est à plus de dix ans de celle de la saison ; un circuit sans année ou une saison sans année ne disent rien |
+| `FuelShortAi`, `FuelShortPlayer` | avertissement | sur l'allocation de carburant de la saison, les IA d'un modèle de voiture, ou le joueur, tomberont en panne sèche avant la fin : le nom de la voiture et le tour (`DISC§12.3`). Une course déjà courue ne dit rien |
+| `FuelUnknown` | avertissement | une voiture tenue à cette allocation, joueur ou IA, dont les fichiers ne donnent pas la consommation : son nom, une fois par modèle |
 | `NoAiLine` | avertissement | des adversaires IA sur un layout sans tracé IA (`ai/fast_lane.ai`, celui du layout ou à défaut celui du circuit, cherché dans la version et ses couches actives, comme le jeu le reçoit) : le jeu ne sait pas les faire rouler. Un circuit qu'on n'a pas pu lire n'est pas signalé |
 | `PointsShorterThanGrid` | information | le barème ne couvre pas toute la grille (§9.2) |
 | `TeamWithoutEntries` | information | une écurie engagée n'a aucun pilote |
@@ -1388,7 +1397,8 @@ rend l'étape où on l'avait laissée.
   saison ou des dix ans d'avant, jamais d'après : une voiture plus récente
   n'avait pas encore couru ; une voiture sans année y entre aussi, après les
   datées, rien ne disant qu'elle est d'une autre époque, et la liste des
-  voitures la marque « année inconnue ») ; toutes époques (ce qui va avec la discipline) ; même catégorie
+  voitures la marque « année inconnue » ; un curseur à deux poignées, affiché
+  avec ce choix, règle ces années, voir plus bas) ; toutes époques (ce qui va avec la discipline) ; même catégorie
   que le joueur ; à la main. En saison à plateau par classe, « même époque » et
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
   classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la
@@ -1404,7 +1414,21 @@ rend l'étape où on l'avait laissée.
   plateau par classe, chaque classe compte les siennes. **Les voitures les plus
   proches de l'année de la saison sont tirées d'abord**, à année égale celles
   proches de la voiture du joueur en kg/ch (SPEC-classes.md §8) ; les voitures
-  conseillées et celles choisies à la main gardent leur ordre. **Le défaut
+  conseillées et celles choisies à la main gardent leur ordre. **Le curseur
+  « Années » de « même époque »** va de dix ans avant à dix ans après la saison,
+  sans dépasser l'année en cours (de la plus ancienne à la plus récente de ses
+  voitures pour une saison sans année). Ses poignées partent de l'époque
+  elle-même, les dix ans d'avant : une voiture plus récente que la saison
+  n'entre que si le joueur l'ouvre. Les deux années sont comprises. Le nombre
+  du choix, la grille montrée, les voitures écartées et le championnat créé les
+  suivent ; la voiture du joueur reste la sienne. **Dès que les années ne
+  couvrent plus toute l'époque, les voitures sans année connue sortent**, et
+  l'étape dit combien ; elles reviennent quand les années la couvrent de
+  nouveau. Régler les années retient « même époque », même si ses voitures ne
+  suffisent plus : l'étape le dit et propose un autre choix. Changer de vivier
+  ou de saison remet l'époque ; bouger une borne oublie les voitures mises à la
+  main. Le curseur ne s'affiche pas sans voiture datée dans son étendue ; quand
+  il y en a une, « même époque » reste ouvert même à zéro. **Le défaut
   n'est jamais un choix vide** : le premier, dans cet ordre, qui remplit les
   places ; sinon celui qui trouve le plus ; jamais « À la main ». **Un choix
   qui ne remplit pas les places le dit avant la création** — un vivier vide :
@@ -1466,7 +1490,7 @@ rend l'étape où on l'avait laissée.
   qualifie —, une ligne par catégorie, les textes de l'infobulle de sa
   pastille) et dans Pit Box (le niveau des IA et leur pastille, la catégorie
   du joueur). Un choix d'adversaires qui ne trouve rien est grisé (sauf « À la
-  main ») ; une ligne sous la rangée dit ce que donne le choix courant (le
+  main », et « même époque » quand son curseur peut encore s'ouvrir à une voiture) ; une ligne sous la rangée dit ce que donne le choix courant (le
   nombre de voitures, leurs années) ou pourquoi il est vide. **Le niveau et
   l'agressivité des adversaires** (§7.1) sont deux curseurs, chacun avec son
   mot (Débutant, Intermédiaire, Confirmé, Très rapide ; prudents, normaux,
@@ -2017,7 +2041,7 @@ rétro-concevoir le stockage de CM, non documenté et susceptible de changer à
 chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
 
-**Ce que l'arbitrage laisse hors v1** : voiture de sécurité virtuelle,
+**Ce que l'arbitrage laisse hors v1** : la
 qualification éliminatoire des prototypes (`DISC§19`).
 
 **Le lien avec le Story Mode.** Une histoire pourra référencer un championnat —

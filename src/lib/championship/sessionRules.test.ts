@@ -42,6 +42,18 @@ describe("ruleLines", () => {
     expect(keys(scale)).toEqual(["bestLap", "qualifyingPoints"]);
   });
 
+  // DISC§9.5: the player's place is said once known, the fuel as a reminder.
+  it("says the running order and the race fuel of a one-lap qualifying", () => {
+    const one = { ...none, counts: "one_flying_lap" as const };
+    const last = { order: "reversed_first" as const, place: [7, 20] as [number, number], race_fuel: true };
+    expect(ruleLines({ ...one, one_lap: last }).slice(1)).toEqual([
+      { key: "championship.rules.oneLapReversedFirst" },
+      { key: "championship.rules.oneLapPlace", params: { n: 7, of: 20 } },
+      { key: "championship.rules.oneLapRaceFuel" },
+    ]);
+    expect(keys({ ...one, one_lap: { order: "standings", race_fuel: false } })).toEqual(["oneFlyingLap", "oneLapStandings"]);
+  });
+
   it("says how far a race pays, the winner's points and the bonuses", () => {
     const race: SessionRules = {
       ...none,
@@ -103,6 +115,14 @@ describe("ruleLines", () => {
     expect(keys(race)).toEqual(["safetyCarPitsClosed", "lappedLuckyDog"]);
     race.sanctions!.safety_car!.virtual = true;
     expect(keys(race), "and the virtual one, where the season has it").toContain("virtualSafetyCar");
+    race.sanctions!.safety_car!.virtual_kmh = 80;
+    expect(ruleLines(race), "at a fixed speed, a full course yellow").toContainEqual({
+      key: "championship.rules.fullCourseYellow",
+      params: { kmh: 80 },
+    });
+    expect(keys(race), "its pits open unless said").not.toContain("virtualPitsClosed");
+    race.sanctions!.safety_car!.virtual_pits_closed = true;
+    expect(keys(race)).toContain("virtualPitsClosed");
   });
 
   it("says several stops and the driver change they require", () => {

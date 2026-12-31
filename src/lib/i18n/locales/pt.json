@@ -4220,6 +4220,12 @@
         "manual": "À mão",
         "same_car": "Mesmo carro"
       },
+      "eraYears": {
+        "label": "Anos",
+        "from": "Ano mais antigo",
+        "to": "Ano mais recente",
+        "undatedOut": "sem ano conhecido, deixados de fora: {count}"
+      },
       "poolEmpty": "Nenhum carro encontrado para {places} vagas: só o seu correria.",
       "poolRepeats": "{found} pinturas diferentes para {places} vagas: elas se repetem.",
       "poolFound": "{found} carros encontrados para {places} vagas",

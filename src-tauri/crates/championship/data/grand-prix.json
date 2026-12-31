@@ -6,13 +6,20 @@
     "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only).",
     "Real season (`real`, CHAMP§7), 2021, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, a session each (DISC§9.4); the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) have a `weekend` of their own; the qualifying set the sprint's grid (`knockout`) and the sprint the race's (`session_result`). Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA).",
     "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes, a session each (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore), each with a `weekend` of its own: one practice, the sprint qualifying as one session (12 + 10 + 8 = 30 minutes), the sprint, then the qualifying in three, which alone sets the race's grid. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded.",
-    "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them, no layout; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss.",
+    "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them; no layout but `Old` at Hockenheim, the forest circuit, as in 1986 and 2000; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss.",
     "Real season 2000 (`real`, sources under `2000`). Calendar: the Wikipedia rounds table, 17 rounds from 12 March to 22 October, circuits as it names them. Layouts: Hockenheim is still the old long circuit (6.825 km on the race's page, whose caption says 'last modified in 1994'; the circuit's page calls it the old layout, used until 2001): `Old`, the one word a mod's layout name has to say, since a layout is matched by its words; Indianapolis is the road course the race's page names ('IMS road course'): `Road`. The page names no layout for the others, the Nürburgring (European Grand Prix) included. The A1-Ring is today's Red Bull Ring (track_aliases.json, both ways). Weekend: four free practices, two of one hour on Friday and two of 45 minutes on Saturday morning, then a one-hour qualifying on Saturday afternoon (each driver limited to twelve laps, which the model has no place for), then the race the fewest laps past 305 km. Those lengths are the Australian Grand Prix page's, read as the season's; no FIA text of 2000 was found online, and the 305 km is the ruleset's own `recommended` (round 1: 58 laps, 307.574 km). Monaco's shorter race is not on any page read: it keeps the range, as in 2021. The Sunday warm-up (half an hour) is left out, as in 1990. Field: eleven teams of two cars, the entrants table; Burti replacing the ill Irvine at the Austrian round is still one entry.",
-    "Real season 2004 (`real`, sources under `2004`). Calendar: the Wikipedia rounds table, 18 rounds from 7 March to 24 October, circuits as it names them, no layout (Indianapolis' road course is not named on the page read, so not carried); Bahrain (Sakhir) and Shanghai are new, Interlagos closes the season. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 10:00-10:45 and 11:15-12:00 (the FIA timetable of the 2004 sporting regulations), the Sunday warm-up abolished; then qualifying on Saturday afternoon, one flying lap per driver in two parts that follow each other, the first setting the order of the second and the second the grid (Wikipedia: two sessions; the FIA text: one session in two parts two minutes apart). Written as ONE `qualifying` with no length: the ruleset's format has one qualifying, `grid` is `qualifying`, `single_lap_qualifying` is already unjudged, and a second entry would match nothing in the format; the length is not sourced (a secondary source says 90 minutes, Wikipedia none). The race: the fewest laps past 305 km, the ruleset's own `recommended`, as no FIA text of the year stating it was found online. Field: ten teams of two cars, the entrants table. The Friday third drivers, granted to the teams classified from fifth in the 2003 constructors' championship, do not race and are not in the field.",
-    "Real season 2005 (`real`, sources under `2005`). Calendar: the Wikipedia rounds table, 19 rounds from 6 March to 16 October, circuits as it names them, no layout (as in 2004); Istanbul Park is new. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 09:00-09:45 and 10:15-11:00 (art. 112 of the 2005 sporting regulations), then one `qualifying` with no length, as in 2004. Qualifying changed during the season: the first six rounds added one flying lap on Saturday afternoon and one on Sunday morning; from the European Grand Prix (round 7, 29 May) there is a single lap on Saturday. The model has one weekend per season, so it carries the format of the 13 rounds left and the first six are read with it; no weekend per round. One set of tyres for qualifying and the race (`tyre_change_banned`, which the sheet says). The race: the fewest laps past 305 km, the ruleset's own `recommended` (round 1: 58 laps scheduled, 307.574 km). Field: ten teams of two cars, the entrants table; the six cars of Indianapolis (the Michelin teams withdrew before the start) change nothing, the field being the form entered.",
+    "Real season 2004 (`real`, sources under `2004`). Calendar: the Wikipedia rounds table, 18 rounds from 7 March to 24 October, circuits as it names them, no layout (Indianapolis' road course is not named on the page read, so not carried); Bahrain (Sakhir) and Shanghai are new, Interlagos closes the season. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 10:00-10:45 and 11:15-12:00 (the FIA timetable of the 2004 sporting regulations), the Sunday warm-up abolished; then qualifying on Saturday afternoon, one flying lap per driver in two parts that follow each other, the first setting the order of the second and the second the grid (Wikipedia: two sessions; the FIA text: one session in two parts two minutes apart). Written as two `one_lap_qualifying` (art. 119: one session from 14:00, its parts two minutes apart). `one_lap`: the first part in the order of the previous race's classification, the second in the reverse of the first's times (FIA 2004 text), on race fuel, refuelling allowed in the first part only. The race: the fewest laps past 305 km, the ruleset's own `recommended`, as no FIA text of the year stating it was found online. Field: ten teams of two cars, the entrants table. The Friday third drivers, granted to the teams classified from fifth in the 2003 constructors' championship, do not race and are not in the field.",
+    "One-lap qualifying 2003 (`one_lap`, sources under `one_lap_2003`): one hour on Friday afternoon in the championship's order (the first round: the 2002 final standings, which Pit Box does not have), one on Saturday afternoon in the reverse of Friday's, the slowest first, on the fuel of the race; Saturday alone makes the grid. No page read gives the hours of either session: the template's 13:00 is typical. Nothing found on Friday's fuel.",
+    "Real season 2005 (`real`, sources under `2005`). Calendar: the Wikipedia rounds table, 19 rounds from 6 March to 16 October, circuits as it names them, no layout (as in 2004); Istanbul Park is new. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 09:00-09:45 and 10:15-11:00 (art. 112 of the 2005 sporting regulations), then one `one_lap_qualifying` at 13:00. Qualifying changed during the season: the first six rounds, each with a `weekend` of its own, added one flying lap on Saturday at 13:00 and one on Sunday at 10:00 (`average_of_qualifying`: the average of two laps ranks as their sum); from the European Grand Prix (round 7, 29 May) there is a single lap on Saturday. `one_lap`: the first in the reverse of the previous race's classification, the Sunday one with Saturday's fastest last (newsonf1's 2005 text, autosport; the FIA text on formula1.it, still that of 2004, disagrees), the last one on race fuel. Not sourced: what a car timed in one of the two only became; it starts behind those timed in both. One set of tyres for qualifying and the race (`tyre_change_banned`, which the sheet says). The race: the fewest laps past 305 km, the ruleset's own `recommended` (round 1: 58 laps scheduled, 307.574 km). Field: ten teams of two cars, the entrants table; the six cars of Indianapolis (the Michelin teams withdrew before the start) change nothing, the field being the form entered.",
     "Real season 2013 (`real`, sources under `2013`). Calendar: the Wikipedia rounds table, 19 rounds from 17 March to 24 November, circuits as it names them. Buddh, Korea International Circuit (the race's pages also spell it Korean) and the Nürburgring (round 9, on the 'GP-Strecke' the page's caption names: `Grand Prix`) are the rounds a modern library is likeliest to miss. Weekend: FP1 and FP2 of 90 minutes and FP3 of one hour (the race weekend page: before 2021 the Friday sessions lasted 90 minutes and Saturday's one hour), qualifying Q1 20 + Q2 15 + Q3 10 = 45 minutes, a session each: the FIA briefing on 2014 says Q1 was then shortened by two minutes to 18 and Q3 lengthened by two to 12, Q2 being what is left of the 45, the race the fewest laps past 305 km (Monaco 260 km, kept out of the range, which is the season's; the 305 is the ruleset's own `recommended`). Field: eleven teams of two cars with Marussia and Caterham; 23 drivers shared the 22 cars over the season.",
     "Real season 1967 (`real`, sources under `1967`). Calendar: the season page and the eleven race pages, 11 rounds from 2 January (Kyalami) to 22 October (Mexico City), circuits as the pages name them. Layouts, only where a source distinguishes them: the French Grand Prix is on the Bugatti circuit of Le Mans, not the 24-hour course (the page: 'Bugatti Circuit', 4.430 km): `Bugatti`; Spa is the original 14.120 km circuit, used until 1978 (the circuit's page): `Old`, as for Hockenheim 2000; the German Grand Prix is run over 22.835 km, the Nordschleife of 1967 to 1970 (the Nürburgring page), written `Nordschleife` as a circuit of its own because Pit Box does not take it for the Nürburgring. Monaco (3.145 km), Zandvoort (4.252 km), Mosport (3.957 km) and Watkins Glen (3.78 km, the old circuit) ran on layouts of their day that the pages give by length only: none is carried, so an installed edition passes for them. The Mexican round is the Ciudad Deportiva Magdalena Mixhuca, today's Autódromo Hermanos Rodríguez (track_aliases.json). Race lengths: none of the eleven is the regulations' 300 km, so each round carries its own, from its page's infobox rounded to the kilometre (Monaco 100 laps, 314.5 km; the Nordschleife 15 laps, 342.525 km; Watkins Glen 108 laps, 408.2 km). Weekend: no page says how many practice sessions there were nor how long they lasted, so it is empty, not guessed; the ruleset reads the grid on the best time of the sessions (`best_of_two_qualifying`). Field: not sourced as a shape. The entrants table, read as cars per entry, gives Brabham, BRM, Lotus and Cooper with two cars in at least six rounds and some thirteen cars in all that ran six rounds or more, among many one-car and private entries; the Grand Prix has no category for cars outside a team, so a field of those four teams and the rest would be a reading of ours. Formula Two cars (ten of them, 1.6 litres) started the German Grand Prix with the Formula One ones: written, not modelled.",
-    "Timetables (CHAMP§6.3): the track's local hours, as last scheduled, never the minute a race really left after a delay (Suzuka 2026, Singapore 2026, Spa 2021, Melbourne 2013's qualifying); a start moved beforehand is the moved one (Miami 2026: 13:00, brought forward from 16:00). Only the first stage of a qualifying has an hour: Q2 and Q3 keep the template's distance. 2026: the 23 race pages, each checked against the Jolpica calendar. 2021: the race guides (formulaonehistory.com), checked against the race pages where these give hours, Abu Dhabi's practices from its page. 2013: the same guides, races checked against Jolpica; the third practice of Montreal has no hour there. 2004: the FIA timetable (Autosport, 13 February 2004): races at 14:00 but Malaysia 15:00, Bahrain 14:30, Canada 12:30, United States 12:00, Britain 13:00, Japan 14:30, Brazil 15:00; Saturday one hour earlier in Canada and the United States; Monaco practises on Thursday, at hours the article does not give, read as Friday's. 2005 and 2000: the race guides, 2000's races checked against the race pages (Monaco: scheduled at 14:00, its page says 14:30 after two aborted starts). 1990 and 1991: race hours from the race guides alone, one source; four races of 1991 have none (United States, Brazil, Mexico, Australia): theirs stay typical. Monaco's first qualifying on Thursday: the 1991 race page."
+    "Real seasons 1962, 1970 and 1975 (`real`, sources under each year), read as 1967's. Calendar: the season pages and the race pages, 9, 13 and 14 rounds, dates checked against Jolpica. Race lengths: laps times the lap of each race page, rounded to the kilometre, checked against the winner's laps. Zandvoort 1970 is 80 laps, 335 km: the page's infobox says 90, but its own results, Motor Sport and Jolpica say 80. A race stopped early keeps its scheduled length: in 1975 Montjuïc 75 laps, Monaco 78, Silverstone 67, the Österreichring 54 (319 km: the page's 319.914 is a slip, 54 times 5.911 is 319.194). Layouts: `Old` where the circuit of today is another road than the page's original one: Spa (14.1 km), Charade (8.055 km), Hockenheim (6.790 km), Interlagos (7.960 km); `Grand Prix` at Brands Hatch, which also has the Indy; `15` at Buenos Aires, the No. 15 circuit (5.968 km). The Österreichring is a circuit of its own, like the Nordschleife: the Red Bull Ring on its site is not an alias. Kyalami, Monaco, Zandvoort, Watkins Glen, Silverstone, Zolder and Paul Ricard have another form today that carries no word of its own: none is carried, as in 1967. Weekend and field: none, as in 1967. Start times, as scheduled: the race guides (formulaonehistory.com); Motor Sport's reports for Rouen and the Nordschleife 1962 (due at 15:15 and 14:00) and the Österreichring 1975 (15:00, run an hour late); Racing Sports Cars alone for Zandvoort, Hockenheim and Watkins Glen 1970 and Kyalami 1975, which does not say whether its hour is the scheduled one. The others have none: Watkins Glen 1975, where Racing Sports Cars gives 15:05, the hour it really left. Points and dropped results checked against the season pages and the list of scoring systems. Suggested cars: the season's own car among the official content.",
+    "Real season 2010 (`real`, sources under `2010`), read as 2013's. Calendar: the season page, 19 rounds from 14 March to 14 November, dates and race hours checked against Jolpica. Bahrain ran its longer loop that year only (6.299 km, the race guide's Endurance layout): `Endurance`. Race lengths: 305 km, Monaco 260 (article 5.3). Weekend: practices of 90, 90 and 60 minutes and Q1 20, Q2 15, Q3 10 minutes (the race guides). Hours: the race guides, all nineteen; the qualifying of Suzuka, put off to Sunday 10:00 for the rain (the race page), is there. Rules checked against the FIA sporting regulations of 11 December 2009: both dry compounds in the race unless rain tyres were used (25.4 d), no fuel added during the race (29.1 c), the safety car with the pit entry open and no unlapping (40.7 to 40.10), a penalty served before the third crossing of the line (16.4 b) and, called in the last five laps or after them, 20 s for a drive-through and 30 s for a 10 s stop-and-go (16.3); no 107% rule. No field: left to the player.",
+    "Real season 1986 (`real`, sources under `1986`), read as 1975's. Calendar: the season page, 16 rounds from 23 March to 26 October, dates checked against Jolpica. Race lengths: laps times the lap of each race page, the laps checked against the winner's. Spa is 298 km: the page's 301.172 is a slip, 43 times 6.940 is 298.42. Layouts: `Old` at Hockenheim, the forest circuit, `Grand Prix` at Brands Hatch; Paul Ricard ran its short form (3.812 km), Monaco, Montreal, Imola, Jerez, Estoril, Mexico City, the Hungaroring and Monza forms of their day that carry no word: none is carried. The Österreichring is a circuit of its own, as in 1975. Start times: Monaco 15:30 (Motor Sport, June 1986, and the race guide); Detroit 15:00 from Racing Sports Cars alone; the others found nowhere. Weekend and field: none. Fuel: 195 litres a car for the race, whatever its length (Motor Sport's reports of June, July, August and September 1986; Wikipedia), down from 220 L. Every engine was a turbo in 1986, so the limit holds for the whole field; 1987 and 1988, when only the turbos had one, are not filled in.",
+    "Real season 1979 (`real`, sources under `1979`), read as 1975's. Calendar: the season page, 15 rounds from 21 January to 7 October, dates checked against Jolpica. Race lengths: laps times the lap of each race page, the laps checked against the winner's. Buenos Aires is 53 laps of the No. 15 circuit, 5.968 km on the circuit's page: the race page's 5.81 is a slip. Monza is the 50 laps it started for: Motor Sport says the 52 were cut before the start. Layouts: `15` at Buenos Aires, `Old` at Interlagos (7.960 km) and Hockenheim; Long Beach, Kyalami, Jarama, Zolder, Monaco, Dijon, Silverstone, Zandvoort, Montreal and Watkins Glen carry no word: none is carried. Start times: Motor Sport's reports, as last scheduled; Montreal at 'the odd time of 2.20 p.m.', Watkins Glen at 2.02 p.m., brought forward from 2.35 p.m.; Buenos Aires, Interlagos, Kyalami and Jarama found nowhere (ChicaneF1 gives 14:00 to every race, Monaco included, so it is no source). Weekend and field: none. The best four results of rounds 1 to 7 and the best four of rounds 8 to 15 count (the season page).",
+    "Real season 1994 (`real`, sources under `1994`), read as 1991's. Calendar: the season page, 16 rounds from 27 March to 13 November, dates checked against Jolpica. Race lengths: the fewest laps past 305 km gives the laps scheduled on every race page but three, which carry their own: Monaco (78 laps, 260 km), Silverstone (60 laps, 303 km) and Estoril (71 laps, 310 km). Imola and Suzuka keep the 61 and 53 laps scheduled, not the 58 and 50 run. Weekend: a practice and a one-hour qualifying on Friday and on Saturday, as from 1990 to 1995; Monaco on Thursday and Saturday; the practices have no hour. Start times: the race guides alone; Interlagos, Aida, Estoril, Suzuka and Adelaide have none. Layouts: `Old` at Hockenheim. Refuelling is back, the pit lane has a speed limit. Field: none. No suggested car: neither the official content nor a mod known here is of that year.",
+    "Real season 1997 (`real`, sources under `1997`), read as 2000's. Calendar: the season page, 17 rounds from 9 March to 26 October, dates checked against Jolpica. Race lengths: the fewest laps past 305 km, which gives the laps scheduled on every race page but Monaco's (78 laps, 262 km). Weekend: two practices of an hour on Friday, two of 45 minutes on Saturday morning (a race page says it of the whole season), an hour of qualifying on Saturday (the German race page); Monaco on Thursday and Saturday. Start times: the race guides, all seventeen. Layouts: `Old` at Hockenheim, `6` at Buenos Aires, the No. 6 circuit with the Senna S (4.259 km). Every result counts; the 107% rule. Field: none. No suggested car, as in 1994.",
+    "Timetables (CHAMP§6.3): the track's local hours, as last scheduled, never the minute a race really left after a delay (Suzuka 2026, Singapore 2026, Spa 2021, Melbourne 2013's qualifying); a start moved beforehand is the moved one (Miami 2026: 13:00, brought forward from 16:00). Only the first stage of a qualifying has an hour: Q2 and Q3 keep the template's distance. 2026: the 23 race pages, each checked against the Jolpica calendar. 2021: the race guides (formulaonehistory.com), checked against the race pages where these give hours, Abu Dhabi's practices from its page. 2013: the same guides, races checked against Jolpica, but the third practice of Montreal, from its event timetable. 2004: the FIA timetable (Autosport, 13 February 2004): races at 14:00 but Malaysia 15:00, Bahrain 14:30, Canada 12:30, United States 12:00, Britain 13:00, Japan 14:30, Brazil 15:00; Saturday one hour earlier in Canada and the United States; Monaco practises on Thursday, at hours the article does not give, read as Friday's. 2005 and 2000: the race guides, 2000's races checked against the race pages (Monaco: scheduled at 14:00, its page says 14:30 after two aborted starts). 1990 and 1991: race hours from the race guides alone, one source; four races of 1991 have none (United States, Brazil, Mexico, Australia): theirs stay typical. Monaco's first qualifying on Thursday: the 1991 race page. 1991's practices at 10:00: the race guides of ten rounds agree and none differs, so it is the season's hour; 1990's are not given. 1967: the race's hour in Motor Sport's reports, the same as the race guides' but for Spa, which they do not confirm; Kyalami, Monaco, Mosport and Monza have none (Kyalami's 15:10 is when the flag fell, not an announced hour)."
   ],
   "sources": {
     "points": [
@@ -93,9 +100,14 @@
       "https://argent.fia.com/web/fia-public.nsf/B113B92B22ACE29CC125768D002AF688/$FILE/1-2010%20SPORTING%20REGULATIONS%2011-12-2009.pdf",
       "https://argent.fia.com/web/fia-public.nsf/E7D3276BF288173BC12578C0004A901D/$FILE/2011_F1_SPORTING_REGULATIONS_30-06-2011.pdf",
       "https://argent.fia.com/web/fia-public.nsf/FE4C9612DB18AD8BC125797B00344B65/$FILE/1-2012%20SPORTING%20REGULATIONS%2007-12-2011.pdf",
+      "https://argent.fia.com/web/fia-public.nsf/25823CA4432F6548C1257A85005177ED/$FILE/2013%20SPORTING%20REGULATIONS.pdf",
       "https://www.fia.com/sites/default/files/regulation/file/1-2014%20SPORTING%20REGULATIONS%202014-02-28.pdf",
+      "https://www.fia.com/sites/default/files/regulation/file/2015%20SPORTING%20REGULATIONS%202014-12-03.pdf",
+      "https://www.fia.com/file/40714",
       "https://www.fia.com/sites/default/files/1-2017_sporting_regulations_2016-02-27.pdf",
       "https://www.fia.com/sites/default/files/2020_formula_1_sporting_regulations_-_iss_6_-_2020-04-07.pdf",
+      "https://api.fia.com/sites/default/files/2021_formula_1_sporting_regulations_-_iss_11-_2021-07-12.pdf",
+      "https://www.fia.com/sites/default/files/formula_1_-_sporting_regulations_-_2022_-_iss_6_-_2022-04-29.pdf",
       "https://api.fia.com/system/files/documents/fia_2025_formula_1_sporting_regulations_-_issue_4_-_2025-02-26.pdf",
       "https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_b_sporting_-_iss_08_-_2026-08-05_7.pdf"
     ],
@@ -130,7 +142,8 @@
       "https://en.wikipedia.org/wiki/1991_Formula_One_World_Championship",
       "https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987.html",
       "https://www.formulaonehistory.com/1991-san-marino-grand-prix/",
-      "https://en.wikipedia.org/wiki/1991_Monaco_Grand_Prix"
+      "https://en.wikipedia.org/wiki/1991_Monaco_Grand_Prix",
+      "https://www.formulaonehistory.com/1991-belgian-grand-prix/"
     ],
     "2000": [
       "https://en.wikipedia.org/wiki/2000_Formula_One_World_Championship",
@@ -140,6 +153,11 @@
       "https://en.wikipedia.org/wiki/Hockenheimring",
       "https://www.formulaonehistory.com/2000-italian-grand-prix/",
       "https://en.wikipedia.org/wiki/2000_Monaco_Grand_Prix"
+    ],
+    "one_lap_2003": [
+      "https://en.wikipedia.org/wiki/2003_Formula_One_World_Championship",
+      "https://en.wikipedia.org/wiki/2003_Australian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/Formula_One_qualifying"
     ],
     "2004": [
       "https://en.wikipedia.org/wiki/2004_Formula_One_World_Championship",
@@ -154,6 +172,8 @@
       "https://en.wikipedia.org/wiki/2005_Australian_Grand_Prix",
       "https://www.formula1.it/news/1174/1/regolamento-sportivo-2005-inglese",
       "https://www.newsonf1.com/f1regs/2005regulations.htm",
+      "https://www.autosport.com/f1/news/new-qualifying-format-confirmed-5001859/5001859/",
+      "https://www.grandprix.com/news/the-fia-confirms-a-change-of-qualifying.html",
       "https://www.formulaonehistory.com/2005-italian-grand-prix/",
       "https://en.wikipedia.org/wiki/2005_British_Grand_Prix"
     ],
@@ -166,7 +186,184 @@
       "https://www.fia.com/news/f1-race-directors-2014-technical-briefing",
       "https://www.autosport.com/f1/news/112707/gp-qualifying-changes-get-approval",
       "https://www.formulaonehistory.com/2013-italian-grand-prix/",
-      "https://api.jolpi.ca/ergast/f1/2013.json"
+      "https://api.jolpi.ca/ergast/f1/2013.json",
+      "https://f1motogpnews.blogspot.com/2013/05/canadian-grand-prix-weekend-schedule.html"
+    ],
+    "2010": [
+      "https://en.wikipedia.org/wiki/2010_Formula_One_World_Championship",
+      "https://en.wikipedia.org/wiki/2010_Bahrain_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Australian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Malaysian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Chinese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Turkish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_European_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Hungarian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Singapore_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Japanese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Korean_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2010_Abu_Dhabi_Grand_Prix",
+      "https://www.formulaonehistory.com/2010-bahrain-grand-prix/",
+      "https://www.formulaonehistory.com/2010-australian-grand-prix/",
+      "https://www.formulaonehistory.com/2010-malaysian-grand-prix/",
+      "https://www.formulaonehistory.com/2010-chinese-grand-prix/",
+      "https://www.formulaonehistory.com/2010-spanish-grand-prix/",
+      "https://www.formulaonehistory.com/2010-monaco-grand-prix/",
+      "https://www.formulaonehistory.com/2010-turkish-grand-prix/",
+      "https://www.formulaonehistory.com/2010-canadian-grand-prix/",
+      "https://www.formulaonehistory.com/2010-european-grand-prix/",
+      "https://www.formulaonehistory.com/2010-british-grand-prix/",
+      "https://www.formulaonehistory.com/2010-german-grand-prix/",
+      "https://www.formulaonehistory.com/2010-hungarian-grand-prix/",
+      "https://www.formulaonehistory.com/2010-belgian-grand-prix/",
+      "https://www.formulaonehistory.com/2010-italian-grand-prix/",
+      "https://www.formulaonehistory.com/2010-singapore-grand-prix/",
+      "https://www.formulaonehistory.com/2010-japanese-grand-prix/",
+      "https://www.formulaonehistory.com/2010-korean-grand-prix/",
+      "https://www.formulaonehistory.com/2010-brazilian-grand-prix/",
+      "https://www.formulaonehistory.com/2010-abu-dhabi-grand-prix/",
+      "https://argent.fia.com/web/fia-public.nsf/B113B92B22ACE29CC125768D002AF688/$FILE/1-2010%20SPORTING%20REGULATIONS%2011-12-2009.pdf",
+      "https://api.jolpi.ca/ergast/f1/2010.json"
+    ],
+    "1997": [
+      "https://en.wikipedia.org/wiki/1997_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1997_Australian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Argentine_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_San_Marino_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Hungarian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Austrian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Luxembourg_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_Japanese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1997_European_Grand_Prix",
+      "https://www.formulaonehistory.com/1997-australian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-brazilian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-argentine-grand-prix/",
+      "https://www.formulaonehistory.com/1997-san-marino-grand-prix/",
+      "https://www.formulaonehistory.com/1997-monaco-grand-prix/",
+      "https://www.formulaonehistory.com/1997-spanish-grand-prix/",
+      "https://www.formulaonehistory.com/1997-canadian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-french-grand-prix/",
+      "https://www.formulaonehistory.com/1997-british-grand-prix/",
+      "https://www.formulaonehistory.com/1997-german-grand-prix/",
+      "https://www.formulaonehistory.com/1997-hungarian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-belgian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-italian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-austrian-grand-prix/",
+      "https://www.formulaonehistory.com/1997-luxembourg-grand-prix/",
+      "https://www.formulaonehistory.com/1997-japanese-grand-prix/",
+      "https://www.formulaonehistory.com/1997-european-grand-prix/",
+      "https://en.wikipedia.org/wiki/Aut%C3%B3dromo_Oscar_y_Juan_G%C3%A1lvez",
+      "https://api.jolpi.ca/ergast/f1/1997.json"
+    ],
+    "1994": [
+      "https://en.wikipedia.org/wiki/1994_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1994_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Pacific_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_San_Marino_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Hungarian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Portuguese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_European_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Japanese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1994_Australian_Grand_Prix",
+      "https://www.formulaonehistory.com/1994-brazilian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-pacific-grand-prix/",
+      "https://www.formulaonehistory.com/1994-san-marino-grand-prix/",
+      "https://www.formulaonehistory.com/1994-monaco-grand-prix/",
+      "https://www.formulaonehistory.com/1994-spanish-grand-prix/",
+      "https://www.formulaonehistory.com/1994-canadian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-french-grand-prix/",
+      "https://www.formulaonehistory.com/1994-british-grand-prix/",
+      "https://www.formulaonehistory.com/1994-german-grand-prix/",
+      "https://www.formulaonehistory.com/1994-hungarian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-belgian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-italian-grand-prix/",
+      "https://www.formulaonehistory.com/1994-portuguese-grand-prix/",
+      "https://www.formulaonehistory.com/1994-european-grand-prix/",
+      "https://www.formulaonehistory.com/1994-japanese-grand-prix/",
+      "https://www.formulaonehistory.com/1994-australian-grand-prix/",
+      "https://api.jolpi.ca/ergast/f1/1994.json"
+    ],
+    "1979": [
+      "https://en.wikipedia.org/wiki/1979_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1979_Argentine_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_South_African_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_United_States_Grand_Prix_West",
+      "https://en.wikipedia.org/wiki/1979_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Austrian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Dutch_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1979_United_States_Grand_Prix",
+      "https://www.motorsportmagazine.com/archive/article/may-1979/90/the-united-states-grand-prix-west-3/",
+      "https://www.motorsportmagazine.com/archive/article/june-1979/33/grote-prijs-van-belgie-4/",
+      "https://www.motorsportmagazine.com/archive/article/july-1979/63/monaco-grand-prix-8/",
+      "https://www.motorsportmagazine.com/archive/article/august-1979/68/the-grand-prix-of-france/",
+      "https://www.motorsportmagazine.com/archive/article/august-1979/33/the-british-grand-prix-9/",
+      "https://www.motorsportmagazine.com/archive/article/september-1979/69/german-grand-prix-11/",
+      "https://www.motorsportmagazine.com/archive/article/september-1979/29/austrian-grand-prix-5/",
+      "https://www.motorsportmagazine.com/archive/article/october-1979/75/dutch-grand-prix-10/",
+      "https://www.motorsportmagazine.com/archive/article/october-1979/39/italian-grand-prix-5/",
+      "https://www.motorsportmagazine.com/archive/article/november-1979/73/canadian-grand-prix-10/",
+      "https://www.motorsportmagazine.com/archive/article/november-1979/39/united-states-east-grand-prix-2/",
+      "https://en.wikipedia.org/wiki/Aut%C3%B3dromo_Oscar_y_Juan_G%C3%A1lvez",
+      "https://api.jolpi.ca/ergast/f1/1979.json"
+    ],
+    "1986": [
+      "https://en.wikipedia.org/wiki/1986_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1986_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_San_Marino_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Detroit_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Hungarian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Austrian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Portuguese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Mexican_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1986_Australian_Grand_Prix",
+      "https://www.motorsportmagazine.com/archive/article/june-1986/23/after-the-rain-had-come/",
+      "https://www.motorsportmagazine.com/archive/article/june-1986/28/as-the-sun-went-down/",
+      "https://www.motorsportmagazine.com/archive/page/july-1986/39",
+      "https://www.motorsportmagazine.com/archive/article/august-1986/36/on-the-other-side/",
+      "https://www.motorsportmagazine.com/archive/article/september-1986/35/formula-one-german-grand-prix-2",
+      "https://www.formulaonehistory.com/1986-monaco-grand-prix/",
+      "https://www.racingsportscars.com/f1/race/Detroit-1986-06-22.html",
+      "https://api.jolpi.ca/ergast/f1/1986.json"
     ],
     "1967": [
       "https://en.wikipedia.org/wiki/1967_Formula_One_season",
@@ -183,7 +380,95 @@
       "https://en.wikipedia.org/wiki/1967_Mexican_Grand_Prix",
       "https://en.wikipedia.org/wiki/Circuit_de_Spa-Francorchamps",
       "https://en.wikipedia.org/wiki/N%C3%BCrburgring",
-      "https://en.wikipedia.org/wiki/Circuit_de_la_Sarthe"
+      "https://en.wikipedia.org/wiki/Circuit_de_la_Sarthe",
+      "https://www.motorsportmagazine.com/archive/article/july-1967/28/dutch-grand-prix-5/",
+      "https://www.motorsportmagazine.com/archive/article/july-1967/22/the-belgian-grand-prix-5/",
+      "https://www.motorsportmagazine.com/archive/article/august-1967/36/the-53rd-grand-prix-of-france/",
+      "https://www.motorsportmagazine.com/archive/page/august-1967/13",
+      "https://www.motorsportmagazine.com/archive/article/september-1967/14/german-grand-prix-5/",
+      "https://www.motorsportmagazine.com/archive/article/november-1967/42/united-states-gp/",
+      "https://www.motorsportmagazine.com/archive/article/december-1967/34/sixth-grand-prix-of-mexico/",
+      "https://www.formulaonehistory.com/1967-german-grand-prix/"
+    ],
+    "1962": [
+      "https://en.wikipedia.org/wiki/1962_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1962_Dutch_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_United_States_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1962_South_African_Grand_Prix",
+      "https://en.wikipedia.org/wiki/Circuit_de_Spa-Francorchamps",
+      "https://www.motorsportmagazine.com/archive/article/august-1962/54/48th-french-grand-prix/",
+      "https://www.motorsportmagazine.com/archive/article/september-1962/51/xxiv-german-grand-prix/",
+      "https://www.formulaonehistory.com/1962-italian-grand-prix/",
+      "https://www.formulaonehistory.com/1962-south-african-grand-prix/",
+      "https://api.jolpi.ca/ergast/f1/1962.json"
+    ],
+    "1970": [
+      "https://en.wikipedia.org/wiki/1970_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1970_South_African_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Dutch_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Austrian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Canadian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_United_States_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1970_Mexican_Grand_Prix",
+      "https://en.wikipedia.org/wiki/Circuit_de_Charade",
+      "https://en.wikipedia.org/wiki/Hockenheimring",
+      "https://en.wikipedia.org/wiki/Brands_Hatch",
+      "https://www.motorsportmagazine.com/archive/article/august-1970/44/dutch-grand-prix-8/",
+      "https://www.racingsportscars.com/f1/race/Zandvoort-1970-06-21.html",
+      "https://www.racingsportscars.com/f1/race/Hockenheim-1970-08-02.html",
+      "https://www.racingsportscars.com/f1/race/Watkins_Glen-1970-10-04.html",
+      "https://www.formulaonehistory.com/1970-south-african-grand-prix/",
+      "https://www.formulaonehistory.com/1970-monaco-grand-prix/",
+      "https://www.formulaonehistory.com/1970-belgian-grand-prix/",
+      "https://www.formulaonehistory.com/1970-french-grand-prix/",
+      "https://www.formulaonehistory.com/1970-british-grand-prix/",
+      "https://www.formulaonehistory.com/1970-austrian-grand-prix/",
+      "https://www.formulaonehistory.com/1970-italian-grand-prix/",
+      "https://www.formulaonehistory.com/1970-canadian-grand-prix/",
+      "https://www.formulaonehistory.com/1970-mexican-grand-prix/",
+      "https://api.jolpi.ca/ergast/f1/1970.json"
+    ],
+    "1975": [
+      "https://en.wikipedia.org/wiki/1975_Formula_One_season",
+      "https://en.wikipedia.org/wiki/1975_Argentine_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Brazilian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_South_African_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Spanish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Monaco_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Belgian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Swedish_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Dutch_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_French_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_British_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Austrian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_Italian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1975_United_States_Grand_Prix",
+      "https://en.wikipedia.org/wiki/Aut%C3%B3dromo_Oscar_y_Juan_G%C3%A1lvez",
+      "https://en.wikipedia.org/wiki/Interlagos_Circuit",
+      "https://www.motorsportmagazine.com/archive/article/october-1975/37/reflections-in-the-austrian-rain/",
+      "https://www.racingsportscars.com/f1/race/Kyalami-1975-03-01.html",
+      "https://www.formulaonehistory.com/1975-spanish-grand-prix/",
+      "https://www.formulaonehistory.com/1975-swedish-grand-prix/",
+      "https://www.formulaonehistory.com/1975-dutch-grand-prix/",
+      "https://www.formulaonehistory.com/1975-french-grand-prix/",
+      "https://www.formulaonehistory.com/1975-british-grand-prix/",
+      "https://www.formulaonehistory.com/1975-german-grand-prix/",
+      "https://www.formulaonehistory.com/1975-italian-grand-prix/",
+      "https://api.jolpi.ca/ergast/f1/1975.json"
     ]
   },
   "sanctions": {
@@ -192,10 +477,11 @@
       "Jump start: a minute added before 1991 (Andretti 1978, Pironi 1980, Berger 1990); a 10 s stop-and-go from 1991 (Prost, Monaco 1993; 1995); from 2002 a drive-through or a 10 s stop-and-go (Malaysia 2002); from 2020 5 s, 10 s or a drive-through by the size of the jump (RaceFans, 11 November 2019; Autosport 2025, Piastri at Baku). Where the stewards' line falls between the light and the heavy sanction is Pit Box's, `jump_heavy_m`, never sourced: 5 m of lead.",
       "A place gained off the track is a fault apart from the excursions it is one of: to give back within the lap, else, where excursions are counted, 5 s from 2016 and 10 s from 2024 (The Race, 2024: the 10-second penalty replaces the five-second one for going off track and gaining a lasting advantage; Hamilton, Mexico 2025, 10 s). Before 2016, the jump start's sanction.",
       "A pass under the safety car: a 10 s stop-and-go to 2001, as every penalty to serve then, a drive-through after; once a neutralisation, however many cars passed.",
-      "A penalty called too late to be served (the last laps, or after the flag): 20 s for a drive-through, 30 s for a 10 s stop-and-go (rtrsports.com, the FIA rules of recent F1), in the FIA sporting regulations from 2014 (a race's last three laps) and from 2010 to 2012 (its last five; article 16.3), 25 s for either in 2008 (article 54) and in the edition of August 2009 (article 16.3). The other seasons keep today's, `late_penalty` listed as unsourced.",
-      "Pit lane, in the race: a 10 s stop-and-go from 1994 (Comas, Canada 1994), a drive-through from 2002, by the excess from 2014 (the 2025 scale). In practice and qualifying a fine: its amount sourced from 2014 only (100 euros per km/h, 1,000 at the most).",
+      "A penalty called too late to be served (the last laps, or after the flag): 20 s for a drive-through, 30 s for a 10 s stop-and-go (rtrsports.com, the FIA rules of recent F1), in the FIA sporting regulations from 2014 (a race's last three laps) and from 2010 to 2013 (its last five; article 16.3), 25 s for either in 2008 (article 54) and in the edition of August 2009 (article 16.3). The other seasons keep today's, `late_penalty` listed as unsourced.",
+      "Pit lane, in the race: a 10 s stop-and-go from 1994 (Comas, Canada 1994), a drive-through from 2002, by the excess from 2014 (the 2025 scale). In practice and qualifying a fine: its amount only where the FIA sporting regulations read give it: 250 US dollars per km/h, no ceiling, in 2008, 200 euros per km/h, no ceiling, from 2009 (the edition of 24 July, whose article is the one of 2010) to 2013 (article 30.12), 100 per km/h and 1,000 at the most from 2014.",
       "Track limits counted in the race from 2016 only; before, only the qualifying lap is lost.",
       "The black flag for a penalty unserved (`black_flag_laps`): three laps to serve it. FIA sporting regulations: \"no more than three complete laps\" in 2008 (article 55b) and in the edition of August 2009; since 2010 (16.4b, 38.4b in 2020, B1.9 in 2026) the line crossed on the track no more than twice, so a fault at the third crossing. From 1998: three laps of the notice (Schumacher, Silverstone 1998, grandprix.com); the regulations before 2008 not read. 1991-1997 keep it, unsourced. Before 1991, no penalty was served in the race: 0, the black flag at once, unsourced.",
+      "Laps that do not count towards those three (`black_flag_laps_excluded`), in the FIA sporting regulations read: \"any laps carried out behind the Safety Car will be added to the three lap maximum\" in 2008 (55b) and 2009 (16.4b); from 2010 the times the driver crosses the line behind the safety car are added to the maximum (2010, 2011, 2012, 2013, 2014 and 2015, 16.4b), and those under the virtual safety car too from 2016 (2016, 2017, 2020, 2021, 2022, 2025, 2026), not yet in 2015, its first year. The seasons between two read keep the wording of both. Before 2008, none read: every lap counts. The same articles forbid serving a penalty then: \"unless the driver was already in the pit entry for the purpose of serving his penalty, he may not carry out the penalty after the safety car has been deployed\" (2008 to 2015), or under the virtual one (from 2016): one field says both.",
       "Exception: the pit lane limit arrives at Monaco 1994, the fourth round; none before."
     ],
     "periods": [
@@ -203,13 +489,13 @@
       { "from": 1991, "to": 1997, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "safety_car_stop_and_go": true, "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["late_penalty", "black_flag"] },
       { "from": 1998, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "safety_car_stop_and_go": true, "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["late_penalty"] },
       { "from": 2002, "to": 2007, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["late_penalty"] },
-      { "from": 2008, "to": 2009, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "black_flag_laps": 3, "late_penalty": { "drive_through": 25, "stop_and_go": 25 }, "track_limits_counted": false },
-      { "from": 2010, "to": 2012, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "black_flag_laps": 3, "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": false },
-      { "from": 2013, "to": 2013, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "black_flag_laps": 3, "track_limits_counted": false, "unsourced": ["late_penalty"] },
-      { "from": 2014, "to": 2015, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": false },
-      { "from": 2016, "to": 2019, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
-      { "from": 2020, "to": 2023, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
-      { "from": 2024, "to": 9999, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": true, "track_gain_seconds": 10, "unsourced": ["track_limits"] }
+      { "from": 2008, "to": 2008, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": { "per_kmh": 250, "dollars": true }, "black_flag_laps": 3, "black_flag_laps_excluded": "safety_car", "late_penalty": { "drive_through": 25, "stop_and_go": 25 }, "track_limits_counted": false },
+      { "from": 2009, "to": 2009, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": { "per_kmh": 200 }, "black_flag_laps": 3, "black_flag_laps_excluded": "safety_car", "late_penalty": { "drive_through": 25, "stop_and_go": 25 }, "track_limits_counted": false },
+      { "from": 2010, "to": 2013, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": { "per_kmh": 200 }, "black_flag_laps": 3, "black_flag_laps_excluded": "safety_car", "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": false },
+      { "from": 2014, "to": 2015, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "black_flag_laps_excluded": "safety_car", "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": false },
+      { "from": 2016, "to": 2019, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "black_flag_laps_excluded": "safety_car_or_virtual", "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
+      { "from": 2020, "to": 2023, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "black_flag_laps_excluded": "safety_car_or_virtual", "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },
+      { "from": 2024, "to": 9999, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "black_flag_laps": 3, "black_flag_laps_excluded": "safety_car_or_virtual", "late_penalty": { "drive_through": 20, "stop_and_go": 30 }, "track_limits_counted": true, "track_gain_seconds": 10, "unsourced": ["track_limits"] }
     ],
     "exceptions": [
       { "season": 1994, "pit_lane_from_round": 4 }
@@ -744,7 +1030,74 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "suggested_cars": [
+        { "name": "Lotus 25", "ids": ["ks_lotus_25"], "url": "" }
+      ],
+      "real": {
+        "weekend": [],
+        "calendar": [
+          {
+            "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
+            "date": "1962-05-20",
+            "race_km": 335
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1962-06-03",
+            "race_km": 315
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "layout": "Old",
+            "date": "1962-06-17",
+            "race_km": 451
+          },
+          {
+            "track": "Rouen-Les-Essarts",
+            "name": "French Grand Prix",
+            "date": "1962-07-08",
+            "race_km": 353,
+            "race_start": 15.25
+          },
+          {
+            "track": "Aintree Motor Racing Circuit",
+            "name": "British Grand Prix",
+            "date": "1962-07-21",
+            "race_km": 362
+          },
+          {
+            "track": "Nordschleife",
+            "name": "German Grand Prix",
+            "date": "1962-08-05",
+            "race_km": 342,
+            "race_start": 14
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1962-09-16",
+            "race_km": 495,
+            "race_start": 15
+          },
+          {
+            "track": "Watkins Glen International",
+            "name": "United States Grand Prix",
+            "date": "1962-10-07",
+            "race_km": 378
+          },
+          {
+            "track": "Prince George Circuit",
+            "name": "South African Grand Prix",
+            "date": "1962-12-29",
+            "race_km": 321,
+            "race_start": 15
+          }
+        ]
+      }
     },
     {
       "year": 1963,
@@ -954,6 +1307,10 @@
       },
       "unjudged": [],
       "has_note": false,
+      "suggested_cars": [
+        { "name": "Ferrari 312/67", "ids": ["ks_ferrari_312_67"], "url": "" },
+        { "name": "Lotus 49", "ids": ["lotus_49"], "url": "" }
+      ],
       "real": {
         "weekend": [],
         "calendar": [
@@ -973,33 +1330,38 @@
             "track": "Circuit Zandvoort",
             "name": "Dutch Grand Prix",
             "date": "1967-06-04",
-            "race_km": 383
+            "race_km": 383,
+            "race_start": 14.5
           },
           {
             "track": "Circuit de Spa-Francorchamps",
             "name": "Belgian Grand Prix",
             "layout": "Old",
             "date": "1967-06-18",
-            "race_km": 395
+            "race_km": 395,
+            "race_start": 15.5
           },
           {
             "track": "Circuit de la Sarthe",
             "name": "French Grand Prix",
             "layout": "Bugatti",
             "date": "1967-07-02",
-            "race_km": 354
+            "race_km": 354,
+            "race_start": 14
           },
           {
             "track": "Silverstone Circuit",
             "name": "British Grand Prix",
             "date": "1967-07-15",
-            "race_km": 377
+            "race_km": 377,
+            "race_start": 15
           },
           {
             "track": "Nordschleife",
             "name": "German Grand Prix",
             "date": "1967-08-06",
-            "race_km": 343
+            "race_km": 343,
+            "race_start": 14
           },
           {
             "track": "Mosport International Raceway",
@@ -1017,13 +1379,15 @@
             "track": "Watkins Glen International",
             "name": "United States Grand Prix",
             "date": "1967-10-01",
-            "race_km": 408
+            "race_km": 408,
+            "race_start": 14
           },
           {
             "track": "Ciudad Deportiva Magdalena Mixhuca",
             "name": "Mexican Grand Prix",
             "date": "1967-10-22",
-            "race_km": 325
+            "race_km": 325,
+            "race_start": 14.5
           }
         ]
       }
@@ -1173,7 +1537,112 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "suggested_cars": [
+        { "name": "Lotus 72D", "ids": ["ks_lotus_72d"], "url": "" }
+      ],
+      "real": {
+        "weekend": [],
+        "calendar": [
+          {
+            "track": "Kyalami Grand Prix Circuit",
+            "name": "South African Grand Prix",
+            "date": "1970-03-07",
+            "race_km": 328,
+            "race_start": 15
+          },
+          {
+            "track": "Circuito del Jarama",
+            "name": "Spanish Grand Prix",
+            "date": "1970-04-19",
+            "race_km": 306
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1970-05-10",
+            "race_km": 252,
+            "race_start": 15
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "layout": "Old",
+            "date": "1970-06-07",
+            "race_km": 395,
+            "race_start": 13
+          },
+          {
+            "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
+            "date": "1970-06-21",
+            "race_km": 335,
+            "race_start": 13,
+            "race_start_unconfirmed": true
+          },
+          {
+            "track": "Circuit de Charade",
+            "name": "French Grand Prix",
+            "layout": "Old",
+            "date": "1970-07-05",
+            "race_km": 306,
+            "race_start": 15
+          },
+          {
+            "track": "Brands Hatch",
+            "name": "British Grand Prix",
+            "layout": "Grand Prix",
+            "date": "1970-07-18",
+            "race_km": 341,
+            "race_start": 14.5
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1970-08-02",
+            "race_km": 340,
+            "race_start": 13,
+            "race_start_unconfirmed": true
+          },
+          {
+            "track": "Österreichring",
+            "name": "Austrian Grand Prix",
+            "date": "1970-08-16",
+            "race_km": 355,
+            "race_start": 15
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1970-09-06",
+            "race_km": 391,
+            "race_start": 15.5
+          },
+          {
+            "track": "Circuit Mont-Tremblant",
+            "name": "Canadian Grand Prix",
+            "date": "1970-09-20",
+            "race_km": 384,
+            "race_start": 14
+          },
+          {
+            "track": "Watkins Glen International",
+            "name": "United States Grand Prix",
+            "date": "1970-10-04",
+            "race_km": 408,
+            "race_start": 14,
+            "race_start_unconfirmed": true
+          },
+          {
+            "track": "Ciudad Deportiva Magdalena Mixhuca",
+            "name": "Mexican Grand Prix",
+            "date": "1970-10-25",
+            "race_km": 325,
+            "race_start": 14.5
+          }
+        ]
+      }
     },
     {
       "year": 1971,
@@ -1418,7 +1887,111 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "has_note": true
+      "has_note": true,
+      "suggested_cars": [
+        { "name": "Ferrari 312T", "ids": ["ferrari_312t"], "url": "" }
+      ],
+      "real": {
+        "weekend": [],
+        "calendar": [
+          {
+            "track": "Autódromo de Buenos Aires",
+            "name": "Argentine Grand Prix",
+            "layout": "15",
+            "date": "1975-01-12",
+            "race_km": 316
+          },
+          {
+            "track": "Interlagos Circuit",
+            "name": "Brazilian Grand Prix",
+            "layout": "Old",
+            "date": "1975-01-26",
+            "race_km": 318
+          },
+          {
+            "track": "Kyalami Grand Prix Circuit",
+            "name": "South African Grand Prix",
+            "date": "1975-03-01",
+            "race_km": 320,
+            "race_start": 14,
+            "race_start_unconfirmed": true
+          },
+          {
+            "track": "Montjuïc Circuit",
+            "name": "Spanish Grand Prix",
+            "date": "1975-04-27",
+            "race_km": 284,
+            "race_start": 12.5
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1975-05-11",
+            "race_km": 256
+          },
+          {
+            "track": "Circuit Zolder",
+            "name": "Belgian Grand Prix",
+            "date": "1975-05-25",
+            "race_km": 298
+          },
+          {
+            "track": "Scandinavian Raceway",
+            "name": "Swedish Grand Prix",
+            "date": "1975-06-08",
+            "race_km": 321,
+            "race_start": 13.5
+          },
+          {
+            "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
+            "date": "1975-06-22",
+            "race_km": 317,
+            "race_start": 14.25
+          },
+          {
+            "track": "Circuit Paul Ricard",
+            "name": "French Grand Prix",
+            "date": "1975-07-06",
+            "race_km": 314,
+            "race_start": 14.5
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "1975-07-19",
+            "race_km": 316,
+            "race_start": 14
+          },
+          {
+            "track": "Nordschleife",
+            "name": "German Grand Prix",
+            "date": "1975-08-03",
+            "race_km": 320,
+            "race_start": 13.5
+          },
+          {
+            "track": "Österreichring",
+            "name": "Austrian Grand Prix",
+            "date": "1975-08-17",
+            "race_km": 319,
+            "race_start": 15
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1975-09-07",
+            "race_km": 301,
+            "race_start": 15.5
+          },
+          {
+            "track": "Watkins Glen International",
+            "name": "United States Grand Prix",
+            "date": "1975-10-05",
+            "race_km": 321
+          }
+        ]
+      }
     },
     {
       "year": 1976,
@@ -1614,7 +2187,119 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "has_note": true
+      "has_note": true,
+      "suggested_cars": [
+        { "name": "RSS Formula 1979", "ids": ["rss_formula_79"], "url": "" }
+      ],
+      "real": {
+        "weekend": [],
+        "calendar": [
+          {
+            "track": "Autódromo de Buenos Aires",
+            "name": "Argentine Grand Prix",
+            "layout": "15",
+            "date": "1979-01-21",
+            "race_km": 316
+          },
+          {
+            "track": "Interlagos Circuit",
+            "name": "Brazilian Grand Prix",
+            "layout": "Old",
+            "date": "1979-02-04",
+            "race_km": 318
+          },
+          {
+            "track": "Kyalami Grand Prix Circuit",
+            "name": "South African Grand Prix",
+            "date": "1979-03-03",
+            "race_km": 320
+          },
+          {
+            "track": "Long Beach Street Circuit",
+            "name": "United States Grand Prix West",
+            "date": "1979-04-08",
+            "race_km": 260,
+            "race_start": 13
+          },
+          {
+            "track": "Circuito del Jarama",
+            "name": "Spanish Grand Prix",
+            "date": "1979-04-29",
+            "race_km": 255
+          },
+          {
+            "track": "Circuit Zolder",
+            "name": "Belgian Grand Prix",
+            "date": "1979-05-13",
+            "race_km": 298,
+            "race_start": 15
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1979-05-27",
+            "race_km": 252,
+            "race_start": 15.5
+          },
+          {
+            "track": "Dijon-Prenois",
+            "name": "French Grand Prix",
+            "date": "1979-07-01",
+            "race_km": 304,
+            "race_start": 14
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "1979-07-14",
+            "race_km": 321,
+            "race_start": 15
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1979-07-29",
+            "race_km": 306,
+            "race_start": 14
+          },
+          {
+            "track": "Österreichring",
+            "name": "Austrian Grand Prix",
+            "date": "1979-08-12",
+            "race_km": 321,
+            "race_start": 13.5
+          },
+          {
+            "track": "Circuit Zandvoort",
+            "name": "Dutch Grand Prix",
+            "date": "1979-08-26",
+            "race_km": 317,
+            "race_start": 15
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1979-09-09",
+            "race_km": 290,
+            "race_start": 15.5
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "1979-09-30",
+            "race_km": 324,
+            "race_start": 14.3333
+          },
+          {
+            "track": "Watkins Glen International",
+            "name": "United States Grand Prix",
+            "date": "1979-10-07",
+            "race_km": 321,
+            "race_start": 14.0333
+          }
+        ]
+      }
     },
     {
       "year": 1980,
@@ -1900,10 +2585,123 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": false
+        "pit_lane_speed": false,
+        "fuel_allocation": true
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": true,
+      "fuel": [
+        { "per_race": 195 }
+      ],
+      "suggested_cars": [
+        { "name": "Lotus 98T", "ids": ["lotus_98t"], "url": "" }
+      ],
+      "real": {
+        "weekend": [],
+        "calendar": [
+          {
+            "track": "Autódromo de Jacarepaguá",
+            "name": "Brazilian Grand Prix",
+            "date": "1986-03-23",
+            "race_km": 307
+          },
+          {
+            "track": "Circuito de Jerez",
+            "name": "Spanish Grand Prix",
+            "date": "1986-04-13",
+            "race_km": 304
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
+            "date": "1986-04-27",
+            "race_km": 302
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1986-05-11",
+            "race_km": 260,
+            "race_start": 15.5
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "date": "1986-05-25",
+            "race_km": 298
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "1986-06-15",
+            "race_km": 304
+          },
+          {
+            "track": "Detroit Street Circuit",
+            "name": "Detroit Grand Prix",
+            "date": "1986-06-22",
+            "race_km": 260,
+            "race_start": 15,
+            "race_start_unconfirmed": true
+          },
+          {
+            "track": "Circuit Paul Ricard",
+            "name": "French Grand Prix",
+            "date": "1986-07-06",
+            "race_km": 305
+          },
+          {
+            "track": "Brands Hatch",
+            "name": "British Grand Prix",
+            "layout": "Grand Prix",
+            "date": "1986-07-13",
+            "race_km": 315
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1986-07-27",
+            "race_km": 299
+          },
+          {
+            "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
+            "date": "1986-08-10",
+            "race_km": 305
+          },
+          {
+            "track": "Österreichring",
+            "name": "Austrian Grand Prix",
+            "date": "1986-08-17",
+            "race_km": 309
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1986-09-07",
+            "race_km": 296
+          },
+          {
+            "track": "Autódromo do Estoril",
+            "name": "Portuguese Grand Prix",
+            "date": "1986-09-21",
+            "race_km": 305
+          },
+          {
+            "track": "Autódromo Hermanos Rodríguez",
+            "name": "Mexican Grand Prix",
+            "date": "1986-10-12",
+            "race_km": 301
+          },
+          {
+            "track": "Adelaide Street Circuit",
+            "name": "Australian Grand Prix",
+            "date": "1986-10-26",
+            "race_km": 310
+          }
+        ]
+      }
     },
     {
       "year": 1987,
@@ -2135,6 +2933,7 @@
           {
             "track": "Hockenheimring",
             "name": "German Grand Prix",
+            "layout": "Old",
             "date": "1990-07-29",
             "race_start": 14
           },
@@ -2222,9 +3021,9 @@
       "has_note": false,
       "real": {
         "weekend": [
-          { "kind": "practice", "day": -2 },
+          { "kind": "practice", "day": -2, "start": 10 },
           { "kind": "qualifying", "minutes": 60, "day": -2, "start": 13 },
-          { "kind": "practice", "day": -1 },
+          { "kind": "practice", "day": -1, "start": 10 },
           { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
           { "kind": "race", "km": [305, 305], "day": 0 }
         ],
@@ -2255,9 +3054,9 @@
             "name": "Monaco Grand Prix",
             "date": "1991-05-12",
             "weekend": [
-              { "kind": "practice", "day": -3 },
+              { "kind": "practice", "day": -3, "start": 10 },
               { "kind": "qualifying", "day": -3, "start": 13 },
-              { "kind": "practice", "day": -1 },
+              { "kind": "practice", "day": -1, "start": 10 },
               { "kind": "qualifying", "day": -1, "start": 13 },
               { "kind": "race", "day": 0, "start": 15.5 }
             ]
@@ -2288,6 +3087,7 @@
           {
             "track": "Hockenheimring",
             "name": "German Grand Prix",
+            "layout": "Old",
             "date": "1991-07-28",
             "race_start": 14
           },
@@ -2449,7 +3249,119 @@
         "safety_car": true
       },
       "unjudged": [],
-      "has_note": true
+      "has_note": true,
+      "real": {
+        "weekend": [
+          { "kind": "practice", "day": -2 },
+          { "kind": "qualifying", "minutes": 60, "day": -2, "start": 13 },
+          { "kind": "practice", "day": -1 },
+          { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
+        ],
+        "calendar": [
+          {
+            "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
+            "date": "1994-03-27"
+          },
+          {
+            "track": "TI Circuit Aida",
+            "name": "Pacific Grand Prix",
+            "date": "1994-04-17"
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
+            "date": "1994-05-01",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1994-05-15",
+            "race_km": 260,
+            "weekend": [
+                { "kind": "practice", "day": -3 },
+                { "kind": "qualifying", "day": -3, "start": 13 },
+                { "kind": "practice", "day": -1 },
+                { "kind": "qualifying", "day": -1, "start": 13 },
+                { "kind": "race", "day": 0, "start": 15.5 }
+            ]
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
+            "date": "1994-05-29",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "1994-06-12",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
+            "date": "1994-07-03",
+            "race_start": 14
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "1994-07-10",
+            "race_km": 303,
+            "race_start": 14
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1994-07-31",
+            "race_start": 14
+          },
+          {
+            "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
+            "date": "1994-08-14",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "date": "1994-08-28",
+            "race_start": 14
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1994-09-11",
+            "race_start": 15
+          },
+          {
+            "track": "Autódromo do Estoril",
+            "name": "Portuguese Grand Prix",
+            "date": "1994-09-25",
+            "race_km": 310
+          },
+          {
+            "track": "Circuito de Jerez",
+            "name": "European Grand Prix",
+            "date": "1994-10-16",
+            "race_start": 14
+          },
+          {
+            "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
+            "date": "1994-11-06"
+          },
+          {
+            "track": "Adelaide Street Circuit",
+            "name": "Australian Grand Prix",
+            "date": "1994-11-13"
+          }
+        ]
+      }
     },
     {
       "year": 1995,
@@ -2566,7 +3478,131 @@
         "safety_car": true
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "real": {
+        "weekend": [
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 11 },
+          { "kind": "practice", "minutes": 60, "day": -2, "start": 13 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 9 },
+          { "kind": "practice", "minutes": 45, "day": -1, "start": 10.25 },
+          { "kind": "qualifying", "minutes": 60, "day": -1, "start": 13 },
+          { "kind": "race", "km": [305, 305], "day": 0 }
+        ],
+        "calendar": [
+          {
+            "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
+            "date": "1997-03-09",
+            "race_start": 14
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
+            "date": "1997-03-30",
+            "race_start": 13
+          },
+          {
+            "track": "Autódromo de Buenos Aires",
+            "name": "Argentine Grand Prix",
+            "layout": "6",
+            "date": "1997-04-13",
+            "race_start": 13
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "name": "San Marino Grand Prix",
+            "date": "1997-04-27",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "1997-05-11",
+            "race_km": 262,
+            "weekend": [
+                { "kind": "practice", "day": -3, "start": 11 },
+                { "kind": "practice", "day": -3, "start": 13 },
+                { "kind": "practice", "day": -1, "start": 9 },
+                { "kind": "practice", "day": -1, "start": 10.25 },
+                { "kind": "qualifying", "day": -1, "start": 13 },
+                { "kind": "race", "day": 0, "start": 14.5 }
+            ]
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
+            "date": "1997-05-25",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "1997-06-15",
+            "race_start": 13
+          },
+          {
+            "track": "Circuit de Nevers Magny-Cours",
+            "name": "French Grand Prix",
+            "date": "1997-06-29",
+            "race_start": 14
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "1997-07-13",
+            "race_start": 14
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "layout": "Old",
+            "date": "1997-07-27",
+            "race_start": 14
+          },
+          {
+            "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
+            "date": "1997-08-10",
+            "race_start": 14
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "date": "1997-08-24",
+            "race_start": 14
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "1997-09-07",
+            "race_start": 14
+          },
+          {
+            "track": "A1-Ring",
+            "name": "Austrian Grand Prix",
+            "date": "1997-09-21",
+            "race_start": 14
+          },
+          {
+            "track": "Nürburgring",
+            "name": "Luxembourg Grand Prix",
+            "date": "1997-09-28",
+            "race_start": 14
+          },
+          {
+            "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
+            "date": "1997-10-12",
+            "race_start": 13
+          },
+          {
+            "track": "Circuito de Jerez",
+            "name": "European Grand Prix",
+            "date": "1997-10-26",
+            "race_start": 14
+          }
+        ]
+      }
     },
     {
       "year": 1998,
@@ -2911,7 +3947,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_one_lap",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -2929,9 +3965,8 @@
         "pit_lane_speed": true,
         "safety_car": true
       },
-      "unjudged": [
-        "single_lap_qualifying"
-      ],
+      "unjudged": [],
+      "one_lap": { "order": "standings", "race_fuel": true },
       "has_note": true
     },
     {
@@ -2954,7 +3989,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_one_lap",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -2972,17 +4007,17 @@
         "pit_lane_speed": true,
         "safety_car": true
       },
-      "unjudged": [
-        "single_lap_qualifying"
-      ],
-      "has_note": false,
+      "unjudged": [],
+      "one_lap": { "order": "previous_race", "race_fuel": true },
+      "has_note": true,
       "real": {
         "weekend": [
           { "kind": "practice", "minutes": 60, "day": -2, "start": 11 },
           { "kind": "practice", "minutes": 60, "day": -2, "start": 14 },
           { "kind": "practice", "minutes": 45, "day": -1, "start": 10 },
           { "kind": "practice", "minutes": 45, "day": -1, "start": 11.25 },
-          { "kind": "qualifying", "day": -1, "start": 14 },
+          { "kind": "one_lap_qualifying", "day": -1, "start": 14 },
+          { "kind": "one_lap_qualifying", "day": -1 },
           { "kind": "race", "km": [305, 305], "day": 0 }
         ],
         "field": {
@@ -3030,7 +4065,8 @@
               { "kind": "practice", "day": -3, "start": 14 },
               { "kind": "practice", "day": -1, "start": 10 },
               { "kind": "practice", "day": -1, "start": 11.25 },
-              { "kind": "qualifying", "day": -1, "start": 14 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 14 },
+              { "kind": "one_lap_qualifying", "day": -1 },
               { "kind": "race", "day": 0, "start": 14 }
             ]
           },
@@ -3049,7 +4085,8 @@
               { "kind": "practice", "day": -2, "start": 14 },
               { "kind": "practice", "day": -1, "start": 9 },
               { "kind": "practice", "day": -1, "start": 10.25 },
-              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": -1 },
               { "kind": "race", "day": 0, "start": 12.5 }
             ]
           },
@@ -3062,7 +4099,8 @@
               { "kind": "practice", "day": -2, "start": 14 },
               { "kind": "practice", "day": -1, "start": 9 },
               { "kind": "practice", "day": -1, "start": 10.25 },
-              { "kind": "qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": -1 },
               { "kind": "race", "day": 0, "start": 12 }
             ]
           },
@@ -3143,7 +4181,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_one_lap_single",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -3161,9 +4199,8 @@
         "pit_lane_speed": true,
         "safety_car": true
       },
-      "unjudged": [
-        "single_lap_qualifying"
-      ],
+      "unjudged": [],
+      "one_lap": { "order": "reversed_previous_race", "race_fuel": true },
       "has_note": true,
       "real": {
         "weekend": [
@@ -3171,7 +4208,7 @@
           { "kind": "practice", "minutes": 60, "day": -2, "start": 14 },
           { "kind": "practice", "minutes": 45, "day": -1, "start": 9 },
           { "kind": "practice", "minutes": 45, "day": -1, "start": 10.25 },
-          { "kind": "qualifying", "day": -1, "start": 13 },
+          { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
           { "kind": "race", "km": [305, 305], "day": 0 }
         ],
         "field": {
@@ -3184,31 +4221,76 @@
             "track": "Albert Park Circuit",
             "name": "Australian Grand Prix",
             "date": "2005-03-06",
-            "race_start": 14
+            "race_start": 14,
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": 0, "start": 10 },
+              { "kind": "race", "day": 0, "grid": { "type": "average_of_qualifying" } }
+            ]
           },
           {
             "track": "Sepang International Circuit",
             "name": "Malaysian Grand Prix",
             "date": "2005-03-20",
-            "race_start": 15
+            "race_start": 15,
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": 0, "start": 10 },
+              { "kind": "race", "day": 0, "grid": { "type": "average_of_qualifying" } }
+            ]
           },
           {
             "track": "Bahrain International Circuit",
             "name": "Bahrain Grand Prix",
             "date": "2005-04-03",
-            "race_start": 14.5
+            "race_start": 14.5,
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": 0, "start": 10 },
+              { "kind": "race", "day": 0, "grid": { "type": "average_of_qualifying" } }
+            ]
           },
           {
             "track": "Autodromo Enzo e Dino Ferrari",
             "name": "San Marino Grand Prix",
             "date": "2005-04-24",
-            "race_start": 14
+            "race_start": 14,
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": 0, "start": 10 },
+              { "kind": "race", "day": 0, "grid": { "type": "average_of_qualifying" } }
+            ]
           },
           {
             "track": "Circuit de Barcelona-Catalunya",
             "name": "Spanish Grand Prix",
             "date": "2005-05-08",
-            "race_start": 14
+            "race_start": 14,
+            "weekend": [
+              { "kind": "practice", "day": -2, "start": 11 },
+              { "kind": "practice", "day": -2, "start": 14 },
+              { "kind": "practice", "day": -1, "start": 9 },
+              { "kind": "practice", "day": -1, "start": 10.25 },
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": 0, "start": 10 },
+              { "kind": "race", "day": 0, "grid": { "type": "average_of_qualifying" } }
+            ]
           },
           {
             "track": "Circuit de Monaco",
@@ -3219,8 +4301,9 @@
               { "kind": "practice", "day": -3, "start": 14 },
               { "kind": "practice", "day": -1, "start": 9 },
               { "kind": "practice", "day": -1, "start": 10.25 },
-              { "kind": "qualifying", "day": -1, "start": 13 },
-              { "kind": "race", "day": 0, "start": 14 }
+              { "kind": "one_lap_qualifying", "day": -1, "start": 13 },
+              { "kind": "one_lap_qualifying", "day": 0, "start": 10 },
+              { "kind": "race", "day": 0, "start": 14, "grid": { "type": "average_of_qualifying" } }
             ]
           },
           {
@@ -3520,7 +4603,291 @@
         "safety_car": true
       },
       "unjudged": [],
-      "has_note": true
+      "has_note": true,
+      "suggested_cars": [
+        { "name": "RSS Formula 2010", "ids": ["rss_formula_2010"], "url": "" }
+      ],
+      "real": {
+        "weekend": [
+          { "kind": "practice", "minutes": 90 },
+          { "kind": "practice", "minutes": 90 },
+          { "kind": "practice", "minutes": 60 },
+          { "kind": "qualifying", "minutes": 20 },
+          { "kind": "qualifying", "minutes": 15 },
+          { "kind": "qualifying", "minutes": 10 },
+          { "kind": "race", "km": [305, 305] }
+        ],
+        "calendar": [
+          {
+            "track": "Bahrain International Circuit",
+            "name": "Bahrain Grand Prix",
+            "layout": "Endurance",
+            "date": "2010-03-14",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 15 }
+            ]
+          },
+          {
+            "track": "Albert Park Circuit",
+            "name": "Australian Grand Prix",
+            "date": "2010-03-28",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 12.5 },
+                { "kind": "practice", "day": -2, "start": 16.5 },
+                { "kind": "practice", "day": -1, "start": 14 },
+                { "kind": "qualifying", "day": -1, "start": 17 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 17 }
+            ]
+          },
+          {
+            "track": "Sepang International Circuit",
+            "name": "Malaysian Grand Prix",
+            "date": "2010-04-04",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 14 },
+                { "kind": "qualifying", "day": -1, "start": 16 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 16 }
+            ]
+          },
+          {
+            "track": "Shanghai International Circuit",
+            "name": "Chinese Grand Prix",
+            "date": "2010-04-18",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 15 }
+            ]
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "name": "Spanish Grand Prix",
+            "date": "2010-05-09",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Circuit de Monaco",
+            "name": "Monaco Grand Prix",
+            "date": "2010-05-16",
+            "race_km": 260,
+            "weekend": [
+                { "kind": "practice", "day": -3, "start": 10 },
+                { "kind": "practice", "day": -3, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Istanbul Park",
+            "name": "Turkish Grand Prix",
+            "date": "2010-05-30",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 15 }
+            ]
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "name": "Canadian Grand Prix",
+            "date": "2010-06-13",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 10 },
+                { "kind": "qualifying", "day": -1, "start": 13 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 12 }
+            ]
+          },
+          {
+            "track": "Valencia Street Circuit",
+            "name": "European Grand Prix",
+            "date": "2010-06-27",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Silverstone Circuit",
+            "name": "British Grand Prix",
+            "date": "2010-07-11",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 10 },
+                { "kind": "qualifying", "day": -1, "start": 13 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 13 }
+            ]
+          },
+          {
+            "track": "Hockenheimring",
+            "name": "German Grand Prix",
+            "date": "2010-07-25",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Hungaroring",
+            "name": "Hungarian Grand Prix",
+            "date": "2010-08-01",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "name": "Belgian Grand Prix",
+            "date": "2010-08-29",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "name": "Italian Grand Prix",
+            "date": "2010-09-12",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Marina Bay Street Circuit",
+            "name": "Singapore Grand Prix",
+            "date": "2010-09-26",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 18 },
+                { "kind": "practice", "day": -2, "start": 21.5 },
+                { "kind": "practice", "day": -1, "start": 19 },
+                { "kind": "qualifying", "day": -1, "start": 22 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 20 }
+            ]
+          },
+          {
+            "track": "Suzuka Circuit",
+            "name": "Japanese Grand Prix",
+            "date": "2010-10-10",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": 0, "start": 10 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 15 }
+            ]
+          },
+          {
+            "track": "Korea International Circuit",
+            "name": "Korean Grand Prix",
+            "date": "2010-10-24",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 15 }
+            ]
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "name": "Brazilian Grand Prix",
+            "date": "2010-11-07",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 10 },
+                { "kind": "practice", "day": -2, "start": 14 },
+                { "kind": "practice", "day": -1, "start": 11 },
+                { "kind": "qualifying", "day": -1, "start": 14 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 14 }
+            ]
+          },
+          {
+            "track": "Yas Marina Circuit",
+            "name": "Abu Dhabi Grand Prix",
+            "date": "2010-11-14",
+            "weekend": [
+                { "kind": "practice", "day": -2, "start": 13 },
+                { "kind": "practice", "day": -2, "start": 17 },
+                { "kind": "practice", "day": -1, "start": 14 },
+                { "kind": "qualifying", "day": -1, "start": 17 },
+                { "kind": "qualifying" },
+                { "kind": "qualifying" },
+                { "kind": "race", "day": 0, "start": 17 }
+            ]
+          }
+        ]
+      }
     },
     {
       "year": 2011,
@@ -3787,7 +5154,7 @@
             "weekend": [
               { "kind": "practice", "day": -2, "start": 10 },
               { "kind": "practice", "day": -2, "start": 14 },
-              { "kind": "practice", "day": -1 },
+              { "kind": "practice", "day": -1, "start": 10 },
               { "kind": "qualifying", "day": -1, "start": 13 },
               { "kind": "qualifying" },
               { "kind": "qualifying" },

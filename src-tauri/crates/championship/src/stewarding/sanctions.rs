@@ -69,7 +69,8 @@ pub enum PitLanePenalty {
 }
 
 /// The fine for speeding in the pit lane in practice and qualifying, in
-/// euros: an amount only where it is sourced (DISC§6.6), else none.
+/// euros or US dollars as the season's regulations give it: an amount only
+/// where it is sourced (DISC§6.6), else none.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Fine {
@@ -78,6 +79,8 @@ pub struct Fine {
     pub per_kmh: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max: Option<u32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub dollars: bool,
 }
 
 /// The seconds a penalty not served by the finish costs (DISC§6.6); by
@@ -150,6 +153,10 @@ pub struct Period {
     /// `BLACK_FLAG_LAPS`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub black_flag_laps: Option<u32>,
+    /// The laps that do not count towards them, and during which no penalty
+    /// can be served; absent, all count and any serves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub black_flag_laps_excluded: Option<ExcludedLaps>,
     /// A black flag ignored stops the car's scoring instead of disqualifying
     /// it: the American series' black flag with a white cross.
     #[serde(default)]
@@ -244,6 +251,19 @@ pub struct Modern {
     pub track_gain_seconds: Option<u32>,
     #[serde(default = "black_flag_laps")]
     pub black_flag_laps: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub black_flag_laps_excluded: Option<ExcludedLaps>,
+}
+
+/// The laps left out of the ones a penalty is served within (DISC§6.6): those
+/// whose line the car crosses while the race is neutralised so.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExcludedLaps {
+    /// Behind the safety car (Grand Prix 2008–2015).
+    SafetyCar,
+    /// Or under the virtual one (Grand Prix from 2016).
+    SafetyCarOrVirtual,
 }
 
 /// The laps a penalty may stay unserved before the black flag, the one it is
@@ -362,6 +382,13 @@ pub struct SafetyCar {
     /// A short incident brings the virtual one (Grand Prix from 2015).
     #[serde(rename = "virtual")]
     pub virtual_first: bool,
+    /// The speed the virtual one is held at, where the rules fix it: the
+    /// full course yellow of endurance and GT.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub virtual_kmh: Option<u32>,
+    /// The pit entry is closed under the virtual one (endurance from 2023).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub virtual_pits_closed: bool,
     /// The speed published for the round's circuit (stock car), which the
     /// launch sets (`caution_speeds`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -468,6 +495,9 @@ pub struct Sanctions {
     /// This many laps after its call; 0, at once.
     #[serde(default = "black_flag_laps")]
     pub black_flag_laps: u32,
+    // Absent rather than `null`: the app reads a missing rule as off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub black_flag_laps_excluded: Option<ExcludedLaps>,
     /// And scored no more rather than disqualified.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub black_flag_stops_scoring: bool,
@@ -543,9 +573,20 @@ pub struct CarFuel {
 impl CarFuel {
     /// The fuel of class `class` in a race of `event`: the 24 h allocation
     /// in a race of 24 h, at the share `played` of it (unknown: nothing
-    /// held), else the one for 1000 km. `None`: nothing known to hold.
-    pub fn of(ruleset: &Ruleset, class: Option<&str>, event: Option<&EventScale>, played: Option<f64>) -> Option<Self> {
-        let f = ruleset.fuel.iter().find(|f| Some(f.class.as_str()) == class)?;
+    /// held), else the one for 1000 km, or the one for a race spread over
+    /// the `race_km` written for it, so that a shortened race has its share.
+    /// `None`: nothing known to hold.
+    pub fn of(
+        ruleset: &Ruleset,
+        class: Option<&str>,
+        event: Option<&EventScale>,
+        played: Option<f64>,
+        race_km: Option<u32>,
+    ) -> Option<Self> {
+        let f = ruleset
+            .fuel
+            .iter()
+            .find(|f| f.class.is_empty() || Some(f.class.as_str()) == class)?;
         if event.is_some_and(|e| e.race_minutes.is_some_and(|m| m >= 24 * 60)) {
             return Some(Self {
                 litres: Some(f64::from(f.per_24h?) * played?),
@@ -553,11 +594,41 @@ impl CarFuel {
                 refuels_per_km: None,
             });
         }
+        let (litres, km) = match f.per_race {
+            Some(litres) => (litres, race_km.filter(|km| *km > 0)?),
+            None => (f.per_1000_km?, 1000),
+        };
         Some(Self {
             litres: None,
-            per_km: Some(f64::from(f.per_1000_km?) / 1000.0),
+            per_km: Some(f64::from(litres) / f64::from(km)),
             refuels_per_km: f.max_refuels_per_1000_km.map(|n| f64::from(n) / 1000.0),
         })
+    }
+
+    /// The lap a car runs dry on in a race of `laps`, on this allocation as
+    /// the game gets it (`at_fuel_rate`, of the same `rate`); `None`: it
+    /// finishes, or a length unknown keeps it from being told. `tank`: its
+    /// litres where refuelling is banned, all it can start with.
+    // shortcut: the car's average consumption, its own file's; the race's
+    // pace, drafting and neutralisations move it by some percent.
+    pub fn dry_lap(
+        &self,
+        laps: u32,
+        lap_km: Option<f64>,
+        km_per_litre: f64,
+        rate: f64,
+        tank: Option<f64>,
+    ) -> Option<u32> {
+        // Held by km, the length of a lap cancels out: only a tank needs it.
+        let (lap_km, tank) = match (lap_km, self.per_km) {
+            (Some(km), _) => (km, tank),
+            (None, Some(_)) => (1.0, None),
+            (None, None) => return None,
+        };
+        let allocated = self.litres.or(self.per_km.map(|l| l * lap_km * f64::from(laps)))?;
+        let litres = tank.map_or(allocated, |t| allocated.min(t));
+        let run = litres * km_per_litre / (rate * lap_km);
+        (run + 1e-6 < f64::from(laps)).then(|| run as u32 + 1)
     }
 }
 
@@ -578,6 +649,19 @@ pub struct ByDriver {
 }
 
 impl Sanctions {
+    /// The fuel allocations at the consumption the game runs, `rate` times
+    /// the real one (DISC§12.3): a race shortened with the consumption raised
+    /// to match burns as much as the full one. No consumption, nothing held.
+    pub fn at_fuel_rate(&mut self, rate: f64) {
+        if rate <= 0.0 {
+            self.fuel = None;
+        }
+        for f in self.fuel.iter_mut().flatten().flatten() {
+            f.litres = f.litres.map(|l| l * rate);
+            f.per_km = f.per_km.map(|l| l * rate);
+        }
+    }
+
     /// The minutes of the regulation brought to a race `factor` times its
     /// length (DISC§6.1): the stop window and the driving times keep their
     /// share of the race. The stop minimum, a time in the pit lane, stays.
@@ -672,6 +756,8 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             lapped_wait: p.safety_car_lapped_wait.unwrap_or(false),
             slower_percent: p.safety_car_slower_percent.unwrap_or(SAFETY_CAR_SLOWER_PERCENT),
             virtual_first: p.virtual_safety_car.unwrap_or(false),
+            virtual_kmh: p.virtual_safety_car_kmh,
+            virtual_pits_closed: p.virtual_safety_car_pits_closed.unwrap_or(false),
             mph: None,
         }),
         american: judged.american,
@@ -683,6 +769,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         pit_lane_fine: None,
         black_flag: true,
         black_flag_laps: BLACK_FLAG_LAPS,
+        black_flag_laps_excluded: None,
         black_flag_stops_scoring: false,
         late_penalty: LatePenalty::default(),
         track_gain: judged.track_limits,
@@ -730,6 +817,12 @@ impl Sanctions {
                 0 => BLACK_FLAG_LAPS,
                 laps => laps,
             },
+            // The American series keep theirs, the others take the Grand Prix's.
+            black_flag_laps_excluded: if self.black_flag_stops_scoring {
+                self.black_flag_laps_excluded
+            } else {
+                Some(ExcludedLaps::SafetyCarOrVirtual)
+            },
         }
     }
 
@@ -740,6 +833,7 @@ impl Sanctions {
             return self;
         };
         self.black_flag_laps = period.black_flag_laps.unwrap_or(BLACK_FLAG_LAPS);
+        self.black_flag_laps_excluded = period.black_flag_laps_excluded;
         self.black_flag_stops_scoring = period.black_flag_stops_scoring;
         self.late_penalty = period.late_penalty.unwrap_or_default();
         let modern = self.as_modern();
@@ -767,6 +861,7 @@ impl Sanctions {
             || modern.track_limits != self.track_limits
             || modern.track_gain_seconds != self.track_gain_seconds
             || modern.black_flag_laps != self.black_flag_laps
+            || modern.black_flag_laps_excluded != self.black_flag_laps_excluded
             || self.late_penalty != LatePenalty::default()
             || self.pit_lane_penalty != PitLanePenalty::default()
             || self.pit_lane_fine.is_some()
@@ -802,6 +897,7 @@ impl Sanctions {
             pit_lane_fine: None,
             track_gain_seconds: m.track_gain_seconds,
             black_flag_laps: m.black_flag_laps,
+            black_flag_laps_excluded: m.black_flag_laps_excluded,
             late_penalty: LatePenalty::default(),
             cut_stop_and_go: false,
             safety_car_stop_and_go: false,

@@ -232,7 +232,8 @@ end
 
 local function startPacing(kind, green, files, order, shift)
   paced = { kind = kind, order = order, files = files, green = green, shift = shift or {},
-    kmh = kind == 'formation' and PACE_KMH or racePace(), since = sim.currentSessionTime }
+    kmh = kind == 'formation' and PACE_KMH or kind == 'virtual' and rules.safety_car.virtual_kmh or racePace(),
+    since = sim.currentSessionTime }
   if kind == 'formation' then
     -- Laps driven, counted from the pole's grid slot: nobody has a lap yet,
     -- and the lap counter and the spline need not start at the same place
@@ -411,14 +412,22 @@ local function formation()
   tell(ac.getCar(0), 'Formation lap: hold your place, green on the line', 'warn', { said = 'formation lap', all = true })
 end
 
+-- The virtual safety car's name: at a speed the rules fix, the full course
+-- yellow of endurance and GT.
+function M.virtualName()
+  return rules.safety_car.virtual_kmh and 'Full course yellow' or 'Virtual safety car'
+end
+
 -- The virtual safety car (DISC§6.4): every car at the pace where it is, the
 -- player told and judged on the ground covered (`ranAway`).
 -- shortcut: a pass under it is not judged; upgrade if one is seen to pay.
 local function virtualSafetyCar()
   startPacing('virtual', nil, 1, runningOrder())
   local me = ac.getCar(0)
+  local fixed, closed = rules.safety_car.virtual_kmh, rules.safety_car.virtual_pits_closed
   note(me, 'virtual_safety_car', { pace_kmh = paced.kmh })
-  tell(me, 'Virtual safety car: hold ' .. (lex.speedText(paced.kmh)), 'warn', { said = 'virtual safety car', all = true })
+  tell(me, string.format('%s%s: hold %s', M.virtualName(), closed and ', pits closed' or '',
+    fixed and lex.fixedSpeedText(fixed) or lex.speedText(paced.kmh)), 'warn', { said = M.virtualName():lower(), all = true })
 end
 
 -- The safety car out, in the ruleset's variant — a stage end takes the default
@@ -578,9 +587,14 @@ end
 -- 'closed': behind the safety car, until the leader has run a lap and the
 -- field is bunched — the second lap opens it anyway. 'lapped': open, but to
 -- the cars on the leader's lap first (stock car). 'stage': under green, the
--- laps before the end of a stage.
+-- laps before the end of a stage. Under a full course yellow that closes them
+-- (endurance from 2023), 'closed' to its end, once a player already at the
+-- entry as it was called has had the time to be in.
 function M.pitRoad(car)
   if paced then
+    if paced.kind == 'virtual' and rules.safety_car.virtual_pits_closed then
+      return sim.currentSessionTime - paced.since >= VIRTUAL_BRAKE_MS and 'closed' or 'open'
+    end
     if not paced.pitsClosedUntil then return 'open' end
     local leader = queueLeader()
     if not paced.pitsOpenAt and leader.lapCount >= paced.pitsClosedUntil
@@ -673,7 +687,7 @@ local function virtualOut()
   local clear = #blocking() == 0
   if clear and not paced.endAt then
     paced.endAt = sim.currentSessionTime + VIRTUAL_END_MS
-    tell(ac.getCar(0), 'Virtual safety car ending', 'info', { said = 'virtual safety car ending', all = true })
+    tell(me, M.virtualName() .. ' ending', 'info', { said = M.virtualName():lower() .. ' ending', all = true })
   elseif not clear then
     paced.endAt = nil
     if sim.currentSessionTime - paced.since >= VIRTUAL_MS then safetyCar('incident') end
@@ -761,7 +775,7 @@ function M.info(car)
   -- Without physics access nobody is held nor judged: no pace to show.
   if not (paced and canAct) then return nil end
   local info = { kind = paced.kind, speed = car.speedKmh, target = paced.kmh, last = paced.lastLapSaid,
-    ending = paced.endAt ~= nil }
+    ending = paced.endAt ~= nil, fixed = paced.kind == 'virtual' and rules.safety_car.virtual_kmh ~= nil }
   if paced.kind == 'virtual' then return info end
   local followed
   if paced.kind == 'formation' then
