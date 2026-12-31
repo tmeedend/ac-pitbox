@@ -48,10 +48,9 @@ use pitbox_championship::ruleset::{self, Ruleset};
 use rusqlite::Connection;
 
 use crate::overlay;
-pub use fuel::fit_fuel_to_tank;
 pub use listing::{list, ListItem};
 pub use returning::{return_view, ReturnView};
-pub use season_view::{draft_issues, view, ChampionshipView, Places};
+pub use season_view::{draft_issues, fuel_issues, view, ChampionshipView, Places};
 
 /// Whether this build shows the championships: the twin, on this side, of
 /// `FEATURE_CHAMPIONSHIPS` (`src/lib/features.ts`), to be turned on with it.

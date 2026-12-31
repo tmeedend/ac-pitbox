@@ -1185,7 +1185,7 @@ Anomalies, par niveau :
 | `TrackOutOfEra` | avertissement | l'année du circuit est à plus de dix ans de celle de la saison ; un circuit sans année ou une saison sans année ne disent rien |
 | `FuelShortAi`, `FuelShortPlayer` | avertissement | sur l'allocation de carburant de la saison, les IA d'un modèle de voiture, ou le joueur, tomberont en panne sèche avant la fin : le nom de la voiture et le tour (`DISC§12.3`). Une course déjà courue ne dit rien |
 | `FuelUnknown` | avertissement | une voiture tenue à cette allocation, joueur ou IA, dont les fichiers ne donnent pas la consommation : son nom, une fois par modèle |
-| `FuelRateLowered` | information | sans ravitaillement, le plein de la voiture nommée ne tient pas la course : la consommation est réduite au lancement (`DISC§6`) |
+| `TankShort` | avertissement | sans ravitaillement, le plein de la voiture nommée ne tient pas la course ; le tour de la panne est dit sur la manche (`DISC§6`) |
 | `NoAiLine` | avertissement | des adversaires IA sur un layout sans tracé IA (`ai/fast_lane.ai`, celui du layout ou à défaut celui du circuit, cherché dans la version et ses couches actives, comme le jeu le reçoit) : le jeu ne sait pas les faire rouler. Un circuit qu'on n'a pas pu lire n'est pas signalé |
 | `PointsShorterThanGrid` | information | le barème ne couvre pas toute la grille (§9.2) |
 | `TeamWithoutEntries` | information | une écurie engagée n'a aucun pilote |
@@ -1288,6 +1288,11 @@ manche et, à la dernière étape, le nom, prérempli de celui du règlement. Le
 championnat créé s'ouvre sur son premier onglet. **Une étape s'ouvre en haut**,
 qu'on avance ou qu'on revienne ; fermer la fiche complète d'une voiture, elle,
 rend l'étape où on l'avait laissée.
+
+**Une voiture qui n'a pas l'essence de finir est dite avant la création**, dès
+l'étape du week-end, où se règlent la durée et la consommation, et jusqu'à la
+dernière : une ligne par voiture, toutes manches confondues. L'avis n'empêche
+pas de créer ; la manche le redit, avec le tour de la panne, avant de lancer.
 
 - **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
   court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes

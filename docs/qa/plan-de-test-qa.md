@@ -421,7 +421,7 @@ Séance : **GT — endurance**, course courte avec voiture de sécurité.
 - [ ] La même course, la caméra sur une IA qui ne s’est pas arrêtée : la direction de course montre « 2ND COMPOUND DUE », et plus rien après son arrêt.
 - [ ] Après chaque arrêt d’une IA : aucune pénalité de vitesse, aucun deuxième arrêt aussitôt, l’essence reste celle d’avant l’arrêt.
 - [ ] La même course en autopilote : votre voiture change de gomme d’elle-même, une fois, et n’est pas disqualifiée ; sous voiture de sécurité, elle garde l’allure.
-- [ ] Grand Prix 2026, Formula Hybrid X 2026, 11 tours au Red Bull Ring, tout suit le temps (×7) : la fiche du championnat annonce la consommation réduite, et aucune voiture ne tombe en panne.
+- [ ] Grand Prix 2026, Formula Hybrid X 2026, 11 tours au Red Bull Ring, tout suit le temps (×7) : l’assistant avertit dès l’étape du week-end que le plein ne tient pas la course ; la manche le redit avec le tour de la panne, avant de lancer. Moins de tours ou moins de consommation : l’avis disparaît. La consommation envoyée au jeu reste celle réglée.
 - [ ] Grand Prix 1986 (195 L par voiture, sans ravitaillement) : au départ, aucune IA n’a plus de 195 L.
 - [ ] Ctrl+H : passage de relais reconnu par le jeu.
 - [ ] L’horloge du relais ne compte pas le tour de formation.

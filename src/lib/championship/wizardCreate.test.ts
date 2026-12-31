@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // field, and the championship as saved.
 const saved: { championship: unknown }[] = [];
 const made: string[] = [];
+const asked: Championship[] = [];
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
     switch (cmd) {
@@ -19,6 +20,11 @@ vi.mock("@tauri-apps/api/core", () => ({
             conditions: { time_hours: 13 },
           },
         };
+      case "championship_advised_settings":
+        return { format: [{ kind: "race", duration: null, grid: null }], conditions: { time_hours: 13 } };
+      case "championship_fuel_issues":
+        asked.push(args.championship as Championship);
+        return [];
       case "championship_apply_recommended":
         return args.settings;
       case "championship_save_team":
@@ -36,7 +42,7 @@ vi.mock("$lib/i18n/index.svelte", () => ({ t: (key: string) => key }));
 // No track detail: each round counts on the estimated lap.
 vi.mock("$lib/library/library", () => ({ getModDetail: async () => null, listLibrary: async () => [] }));
 
-const { createFromWizard } = await import("./wizardCreate");
+const { createFromWizard, wizardFuelIssues } = await import("./wizardCreate");
 import { emptyRuleset } from "./edit";
 import type { Championship, RealRound, Session } from "./championship";
 import type { ModCard } from "$lib/library/library";
@@ -89,6 +95,19 @@ function choice(rounds: RealRound[]): WizardChoice {
     fixed: { weather: null, airC: 22, hour: 14 },
   } as WizardChoice;
 }
+
+// CHAMP§14.1bis: the season the fuel is checked on is the one that would be
+// created, and nothing of it is written, weather plan included.
+it("checks the fuel of the season it would create, without writing anything", async () => {
+  const before = [saved.length, made.length];
+  const w: WizardChoice = { ...choice([real("losail", "2024-03-02")]), weather: "drawn", teams: "create", timeFollows: true };
+  await wizardFuelIssues(w);
+  expect([saved.length, made.length], "nothing written").toEqual(before);
+  const c = asked.at(-1)!;
+  expect(c.rounds.map((r) => r.track_id)).toEqual(["losail"]);
+  expect(c.entries.map((e) => e.car_id)).toEqual(["car"]);
+  expect(c.settings.conditions.weather, "a sky a launch can be built on").toEqual({ type: "simple", weather: "3_clear" });
+});
 
 describe("createFromWizard", () => {
   // CHAMP§5.6, CHAMP§7: a real season keeps each round's real date, not a

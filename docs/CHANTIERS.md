@@ -110,8 +110,7 @@ l'arrêt pour la deuxième gomme sont écrits.
       vitesse au stand, essence d'avant l'arrêt lue à l'image d'avant, voiture du
       joueur en autopilote menée comme une IA (DISC§6). À voir en jeu :
       `setAITopSpeed`, `setAIPitStopRequest` et `setAITyres` agissent-ils sur la
-      voiture 0 ? La consommation ramenée au réservoir (Formula Hybrid X 2026 à ×7)
-      est à voir aussi. Pas corrigés, choix du 2026-12-31 : les
+      voiture 0 ? Pas corrigés, choix du 2026-12-31 : les
       accrochages du départ, qui viennent des IA du jeu et non de Pit Box.
 - [ ] **Les pneus pluie** : E12 d'abord. Si CSP en crée bien aux voitures qui
       n'en ont pas, aucune alerte à écrire ; sinon, avertir dans l'assistant et
