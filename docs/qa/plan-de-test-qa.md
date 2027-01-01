@@ -499,6 +499,8 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 - [ ] Page d’une manche, champ Circuit : taper « spa » puis « monza » en entier : le circuit reste proposé à la dernière lettre, et « Monza 1966 » avec Monza.
 - [ ] Nouveau championnat, étape du plateau : l’année suit le nom de la voiture du joueur ; rien si elle est inconnue.
 
+- [ ] Onglet Plateau : cocher deux voitures d’une écurie, puis Maj-clic sur une ligne d’une autre : toutes celles d’entre elles se cochent. « Remplacer… » les change toutes, chacune dans une livrée différente ; pilotes et écuries n’ont pas bougé. La case d’une écurie la coche entière. Cliquer une ligne la montre à droite sans rien décocher.
+
 ### A6 — Questions et messages (4 min)
 
 - [ ] Supprimer une couche, une app, une manche ; purger le cache de Wikipédia (Annuler à chaque fois) : la question est aux couleurs de Pit Box, Annuler à gauche, Confirmer à droite. Aucune fenêtre grise de Windows, hors choix d’un fichier ou d’un dossier.

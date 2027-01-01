@@ -684,7 +684,17 @@ du joueur ne se retire pas et ne devient pas invitée ; un invité que le joueur
 prend cesse de l'être. « Retirer » est à l'écart des autres, et la dernière
 voiture retirée se remet d'un clic, dessous — même place, mêmes réglages —,
 jusqu'à la suivante, au générateur ou à la sortie de l'onglet. Une voiture remplacée perd sa livrée, qui était celle
-de l'ancienne. Le choix d'une voiture est celui d'une session, réduit
+de l'ancienne.
+
+**Plusieurs voitures se remplacent d'un coup.** Une case par ligne, une par
+écurie pour la cocher entière ; Ctrl-clic coche une ligne, Maj-clic une plage,
+d'une écurie à l'autre. Une barre, en bas, dit les voitures cochées et les
+remplace toutes par la même ; regarder une voiture ne décoche rien, et elles
+restent cochées après. Chacune reçoit une livrée que personne ne porte, tant
+qu'il en reste, jamais celle du joueur (§7.1) ; une ligne qui avait déjà cette
+voiture garde la sienne. Pilote, écurie et réglages ne changent pas.
+
+Le choix d'une voiture est celui d'une session, réduit
 d'office à ce qui va avec la saison : les voitures des classes du règlement,
 sinon celles de sa discipline, et de son époque (son année ou les dix d'avant,
 les voitures sans année comprises). Un second interrupteur rend les autres

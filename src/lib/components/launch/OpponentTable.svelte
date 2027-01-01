@@ -55,6 +55,10 @@
     /** The row looked at. */
     current?: number | null;
     onlook?: (index: number) => void;
+    /** The rows ticked, for a change made to several at once. Without
+     * `onpick`, no tick; Ctrl or Shift+click on a row ticks it too. */
+    picked?: ReadonlySet<number>;
+    onpick?: (index: number, range: boolean) => void;
     /** Rows whose car left the grid's pool (MANUAL grid): dimmed and tagged. */
     outside?: Set<number>;
     onremove?: (index: number) => void;
@@ -77,6 +81,8 @@
     hidden,
     current = null,
     onlook,
+    picked,
+    onpick,
     outside,
     onremove,
     onduplicate,
@@ -88,6 +94,10 @@
 
   const shows = (column: OpponentColumn) => !hidden?.has(column);
   const open = (i: number) => (onopenpicker ?? onlook)?.(i);
+  function onRowClick(i: number, e: MouseEvent) {
+    if (onpick && (e.ctrlKey || e.shiftKey)) onpick(i, e.shiftKey);
+    else open(i);
+  }
 
   /** An emptied number cell is `Auto`, the gesture for « I don't decide ». */
   const orAutoNumber = (v: string): number | null => (v.trim() === "" ? null : Number(v));
@@ -243,6 +253,7 @@
        Les mots sont entiers : la page a la largeur, les abréviations
        n'économisaient plus rien. -->
   <div class="oppo-row oppo-th">
+    {#if onpick}<span class="oppo-pick"></span>{/if}
     <span class="oppo-img th-img"></span>
     <!-- Read-only header in the dimmer grey, editable ones in the lighter:
          two greys, no third level, and the row says what can be typed into
@@ -271,9 +282,27 @@
       role="button"
       tabindex="0"
       title={onopenpicker ? t("launch.opponentEditTooltip") : undefined}
-      onclick={() => open(i)}
+      class:picked={picked?.has(i)}
+      onclick={(e) => onRowClick(i, e)}
       onkeydown={(e) => (e.key === "Enter" || e.key === " ") && open(i)}
     >
+      {#if onpick}
+        <input
+          class="oppo-pick"
+          type="checkbox"
+          aria-label={opponentFullName(opp)}
+          checked={picked?.has(i)}
+          onkeydown={(e) => e.stopPropagation()}
+          onclick={(e) => {
+            e.stopPropagation();
+            const box = e.currentTarget;
+            onpick(i, e.shiftKey);
+            // A range that ends on a ticked row leaves it ticked, where the
+            // browser has just unticked it.
+            box.checked = picked?.has(i) ?? false;
+          }}
+        />
+      {/if}
       <!-- La vignette ouvre le choix de **livrée** : c'est elle qu'elle
            montre, donc l'endroit où l'on pense à la changer. Le reste de la
            ligne ouvre le choix de **voiture** — deux questions, deux cibles,
@@ -569,6 +598,15 @@
   .oppo-row.current {
     background: var(--raised);
     box-shadow: inset 2px 0 0 var(--rosso);
+  }
+  .oppo-row.picked {
+    background: var(--raised);
+  }
+  .oppo-pick {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 0;
   }
   .you-n {
     flex: none;

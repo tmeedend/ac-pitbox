@@ -157,6 +157,24 @@ export function putCar(e: Entry, carId: string): void {
   markHand(e, "car");
 }
 
+/** One car for several entries (CHAMP§7). Each gets a livery of its own while
+ * there are some left, then they come round again — never the player's, as in
+ * a field drawn (CHAMP§7.1). An entry already in that car keeps its own. */
+export function putCars(entries: readonly Entry[], ids: ReadonlySet<string>, carId: string, liveries: readonly string[]): void {
+  const changed = entries.filter((e) => ids.has(e.id) && e.car_id !== carId).sort((a, b) => +b.is_player - +a.is_player);
+  const worn = new Set(entries.filter((e) => e.car_id === carId).map((e) => e.skin));
+  const players = entries.find((e) => e.is_player && e.car_id === carId)?.skin ?? null;
+  const fresh = liveries.filter((s) => !worn.has(s));
+  let again: string[] = [];
+  let kept = players;
+  for (const e of changed) {
+    putCar(e, carId);
+    if (!fresh.length && !again.length) again = liveries.filter((s) => s !== kept);
+    e.skin = fresh.shift() ?? again.shift() ?? null;
+    if (e.is_player) kept = e.skin;
+  }
+}
+
 /** The field's columns (CHAMP§7): the car and its livery, the driver and the
  * AI level by default; the rest in the columns menu, the
  * hierarchy and the balancing setting them for the whole field (CHAMP§4.2). */
