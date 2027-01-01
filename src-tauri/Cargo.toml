@@ -21,6 +21,11 @@ resolver = "2"
 [profile.dev.package."*"]
 opt-level = 2
 
+# Line numbers only: full debug info made `target/debug` reach 50 GB. Raise it
+# back for a session that needs to inspect variables in a debugger.
+[profile.dev]
+debug = "line-tables-only"
+
 # Les crates de l'aperçu sont du calcul pur, elles aussi : un parser binaire et
 # un transcodeur d'images. Les garder non optimisées annulerait l'essentiel du
 # gain ci-dessus, et on n'y pose pas de point d'arrêt au quotidien.
