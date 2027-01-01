@@ -575,9 +575,15 @@ Page pleine posée sur la liste, comme les autres fiches.
 
 **La carte « Circuit » dit aussi combien de voitures le tracé peut faire partir**
 — « Stands », le `pitboxes` du `ui_track.json` du tracé choisi, « — » s'il ne le
-dit pas — **et où est le circuit** : le lieu (« Biguglia, France ») et « Voir sur
-la carte », qui ouvre OpenStreetMap dans le navigateur du système. Les
-coordonnées ne s'affichent pas : elles ne parlent à personne.
+dit pas — **et où est le circuit** : le lieu (« Biguglia, France ») et, à côté,
+**une petite carte** de ses environs, environ cinq kilomètres de large, le point
+au centre. Un clic ouvre OpenStreetMap au même endroit, dans le navigateur du
+système. Les coordonnées ne s'affichent pas : elles ne parlent à personne.
+
+**La petite carte vient d'OpenStreetMap**, avec sa mention. Ouvrir la fiche la
+demande ; elle est gardée un mois sur le disque, et une plus vieille sert encore
+hors ligne. Réglages › Général l'éteint, et plus rien n'est demandé. Sans carte,
+le lien « Voir sur la carte » prend sa place.
 
 **Les sources, de la plus sûre à la moins sûre** : la position que l'utilisateur
 a donnée, la table de CSP, sa copie dans Content Manager, les `geotags` du mod.

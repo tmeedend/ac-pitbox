@@ -96,6 +96,9 @@ pub struct Prefs {
     /// itself reveals nothing of the library (one list for everyone, compared
     /// locally); only a download names a mod.
     pub mod_updates_online: bool,
+    /// The small map on a track's sheet (§6.5). Switchable as `wiki_online` is:
+    /// opening a sheet asks OpenStreetMap for the surroundings of that track.
+    pub track_map_online: bool,
     /// How often the startup backup is taken (§10). Seven are kept: at one per
     /// start, a morning of development restarts left them half an hour deep
     /// (measured 2026-10-10, seven copies between 14:12 and 14:40).
@@ -158,6 +161,7 @@ impl Default for Prefs {
             wiki_track_radius_m: 10_000,
             wiki_track_tie_margin_m: 150.0,
             mod_updates_online: true,
+            track_map_online: true,
             backup_frequency: BackupFrequency::Weekly,
             mcp_connector: false,
         }

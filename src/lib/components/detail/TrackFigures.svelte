@@ -9,11 +9,11 @@
   import { t } from "$lib/i18n/index.svelte";
   import { untrack } from "svelte";
   import Pencil from "$lib/components/ui/Pencil.svelte";
+  import TrackMap from "./TrackMap.svelte";
   import TrackPositionEditor from "./TrackPositionEditor.svelte";
   import BandGroup from "./BandGroup.svelte";
-  import { mapUrl, trackPosition, type TrackPosition } from "$lib/detail/trackPosition";
+  import { trackPosition, type TrackPosition } from "$lib/detail/trackPosition";
   import { positionRequest } from "$lib/detail/positionRequest.svelte";
-  import { openExternal } from "$lib/links";
 
   interface Props {
     detail: ModDetail;
@@ -86,17 +86,13 @@
         <div class="v words">
           {#if placed}
             <span>{position.place ?? t("detail.position.placedByHand")}</span>
-            <button
-              class="map"
-              type="button"
-              onclick={() => openExternal(mapUrl(position!.latitude!, position!.longitude!))}
-            >
-              {t("detail.position.map")}
-            </button>
           {:else}<span class="unknown">{t("detail.position.unknown")}</span>
           {/if}
         </div>
       </div>
+      {#if position.latitude !== null && position.longitude !== null}
+        <TrackMap latitude={position.latitude} longitude={position.longitude} />
+      {/if}
     {/if}
   </div>
 </BandGroup>
@@ -137,20 +133,6 @@
     font-family: inherit;
     font-size: 14px;
     line-height: 27px;
-  }
-  /* Same weight as the values: a link, not a button. */
-  .map {
-    margin-left: 6px;
-    padding: 0;
-    background: none;
-    border: none;
-    color: var(--muted);
-    font-size: 12px;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .map:hover {
-    color: var(--txt2);
   }
   .unknown {
     color: var(--yellow);

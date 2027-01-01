@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapUrl, parseCoordinates, placeName } from "./trackPosition";
+import { mapTiles, mapUrl, parseCoordinates, placeName } from "./trackPosition";
 
 // §6.5: coordinates pasted from a map service read as they are given, and
 // anything else is refused rather than guessed.
@@ -39,5 +39,24 @@ describe("mapUrl", () => {
     expect(mapUrl(42.62678, 9.42038)).toBe(
       "https://www.openstreetmap.org/?mlat=42.62678&mlon=9.42038#map=13/42.62678/9.42038",
     );
+  });
+});
+
+// §6.5: the small map is made of OpenStreetMap's tiles, laid around the track.
+describe("mapTiles", () => {
+  it("covers the frame around the point", () => {
+    // Spa: tile 12/2115/1381 holds the point, checked on its picture.
+    const tiles = mapTiles(50.4372, 5.9714, 12, 200, 112);
+    expect(tiles.some((m) => m.x === 2115 && m.y === 1381 && m.left <= 0 && m.left + 256 > 0 && m.top <= 0 && m.top + 256 > 0)).toBe(true);
+    expect(Math.min(...tiles.map((m) => m.left))).toBeLessThanOrEqual(-100);
+    expect(Math.max(...tiles.map((m) => m.left + 256))).toBeGreaterThanOrEqual(100);
+    expect(Math.min(...tiles.map((m) => m.top))).toBeLessThanOrEqual(-56);
+    expect(Math.max(...tiles.map((m) => m.top + 256))).toBeGreaterThanOrEqual(56);
+    expect(tiles.length).toBeLessThanOrEqual(4);
+  });
+  it("goes on past the 180th meridian, and never asks for a tile off the map", () => {
+    const tiles = mapTiles(85, -179.99, 2, 200, 112);
+    expect(tiles.map((m) => m.x)).toContain(3);
+    expect(tiles.every((m) => m.y >= 0 && m.y < 4 && m.x >= 0 && m.x < 4)).toBe(true);
   });
 });

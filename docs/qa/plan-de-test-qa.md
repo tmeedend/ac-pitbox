@@ -453,6 +453,7 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 - [ ] Circuits, en tableau : la colonne Année est là, et se trie. Les circuits Kunos ont la leur (Monza 2014, Silverstone 1967), en tableau comme en grille confortable ; Drift, Drag, Highlands et Black Cat County n’en ont pas.
 - [ ] Fiche de Monza : une vraie description, annoncée « Texte de Pit Box » ; « Voir l’original » montre « Autodromo di Monza », et le bouton ramène le texte. Changer la langue de l’app change le texte. En écrire une à soi la remplace ; la vider la fait revenir.
 - [ ] Fiche de Spa : la description de Pit Box est là. Ouvrir le crayon et enregistrer sans rien changer : rien ne change.
+- [ ] Fiche de Spa : une petite carte à côté de la position, le point sur le circuit ; un clic ouvre OpenStreetMap. Réseau coupé, elle revient pour un circuit déjà vu ; pour un autre, « Voir sur la carte » la remplace. Réglages › Général l’éteint.
 - [ ] Demander à l’IA de traduire un mod en néerlandais : sous sa description, une liste propose « Nederlands ». Le choisir : le texte change, et le choix reste après un redémarrage. Un mod sans néerlandais n’a pas la liste et s’affiche comme avant.
 - [ ] Exporter ce mod en `.zip`, puis l’importer sur un autre Pit Box : ses traductions sont là. Une traduction déjà présente là-bas n’a pas changé.
 

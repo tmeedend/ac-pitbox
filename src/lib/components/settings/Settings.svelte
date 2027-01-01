@@ -470,6 +470,18 @@
         {/if}
       </section>
 
+      <section class="lang-section">
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.prefs.track_map_online}
+            onchange={(e) => setPref("track_map_online", e.currentTarget.checked)}
+          />
+          <span>{t("detail.position.mapSetting")}</span>
+        </label>
+        <p class="hint">{t("detail.position.mapSettingHint")}</p>
+      </section>
+
       <!-- Applied at once, like the gamepad switch below: the watch reads it
            at every round, there is nothing to save. -->
       <section class="lang-section">
