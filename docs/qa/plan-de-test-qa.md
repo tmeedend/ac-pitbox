@@ -500,6 +500,7 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 - [ ] Nouveau championnat, étape du plateau : l’année suit le nom de la voiture du joueur ; rien si elle est inconnue.
 
 - [ ] Onglet Plateau : cocher deux voitures d’une écurie, puis Maj-clic sur une ligne d’une autre : toutes celles d’entre elles se cochent. « Remplacer… » les change toutes, chacune dans une livrée différente ; pilotes et écuries n’ont pas bougé. La case d’une écurie la coche entière. Cliquer une ligne la montre à droite sans rien décocher.
+- [ ] Même onglet, trois voitures cochées dont la vôtre : changer leur écurie les déplace ensemble ; « Invité » laisse la vôtre classée ; « Retirer (2) » laisse la vôtre, et « Annuler » à droite remet les deux à leur place.
 
 ### A6 — Questions et messages (4 min)
 

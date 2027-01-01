@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, Team } from "./championship";
-import { fieldGroups, fieldRow, fieldShape, patchEntry, putCar, putCars, savedTeams, teamsListed, teamsOfDiscipline } from "./field";
+import { fieldGroups, fieldRow, fieldShape, lotOf, patchEntry, putCar, putCars, savedTeams, teamsListed, teamsOfDiscipline } from "./field";
 
 const entry = (id: string, team_id: string | null, guest = false): Entry => ({
   id,
@@ -183,5 +183,29 @@ describe("one car for several entries (CHAMP§7)", () => {
     const field = [entry("a", null), entry("b", null)];
     putCars(field, all, "gt3", []);
     expect(skins(field)).toEqual(["gt3:null", "gt3:null"]);
+  });
+});
+
+describe("what several cars allow together (CHAMP§7)", () => {
+  const ids = (entries: Entry[] | undefined) => entries?.map((e) => e.id);
+  const you = { ...entry("you", "beamer"), is_player: true };
+
+  it("never takes out the player's car, nor one with a result", () => {
+    const lot = lotOf([you, entry("a", null), entry("b", null)], new Set(["b"]));
+    expect(ids(lot.removable)).toEqual(["a"]);
+  });
+
+  it("invites those that are not guests yet, and classifies them once all are", () => {
+    const mixed = lotOf([you, entry("a", null), entry("b", null, true)], new Set());
+    expect([mixed.guests?.guest, ids(mixed.guests?.entries)], "the player is never invited").toEqual([true, ["a"]]);
+    const all = lotOf([you, entry("b", null, true)], new Set());
+    expect([all.guests?.guest, ids(all.guests?.entries)]).toEqual([false, ["b"]]);
+    expect(lotOf([you], new Set()).guests, "the player alone").toBeNull();
+  });
+
+  it("tells a shared team from no team, and from several", () => {
+    expect(lotOf([entry("a", "rossa"), entry("b", "rossa")], new Set()).team).toBe("rossa");
+    expect(lotOf([entry("a", null), entry("b", null)], new Set()).team).toBeNull();
+    expect(lotOf([entry("a", null), entry("b", "rossa")], new Set()).team).toBeUndefined();
   });
 });

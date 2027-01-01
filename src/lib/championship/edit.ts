@@ -757,6 +757,24 @@ export function setPlayer(c: Championship, id: string): void {
   }
 }
 
+/** An entry taken out of the field, and the rank it had. */
+export interface TakenOut {
+  entry: Entry;
+  at: number;
+}
+
+/** Takes the entries out; what it returns puts them all back (`putAllBack`). */
+export function takeOut(c: Championship, ids: ReadonlySet<string>): TakenOut[] {
+  const out = c.entries.flatMap((entry, at) => (ids.has(entry.id) ? [{ entry, at }] : []));
+  c.entries = c.entries.filter((e) => !ids.has(e.id));
+  return out;
+}
+
+/** In the order they stood, each finds its rank again. */
+export function putAllBack(c: Championship, out: readonly TakenOut[]): void {
+  for (const { entry, at } of out) putBack(c, entry, at);
+}
+
 /** A car taken out, put back as it was: same id, same rank, same settings.
  * Past the end of a field that shrank since, it goes last. */
 export function putBack(c: Championship, removed: Entry, at: number): void {

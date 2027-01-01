@@ -686,11 +686,16 @@ voiture retirée se remet d'un clic, dessous — même place, mêmes réglages �
 jusqu'à la suivante, au générateur ou à la sortie de l'onglet. Une voiture remplacée perd sa livrée, qui était celle
 de l'ancienne.
 
-**Plusieurs voitures se remplacent d'un coup.** Une case par ligne, une par
+**Plusieurs voitures se changent d'un coup.** Une case par ligne, une par
 écurie pour la cocher entière ; Ctrl-clic coche une ligne, Maj-clic une plage,
-d'une écurie à l'autre. Une barre, en bas, dit les voitures cochées et les
-remplace toutes par la même ; regarder une voiture ne décoche rien, et elles
-restent cochées après. Chacune reçoit une livrée que personne ne porte, tant
+d'une écurie à l'autre. Regarder une voiture ne décoche rien. Une barre, en
+bas, dit les voitures cochées et ce qu'on en fait, sous les règles d'une seule ;
+elles restent cochées après. **Changer d'écurie** : une de celles de la saison,
+ou aucune. **Inviter** celles qui ne le sont pas, ou les reclasser quand toutes
+le sont ; celle du joueur ne devient pas invitée. **Retirer** celles qui le
+peuvent, leur nombre écrit sur le bouton : la voiture du joueur et les engagés
+qui ont un résultat restent ; les voitures retirées ensemble se remettent
+ensemble. **Remplacer** toutes par la même voiture : chacune reçoit une livrée que personne ne porte, tant
 qu'il en reste, jamais celle du joueur (§7.1) ; une ligne qui avait déjà cette
 voiture garde la sienne. Pilote, écurie et réglages ne changent pas.
 

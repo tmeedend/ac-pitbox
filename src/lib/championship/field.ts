@@ -175,6 +175,34 @@ export function putCars(entries: readonly Entry[], ids: ReadonlySet<string>, car
   }
 }
 
+/** What the cars ticked allow together (CHAMP§7), under the rules of one: the
+ * player's is neither taken out nor made a guest, and an entry with a result
+ * stays. */
+export interface Lot {
+  /** Those that can be taken out. */
+  removable: Entry[];
+  /** What the guest button does, and to which: all guests already, they are
+   * classified; `null`, nothing to change. */
+  guests: { guest: boolean; entries: Entry[] } | null;
+  /** The team they share, `null` for none; `undefined` when they differ. */
+  team: string | null | undefined;
+}
+
+export function lotOf(picked: readonly Entry[], ran: ReadonlySet<string>): Lot {
+  const invited = picked.filter((e) => !e.is_player && !e.guest);
+  const guests = picked.filter((e) => e.guest);
+  const teams = new Set(picked.map((e) => e.team_id));
+  return {
+    removable: picked.filter((e) => !e.is_player && !ran.has(e.id)),
+    guests: invited.length
+      ? { guest: true, entries: invited }
+      : guests.length
+        ? { guest: false, entries: guests }
+        : null,
+    team: teams.size === 1 ? [...teams][0] : undefined,
+  };
+}
+
 /** The field's columns (CHAMP§7): the car and its livery, the driver and the
  * AI level by default; the rest in the columns menu, the
  * hierarchy and the balancing setting them for the whole field (CHAMP§4.2). */

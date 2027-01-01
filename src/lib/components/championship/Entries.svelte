@@ -28,10 +28,10 @@
     type DriverCategory,
     type Entry,
   } from "$lib/championship/championship";
-  import { addEntry, putBack, setPlayer } from "$lib/championship/edit";
+  import { addEntry, putAllBack, setPlayer, takeOut, type TakenOut } from "$lib/championship/edit";
   import { categoryOf, isMulticlass, levelOutsideBand, setCategory } from "$lib/championship/classes";
   import { carClassName, categoryName } from "$lib/championship/labels";
-  import { FIELD_COLUMNS, fieldGroups, fieldRow, patchEntry, putCar, putCars, type FieldGroup } from "$lib/championship/field";
+  import { FIELD_COLUMNS, fieldGroups, fieldRow, lotOf, patchEntry, putCar, putCars, type FieldGroup } from "$lib/championship/field";
   import { edit } from "$lib/championship/open.svelte";
   import { ofEra, carFits, type Fit } from "$lib/championship/wizard";
   import { defaultPrefs, reconcilePrefs, toggleVisible, type ColumnsPrefs } from "$lib/tableColumns";
@@ -136,6 +136,7 @@
   // leaves them ticked; one gone from the field is no longer among them.
   let ticked = $state<Set<string>>(new Set());
   const picked = $derived(groups.flatMap((g) => g.entries).filter((e) => ticked.has(e.id)));
+  const lot = $derived(lotOf(picked, ran));
   /** Where a Shift+click range starts: the last car ticked. */
   let anchor: string | null = null;
   function pick(id: string, range: boolean) {
@@ -169,10 +170,16 @@
     void edit((x) => putCars(x.entries, ids, carId, liveries));
   }
 
-  /** The last car taken out, until another is or the generator opens. Set and
+  /** One change to several entries, saved once. */
+  function changeAll(entries: Entry[], f: (e: Entry) => void) {
+    const ids = new Set(entries.map((e) => e.id));
+    void edit((x) => x.entries.filter((e) => ids.has(e.id)).forEach(f));
+  }
+
+  /** The last cars taken out, until others are or the generator opens. Set and
    * cleared once saved: a removal that failed is not announced, an undo that
    * failed is still offered. */
-  let removed = $state.raw<{ entry: Entry; at: number; name: string } | null>(null);
+  let removed = $state.raw<{ cars: TakenOut[]; text: string } | null>(null);
   /** Saves, then `done`; a save that failed takes the change off the screen. */
   const saveThen = (done: () => void, back: (x: Championship) => void) => async (x: Championship) => {
     try {
@@ -183,30 +190,34 @@
     }
     done();
   };
-  const takeOut = (x: Championship, id: string) => {
-    x.entries = x.entries.filter((y) => y.id !== id);
-  };
-  function remove(e: Entry) {
-    const out = { entry: $state.snapshot(e), at: c.entries.indexOf(e), name: view.drivers[e.id] || carName(e.car_id) };
+  const idsOf = (cars: TakenOut[]) => new Set(cars.map((o) => o.entry.id));
+  function remove(entries: Entry[]) {
+    const [e] = entries;
+    const text =
+      entries.length > 1
+        ? t("championship.entries.removedMany", { count: entries.length })
+        : t("championship.entries.removed", { name: view.drivers[e.id] || carName(e.car_id) });
+    const ids = new Set(entries.map((x) => x.id));
+    let cars: TakenOut[] = [];
     void edit(
-      (x) => takeOut(x, out.entry.id),
+      (x) => (cars = structuredClone(takeOut(x, ids))),
       saveThen(
-        () => (removed = out),
-        (x) => putBack(x, out.entry, out.at),
+        () => (removed = { cars, text }),
+        (x) => putAllBack(x, cars),
       ),
     );
   }
   function undoRemove() {
     const out = removed;
     if (!out) return;
-    looked = out.entry.id;
+    looked = out.cars[0].entry.id;
     void edit(
-      (x) => putBack(x, out.entry, out.at),
+      (x) => putAllBack(x, out.cars),
       saveThen(
         () => {
           if (removed === out) removed = null;
         },
-        (x) => takeOut(x, out.entry.id),
+        (x) => void takeOut(x, idsOf(out.cars)),
       ),
     );
   }
@@ -334,6 +345,11 @@
       <FieldSelection
         count={picked.length}
         cars={carsOf(picked)}
+        {lot}
+        teams={seasonTeams}
+        onteam={(id) => changeAll(picked, (e) => (e.team_id = id))}
+        onguests={(g) => changeAll(g.entries, (e) => (e.guest = g.guest))}
+        onremove={() => remove(lot.removable)}
         onclear={() => (ticked = new Set())}
         onreplace={() => void pickCar(picked)}
       />
@@ -404,14 +420,14 @@
           </Frozen>
           <div class="out">
             <Frozen fill reason={yours(e) ?? (ran.has(e.id) ? t("championship.frozen.entry") : null)}>
-              <button class="btn" type="button" disabled={e.is_player || ran.has(e.id)} onclick={() => remove(e)}
+              <button class="btn" type="button" disabled={e.is_player || ran.has(e.id)} onclick={() => remove([e])}
                 >{t("championship.entries.remove")}</button
               >
             </Frozen>
             <!-- Its room is kept: nothing moves when it comes. -->
             <div class="undo" role="status">
               {#if removed}
-                <span title={removed.name}>{t("championship.entries.removed", { name: removed.name })}</span>
+                <span title={removed.text}>{removed.text}</span>
                 <button class="link" type="button" onclick={undoRemove}>{t("championship.entries.undoRemove")}</button>
               {/if}
             </div>
