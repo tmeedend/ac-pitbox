@@ -1,5 +1,5 @@
 // The focus of a window over the screen, for the keyboard: it goes in when the
-// window opens, Tab turns inside, and it comes back to what opened it. Without
+// window opens (on `[data-autofocus]`, or the first control), Tab turns inside, and it comes back to what opened it. Without
 // this the cursor stays on the page behind the scrim.
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 
@@ -11,7 +11,7 @@ const inside = (root: HTMLElement) =>
 /** To attach to the window's element; what it returns runs when it closes. */
 export function trapFocus(root: HTMLElement): () => void {
   const opener = document.activeElement as HTMLElement | null;
-  if (!root.contains(opener)) inside(root)[0]?.focus({ preventScroll: true });
+  if (!root.contains(opener)) (root.querySelector<HTMLElement>("[data-autofocus]") ?? inside(root)[0])?.focus({ preventScroll: true });
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key !== "Tab") return;

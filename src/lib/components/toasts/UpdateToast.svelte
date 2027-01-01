@@ -75,6 +75,9 @@
           {u.name ?? u.id}
         </button>
         <span class="ver mono">{u.installed ?? "?"} → {u.available}</span>
+        <button class="btn btn-ghost" type="button" onclick={() => ignoreUpdate(u)} title={t("modUpdates.ignoreHint")}>
+          {t("modUpdates.ignore")}
+        </button>
         <button
           class="btn btn-primary"
           type="button"
@@ -83,9 +86,6 @@
           title={u.limited ? t("modUpdates.limitedHint") : undefined}
         >
           {t("modUpdates.update")}
-        </button>
-        <button class="btn btn-ghost" type="button" onclick={() => ignoreUpdate(u)} title={t("modUpdates.ignoreHint")}>
-          {t("modUpdates.ignore")}
         </button>
       </div>
       {#if outcome && "error" in outcome}

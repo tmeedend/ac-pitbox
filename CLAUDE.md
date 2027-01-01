@@ -182,7 +182,7 @@ a été posée.
   PowerShell lance d'abord `npm run check` (~15 s) ; un échec **bloque** le
   commit. En cas de succès, les lignes `[code]` reviennent en contexte : c'est
   le moment d'écrire la rubrique Refactoring.
-- **`scripts/check-conventions.mjs`** vérifie onze conventions (la liste :
+- **`scripts/check-conventions.mjs`** vérifie treize conventions (la liste :
   `.claude/rules/tooling.md`).
 - **`[code] refactoring review due`** apparaît après 50 commits sans revue :
   finir la tâche en cours, puis **demander** en fin de compte rendu si on fait

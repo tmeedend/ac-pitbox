@@ -477,6 +477,10 @@ Les caractéristiques mécaniques ne sont **pas** des tags : un tag filtre et gr
 
 **Un seul curseur** (`ui/Slider.svelte`) et **un seul composant d'onglets** (`ui/Tabs.svelte`) pour toute l'app : le remplissage d'un curseur se calcule dans le composant, à partir de ses bornes ; un composant d'onglets s'inscrit tout seul auprès de la manette (§7.4bis). Variante `flush` pour la fiche.
 
+**Une seule fenêtre pour les questions et les messages** (`shell/DialogHost.svelte`), aux couleurs de l'app ; seuls les sélecteurs de fichiers restent ceux de Windows. Elle se pose par-dessus toute autre fenêtre, les questions simultanées se suivent une à une, et rien derrière elle ne répond au clavier, à la souris ni à la manette. **Entrée valide, Échap ou B renonce**, sans refermer la fenêtre du dessous. Quitter un onglet de Réglages aux changements non confirmés laisse trois réponses : rester, abandonner les changements, les enregistrer.
+
+**Partout, ce qui renonce (Annuler, Ignorer, Plus tard) est à gauche, ce qui valide est à droite.**
+
 ### 6.1 Onglet Médias et documents (fiche voiture/circuit)
 
 Quatre blocs, en deux groupes : ce que **l'utilisateur a produit** — **Screenshots**, **Replays** — puis ce qui est **livré avec le mod** — **Ressources**, **Backgrounds** (circuits seulement). Le décompte de l'onglet est leur somme. **Aucun bloc n'est masqué quand il est vide** : « Ouvrir le dossier » et « Associer un fichier… » sont la seule voie pour y ajouter quelque chose.

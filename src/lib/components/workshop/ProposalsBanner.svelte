@@ -78,9 +78,6 @@
       {/if}
       <span class="acts">
         {#if totals.pending}
-          <button type="button" class="btn" disabled={proposals.busy} onclick={() => void acceptLines(b.id)}>
-            {t("proposals.acceptAll")}
-          </button>
           <button
             type="button"
             class="btn"
@@ -88,6 +85,9 @@
             onclick={() => void ignoreLines(b.id, b.lines.filter((l) => l.status === "pending").map((l) => l.id))}
           >
             {t("proposals.ignoreAll")}
+          </button>
+          <button type="button" class="btn" disabled={proposals.busy} onclick={() => void acceptLines(b.id)}>
+            {t("proposals.acceptAll")}
           </button>
         {/if}
         {#if totals.accepted}
@@ -109,11 +109,11 @@
           </span>
           <span class="effect">{effectText(l.effect.mods)}</span>
           {#if l.status === "pending"}
-            <button type="button" class="btn mini" disabled={proposals.busy} onclick={() => void acceptLines(b.id, [l.id])}>
-              {t("proposals.accept")}
-            </button>
             <button type="button" class="btn mini" disabled={proposals.busy} onclick={() => void ignoreLines(b.id, [l.id])}>
               {t("proposals.ignore")}
+            </button>
+            <button type="button" class="btn mini" disabled={proposals.busy} onclick={() => void acceptLines(b.id, [l.id])}>
+              {t("proposals.accept")}
             </button>
           {:else}
             <span class="state">{t(l.status === "accepted" ? "proposals.accepted" : "proposals.ignored")}</span>

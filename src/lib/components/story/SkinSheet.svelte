@@ -8,7 +8,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { filesOfSkin, setColor, setSlice, setSlot, skinIdOf } from "$lib/story/frameEdit";
   import { removeSkin, saveSkinFile, studio } from "$lib/story/studioState.svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import Field from "$lib/components/ui/Field.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import FilePick from "./FilePick.svelte";
@@ -37,7 +37,7 @@
   }
 
   async function remove() {
-    const ok = await confirm(t("story.frames.deleteSkin", { id }), { title: t("story.world.delete"), kind: "warning" });
+    const ok = await askConfirm(t("story.frames.deleteSkin", { id }), { title: t("story.world.delete") });
     if (ok) problem = await removeSkin(file);
   }
 </script>

@@ -1,7 +1,8 @@
 <script lang="ts">
   // A modal dialog's frame: the dimmed backdrop, the red-bordered panel, its
   // title, a scrolling body and a footer of buttons. It knows nothing of what
-  // it holds. Escape closes it, unless `onclose` is left out — a dialog that
+  // it holds. In the footer, the way out comes first and what goes ahead last
+  // (SPEC §6). Escape closes it, unless `onclose` is left out — a dialog that
   // must not be dismissed (an import running) simply does not pass one.
   //
   // The other dialogs keep their own frame, each for a reason that would show
@@ -97,6 +98,7 @@
   }
   footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
     padding: 12px 16px;

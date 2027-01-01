@@ -8,7 +8,7 @@
   // l'app pose trente configs CSP.
   import { listApps, activateApp, deactivateApp, deleteApp, openAppFolder, type AppItem } from "$lib/inventory/apps";
   import { libraryVersion } from "$lib/library/libraryVersion.svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import AppDetail from "./AppDetail.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
@@ -91,9 +91,8 @@
   }
 
   async function remove(a: AppItem) {
-    const ok = await confirm(t("apps.confirmDelete", { id: a.id }), {
+    const ok = await askConfirm(t("apps.confirmDelete", { id: a.id }), {
       title: t("common.delete"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = a.id;

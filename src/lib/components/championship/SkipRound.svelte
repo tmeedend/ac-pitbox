@@ -3,7 +3,7 @@
   // home: every race it still has is drawn without the player. A round the
   // game can't launch is skipped too; one whose entries are at fault is not,
   // nor while the game runs.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { gameSession } from "$lib/launch/gameSession.svelte";
@@ -31,9 +31,8 @@
   async function skip() {
     const names = (ranks: number[]) => ranks.map((r) => sessionLabel(view, round, r, round.sessions[r].kind)).join(", ");
     const { key, left } = skipConfirm(view.results, round.id, races);
-    const ok = await confirm(t(key, { sessions: names(races), left: names(left) }), {
+    const ok = await askConfirm(t(key, { sessions: names(races), left: names(left) }), {
       title: t("championship.skip.title"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = true;

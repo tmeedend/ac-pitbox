@@ -112,6 +112,23 @@ const cases = [
     inject: (s) => `${s}\nfn _probe() -> Option<bool> { crate::story::studio_switch_from_args(["x"]) }\n`,
   },
   {
+    rule: "no-native-dialog",
+    file: "src/lib/format.ts",
+    inject: (s) => `${s}\nimport { confirm as _probe } from "@tauri-apps/plugin-dialog";\n`,
+  },
+  {
+    // The browser's own box, called bare: a forgotten import compiles.
+    rule: "no-native-dialog",
+    file: "src/lib/format.ts",
+    inject: (s) => `${s}\nconst _probe = () => confirm("x");\n`,
+  },
+  {
+    rule: "button-order",
+    file: "src/lib/components/ui/Modal.svelte",
+    inject: (s) =>
+      `${s}\n<button class="btn btn-primary">{t("settings.save")}</button>\n<button class="btn">{t("common.cancel")}</button>\n`,
+  },
+  {
     rule: "docs-index-incomplete",
     file: "docs/zz-selftest-orphan.md",
     create: "# Document que l'index ne connaît pas\n",

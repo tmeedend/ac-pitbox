@@ -8,7 +8,7 @@
   // pas. Ce qui la décrit tient sur une ligne — nom, langage, provenance — et
   // le reste de la page est ce qu'elle met sur le disque.
   import { activateApp, deactivateApp, deleteApp, openAppFolder, type AppItem } from "$lib/inventory/apps";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import type { LayerRow } from "$lib/library/library";
   import { errorText } from "$lib/errors";
   import { setEntityDisplayName, setEntityNote } from "$lib/detail/userMeta";
@@ -90,9 +90,8 @@
   }
 
   async function remove(): Promise<void> {
-    const ok = await confirm(t("apps.confirmDelete", { id: app.id }), {
+    const ok = await askConfirm(t("apps.confirmDelete", { id: app.id }), {
       title: t("common.delete"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = true;

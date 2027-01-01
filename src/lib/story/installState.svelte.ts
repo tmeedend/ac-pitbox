@@ -3,7 +3,7 @@
 // downloads, the question an update asks when the game under way would not
 // resume on it, and the cars and tracks the player lacked, imported after.
 import { listen } from "@tauri-apps/api/event";
-import { confirm } from "@tauri-apps/plugin-dialog";
+import { askConfirm } from "$lib/shell/dialog.svelte";
 import { errorText } from "$lib/errors";
 import { t } from "$lib/i18n/index.svelte";
 import { importDownloadedArchive } from "$lib/workshop/importState.svelte";
@@ -29,7 +29,7 @@ export async function runInstall(call: (loseGame: boolean) => Promise<InstallOut
   try {
     let outcome = await call(false);
     if (outcome.kind === "loses_game") {
-      if (!(await confirm(t("story.play.losesGameConfirm", outcome), { kind: "warning" }))) return;
+      if (!(await askConfirm(t("story.play.losesGameConfirm", outcome), { title: t("story.play.installNow") }))) return;
       outcome = await call(true);
     }
     if (outcome.kind === "installed") {

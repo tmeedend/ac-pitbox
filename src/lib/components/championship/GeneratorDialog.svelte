@@ -5,7 +5,7 @@
   // (`drawField`): a team runs one car. Drawing again replaces the opponents;
   // lines typed into are only replaced once confirmed.
   import { untrack } from "svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import type { ModCard } from "$lib/library/library";
@@ -89,9 +89,8 @@
     const g = $state.snapshot(generator);
     const typed = c.entries.filter((e) => !e.is_player && e.hand_edited.length > 0).length;
     if (typed > 0) {
-      const ok = await confirm(t("championship.generator.overwrite", { count: typed }), {
+      const ok = await askConfirm(t("championship.generator.overwrite", { count: typed }), {
         title: t("championship.generator.title"),
-        kind: "warning",
       });
       if (!ok) return;
     }

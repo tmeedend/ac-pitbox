@@ -9,7 +9,7 @@
   // ne les montrait : `list_mod_extras` ne regarde que `extras/<type>/<id>`.
   // Cas réel : un pack de 94 voitures livrant `content/{driver,fonts,texture}`,
   // 82 fichiers bien posés dans le jeu et introuvables dans l'app.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { getPackDetail, type PackDetail } from "$lib/library/packs";
   import { deletePack } from "$lib/workshop/maintenance";
   import { previewSrc } from "$lib/library/library";
@@ -65,9 +65,8 @@
 
   async function uninstall() {
     if (!detail) return;
-    const ok = await confirm(t("pack.uninstallConfirm", { name: detail.name, count: detail.members.length }), {
+    const ok = await askConfirm(t("pack.uninstallConfirm", { name: detail.name, count: detail.members.length }), {
       title: t("pack.uninstall"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = true;

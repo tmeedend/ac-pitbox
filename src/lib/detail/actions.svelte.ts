@@ -7,7 +7,8 @@
 // change with the mod's lifecycle (showcase, versions, archives kept), that
 // with the layout of the sheet. The page hands over what it owns through
 // getters (`ActionsHost`), the way `ServerFilter` reads the Online page.
-import { confirm, message, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
+import { askChoice, askConfirm } from "$lib/shell/dialog.svelte";
 import { activateSound } from "$lib/inventory/submods";
 import { t } from "$lib/i18n/index.svelte";
 import { errorText } from "$lib/errors";
@@ -23,21 +24,15 @@ import {
 
 /** Asks what becomes of the sound mod on when the car switches to `version`:
  * kept (laid again on it) or the version's own sound. Three answers, so the
- * message dialog with named buttons rather than `confirm`. The answer is the
- * label clicked; the stock ones are accepted too, whatever the platform
- * gives back for a custom button. */
-async function askSoundOnSwitch(sound: string, version: string): Promise<"keep" | "stock" | "cancel"> {
-  const keep = t("detail.switchSoundKeep", { sound });
-  const stock = t("detail.switchSoundStock", { version });
-  const answer = await message(t("detail.switchSoundBody", { sound, version }), {
+ * named buttons of `askChoice`. `null`: the switch is given up. */
+const askSoundOnSwitch = (sound: string, version: string) =>
+  askChoice(t("detail.switchSoundBody", { sound, version }), {
     title: t("detail.switchSoundTitle"),
-    kind: "warning",
-    buttons: { yes: keep, no: stock, cancel: t("common.cancel") },
+    choices: [
+      { value: "stock", label: t("detail.switchSoundStock", { version }) },
+      { value: "keep", label: t("detail.switchSoundKeep", { sound }) },
+    ],
   });
-  if (answer === keep || answer === "Yes") return "keep";
-  if (answer === stock || answer === "No") return "stock";
-  return "cancel";
-}
 
 /** What the actions read from the sheet. Getters: every one of them changes
  * under it. */
@@ -95,7 +90,7 @@ export class DetailActions {
     if (sound) {
       const target = d.versions.find((v) => v.id === versionId);
       const choice = await askSoundOnSwitch(sound.name, target?.version_label ?? t("detail.noVersionNumber"));
-      if (choice === "cancel") {
+      if (!choice) {
         this.busy = false;
         return;
       }
@@ -154,7 +149,7 @@ export class DetailActions {
     ]
       .filter(Boolean)
       .join("\n\n");
-    const ok = await confirm(message, { title: t("detail.deleteVersion"), kind: "warning" });
+    const ok = await askConfirm(message, { title: t("detail.deleteVersion") });
     if (!ok) return;
     this.busy = true;
     this.#host.setError("");
@@ -197,9 +192,8 @@ export class DetailActions {
   async reinstall() {
     const d = this.#host.detail;
     if (!d || this.reinstallBusy) return;
-    const ok = await confirm(t("detail.reinstallConfirm", { name: d.display_name ?? d.id_interne }), {
+    const ok = await askConfirm(t("detail.reinstallConfirm", { name: d.display_name ?? d.id_interne }), {
       title: t("detail.reinstallConfirmTitle"),
-      kind: "warning",
     });
     if (!ok) return;
     this.reinstallBusy = true;
@@ -222,9 +216,8 @@ export class DetailActions {
   async uninstallPack() {
     const pack = this.#host.detail?.source_pack;
     if (!pack || this.packBusy) return;
-    const ok = await confirm(t("detail.uninstallConfirm", { pack, count: this.#host.packSiblings + 1 }), {
+    const ok = await askConfirm(t("detail.uninstallConfirm", { pack, count: this.#host.packSiblings + 1 }), {
       title: t("detail.uninstallTitle"),
-      kind: "warning",
     });
     if (!ok) return;
     this.packBusy = true;

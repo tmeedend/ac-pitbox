@@ -3,7 +3,7 @@
   // gap set between the first and the last, ballast and restrictor spread
   // over their drivers. The button fills, it does not lock; a value typed by
   // hand is only overwritten once confirmed.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { spreadHierarchy, type ChampionshipView } from "$lib/championship/championship";
@@ -32,9 +32,8 @@
     try {
       const out = await spreadHierarchy($state.snapshot(c), { ballast, restrictor });
       if (out.overwritten.length > 0) {
-        const ok = await confirm(t("championship.hierarchy.overwrite", { count: out.overwritten.length }), {
+        const ok = await askConfirm(t("championship.hierarchy.overwrite", { count: out.overwritten.length }), {
           title: t("championship.hierarchy.title"),
-          kind: "warning",
         });
         if (!ok) return;
       }

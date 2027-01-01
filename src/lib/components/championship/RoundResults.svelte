@@ -3,7 +3,7 @@
   // session run, the latest first and open, in the one result table. « Recourir cette
   // séance… » clears its start, once told what goes; the action bar then
   // offers it again.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import {
@@ -46,9 +46,8 @@
     const launch = status?.launches.find((l) => l.sessions.includes(rank));
     if (!launch) return;
     const names = launch.sessions.map((r) => sessionName(view, round, r)).join(" + ");
-    const ok = await confirm(t("championship.results.runAgainConfirm", { sessions: names }), {
+    const ok = await askConfirm(t("championship.results.runAgainConfirm", { sessions: names }), {
       title: t("championship.results.runAgain"),
-      kind: "warning",
     });
     if (!ok) return;
     try {

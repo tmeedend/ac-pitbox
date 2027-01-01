@@ -499,6 +499,14 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 - [ ] Page d’une manche, champ Circuit : taper « spa » puis « monza » en entier : le circuit reste proposé à la dernière lettre, et « Monza 1966 » avec Monza.
 - [ ] Nouveau championnat, étape du plateau : l’année suit le nom de la voiture du joueur ; rien si elle est inconnue.
 
+### A6 — Questions et messages (4 min)
+
+- [ ] Supprimer une couche, une app, une manche ; purger le cache de Wikipédia (Annuler à chaque fois) : la question est aux couleurs de Pit Box, Annuler à gauche, Confirmer à droite. Aucune fenêtre grise de Windows, hors choix d’un fichier ou d’un dossier.
+- [ ] Une question posée depuis une autre fenêtre (championnat, Hiérarchie, écraser les valeurs) : Échap ne ferme que la question. Entrée confirme.
+- [ ] Réglages, modifier un chemin puis changer d’onglet : trois réponses ; « Rester ici » laisse sur l’onglet, le changement intact.
+- [ ] À la manette : la question prend le curseur, B y renonce, LB/RB ne changent pas l’écran derrière.
+- [ ] Notification de mise à jour, liens arrivés, propositions de l’IA : Ignorer est à gauche, l’action à droite.
+
 ## Signaler un problème
 
 Pour chaque ❌, une fiche :

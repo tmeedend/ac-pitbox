@@ -7,7 +7,8 @@
   // is — copied, never changed, so a correction of the shipped data still
   // reaches the championships that use it.
   import { onMount, untrack } from "svelte";
-  import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import { open } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { PITBOX_FILTERS } from "$lib/share/share";
   import ExportDialog from "$lib/components/share/ExportDialog.svelte";
   import { importPitboxFile, pendingPitbox } from "$lib/share/pending.svelte";
@@ -157,9 +158,8 @@
     const id = chosen.id;
     const take =
       chosen.recommended != null &&
-      (await confirm(t("championship.advice.applyPrompt", { name: rulesetName(chosen) }), {
+      (await askConfirm(t("championship.advice.applyPrompt", { name: rulesetName(chosen) }), {
         title: t("championship.advice.title"),
-        kind: "info",
         okLabel: t("championship.advice.apply"),
         cancelLabel: t("championship.advice.keep"),
       }));

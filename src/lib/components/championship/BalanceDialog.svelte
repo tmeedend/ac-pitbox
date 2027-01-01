@@ -3,7 +3,7 @@
   // filled into its entries. Like the team hierarchy, it fills and does not
   // lock; a value typed by hand is only overwritten once confirmed.
   import { untrack } from "svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { balanceClasses, handEditedInClasses, type ClassHandicap } from "$lib/championship/classes";
@@ -28,9 +28,8 @@
     const v = $state.snapshot(values);
     const typed = handEditedInClasses(view.ruleset, view.championship.entries, view.deduced_classes, v);
     if (typed.length > 0) {
-      const ok = await confirm(t("championship.hierarchy.overwrite", { count: typed.length }), {
+      const ok = await askConfirm(t("championship.hierarchy.overwrite", { count: typed.length }), {
         title: t("championship.balance.title"),
-        kind: "warning",
       });
       if (!ok) return;
     }

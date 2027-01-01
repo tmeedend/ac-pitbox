@@ -5,7 +5,7 @@
   // import of the mod, without a question. This is where the user changes
   // their mind: the result of the answer is here, and removing it becomes the
   // answer — the folder offered again by a newer version is not imported.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { errorText } from "$lib/errors";
   import { fmtSize } from "$lib/format";
   import {
@@ -46,9 +46,8 @@
   });
 
   async function remove(f: ResourceFolder): Promise<void> {
-    const ok = await confirm(t("detail.resourceFolderRemoveConfirm", { name: f.name }), {
+    const ok = await askConfirm(t("detail.resourceFolderRemoveConfirm", { name: f.name }), {
       title: t("detail.resourceFolderRemoveTitle"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = true;
