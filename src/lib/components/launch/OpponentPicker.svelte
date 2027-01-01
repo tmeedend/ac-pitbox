@@ -21,6 +21,7 @@
   // tick column, selects one row, and opens scrolled to the car already there.
   import { onMount, tick, untrack } from "svelte";
   import { matchesQuery } from "$lib/library/cardSearch";
+  import { idsBetween } from "$lib/library/selection";
   import { scrollIntoContainer } from "$lib/shell/shellScroll";
   import { hasOwnDriver } from "$lib/driver/driverOverride.svelte";
   import { buildCardIndex, buildPredicate, filterDefs, type FilterMap } from "$lib/library/filters";
@@ -128,21 +129,9 @@
   }
   /** Shift+click extends from the last row toggled, in the order displayed. */
   function extendTo(id: string) {
-    if (!anchor) {
-      toggle(id);
-      return;
-    }
-    const ids = results.map((c) => c.id_interne);
-    const from = ids.indexOf(anchor);
-    const to = ids.indexOf(id);
-    if (from < 0 || to < 0) {
-      toggle(id);
-      return;
-    }
-    const [lo, hi] = from <= to ? [from, to] : [to, from];
-    const next = new Set(selected);
-    for (const x of ids.slice(lo, hi + 1)) next.add(x);
-    selected = next;
+    const range = idsBetween(results.map((c) => c.id_interne), anchor, id);
+    if (range) selected = new Set([...selected, ...range]);
+    else toggle(id);
   }
   function onRowClick(c: ModCard, e: MouseEvent) {
     if (mode === "replace") {
