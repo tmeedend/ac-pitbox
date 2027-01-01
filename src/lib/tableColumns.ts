@@ -53,7 +53,9 @@ export function defaultPrefs(defs: TableColumn[]): ColumnsPrefs {
 }
 
 /** Repairs saved prefs against the current columns: a column removed from the
- * code disappears silently, a column added appears at the end — the spirit of
+ * code disappears silently, a column added appears at the end, shown if it is
+ * by default (the saved order lists every column known then, so one it lacks
+ * is new, never one the user hid) — the spirit of
  * `#[serde(default)]`: a slightly out-of-step file must never break nor
  * freeze. A locked column keeps its default place, whatever was saved. */
 export function reconcilePrefs(saved: Partial<ColumnsPrefs> | undefined, defs: TableColumn[]): ColumnsPrefs {
@@ -65,8 +67,11 @@ export function reconcilePrefs(saved: Partial<ColumnsPrefs> | undefined, defs: T
     order = order.filter((k) => k !== d.key);
     order.splice(Math.min(i, order.length), 0, d.key);
   });
+  const added = defs.filter((d) => saved?.order && !saved.order.includes(d.key) && d.defaultVisible && !d.fixed);
   return {
-    visible: saved?.visible ? saved.visible.filter((k) => valid.has(k)) : defaultPrefs(defs).visible,
+    visible: saved?.visible
+      ? [...new Set([...saved.visible.filter((k) => valid.has(k)), ...added.map((d) => d.key)])]
+      : defaultPrefs(defs).visible,
     order,
     widths: Object.fromEntries(Object.entries(saved?.widths ?? {}).filter(([k]) => valid.has(k))),
   };

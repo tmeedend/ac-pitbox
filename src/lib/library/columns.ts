@@ -153,6 +153,8 @@ function commonTail(): ColumnDef[] {
   ];
 }
 
+const YEAR_COLUMN: ColumnDef = { key: "year", labelKey: "columns.year", sortable: true, defaultVisible: true, mono: true, value: (c) => c.year?.toString() ?? DASH, sortValue: (c) => c.year ?? 0 };
+
 const CAR_COLUMNS: ColumnDef[] = [
   // **La marque en tête, le nom ensuite.** C'est l'ordre dans lequel on cherche
   // une voiture, le même que sur la carte de la grille — et cet ordre-là n'est
@@ -179,7 +181,7 @@ const CAR_COLUMNS: ColumnDef[] = [
   },
   { key: "category", labelKey: "columns.class", sortable: true, defaultVisible: true, value: (c) => shownClassName(c, t) ?? DASH },
   { key: "car_class", labelKey: "columns.carClass", sortable: true, defaultVisible: false, value: (c) => (c.car_class ? carTypeNameOf(c.car_class, t) : DASH) },
-  { key: "year", labelKey: "columns.year", sortable: true, defaultVisible: true, mono: true, value: (c) => c.year?.toString() ?? DASH, sortValue: (c) => c.year ?? 0 },
+  YEAR_COLUMN,
   { key: "weight", labelKey: "columns.weight", sortable: true, defaultVisible: false, mono: true, value: (c) => c.weight ?? DASH },
   specColumn("drivetrain", "columns.drivetrain"),
   specColumn("gearbox", "columns.gearbox"),
@@ -200,6 +202,7 @@ const TRACK_COLUMNS: ColumnDef[] = [
     value: (c) => (c.categories.length ? c.categories.join(" · ") : DASH),
     sortValue: (c) => c.categories[0] ?? "",
   },
+  YEAR_COLUMN,
   {
     key: "level",
     labelKey: "columns.level",

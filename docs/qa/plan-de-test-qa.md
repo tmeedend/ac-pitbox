@@ -450,6 +450,7 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 - [ ] 1080p, zoom 150 %, en fenêtre puis en Big Picture : le rail se resserre et montre toutes ses entrées sans défiler ; à 100 %, il garde ses marges.
 - [ ] Course, adversaires, un mod désactivé, Enregistrer et Charger affichés : la colonne ne défile pas.
 - [ ] Réduire peu à peu la hauteur de la fenêtre : les photos du circuit et de la voiture rétrécissent sans être rognées, puis passent en fond de leur bloc ; rien ne clignote. Déplier Performance : même chose.
+- [ ] Circuits, en tableau : la colonne Année est là, et se trie. Les circuits Kunos ont la leur (Monza 2014, Silverstone 1967), en tableau comme en grille confortable ; Drift, Drag, Highlands et Black Cat County n’en ont pas.
 
 ### A2 — Championnat : usure et carburant (3 min)
 

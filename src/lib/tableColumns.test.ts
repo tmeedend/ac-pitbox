@@ -26,6 +26,14 @@ describe("table columns (SPEC §7.4)", () => {
     });
   });
 
+  // The tracks' year: added later, it would have stayed hidden for everyone
+  // who had already arranged their columns.
+  it("shows a column added since the prefs were saved, never one the user hid", () => {
+    const saved = { visible: ["track"], order: ["track", "name", "ip"], widths: {} };
+    expect(reconcilePrefs(saved, defs).visible, "players is new, name was hidden").toEqual(["track", "players"]);
+    expect(reconcilePrefs({ visible: ["track"] }, defs).visible, "no order saved: nothing tells new from hidden").toEqual(["track"]);
+  });
+
   it("keeps a locked column in its place, whatever was saved", () => {
     expect(reconcilePrefs({ order: ["name", "players", "track", "ip"] }, defs).order[0]).toBe("track");
   });

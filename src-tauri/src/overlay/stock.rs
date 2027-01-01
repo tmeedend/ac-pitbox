@@ -117,6 +117,15 @@ pub fn list_stock_ids(conn: &Connection) -> rusqlite::Result<Vec<(String, String
     rows.collect()
 }
 
+/// Gives an already indexed entry of the base content its year when it has
+/// none; a year already there is never replaced. Returns the rows changed.
+pub fn fill_missing_year(conn: &Connection, id: &str, year: i64) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE mods SET year = ?2 WHERE id_interne = ?1 AND is_stock = 1 AND year IS NULL",
+        params![id, year],
+    )
+}
+
 /// Repositionne le seul drapeau `is_unmanaged` d'une entrée déjà indexée
 /// (§8.2). N'écrit rien d'autre : c'est ce qui permet de reclasser une
 /// base existante sans toucher aux saisies de l'utilisateur.

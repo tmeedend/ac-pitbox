@@ -274,6 +274,20 @@ pub fn reclassify_indexed_content(conn: &Connection) -> Result<usize, String> {
     Ok(changed)
 }
 
+/// Gives the Kunos tracks indexed before the table knew their year
+/// (`kunos_dates::track_year`) the year they miss, without reading the disk:
+/// like the pass above, a full index would otherwise never run again for them.
+/// Cars have had theirs in the table from the start.
+pub fn fill_missing_track_years(conn: &Connection) -> rusqlite::Result<usize> {
+    let mut changed = 0;
+    for (id, kind) in overlay::list_stock_ids(conn)? {
+        if let (ModKind::Track, Some(year)) = (ModKind::from_column(&kind), kunos_dates::track_year(&id)) {
+            changed += overlay::fill_missing_year(conn, &id, year)?;
+        }
+    }
+    Ok(changed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -635,6 +649,31 @@ mod tests {
 
         // Idempotent : rien à reclasser au démarrage suivant.
         assert_eq!(reclassify_indexed_content(&conn).unwrap(), 0, "nothing left to move");
+    }
+
+    /// Rule: a base indexed before the table knew the tracks' years gets them
+    /// at startup (§6); a year already there, and a track the table does not
+    /// date, stay as they are.
+    #[test]
+    fn startup_pass_fills_the_years_kunos_tracks_miss() {
+        let base = crate::testutil::temp_dir("stock-track-years");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        for id in ["monza", "imola", "drift"] {
+            overlay::upsert_stock_mod(&conn, id, "Track", None, Some(id), "now", false).unwrap();
+        }
+        overlay::update_mod_reindexed_fields(&conn, "imola", None, Some(1999)).unwrap();
+        let year = |id: &str| overlay::get_mod(&conn, id).unwrap().unwrap().year;
+        assert_eq!(year("monza"), None, "the base as an older version left it");
+
+        assert_eq!(
+            fill_missing_track_years(&conn).unwrap(),
+            1,
+            "only Monza was missing one"
+        );
+        assert_eq!(year("monza"), Some(2014), "the table's year");
+        assert_eq!(year("imola"), Some(1999), "a year already known is kept");
+        assert_eq!(year("drift"), None, "an imaginary place has none");
+        assert_eq!(fill_missing_track_years(&conn).unwrap(), 0, "nothing left to fill");
     }
 
     /// Rule: bases written before this distinction filed every real folder of

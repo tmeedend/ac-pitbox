@@ -203,6 +203,11 @@ fn catch_up_index(app: &App, conn: &Connection, cfg: &AppConfig) {
         Err(e) => log::warn!("reclassify_indexed_content at startup: {e}"),
         _ => {}
     }
+    match timing::step("setup.track_years", || stock::fill_missing_track_years(conn)) {
+        Ok(n) if n > 0 => log::info!("gave {n} Kunos track(s) the year they were missing"),
+        Err(e) => log::warn!("fill_missing_track_years at startup: {e}"),
+        _ => {}
+    }
 
     // Reprise (§8.4) : les ajouts au jeu qui visaient l'intérieur du
     // dossier d'une app deviennent des couches de cette app. Rangés
