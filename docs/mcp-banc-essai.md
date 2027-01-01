@@ -199,6 +199,10 @@ comme un choix.
   Connecteur IA compte les descriptions traduites.
 - **Variante** : « Traduis toutes les Porsche. » L'IA cherche d'abord les
   Porsche, ne traduit qu'elles, et dit celles qui n'avaient rien à traduire.
+- **Variante** : « Traduis ma Porsche 917 en néerlandais. » Elle est traduite,
+  et l'IA dit que la langue se choisit sous la description, sur la fiche.
+- **Variante** : « La traduction de la 917 est mauvaise, refais-la. » L'IA la
+  liste avec `redo`, l'enregistre avec `replace`, et ne touche à aucune autre.
 
 ## Passages
 

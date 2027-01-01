@@ -18,14 +18,16 @@
   import type { SheetSounds } from "$lib/detail/sheetSounds.svelte";
   import type { SheetTrackSkins } from "$lib/detail/sheetTrackSkins.svelte";
   import { preview3dPrefs } from "$lib/preview3d/preview3dPrefs.svelte";
-  import { descriptionText, shownDescription } from "$lib/detail/description";
+  import { descriptionText, otherLanguages, shownDescription } from "$lib/detail/description";
   import { fitScene, LEAST_HEIGHT, type Layout, type Rect } from "$lib/detail/sceneLayout";
   import { cockpitSeatAvailable, interiorView } from "$lib/detail/interiorView.svelte";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
   import { shortLayoutNames } from "$lib/detail/layoutNames";
   import { setThumbnailSkin } from "$lib/preferred";
   import { errorText } from "$lib/errors";
-  import { i18n, t } from "$lib/i18n/index.svelte";
+  import { availableLocales, i18n, t } from "$lib/i18n/index.svelte";
+  import { StorageKey } from "$lib/storage";
+  import { peekUiPref, removeUiPref, setUiPref } from "$lib/uiPrefs.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import ImageBackdrop from "$lib/components/ui/ImageBackdrop.svelte";
   import TrackOnline from "$lib/components/online/TrackOnline.svelte";
@@ -126,7 +128,9 @@
   let shown = $state({ ratio: 16 / 9, widest: Infinity });
   /** About what a turning car needs, and the ratio of the game's previews. */
   const CAR = { ratio: 16 / 9, widest: Infinity, framed: false };
-  const readable = $derived(shownDescription(d, i18n.locale));
+  const pickedLanguage = $derived(peekUiPref(StorageKey.descriptionLanguage));
+  const readable = $derived(shownDescription(d, i18n.locale, pickedLanguage));
+  const languages = $derived(otherLanguages(d, availableLocales));
   /** The mod whose original is shown instead of its translation: another mod
    * opens on its translation again. */
   let originalOf = $state<string | null>(null);
@@ -274,6 +278,13 @@
           translated={readable.original === null ? null : !showOriginal}
           ours={!!d.described_by_pitbox}
           onswap={() => (originalOf = showOriginal ? null : d.id_interne)}
+          {languages}
+          language={pickedLanguage}
+          onlanguage={(lang) => {
+            originalOf = null;
+            if (lang) setUiPref(StorageKey.descriptionLanguage, lang);
+            else removeUiPref(StorageKey.descriptionLanguage);
+          }}
           overridden={!!d.description_user}
           beside={layout.beside}
           whole={layout.whole}

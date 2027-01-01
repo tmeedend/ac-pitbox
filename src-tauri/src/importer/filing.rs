@@ -143,6 +143,7 @@ pub(super) fn process_found(
         (filing.declared_mod(), done.outcome.as_str())
     {
         crate::overlay::learn_about(conn, EntityKind::Mod, &done.id_interne, item);
+        filing.learn_translations(&done.id_interne, item);
     }
     Ok(ImportedMod {
         decision_key: Some(key),
@@ -151,6 +152,22 @@ pub(super) fn process_found(
 }
 
 impl Filing<'_> {
+    /// Keeps the description's translations the manifest brought (PITBOX§2.2).
+    /// Best-effort, as `learn_about`: the mod is filed.
+    fn learn_translations(&self, id: &str, item: &Item) {
+        let Some(said) = &item.translations else { return };
+        let learn = || -> rusqlite::Result<()> {
+            let Some(m) = crate::overlay::get_mod(self.conn, id)? else {
+                return Ok(());
+            };
+            let native = crate::library::native_description(self.conn, self.cfg, &m);
+            crate::overlay::learn_description_translations(self.conn, id, native.as_deref(), said)
+        };
+        if let Err(e) = learn() {
+            log::warn!("translations of {id}: not kept: {e}");
+        }
+    }
+
     /// The manifest's line on this folder, when it is a car or a track
     /// (PITBOX§6.2): a whole mod, no matter what it looks like.
     fn declared_mod(&self) -> Option<&Item> {

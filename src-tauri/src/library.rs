@@ -179,6 +179,15 @@ pub fn pitbox_description(m: &ModRow, native: Option<&str>) -> Option<&'static B
     crate::kunos_descriptions::of_track(&m.id_interne, native)
 }
 
+/// The text a translation is made from, and stands for: the mod's own, or Pit
+/// Box's English one on a Kunos track - the game's line says nothing.
+pub fn text_to_translate<'a>(m: &ModRow, native: Option<&'a str>) -> Option<&'a str> {
+    match pitbox_description(m, native) {
+        Some(ours) => ours.get("en")?.as_deref(),
+        None => native,
+    }
+}
+
 /// Badge/logo de la marque (voitures uniquement), lu à la volée dans `ui/badge.png`.
 fn badge_in(m: &ModRow, stack: &[PathBuf]) -> Option<String> {
     if m.kind != "Car" {
@@ -305,8 +314,19 @@ fn card_from_disk(cfg: &AppConfig, base: CardBase) -> ModCard {
     let ours = pitbox_description(&m, description.as_deref());
     let translations = match (&m.description_user, ours) {
         (Some(_), _) => BTreeMap::new(),
-        (None, Some(texts)) => texts.clone(),
-        (None, None) => overlay::standing_translations(&translations, description.as_deref()),
+        (None, ours) => {
+            let source = text_to_translate(&m, description.as_deref());
+            let mut made = overlay::standing_translations(&translations, source);
+            // Pit Box's texts under those made from them, never under a mere
+            // "already in English": that would show the game's line.
+            if let Some(ours) = ours {
+                made.retain(|_, text| text.is_some());
+                for (lang, text) in ours {
+                    made.entry(lang.clone()).or_insert_with(|| text.clone());
+                }
+            }
+            made
+        }
     };
     let badge = badge_in(&m, &stack);
     ModCard {

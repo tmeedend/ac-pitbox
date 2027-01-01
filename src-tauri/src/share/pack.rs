@@ -15,7 +15,7 @@ use serde::Serialize;
 use walkdir::WalkDir;
 
 use super::mods::Carry;
-use super::{Body, Item, Kind, Original, Outgoing, Requires};
+use super::{Body, Item, Kind, Original, Outgoing, Requires, Translations};
 use crate::config::AppConfig;
 use crate::extras::OwnerKind;
 use crate::layers::HostKind;
@@ -36,6 +36,8 @@ pub struct Part {
     pub name: String,
     /// What the manifest will say of it; prefills the export dialog.
     pub about: ContentAbout,
+    /// What its description was translated into.
+    translations: Option<Translations>,
     /// Off in the library: proposed as an option.
     pub active: bool,
     /// Its place in the game, `content/tracks/spa/`; empty for an "other" mod.
@@ -108,6 +110,20 @@ fn active_version(conn: &Connection, m: &overlay::ModRow) -> Result<Option<overl
     }
 }
 
+/// The translations of the text `m` gives today; `None` without any. The
+/// user's own text is not one of them, and stays here.
+fn translations(conn: &Connection, cfg: &AppConfig, m: &overlay::ModRow) -> Result<Option<Translations>, String> {
+    let rows = overlay::description_translations(conn, &m.id_interne).map_err(db)?;
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    let native = crate::library::native_description(conn, cfg, m);
+    let texts = overlay::standing_translations(&rows, native.as_deref());
+    Ok(native
+        .filter(|_| !texts.is_empty())
+        .map(|source| Translations { source, texts }))
+}
+
 /// `spa2022.rar` → `spa2022`: an archive's name without what makes it one.
 fn without_archive_ext(name: &str) -> &str {
     match name.rsplit_once('.') {
@@ -135,6 +151,7 @@ pub fn locate(conn: &Connection, cfg: &AppConfig, entity: EntityKind, id: &str) 
         kind,
         name,
         about,
+        translations: None,
         active,
         inner,
         folder,
@@ -164,8 +181,10 @@ pub fn locate(conn: &Connection, cfg: &AppConfig, entity: EntityKind, id: &str) 
                 .page_url
                 .or_else(|| super::web_address(m.source_url.clone()));
             let folder = version.and_then(|v| stored(&v.library_path, v.is_skeleton()));
+            let translations = translations(conn, cfg, &m)?;
             let name = m.display_name_user.or(m.display_name).unwrap_or_else(|| id.to_string());
             Ok(Part {
+                translations,
                 extras: library.map(|l| crate::extras::library_copy(l, owner, id, Path::new(""))),
                 original_sfx: crate::submods::original_sfx_while_a_sound_is_on(conn, cfg, id),
                 laid_skins: overlay::list_subs_for_parent(conn, id)
@@ -384,6 +403,7 @@ impl Part {
             requires: Requires::default(),
             about: self.about.about.clone(),
             original: self.about.original.clone(),
+            translations: self.translations.clone(),
             optional,
             also: Vec::new(),
         };

@@ -2,7 +2,8 @@
 //! user about, the texts left to translate, and saving what the assistant
 //! wrote.
 //!
-//! Applied at once, unlike a classification: a translation replaces nothing.
+//! Applied at once, unlike a classification: a translation replaces nothing,
+//! but an earlier one when the user asked for that.
 //! The mod's file is not touched, a text of the user's stays on top, and the
 //! original is one click away on the mod's page.
 //!
@@ -14,11 +15,11 @@ use serde::{Deserialize, Serialize};
 
 use super::proposals::Refusal;
 use super::{closest, short, Context, ToolError, MAX_PAGE};
-use crate::library::{native_description, pitbox_description};
-use crate::overlay::{self, DescriptionTranslation, ModRow};
+use crate::library::{native_description, pitbox_description, text_to_translate};
+use crate::overlay::{self, language_code, DescriptionTranslation, ModRow, MAX_TRANSLATION};
 
-/// The languages the interface is written in, the only ones a description is
-/// ever shown in (`src/lib/i18n/locales`, checked by a test).
+/// The languages the interface is written in (`src/lib/i18n/locales`, checked
+/// by a test). A description can be translated into any other.
 pub const LANGUAGES: [(&str, &str); 6] = [
     ("fr", "French"),
     ("en", "English"),
@@ -32,8 +33,6 @@ const DEFAULT_BATCH: usize = 25;
 pub const MAX_BATCH: usize = 50;
 /// A batch stops growing here: clients cut or refuse a longer answer.
 const MAX_BATCH_CHARS: usize = 30_000;
-/// The longest description measured on a real library has 4 900 characters.
-const MAX_TRANSLATION: usize = 20_000;
 
 fn supported(lang: &str) -> Option<&'static str> {
     LANGUAGES.iter().map(|(c, _)| *c).find(|c| *c == lang)
@@ -86,6 +85,10 @@ pub struct ListInput {
     pub limit: usize,
     /// Only these mods. Absent is the whole library; an empty list is refused.
     pub ids: Option<Vec<String>>,
+    /// Also those already translated, to write them again. Only with `ids`:
+    /// what is saved stays listed, so the whole library would never end.
+    #[serde(default)]
+    pub redo: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -99,7 +102,7 @@ pub struct ToTranslate {
 
 #[derive(Debug, Serialize)]
 pub struct Batch {
-    pub lang: &'static str,
+    pub lang: String,
     /// Left to translate, these ones included - among `ids` when given.
     pub remaining: usize,
     pub items: Vec<ToTranslate>,
@@ -108,10 +111,15 @@ pub struct Batch {
     pub not_listed: Vec<ToolError>,
 }
 
-/// The mod's own text, `None` when it says nothing.
-fn text_of(ctx: &Context, m: &ModRow) -> Option<String> {
-    native_description(ctx.conn, ctx.cfg, m).filter(|t| !t.trim().is_empty())
+/// The text to translate, `None` when the mod says nothing, and the texts Pit
+/// Box has of its own when it is a Kunos track.
+fn text_of(ctx: &Context, m: &ModRow) -> Option<(String, Option<&'static OwnTexts>)> {
+    let native = native_description(ctx.conn, ctx.cfg, m);
+    let text = text_to_translate(m, native.as_deref()).filter(|t| !t.trim().is_empty())?;
+    Some((text.into(), pitbox_description(m, native.as_deref())))
 }
+
+type OwnTexts = BTreeMap<String, Option<String>>;
 
 /// A short mark of a text, handed out with it and taken back with its
 /// translation: a mod updated in between must not have the old text's
@@ -126,23 +134,27 @@ fn mark_of(text: &str) -> String {
 
 /// The text of `m` to translate into `lang`, or the code of why there is none:
 /// a translation of today's text exists, it already is in that language, or
-/// the user described the mod himself - his text is the one shown.
+/// the user described the mod himself - his text is the one shown. `redo`
+/// passes over the translation that exists.
 fn left_to_translate(
     ctx: &Context,
     m: &ModRow,
     rows: &[DescriptionTranslation],
     lang: &str,
+    redo: bool,
 ) -> Result<String, &'static str> {
     if m.description_user.is_some() {
         return Err("UserDescription");
     }
-    let description = text_of(ctx, m).ok_or("NoDescription")?;
-    // Shown in every language already, in Pit Box's own words.
-    if pitbox_description(m, Some(&description)).is_some() {
+    let (description, ours) = text_of(ctx, m).ok_or("NoDescription")?;
+    let in_ours = ours.is_some_and(|t| t.contains_key(lang));
+    // Its English is what the others are made from: there is none to redo.
+    if (!redo || lang == "en") && in_ours {
         return Err("DescribedByPitBox");
     }
     match overlay::standing_translations(rows, Some(&description)).get(lang) {
         None => Ok(description),
+        Some(_) if redo => Ok(description),
         Some(None) => Err("AlreadyInLanguage"),
         Some(Some(_)) => Err("AlreadyTranslated"),
     }
@@ -151,7 +163,10 @@ fn left_to_translate(
 /// The next descriptions to translate into `lang`, in the whole library or
 /// among `ids` - then each id left out comes back with its reason.
 pub fn list_descriptions_to_translate(ctx: &Context, input: &ListInput) -> Result<Batch, ToolError> {
-    let lang = supported(&input.lang).ok_or_else(|| ToolError::about("UnknownLanguage", short(&input.lang)))?;
+    let lang = language_code(&input.lang).ok_or_else(|| ToolError::about("UnknownLanguage", short(&input.lang)))?;
+    if input.redo && input.ids.is_none() {
+        return Err(ToolError::new("RedoNeedsIds"));
+    }
     let mut wanted: Option<BTreeSet<&str>> = match &input.ids {
         Some(ids) if ids.is_empty() => return Err(ToolError::new("EmptyIds")),
         Some(ids) if ids.len() > MAX_PAGE => return Err(ToolError::about("TooManyIds", MAX_PAGE.to_string())),
@@ -170,7 +185,7 @@ pub fn list_descriptions_to_translate(ctx: &Context, input: &ListInput) -> Resul
             continue;
         }
         let rows = known.get(&m.id_interne).map(Vec::as_slice).unwrap_or_default();
-        let description = match left_to_translate(ctx, m, rows, lang) {
+        let description = match left_to_translate(ctx, m, rows, &lang, input.redo) {
             Ok(text) => text,
             Err(code) => {
                 if wanted.is_some() {
@@ -215,6 +230,9 @@ pub struct TranslationInput {
     /// Language → text.
     #[serde(default)]
     pub texts: BTreeMap<String, String>,
+    /// Write over the translations that exist. Without it they stay.
+    #[serde(default)]
+    pub replace: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -235,25 +253,19 @@ fn rows_of(ctx: &Context, input: &TranslationInput) -> Result<Vec<DescriptionTra
     let m = overlay::get_mod(ctx.conn, &input.id)
         .map_err(ToolError::internal)?
         .ok_or_else(|| ToolError::about("UnknownId", short(&input.id)))?;
-    let source = text_of(ctx, &m).ok_or_else(|| ToolError::about("NoDescription", short(&input.id)))?;
+    let (source, ours) = text_of(ctx, &m).ok_or_else(|| ToolError::about("NoDescription", short(&input.id)))?;
     if input.text_mark != mark_of(&source) {
         return Err(ToolError::about("TextChanged", short(&input.id)));
     }
-    // "pt-BR" is Portuguese here, as for the interface.
-    let source_lang = input.source_lang.split(['-', '_']).next().unwrap_or("").to_lowercase();
-    if source_lang.is_empty() {
-        return Err(ToolError::new("UnknownLanguage"));
-    }
-    let mut rows = Vec::new();
-    if let Some(lang) = supported(&source_lang) {
-        rows.push(DescriptionTranslation {
-            lang: lang.into(),
-            source: source.clone(),
-            text: None,
-        });
-    }
+    let code = |raw: &str| language_code(raw).ok_or_else(|| ToolError::about("UnknownLanguage", short(raw)));
+    let source_lang = code(&input.source_lang)?;
+    let mut rows = vec![DescriptionTranslation {
+        lang: source_lang.clone(),
+        source: source.clone(),
+        text: None,
+    }];
     for (lang, text) in &input.texts {
-        let lang = supported(lang).ok_or_else(|| ToolError::about("UnknownLanguage", short(lang)))?;
+        let lang = code(lang)?;
         if lang == source_lang {
             return Err(ToolError::about("AlreadyInLanguage", lang));
         }
@@ -265,13 +277,22 @@ fn rows_of(ctx: &Context, input: &TranslationInput) -> Result<Vec<DescriptionTra
             return Err(ToolError::about("TextTooLong", MAX_TRANSLATION.to_string()));
         }
         rows.push(DescriptionTranslation {
-            lang: lang.into(),
+            lang,
             source: source.clone(),
             text: Some(text.into()),
         });
     }
-    if rows.is_empty() {
-        return Err(ToolError::about("EmptyText", short(&input.id)));
+    let known = overlay::description_translations(ctx.conn, &input.id).map_err(ToolError::internal)?;
+    let known = overlay::standing_translations(&known, Some(&source));
+    // Only a text replaces a translation: the language recognised in passing
+    // never erases one.
+    rows.retain(|r| {
+        let in_ours = r.text.is_some() && ours.is_some_and(|t| t.contains_key(&r.lang));
+        (input.replace && r.text.is_some()) || !(known.contains_key(&r.lang) || in_ours)
+    });
+    // The language of the text alone is not what a line with texts came for.
+    if rows.is_empty() || (!input.texts.is_empty() && rows.iter().all(|r| r.text.is_none())) {
+        return Err(ToolError::about("AlreadyTranslated", short(&input.id)));
     }
     Ok(rows)
 }

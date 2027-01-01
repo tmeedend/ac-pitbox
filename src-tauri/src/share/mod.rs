@@ -196,6 +196,15 @@ pub fn web_address(raw: Option<String>) -> Option<String> {
         .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
 }
 
+/// A car's or a track's description in other languages (PITBOX§2.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Translations {
+    /// The mod's text they were made from: they only stand for that one.
+    pub source: String,
+    /// Language → text; `null` when `source` already is in that language.
+    pub texts: std::collections::BTreeMap<String, Option<String>>,
+}
+
 /// The car or track a layer, a sound or a skin was made for (PITBOX§2.2):
 /// what to look for when it is not here.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -227,6 +236,8 @@ pub struct Item {
     pub about: About,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original: Option<Original>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translations: Option<Translations>,
     /// Filed on arrival, left off until the user turns it on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub optional: bool,
@@ -290,6 +301,7 @@ impl Outgoing {
                 requires: Requires::default(),
                 about: About::default(),
                 original: None,
+                translations: None,
                 optional: false,
                 also: Vec::new(),
             },

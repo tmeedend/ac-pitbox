@@ -6,8 +6,8 @@
   import { tick } from "svelte";
   import InlineEdit from "$lib/components/ui/InlineEdit.svelte";
   import Pencil from "$lib/components/ui/Pencil.svelte";
-  import { descriptionText } from "$lib/detail/description";
-  import { t } from "$lib/i18n/index.svelte";
+  import { descriptionText, languageName } from "$lib/detail/description";
+  import { i18n, localeNames, t } from "$lib/i18n/index.svelte";
 
   interface Props {
     /** Description shown: the user's own when there is one, else a translation
@@ -16,10 +16,15 @@
     /** Whether `text` is a translation, or the original of one; `null` when
      * there is no translation. */
     translated: boolean | null;
-    /** From the translation to the original, and back. */
     /** The translation is Pit Box's own text, in front of the game's line. */
     ours: boolean;
+    /** From the translation to the original, and back. */
     onswap: () => void;
+    /** Languages it exists in that the interface does not speak, and the one
+     * picked for every mod; `null` is the interface's. */
+    languages: string[];
+    language: string | null;
+    onlanguage: (lang: string | null) => void;
     /** The description is the user's, not the mod's. */
     overridden: boolean;
     /** In a column at the left, rather than centred under the picture. */
@@ -30,7 +35,7 @@
     lines: number;
     onsave: (value: string | null) => void;
   }
-  let { text, translated, ours, onswap, overridden, beside, whole, lines, onsave }: Props = $props();
+  let { text, translated, ours, onswap, languages, language, onlanguage, overridden, beside, whole, lines, onsave }: Props = $props();
 
   const plain = $derived(text ? descriptionText(text) : "");
   let open = $state(false);
@@ -80,6 +85,17 @@
         {t(translated ? "detail.showOriginal" : ours ? "detail.showPitboxText" : "detail.showTranslation")}
       </button>
     </span>
+  {/if}
+  {#if languages.length}
+    <select
+      class="input lang"
+      aria-label={t("detail.descriptionLanguage")}
+      value={language && languages.includes(language) ? language : ""}
+      onchange={(e) => onlanguage(e.currentTarget.value || null)}
+    >
+      <option value="">{localeNames[i18n.locale]}</option>
+      {#each languages as lang (lang)}<option value={lang}>{languageName(lang)}</option>{/each}
+    </select>
   {/if}
 {/snippet}
 
@@ -183,6 +199,12 @@
   }
   .origin button:hover {
     color: var(--txt);
+  }
+  .lang {
+    width: auto;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    font-size: 11.5px;
   }
   .pen {
     opacity: 0;

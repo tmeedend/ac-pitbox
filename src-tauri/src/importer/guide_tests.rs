@@ -555,3 +555,87 @@ fn a_skin_kept_for_a_missing_car_is_filed() {
     );
     assert_eq!(overlay::list_subs_for_parent(&pc.conn, "ghost").unwrap().len(), 1);
 }
+
+/// PITBOX§2.2: the translations of a description travel with the mod. One
+/// already here stays, as long as it is of the text the mod gives.
+#[test]
+fn the_translations_travel_with_the_mod() {
+    let describe = |src: &Path, text: &str| {
+        let ui = serde_json::json!({ "name": "Car X", "brand": "B", "description": text });
+        write(&src.join("content/cars/car_x"), "ui/ui_car.json", &ui.to_string());
+    };
+    let set = |pc: &Pc, lang: &str, source: &str, text: Option<&str>| {
+        let t = overlay::DescriptionTranslation {
+            lang: lang.into(),
+            source: source.into(),
+            text: text.map(Into::into),
+        };
+        overlay::set_description_translation(&pc.conn, "car_x", &t).unwrap();
+    };
+    let shown = |pc: &Pc| {
+        crate::library::detail(&pc.conn, &pc.cfg, "car_x")
+            .unwrap()
+            .unwrap()
+            .card
+            .translations
+    };
+    let some = |t: &str| Some(t.to_string());
+
+    let a = Pc::new();
+    let src = a.car("car", "A");
+    describe(&src, "A fast car.");
+    a.import(&src, &[]);
+    let none = a.export("none", &[(a.part(EntityKind::Mod, "car_x", by("Ann")), false)]);
+    assert!(manifest(&none).items[0].translations.is_none(), "nothing translated");
+    set(&a, "en", "A fast car.", None);
+    set(&a, "fr", "A fast car.", Some("Une voiture rapide."));
+    set(&a, "nl", "A fast car.", Some("Een snelle auto."));
+    set(&a, "de", "An older text.", Some("Alt."));
+    let v1 = a.export("v1", &[(a.part(EntityKind::Mod, "car_x", by("Ann")), false)]);
+    let said = manifest(&v1).items[0].translations.clone().expect("translations");
+    assert_eq!(said.source, "A fast car.");
+    assert_eq!(
+        said.texts.keys().collect::<Vec<_>>(),
+        ["en", "fr", "nl"],
+        "not the one of a text the mod no longer gives"
+    );
+
+    // An archive without them, as an older Pit Box writes it, then with them.
+    let b = Pc::new();
+    b.import(&none, &[]);
+    assert!(shown(&b).is_empty(), "nothing came");
+    set(&b, "fr", "A fast car.", Some("La mienne."));
+    b.import(&v1, &[]);
+    let here = shown(&b);
+    assert_eq!(here["fr"], some("La mienne."), "the one of this library stays");
+    assert_eq!(
+        here["nl"],
+        some("Een snelle auto."),
+        "a language Pit Box does not speak too"
+    );
+    assert_eq!(here["en"], None, "already in English");
+
+    // The next version says something else, and brings its own translation.
+    let v2 = v1;
+    describe(&v2, "A faster car.");
+    write(&v2.join("content/cars/car_x"), "data/car.ini", "B");
+    let mut m = manifest(&v2);
+    m.items[0].translations = Some(crate::share::Translations {
+        source: "A faster car.".into(),
+        texts: [
+            ("fr", some("Plus rapide.")),
+            ("system", some("?")),
+            ("it", some("  ")),
+            ("es", Some("x".repeat(overlay::MAX_TRANSLATION + 1))),
+        ]
+        .map(|(l, t)| (l.to_string(), t))
+        .into(),
+    });
+    std::fs::write(v2.join("pitbox.json"), serde_json::to_vec(&m).unwrap()).unwrap();
+    assert_eq!(b.import(&v2, &[]).mods[0].outcome, "UPDATE_REPLACE");
+    let here = shown(&b);
+    assert_eq!(here["fr"], some("Plus rapide."), "over the one of the old text");
+    for lang in ["it", "es", "system"] {
+        assert!(!here.contains_key(lang), "{lang}: nothing fit to show");
+    }
+}

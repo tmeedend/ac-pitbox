@@ -538,6 +538,7 @@ fn write_zip(
             requires: Default::default(),
             about: Default::default(),
             original: None,
+            translations: None,
             optional: false,
             also: Vec::new(),
         }],

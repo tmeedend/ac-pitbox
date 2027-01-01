@@ -43,6 +43,9 @@ export const StorageKey = {
 
   // --- Migrées vers `ui_prefs.json` (bulk, `uiPrefs.svelte.ts`) ---
   showFileTags: `${PREFIX}.showFileTags`,
+  /** The language mods' descriptions are shown in first, one the interface
+   * does not speak (§5bis.3); absent: the interface's. */
+  descriptionLanguage: `${PREFIX}.detail.descriptionLanguage`,
   importCopy: `${PREFIX}.import.copy`,
   transversalGroupBy: `${PREFIX}.transversal.groupBy`,
   transversalSortBy: `${PREFIX}.transversal.sortBy`,

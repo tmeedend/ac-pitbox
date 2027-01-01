@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { descriptionText, shownDescription } from "./description";
+import { descriptionText, languageName, otherLanguages, shownDescription } from "./description";
 
 it("reads a mod's description without its markup, line breaks kept", () => {
   expect(descriptionText("<b>Fast</b><br>R&amp;D &#8220;x&#8221; &lt;1 t")).toBe("Fast\nR&D “x” <1 t");
@@ -26,4 +26,19 @@ describe("shownDescription (§5bis.3)", () => {
   it("keeps the mod's text when it already is in the language, even with English known", () => {
     expect(shownDescription(mod({ fr: null, en: "Car" }), "fr")).toEqual({ text: "峠の車", original: null });
   });
+  it("shows the language picked on a sheet first, where there is one", () => {
+    expect(shownDescription(mod({ fr: "Voiture", nl: "Auto" }), "fr", "nl").text).toBe("Auto");
+    expect(shownDescription(mod({ fr: "Voiture" }), "fr", "nl").text, "not in Dutch: as before").toBe("Voiture");
+    expect(shownDescription(mod({ ja: null, fr: "Voiture" }), "fr", "ja"), "already in it").toEqual({
+      text: "峠の車",
+      original: null,
+    });
+  });
+});
+
+it("offers the languages the interface does not speak, in their own words", () => {
+  expect(otherLanguages(mod({ fr: "Voiture", nl: "Auto", ja: null }), ["fr", "en"])).toEqual(["nl"]);
+  expect(otherLanguages(mod(), ["fr"])).toEqual([]);
+  expect(languageName("nl")).toBe("Nederlands");
+  expect(languageName("x!")).toBe("x!");
 });

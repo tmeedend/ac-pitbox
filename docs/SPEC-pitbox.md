@@ -63,6 +63,8 @@ mêmes.
       "path": "content/cars/rss_formula_90/",
       "about": { "author": "…", "version": "1.2",
                  "page_url": "https://…", "update_url": "https://…" },
+      "translations": { "source": "A nimble single-seater.",
+                        "texts": { "en": null, "fr": "Une monoplace agile.", "nl": "…" } },
       "also": ["content/driver/rss_driver.kn5"] },
     { "kind": "layer", "id": "3f0c…", "name": "Livrée 1991", "version": 1,
       "path": "Options/Livrée 1991/content/cars/rss_formula_90/",
@@ -97,6 +99,12 @@ mêmes.
   pour lequel il est fait, avec son nom, son auteur, sa version et sa page.
 - **`optional`** : rangé à l'arrivée, mais laissé inactif jusqu'à la réponse de
   l'utilisateur.
+- **`translations`**, pour une voiture ou un circuit : sa description dans
+  d'autres langues (SPEC §5bis.3), avec le texte du mod dont elles sont
+  faites ; `null` dit que ce texte est déjà dans cette langue. Toute langue est
+  admise, parlée par Pit Box ou non. Seules partent celles du texte que le mod
+  donne aujourd'hui, et **jamais la description écrite par l'utilisateur**. Un
+  Pit Box plus ancien ignore ce champ.
 - **`also`** : les fichiers du mod hors de son dossier (pilote, polices).
 
 ---
@@ -304,6 +312,11 @@ racine, ou sous les dossiers qui ne font que l'envelopper.
 - **Ce qui est optionnel, ou remplace des fichiers du jeu, n'est jamais posé
   d'office** : il est rangé, inactif, et le rapport d'import demande. Une mise à
   jour ne redemande que si elle remplace d'autres fichiers du jeu qu'avant.
+- **Les traductions de la description arrivent avec le mod**, et s'ajoutent
+  aussi quand ses fichiers sont déjà là. Une traduction d'ici n'est jamais
+  remplacée, sauf si elle était faite d'un texte que le mod ne donne plus. Un
+  code de langue mal formé, un texte vide ou de plus de 20 000 caractères est
+  ignoré.
 - Une fiche plus récente que ce que l'app sait lire, ou qui liste des éléments
   propres à Pit Box, fait refuser l'archive entière avant toute écriture. Un
   `pitbox.json` qui n'est pas une fiche est ignoré.

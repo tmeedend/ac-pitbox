@@ -1773,7 +1773,9 @@ pastille `livery.png` ni de « dont N ajouté ».
         640 descriptions distinctes, 374 000 caractères, presque toutes en
         anglais. Un premier essai réel (« traduis toutes les Porsche »)
         restait bloqué sur l'ordre alphabétique : `ids` limite la liste aux
-        mods demandés (2026-12-31). **Reste** : refaire cet essai, et
+        mods demandés (2026-12-31). Toute langue, remplacement sur demande, et
+        les traductions voyagent avec le mod (PITBOX§2.2) (2027-01-01).
+        **Reste** : refaire cet essai, et
         l'essai sur toute la bibliothèque ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas

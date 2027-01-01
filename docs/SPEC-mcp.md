@@ -642,7 +642,9 @@ assistant de traduire les descriptions ; elles arrivent sur les fiches
   affiche**, avec le fait qu'elle suit Windows ou qu'elle a été choisie. Une
   langue de Windows que Pit Box ne parle pas donne l'anglais, comme à l'écran.
   Que l'IA pose vraiment la question dépend d'elle : le serveur exige
-  seulement une langue explicite, parmi celles de l'interface.
+  seulement une langue explicite. **N'importe laquelle** : celles de
+  l'interface, ou une autre, qui se choisit alors sous la description d'un mod
+  (§5bis.3). Une variante régionale est rangée avec sa langue (`pt-BR` → `pt`).
 - **Les descriptions viennent par lots**
   (`list_descriptions_to_translate`), entières, avec le nombre qui reste. Ce
   qui est enregistré quitte la liste : une traduction interrompue reprend où
@@ -655,9 +657,15 @@ assistant de traduire les descriptions ; elles arrivent sur les fiches
   demandé qui n'est pas listé revient dans `not_listed` avec sa raison :
   `UnknownId` (avec les plus proches), `NoDescription`, `AlreadyTranslated`,
   `AlreadyInLanguage`, `UserDescription` ou `DescribedByPitBox` (un circuit
-  Kunos, que Pit Box décrit dans toutes ses langues). Une liste vide est refusée
+  Kunos, que Pit Box décrit lui-même dans cette langue). Une liste vide est refusée
   (`EmptyIds`), une liste trop longue aussi (`TooManyIds`) : ni l'une ni
   l'autre ne vaut « toute la bibliothèque ».
+- **Une traduction déjà faite reste**, d'où qu'elle vienne : elle n'est ni
+  listée, ni remplacée par un enregistrement (`AlreadyTranslated` s'il
+  n'apporte rien d'autre). **Sur demande explicite de l'utilisateur**, l'IA la
+  refait : `redo` la liste, pour des mods nommés seulement (`RedoNeedsIds`), et
+  `replace` l'écrase. Cela vaut aussi pour le texte de Pit Box d'un circuit
+  Kunos, sauf l'anglais, dont les autres sont traduits.
 - **L'IA dit la langue d'origine** de chaque texte
   (`save_description_translations`). Un texte déjà dans la langue cible, ou
   sans rien à traduire, est noté comme tel et n'est plus proposé. Un texte qui

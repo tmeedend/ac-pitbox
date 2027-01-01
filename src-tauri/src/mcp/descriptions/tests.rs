@@ -49,6 +49,7 @@ fn left(ctx: &Context, lang: &str) -> Vec<String> {
         lang: lang.into(),
         limit: 0,
         ids: None,
+        redo: false,
     };
     let batch = list_descriptions_to_translate(ctx, &input).unwrap();
     assert_eq!(batch.remaining, batch.items.len(), "everything fits in one batch here");
@@ -63,7 +64,7 @@ fn save(ctx: &Context, mut translations: Value) -> Value {
     for line in translations.as_array_mut().unwrap() {
         if line.get("text_mark").is_none() {
             let m = overlay::get_mod(ctx.conn, line["id"].as_str().unwrap()).unwrap();
-            line["text_mark"] = json!(mark_of(&m.and_then(|m| text_of(ctx, &m)).unwrap_or_default()));
+            line["text_mark"] = json!(mark_of(&m.and_then(|m| text_of(ctx, &m)).unwrap_or_default().0));
         }
     }
     dispatch(
@@ -184,6 +185,7 @@ fn a_text_changed_since_it_was_listed_is_refused() {
             lang: "fr".into(),
             limit: 0,
             ids: None,
+            redo: false,
         };
         let batch = list_descriptions_to_translate(ctx, &input).unwrap();
         let listed = batch.items.iter().find(|i| i.id == "lanzo").unwrap();
@@ -208,10 +210,10 @@ fn a_refused_line_leaves_its_neighbours() {
             json!([
                 { "id": "nosuch", "source_lang": "en", "texts": { "fr": "x" } },
                 { "id": "mute", "source_lang": "en", "texts": { "fr": "x" } },
-                { "id": "lanzo", "source_lang": "en", "texts": { "fr": "x", "nl": "y" } },
+                { "id": "lanzo", "source_lang": "en", "texts": { "fr": "x", "dutch": "y" } },
                 { "id": "lanzo", "source_lang": "en", "texts": { "en": "x" } },
                 { "id": "lanzo", "source_lang": "en", "texts": { "fr": "  " } },
-                { "id": "ae86", "source_lang": "ja" },
+                { "id": "ae86", "source_lang": "japanese" },
                 { "id": "ae86", "source_lang": "ja", "texts": { "fr": "Une voiture." } }
             ]),
         );
@@ -229,7 +231,7 @@ fn a_refused_line_leaves_its_neighbours() {
                 "UnknownLanguage",
                 "AlreadyInLanguage",
                 "EmptyText",
-                "EmptyText"
+                "UnknownLanguage"
             ],
             "each with its code"
         );
@@ -256,6 +258,7 @@ fn a_batch_is_bounded_in_length() {
             lang: "fr".into(),
             limit: 0,
             ids: None,
+            redo: false,
         };
         let batch = list_descriptions_to_translate(ctx, &input).unwrap();
         assert_eq!((batch.items.len(), batch.remaining), (1, 2), "one long text at a time");
@@ -449,8 +452,106 @@ fn a_kunos_track_described_by_pit_box_is_not_listed() {
             lang: "de".into(),
             limit: 0,
             ids: Some(vec!["monza".into()]),
+            redo: false,
         };
         let batch = list_descriptions_to_translate(ctx, &input).unwrap();
         assert_eq!(batch.not_listed[0].code, "DescribedByPitBox", "and the reason is said");
+    });
+}
+
+/// MCP§9, lot 7: a description is translated into any language, those Pit Box
+/// does not speak included.
+#[test]
+fn a_language_pit_box_does_not_speak_is_translated_into() {
+    run(None, |ctx, _| {
+        assert_eq!(left(ctx, "nl"), ["ae86", "lanzo"], "listed for Dutch");
+        let out = save(
+            ctx,
+            json!([
+                { "id": "lanzo", "source_lang": "en", "texts": { "nl-BE": "Een snelle auto." } },
+                { "id": "ae86", "source_lang": "ja" }
+            ]),
+        );
+        assert_eq!(out["saved"], 2, "saved: {out}");
+        assert_eq!(
+            shown(ctx, "lanzo")["nl"],
+            Some("Een snelle auto.".into()),
+            "on the card"
+        );
+        assert_eq!(left(ctx, "nl"), ["ae86"], "and out of the list");
+        assert_eq!(left(ctx, "ja"), ["lanzo"], "a text already in Japanese needs none");
+    });
+}
+
+/// MCP§9, lot 7: a translation that exists is only listed and written over
+/// when that is asked for, mod by mod.
+#[test]
+fn a_translation_is_replaced_only_when_asked() {
+    run(None, |ctx, _| {
+        let line = |fr: &str, replace: bool| json!([{ "id": "lanzo", "source_lang": "en", "texts": { "fr": fr }, "replace": replace }]);
+        save(ctx, line("Un.", false));
+        let out = save(ctx, line("Deux.", false));
+        assert_eq!(out["refused"][0]["code"], "AlreadyTranslated", "not asked for: {out}");
+        assert_eq!(shown(ctx, "lanzo")["fr"], Some("Un.".into()), "the first one stays");
+
+        let both = json!([{ "id": "lanzo", "source_lang": "en", "texts": { "fr": "Deux.", "de": "Zwei." } }]);
+        assert_eq!(save(ctx, both)["saved"], 1, "the new language is saved");
+        assert_eq!(
+            shown(ctx, "lanzo")["fr"],
+            Some("Un.".into()),
+            "beside the one that was there"
+        );
+        assert_eq!(shown(ctx, "lanzo")["de"], Some("Zwei.".into()), "German arrived");
+
+        let args = json!({ "lang": "fr", "redo": true });
+        let whole = dispatch(ctx, "t", "list_descriptions_to_translate", &args).unwrap_err();
+        assert_eq!(whole.code, "RedoNeedsIds", "never the whole library at once");
+        let out = list(ctx, json!({ "lang": "fr", "ids": ["lanzo"], "redo": true }));
+        assert_eq!(out["items"][0]["id"], "lanzo", "listed again: {out}");
+        assert_eq!(save(ctx, line("Deux.", true))["saved"], 1, "asked for");
+        assert_eq!(shown(ctx, "lanzo")["fr"], Some("Deux.".into()), "replaced");
+        let other = json!([{ "id": "lanzo", "source_lang": "de", "texts": { "fr": "Trois." }, "replace": true }]);
+        save(ctx, other);
+        assert_eq!(
+            shown(ctx, "lanzo")["de"],
+            Some("Zwei.".into()),
+            "only what was written over goes"
+        );
+    });
+}
+
+/// §5bis.3: a Kunos track is translated from Pit Box's text, not the game's
+/// place name, into a language Pit Box lacks or over its own words on request.
+#[test]
+fn a_kunos_track_is_translated_from_pit_box_s_text() {
+    run(None, |ctx, ac| {
+        let ui = ac.join("content").join("tracks").join("monza").join("ui");
+        std::fs::create_dir_all(&ui).unwrap();
+        let file = json!({ "name": "Monza", "description": "Autodromo di Monza" });
+        std::fs::write(ui.join("ui_track.json"), file.to_string()).unwrap();
+        overlay::upsert_stock_mod(ctx.conn, "monza", "Track", None, Some("Monza"), "2026-01-01", false).unwrap();
+        let ours = shown(ctx, "monza");
+
+        let out = list(ctx, json!({ "lang": "nl", "ids": ["monza"] }));
+        assert_eq!(
+            out["items"][0]["description"],
+            json!(ours["en"]),
+            "Pit Box's English: {out}"
+        );
+        let line = |lang: &str, replace: bool| json!([{ "id": "monza", "source_lang": "en", "texts": { lang: "X" }, "replace": replace }]);
+        assert_eq!(save(ctx, line("nl", false))["saved"], 1, "a language Pit Box lacks");
+        assert_eq!(save(ctx, line("fr", false))["saved"], 0, "its own words stay");
+        let now = shown(ctx, "monza");
+        assert_eq!(
+            (&now["nl"], &now["fr"]),
+            (&Some("X".into()), &ours["fr"]),
+            "Dutch beside ours"
+        );
+        assert_eq!(now["en"], ours["en"], "English still is ours, not the game's line");
+
+        let out = list(ctx, json!({ "lang": "fr", "ids": ["monza"], "redo": true }));
+        assert_eq!(out["remaining"], 1, "asked to redo: {out}");
+        assert_eq!(save(ctx, line("fr", true))["saved"], 1, "asked for");
+        assert_eq!(shown(ctx, "monza")["fr"], Some("X".into()), "over ours");
     });
 }
