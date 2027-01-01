@@ -170,6 +170,26 @@ pub fn native_description(conn: &Connection, cfg: &AppConfig, m: &ModRow) -> Opt
     }
 }
 
+/// Gives back to the mod each description "of the user's" that is word for word
+/// the mod's own: nothing was corrected, and it hid the translations
+/// (§5bis.3). The pencil stored such texts until 2027-01.
+pub fn drop_idle_descriptions(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<usize> {
+    let mut stmt = conn.prepare("SELECT id_interne FROM mods WHERE description_user IS NOT NULL")?;
+    let ids: Vec<String> = stmt.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    let mut dropped = 0;
+    for id in ids {
+        let Some(m) = overlay::get_mod(conn, &id)? else {
+            continue;
+        };
+        let native = native_description(conn, cfg, &m);
+        if native.is_some() && native.as_deref().map(str::trim) == m.description_user.as_deref().map(str::trim) {
+            overlay::set_mod_field(conn, &id, "description_user", None)?;
+            dropped += 1;
+        }
+    }
+    Ok(dropped)
+}
+
 /// Pit Box's own texts for this mod, when it is a Kunos track whose file still
 /// says what the game does and the user wrote nothing (§5bis.3).
 pub fn pitbox_description(m: &ModRow, native: Option<&str>) -> Option<&'static BTreeMap<String, Option<String>>> {
@@ -1009,6 +1029,13 @@ mod tests {
             "the user's text wins"
         );
         assert_eq!(c.description.as_deref(), Some("My words"));
+
+        // The game's own line, stored by a pencil that changed nothing.
+        assert_eq!(drop_idle_descriptions(&conn, &cfg).unwrap(), 0, "a real text stays");
+        overlay::set_mod_field(&conn, "monza", "description_user", Some("Autodromo di Monza")).unwrap();
+        assert!(!card().described_by_pitbox, "it hid ours");
+        assert_eq!(drop_idle_descriptions(&conn, &cfg).unwrap(), 1, "given back to the mod");
+        assert!(card().described_by_pitbox, "ours shows");
     }
 
     /// Rule (§6.1): the description carried by a card - the one the library
