@@ -576,9 +576,9 @@ Page pleine posée sur la liste, comme les autres fiches.
 **La carte « Circuit » dit aussi combien de voitures le tracé peut faire partir**
 — « Stands », le `pitboxes` du `ui_track.json` du tracé choisi, « — » s'il ne le
 dit pas — **et où est le circuit** : le lieu (« Biguglia, France ») et, à côté,
-**une petite carte** de ses environs, environ cinq kilomètres de large, le point
-au centre. Un clic ouvre OpenStreetMap au même endroit, dans le navigateur du
-système. Les coordonnées ne s'affichent pas : elles ne parlent à personne.
+**une petite carte** qui dit où il est sur Terre : le pays et ses voisins, le
+point au centre, jamais le tracé. Un clic ouvre OpenStreetMap sur le circuit
+même, dans le navigateur du système. Les coordonnées ne s'affichent pas : elles ne parlent à personne.
 
 **La petite carte vient d'OpenStreetMap**, avec sa mention. Ouvrir la fiche la
 demande ; elle est gardée un mois sur le disque, et une plus vieille sert encore

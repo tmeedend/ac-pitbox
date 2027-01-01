@@ -63,8 +63,9 @@ export function mapUrl(latitude: number, longitude: number): string {
 
 /** The side of a map tile, in pixels. */
 export const TILE = 256;
-/** About five kilometres across the small map: the whole track, and the town. */
-export const MAP_ZOOM = 12;
+/** Where on Earth, not the track itself: the country among its neighbours.
+ * One step further, the tiles lose the borders. */
+export const MAP_ZOOM = 4;
 
 /** A tile as a file on this disk; `null` when there is no map to show. */
 export function mapTile(zoom: number, x: number, y: number): Promise<string | null> {

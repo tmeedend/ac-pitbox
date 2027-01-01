@@ -824,7 +824,7 @@
       "map": "Voir sur la carte",
       "mapCredit": "© OpenStreetMap",
       "mapSetting": "Carte du circuit sur sa fiche (OpenStreetMap)",
-      "mapSettingHint": "Ouvrir la fiche d'un circuit demande à OpenStreetMap la carte de ses environs. Désactivé, aucune requête ne part.",
+      "mapSettingHint": "Ouvrir la fiche d'un circuit demande à OpenStreetMap la carte de sa région du monde. Désactivé, aucune requête ne part.",
       "unknown": "Inconnue",
       "placedByHand": "Placé à la main",
       "editTitle": "Où est ce circuit ?",

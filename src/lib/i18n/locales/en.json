@@ -824,7 +824,7 @@
       "map": "See on the map",
       "mapCredit": "© OpenStreetMap",
       "mapSetting": "Map of the track on its page (OpenStreetMap)",
-      "mapSettingHint": "Opening a track's page asks OpenStreetMap for the map around it. Off, no request is sent.",
+      "mapSettingHint": "Opening a track's page asks OpenStreetMap for the map of its part of the world. Off, no request is sent.",
       "unknown": "Unknown",
       "placedByHand": "Placed by hand",
       "editTitle": "Where is this track?",

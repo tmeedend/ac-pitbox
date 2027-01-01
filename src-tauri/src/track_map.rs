@@ -15,8 +15,8 @@ const MAX_ZOOM: u32 = 19;
 /// The tile on disk, asked for when it is missing or old. An old one still
 /// serves when the server does not answer; `None` is no map to show.
 /// Blocking: call it off the window thread.
-/// shortcut: nothing evicts the cache, about 100 KB per track looked at; cap
-/// it if the map ever becomes one that moves.
+/// shortcut: nothing evicts the cache. At the zoom shown the whole world is
+/// 256 tiles; cap it if the map ever shows a closer view.
 pub fn tile(cache: &Path, zoom: u32, x: u32, y: u32) -> Option<PathBuf> {
     tile_from(cache, zoom, x, y, |path| {
         let r = crate::http::get(HOST, path, &crate::http::app_user_agent(), TIMEOUT_MS)?;
