@@ -272,6 +272,7 @@
           bind:this={describe}
           text={description}
           translated={readable.original === null ? null : !showOriginal}
+          ours={!!d.described_by_pitbox}
           onswap={() => (originalOf = showOriginal ? null : d.id_interne)}
           overridden={!!d.description_user}
           beside={layout.beside}

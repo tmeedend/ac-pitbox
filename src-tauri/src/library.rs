@@ -49,6 +49,10 @@ pub struct ModCard {
     /// one shown whatever the language. The screen picks: it knows its language.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub translations: BTreeMap<String, Option<String>>,
+    /// `translations` are Pit Box's own texts of a Kunos track, not
+    /// translations of the game's line (`kunos_descriptions`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub described_by_pitbox: bool,
     /// Badge/logo de la marque (`ui/badge.png`, voitures), à la place des initiales.
     pub badge: Option<String>,
     /// Mod cassé (fichiers de la version active manquants/invalides, §6.4) —
@@ -164,6 +168,15 @@ pub fn native_description(conn: &Connection, cfg: &AppConfig, m: &ModRow) -> Opt
         ModKind::Car => layered(&dirs, uijson::read_car_specs).and_then(|s| s.description),
         ModKind::Track => uijson::read_track_description(&dirs),
     }
+}
+
+/// Pit Box's own texts for this mod, when it is a Kunos track whose file still
+/// says what the game does and the user wrote nothing (§5bis.3).
+pub fn pitbox_description(m: &ModRow, native: Option<&str>) -> Option<&'static BTreeMap<String, Option<String>>> {
+    if m.kind != "Track" || !m.is_stock || m.description_user.is_some() {
+        return None;
+    }
+    crate::kunos_descriptions::of_track(&m.id_interne, native)
 }
 
 /// Badge/logo de la marque (voitures uniquement), lu à la volée dans `ui/badge.png`.
@@ -289,9 +302,11 @@ fn card_from_disk(cfg: &AppConfig, base: CardBase) -> ModCard {
     let weight = native.as_ref().and_then(|s| s.weight.clone());
     let bhp = native.as_ref().and_then(|s| s.bhp.clone());
     let description = description_in(&m, &stack, native.as_ref());
-    let translations = match m.description_user {
-        Some(_) => BTreeMap::new(),
-        None => overlay::standing_translations(&translations, description.as_deref()),
+    let ours = pitbox_description(&m, description.as_deref());
+    let translations = match (&m.description_user, ours) {
+        (Some(_), _) => BTreeMap::new(),
+        (None, Some(texts)) => texts.clone(),
+        (None, None) => overlay::standing_translations(&translations, description.as_deref()),
     };
     let badge = badge_in(&m, &stack);
     ModCard {
@@ -305,6 +320,7 @@ fn card_from_disk(cfg: &AppConfig, base: CardBase) -> ModCard {
         bhp,
         description,
         translations,
+        described_by_pitbox: ours.is_some(),
         badge,
         broken,
     }
@@ -934,6 +950,45 @@ mod tests {
             !dir.join("ui").join("2022").is_dir(),
             "le layout périmé du reliquat ne doit pas apparaître"
         );
+    }
+
+    /// Rule (§5bis.3): a Kunos track comes with Pit Box's own text, said to be
+    /// so; the game's line stays behind it, and the user's text wins.
+    #[test]
+    fn a_kunos_track_shows_pit_box_s_text_in_front_of_the_game_s_line() {
+        let base = crate::testutil::temp_dir("pitbox-desc");
+        let ac = base.join("ac");
+        let ui = ac.join("content").join("tracks").join("monza").join("ui");
+        std::fs::create_dir_all(&ui).unwrap();
+        std::fs::write(
+            ui.join("ui_track.json"),
+            br#"{"name":"Monza","description":"Autodromo di Monza"}"#,
+        )
+        .unwrap();
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        overlay::upsert_stock_mod(&conn, "monza", "Track", None, Some("Monza"), "now", false).unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(ac),
+            ..Default::default()
+        };
+        let card = || to_card(&conn, &cfg, overlay::get_mod(&conn, "monza").unwrap().unwrap()).unwrap();
+
+        let c = card();
+        assert!(c.described_by_pitbox, "said to be ours, not a translation");
+        assert!(c.translations["fr"].is_some(), "in the languages of the interface");
+        assert_eq!(
+            c.description.as_deref(),
+            Some("Autodromo di Monza"),
+            "the game's line is kept"
+        );
+
+        overlay::set_mod_field(&conn, "monza", "description_user", Some("My words")).unwrap();
+        let c = card();
+        assert!(
+            !c.described_by_pitbox && c.translations.is_empty(),
+            "the user's text wins"
+        );
+        assert_eq!(c.description.as_deref(), Some("My words"));
     }
 
     /// Rule (§6.1): the description carried by a card - the one the library

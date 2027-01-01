@@ -654,7 +654,8 @@ assistant de traduire les descriptions ; elles arrivent sur les fiches
   mêmes `ids` donnent la suite après chaque enregistrement. Un identifiant
   demandé qui n'est pas listé revient dans `not_listed` avec sa raison :
   `UnknownId` (avec les plus proches), `NoDescription`, `AlreadyTranslated`,
-  `AlreadyInLanguage` ou `UserDescription`. Une liste vide est refusée
+  `AlreadyInLanguage`, `UserDescription` ou `DescribedByPitBox` (un circuit
+  Kunos, que Pit Box décrit dans toutes ses langues). Une liste vide est refusée
   (`EmptyIds`), une liste trop longue aussi (`TooManyIds`) : ni l'une ni
   l'autre ne vaut « toute la bibliothèque ».
 - **L'IA dit la langue d'origine** de chaque texte

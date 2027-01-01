@@ -1,0 +1,191 @@
+{
+  "drift": {
+    "game": "Drift Track",
+    "en": "A short imaginary track set in Japan, made for drifting. Less than a kilometre of linked corners: what counts here is the angle and the line, not the lap time.",
+    "fr": "Un petit tracé imaginaire situé au Japon, fait pour le drift. Moins d'un kilomètre de virages enchaînés : ici comptent l'angle et la trajectoire, pas le chrono.",
+    "it": "Un piccolo tracciato immaginario ambientato in Giappone, fatto per il drift. Meno di un chilometro di curve concatenate: qui contano l'angolo e la traiettoria, non il cronometro.",
+    "de": "Eine kurze Fantasiestrecke in Japan, gemacht zum Driften. Weniger als ein Kilometer verbundener Kurven: Hier zählen Winkel und Linie, nicht die Rundenzeit.",
+    "es": "Un pequeño trazado imaginario ambientado en Japón, hecho para el drift. Menos de un kilómetro de curvas enlazadas: aquí cuentan el ángulo y la trazada, no el crono.",
+    "pt": "Um pequeno traçado imaginário ambientado no Japão, feito para o drift. Menos de um quilômetro de curvas encadeadas: aqui contam o ângulo e a trajetória, não o cronômetro."
+  },
+  "imola": {
+    "game": "Autodromo Enzo e Dino Ferrari",
+    "en": "Imola runs anticlockwise through the hills by the Santerno river, in Emilia-Romagna, and hosted the San Marino Grand Prix from 1981 to 2006. Tamburello, Acque Minerali, Rivazza: a narrow, undulating track where riding the kerbs well makes the lap.",
+    "fr": "Imola tourne dans le sens antihoraire au milieu des collines, au bord du Santerno, en Émilie-Romagne, et a reçu le Grand Prix de Saint-Marin de 1981 à 2006. Tamburello, Acque Minerali, Rivazza : une piste étroite et vallonnée, où un bon tour se joue sur les vibreurs.",
+    "it": "Imola gira in senso antiorario tra le colline lungo il Santerno, in Emilia-Romagna, e ha ospitato il Gran Premio di San Marino dal 1981 al 2006. Tamburello, Acque Minerali, Rivazza: una pista stretta e ondulata, dove il giro buono si costruisce sui cordoli.",
+    "de": "Imola führt gegen den Uhrzeigersinn durch die Hügel am Santerno in der Emilia-Romagna und war von 1981 bis 2006 Schauplatz des Großen Preises von San Marino. Tamburello, Acque Minerali, Rivazza: eine schmale, hügelige Strecke, auf der eine gute Runde über die Randsteine führt.",
+    "es": "Imola gira en sentido antihorario entre las colinas junto al río Santerno, en Emilia-Romaña, y acogió el Gran Premio de San Marino de 1981 a 2006. Tamburello, Acque Minerali, Rivazza: una pista estrecha y ondulada, donde la buena vuelta se decide en los pianos.",
+    "pt": "Ímola gira no sentido anti-horário entre as colinas às margens do rio Santerno, na Emília-Romanha, e recebeu o Grande Prêmio de San Marino de 1981 a 2006. Tamburello, Acque Minerali, Rivazza: uma pista estreita e ondulada, onde a boa volta se decide nas zebras."
+  },
+  "magione": {
+    "game": "Autodromo di Umbria",
+    "en": "A small Umbrian circuit near Lake Trasimeno, home to club racing and testing. Two and a half kilometres, one straight and tight corners: a track for light cars, quickly learnt.",
+    "fr": "Un petit circuit d'Ombrie, près du lac Trasimène, voué aux courses de club et aux essais. Deux kilomètres et demi, une ligne droite et des virages serrés : une piste pour voitures légères, vite apprise.",
+    "it": "Un piccolo circuito umbro vicino al lago Trasimeno, dedicato alle gare di club e alle prove. Due chilometri e mezzo, un rettilineo e curve strette: una pista per auto leggere, che si impara in fretta.",
+    "de": "Ein kleiner Kurs in Umbrien nahe dem Trasimenischen See, genutzt für Clubrennen und Testfahrten. Zweieinhalb Kilometer, eine Gerade und enge Kurven: eine Strecke für leichte Autos, die man schnell lernt.",
+    "es": "Un pequeño circuito de Umbría, cerca del lago Trasimeno, dedicado a las carreras de club y a las pruebas. Dos kilómetros y medio, una recta y curvas cerradas: una pista para coches ligeros que se aprende rápido.",
+    "pt": "Um pequeno circuito da Úmbria, perto do lago Trasimeno, dedicado a corridas de clube e testes. Dois quilômetros e meio, uma reta e curvas fechadas: uma pista para carros leves, que se aprende rápido."
+  },
+  "monza": {
+    "game": "Autodromo di Monza",
+    "en": "Opened in 1922 in the royal park of Monza, near Milan, it has hosted almost every Italian Grand Prix. Long straights broken by chicanes, little downforce, heavy braking: this is the temple of speed, where slipstreaming decides the races.",
+    "fr": "Ouvert en 1922 dans le parc royal de Monza, près de Milan, il a reçu presque tous les Grands Prix d'Italie. De longues lignes droites coupées de chicanes, peu d'appui, de gros freinages : c'est le temple de la vitesse, où l'aspiration décide des courses.",
+    "it": "Inaugurato nel 1922 nel parco reale di Monza, vicino a Milano, ha ospitato quasi tutti i Gran Premi d'Italia. Lunghi rettilinei spezzati da varianti, poco carico, grandi staccate: è il tempio della velocità, dove la scia decide le gare.",
+    "de": "1922 im königlichen Park von Monza bei Mailand eröffnet, war die Strecke Schauplatz fast aller Großen Preise von Italien. Lange Geraden mit Schikanen, wenig Abtrieb, harte Bremszonen: der Tempel der Geschwindigkeit, in dem der Windschatten die Rennen entscheidet.",
+    "es": "Inaugurado en 1922 en el parque real de Monza, cerca de Milán, ha acogido casi todos los Grandes Premios de Italia. Largas rectas cortadas por chicanes, poca carga, grandes frenadas: es el templo de la velocidad, donde el rebufo decide las carreras.",
+    "pt": "Inaugurado em 1922 no parque real de Monza, perto de Milão, recebeu quase todos os Grandes Prêmios da Itália. Longas retas cortadas por chicanes, pouca carga aerodinâmica, freadas fortes: é o templo da velocidade, onde o vácuo decide as corridas."
+  },
+  "mugello": {
+    "game": "Autodromo del Mugello",
+    "en": "Laid over the Tuscan hills north of Florence, Mugello belongs to Ferrari and hosts the Italian motorcycle Grand Prix. A straight of over a kilometre, then fast changes of direction over rises and dips: a flowing track that rewards commitment.",
+    "fr": "Posé sur les collines toscanes au nord de Florence, le Mugello appartient à Ferrari et reçoit le Grand Prix moto d'Italie. Une ligne droite de plus d'un kilomètre, puis des changements d'appui rapides entre bosses et creux : une piste fluide, qui récompense l'engagement.",
+    "it": "Adagiato sulle colline toscane a nord di Firenze, il Mugello appartiene alla Ferrari e ospita il Gran Premio d'Italia di motociclismo. Un rettilineo di oltre un chilometro, poi rapidi cambi di direzione tra dossi e avvallamenti: una pista scorrevole, che premia il coraggio.",
+    "de": "Mugello liegt in den toskanischen Hügeln nördlich von Florenz, gehört Ferrari und ist Austragungsort des Motorrad-Grand-Prix von Italien. Eine Gerade von über einem Kilometer, dann schnelle Richtungswechsel über Kuppen und Senken: eine flüssige Strecke, die Mut belohnt.",
+    "es": "Tendido sobre las colinas toscanas al norte de Florencia, Mugello pertenece a Ferrari y acoge el Gran Premio de Italia de motociclismo. Una recta de más de un kilómetro y después rápidos cambios de dirección entre subidas y bajadas: una pista fluida que premia la decisión.",
+    "pt": "Estendido sobre as colinas toscanas ao norte de Florença, Mugello pertence à Ferrari e recebe o Grande Prêmio da Itália de motovelocidade. Uma reta de mais de um quilômetro, depois mudanças rápidas de direção entre subidas e descidas: uma pista fluida, que recompensa a ousadia."
+  },
+  "spa": {
+    "game": "Spa-Francorchamps",
+    "en": "Seven kilometres through the Ardennes forest, home of the Belgian Grand Prix and the Spa 24 Hours. From the climb of Eau Rouge and Raidillon to Pouhon and Blanchimont, the lap is fast and full of relief, and it can rain on one half while the other stays dry.",
+    "fr": "Sept kilomètres à travers la forêt des Ardennes, théâtre du Grand Prix de Belgique et des 24 Heures de Spa. De la montée de l'Eau Rouge et du Raidillon jusqu'à Pouhon et Blanchimont, le tour est rapide et tout en relief, et il peut pleuvoir sur une moitié pendant que l'autre reste sèche.",
+    "it": "Sette chilometri nella foresta delle Ardenne, teatro del Gran Premio del Belgio e della 24 Ore di Spa. Dalla salita dell'Eau Rouge e del Raidillon fino a Pouhon e Blanchimont, il giro è veloce e pieno di dislivelli, e può piovere su una metà mentre l'altra resta asciutta.",
+    "de": "Sieben Kilometer durch den Ardennenwald, Schauplatz des Großen Preises von Belgien und der 24 Stunden von Spa. Vom Anstieg durch Eau Rouge und Raidillon bis Pouhon und Blanchimont ist die Runde schnell und voller Höhenunterschiede, und es kann auf der einen Hälfte regnen, während die andere trocken bleibt.",
+    "es": "Siete kilómetros por el bosque de las Ardenas, escenario del Gran Premio de Bélgica y de las 24 Horas de Spa. De la subida de Eau Rouge y Raidillon a Pouhon y Blanchimont, la vuelta es rápida y llena de desniveles, y puede llover en una mitad mientras la otra sigue seca.",
+    "pt": "Sete quilômetros pela floresta das Ardenas, palco do Grande Prêmio da Bélgica e das 24 Horas de Spa. Da subida da Eau Rouge e da Raidillon até Pouhon e Blanchimont, a volta é rápida e cheia de desníveis, e pode chover em uma metade enquanto a outra continua seca."
+  },
+  "trento-bondone": {
+    "game": "Hillclimb course",
+    "en": "One of Europe's oldest hill climbs, first run in 1925 on the road that rises from Trento to Monte Bondone. More than 17 km of hairpins, one car at a time, from the valley to the mountain: no second lap to make up for a mistake.",
+    "fr": "L'une des plus anciennes courses de côte d'Europe, disputée pour la première fois en 1925 sur la route qui monte de Trente au Monte Bondone. Plus de 17 km de lacets, une voiture à la fois, de la vallée à la montagne : pas de deuxième tour pour rattraper une erreur.",
+    "it": "Una delle cronoscalate più antiche d'Europa, disputata per la prima volta nel 1925 sulla strada che sale da Trento al Monte Bondone. Oltre 17 km di tornanti, un'auto alla volta, dalla valle alla montagna: nessun secondo giro per rimediare a un errore.",
+    "de": "Eines der ältesten Bergrennen Europas, erstmals 1925 auf der Straße von Trient zum Monte Bondone ausgetragen. Mehr als 17 km Serpentinen, ein Auto nach dem anderen, vom Tal in die Berge: keine zweite Runde, um einen Fehler wettzumachen.",
+    "es": "Una de las subidas de montaña más antiguas de Europa, disputada por primera vez en 1925 en la carretera que sube de Trento al Monte Bondone. Más de 17 km de horquillas, un coche cada vez, del valle a la montaña: no hay segunda vuelta para corregir un error.",
+    "pt": "Uma das subidas de montanha mais antigas da Europa, disputada pela primeira vez em 1925 na estrada que sobe de Trento ao Monte Bondone. Mais de 17 km de curvas em cotovelo, um carro por vez, do vale à montanha: não há segunda volta para corrigir um erro."
+  },
+  "ks_barcelona": {
+    "game": "Circuit de Barcelona",
+    "en": "Opened in 1991 at Montmeló, it hosted the Spanish Grand Prix that same year and became a favourite for testing. Long fast corners, above all turn 3, wear out the front left tyre: a car that works here works almost everywhere.",
+    "fr": "Ouvert en 1991 à Montmeló, il a reçu le Grand Prix d'Espagne dès cette année-là et est devenu un lieu d'essais de référence. De longues courbes rapides, le virage 3 en tête, usent le pneu avant gauche : une voiture bien réglée ici l'est presque partout.",
+    "it": "Inaugurato nel 1991 a Montmeló, ha ospitato il Gran Premio di Spagna già quell'anno ed è diventato un riferimento per le prove. Lunghe curve veloci, prima fra tutte la curva 3, consumano la gomma anteriore sinistra: un'auto che va bene qui va bene quasi ovunque.",
+    "de": "1991 in Montmeló eröffnet, war die Strecke noch im selben Jahr Schauplatz des Großen Preises von Spanien und wurde zur beliebten Teststrecke. Lange schnelle Kurven, allen voran Kurve 3, beanspruchen den linken Vorderreifen: Ein Auto, das hier funktioniert, funktioniert fast überall.",
+    "es": "Inaugurado en 1991 en Montmeló, acogió el Gran Premio de España ese mismo año y se convirtió en una referencia para las pruebas. Largas curvas rápidas, sobre todo la 3, desgastan el neumático delantero izquierdo: un coche que va bien aquí va bien casi en todas partes.",
+    "pt": "Inaugurado em 1991 em Montmeló, recebeu o Grande Prêmio da Espanha já naquele ano e virou referência para testes. Longas curvas rápidas, sobretudo a 3, desgastam o pneu dianteiro esquerdo: um carro que anda bem aqui anda bem em quase todo lugar."
+  },
+  "ks_black_cat_county": {
+    "game": "Fictional U.S.A. Road",
+    "en": "An imaginary American road, open and winding, with no stands and hardly any run-off. Three layouts, from 6.5 to 11 km, made for a drive or a duel in road cars.",
+    "fr": "Une route américaine imaginaire, ouverte et sinueuse, sans tribunes et presque sans dégagements. Trois layouts, de 6,5 à 11 km, faits pour une balade ou un duel en voitures de route.",
+    "it": "Una strada americana immaginaria, aperta e tortuosa, senza tribune e quasi senza vie di fuga. Tre layout, da 6,5 a 11 km, fatti per una gita o un duello con auto stradali.",
+    "de": "Eine erfundene amerikanische Landstraße, offen und kurvig, ohne Tribünen und fast ohne Auslaufzonen. Drei Layouts von 6,5 bis 11 km, gemacht für eine Ausfahrt oder ein Duell mit Straßenautos.",
+    "es": "Una carretera americana imaginaria, abierta y sinuosa, sin gradas y casi sin escapatorias. Tres layouts, de 6,5 a 11 km, hechos para un paseo o un duelo con coches de calle.",
+    "pt": "Uma estrada americana imaginária, aberta e sinuosa, sem arquibancadas e quase sem áreas de escape. Três layouts, de 6,5 a 11 km, feitos para um passeio ou um duelo com carros de rua."
+  },
+  "ks_brands_hatch": {
+    "game": "Brands Hatch Circuit",
+    "en": "Set in a natural bowl in Kent, south-east of London, Brands Hatch hosted the British Grand Prix between 1964 and 1986. Paddock Hill Bend plunges right after the start; the Indy layout stays in the bowl, the GP one goes off into the woods, fast and narrow.",
+    "fr": "Niché dans une cuvette naturelle du Kent, au sud-est de Londres, Brands Hatch a reçu le Grand Prix de Grande-Bretagne entre 1964 et 1986. Paddock Hill Bend plonge dès le départ ; le layout Indy reste dans la cuvette, le GP s'enfonce dans les bois, rapide et étroit.",
+    "it": "Adagiato in una conca naturale del Kent, a sud-est di Londra, Brands Hatch ha ospitato il Gran Premio di Gran Bretagna tra il 1964 e il 1986. Paddock Hill Bend precipita subito dopo la partenza; il layout Indy resta nella conca, quello GP si addentra nei boschi, veloce e stretto.",
+    "de": "In einer natürlichen Senke in Kent südöstlich von London gelegen, war Brands Hatch zwischen 1964 und 1986 Schauplatz des Großen Preises von Großbritannien. Paddock Hill Bend stürzt gleich nach dem Start bergab; das Indy-Layout bleibt in der Senke, das GP-Layout führt schnell und schmal in den Wald.",
+    "es": "Situado en una hondonada natural de Kent, al sureste de Londres, Brands Hatch acogió el Gran Premio de Gran Bretaña entre 1964 y 1986. Paddock Hill Bend cae en picado nada más salir; el layout Indy se queda en la hondonada, el GP se adentra en el bosque, rápido y estrecho.",
+    "pt": "Instalado em uma depressão natural de Kent, a sudeste de Londres, Brands Hatch recebeu o Grande Prêmio da Grã-Bretanha entre 1964 e 1986. A Paddock Hill Bend despenca logo após a largada; o layout Indy fica na depressão, o GP entra no bosque, rápido e estreito."
+  },
+  "ks_drag": {
+    "game": "fast&furious",
+    "en": "A drag strip: one straight line, from 200 to 2,000 metres depending on the layout. The start, the gear changes, the top speed, and nothing else.",
+    "fr": "Une piste de dragster : une ligne droite, de 200 à 2 000 mètres selon le layout. Le départ, les passages de rapports, la vitesse de pointe, et rien d'autre.",
+    "it": "Una pista per dragster: un rettilineo, da 200 a 2.000 metri secondo il layout. La partenza, le cambiate, la velocità massima, e nient'altro.",
+    "de": "Ein Dragstrip: eine einzige Gerade, je nach Layout 200 bis 2.000 Meter lang. Der Start, die Schaltvorgänge, die Höchstgeschwindigkeit, und sonst nichts.",
+    "es": "Una pista de dragsters: una sola recta, de 200 a 2.000 metros según el layout. La salida, los cambios de marcha, la velocidad punta, y nada más.",
+    "pt": "Uma pista de arrancada: uma única reta, de 200 a 2.000 metros conforme o layout. A largada, as trocas de marcha, a velocidade máxima, e nada mais."
+  },
+  "ks_highlands": {
+    "game": "Highlands drift layout",
+    "en": "Imaginary roads in the Scottish Highlands, drawn by Kunos. Four layouts, from a 1.7 km loop to a run of over 12 km, where the landscape matters as much as the lap time.",
+    "fr": "Des routes imaginaires dans les Highlands d'Écosse, dessinées par Kunos. Quatre layouts, d'une boucle de 1,7 km à un parcours de plus de 12 km, où le paysage compte autant que le chrono.",
+    "it": "Strade immaginarie nelle Highlands scozzesi, disegnate da Kunos. Quattro layout, da un anello di 1,7 km a un percorso di oltre 12 km, dove il paesaggio conta quanto il tempo sul giro.",
+    "de": "Erfundene Straßen in den schottischen Highlands, entworfen von Kunos. Vier Layouts, von einer 1,7-km-Schleife bis zu einem Kurs von über 12 km, auf dem die Landschaft so viel zählt wie die Rundenzeit.",
+    "es": "Carreteras imaginarias en las Highlands de Escocia, diseñadas por Kunos. Cuatro layouts, de un bucle de 1,7 km a un recorrido de más de 12 km, donde el paisaje cuenta tanto como el crono.",
+    "pt": "Estradas imaginárias nas Highlands da Escócia, desenhadas pela Kunos. Quatro layouts, de um anel de 1,7 km a um percurso de mais de 12 km, onde a paisagem conta tanto quanto o tempo de volta."
+  },
+  "ks_laguna_seca": {
+    "game": "Mazda Raceway Laguna Seca",
+    "en": "Opened in 1957 in the dry hills near Monterey, California. The lap climbs to the Corkscrew, a blind left-right that drops away like a staircase, one of the most famous corners in the world.",
+    "fr": "Ouvert en 1957 dans les collines sèches proches de Monterey, en Californie. Le tour grimpe jusqu'au Corkscrew, un gauche-droite aveugle qui plonge comme un escalier, l'un des virages les plus célèbres du monde.",
+    "it": "Inaugurato nel 1957 tra le colline aride vicino a Monterey, in California. Il giro sale fino al Corkscrew, un sinistra-destra cieco che precipita come una scala, una delle curve più famose del mondo.",
+    "de": "1957 in den trockenen Hügeln bei Monterey in Kalifornien eröffnet. Die Runde steigt bis zur Corkscrew an, einer blinden Links-rechts-Kombination, die wie eine Treppe abfällt und zu den berühmtesten Kurven der Welt zählt.",
+    "es": "Inaugurado en 1957 en las colinas secas cercanas a Monterey, California. La vuelta sube hasta el Corkscrew, un izquierda-derecha ciego que cae como una escalera, una de las curvas más famosas del mundo.",
+    "pt": "Inaugurado em 1957 nas colinas secas perto de Monterey, na Califórnia. A volta sobe até a Corkscrew, uma esquerda-direita cega que despenca como uma escada, uma das curvas mais famosas do mundo."
+  },
+  "ks_monza66": {
+    "game": "Autodromo di Monza",
+    "en": "Monza as it was in the 1960s, before the chicanes: the road course is flat out from one braking point to the next. The full layout adds the banked oval, for a 10 km lap; the junior one is a short loop of 2.4 km.",
+    "fr": "Monza tel qu'il était dans les années 1960, avant les chicanes : le tracé routier se court à fond d'un freinage à l'autre. Le layout complet y ajoute l'anneau de vitesse aux virages relevés, pour un tour de 10 km ; le junior est une petite boucle de 2,4 km.",
+    "it": "Monza com'era negli anni Sessanta, prima delle varianti: il tracciato stradale si percorre in pieno da una staccata all'altra. Il layout completo aggiunge l'anello di alta velocità con le sopraelevate, per un giro di 10 km; quello junior è un piccolo anello di 2,4 km.",
+    "de": "Monza, wie es in den 1960er-Jahren war, vor den Schikanen: Der Straßenkurs geht mit Vollgas von einer Bremszone zur nächsten. Das volle Layout nimmt das Oval mit den Steilkurven hinzu und kommt auf 10 km; das Junior-Layout ist eine kurze Schleife von 2,4 km.",
+    "es": "Monza como era en los años sesenta, antes de las chicanes: el trazado de carretera se hace a fondo de una frenada a otra. El layout completo añade el óvalo peraltado, para una vuelta de 10 km; el júnior es un pequeño bucle de 2,4 km.",
+    "pt": "Monza como era nos anos 1960, antes das chicanes: o traçado misto é feito de pé embaixo de uma freada à outra. O layout completo acrescenta o oval inclinado, para uma volta de 10 km; o júnior é um pequeno anel de 2,4 km."
+  },
+  "ks_nordschleife": {
+    "game": "Nurburgring Nordschleife",
+    "en": "More than 20 km through the Eifel forest, opened in 1927 and nicknamed the Green Hell by Jackie Stewart. Blind crests, compressions, little run-off: learning it takes months. The endurance layouts join it to the Grand Prix track, as in the 24 Hours.",
+    "fr": "Plus de 20 km à travers la forêt de l'Eifel, ouverts en 1927 et surnommés l'Enfer vert par Jackie Stewart. Bosses aveugles, compressions, peu de dégagements : l'apprendre prend des mois. Les layouts d'endurance la relient au circuit de Grand Prix, comme aux 24 Heures.",
+    "it": "Oltre 20 km nella foresta dell'Eifel, inaugurati nel 1927 e soprannominati Inferno Verde da Jackie Stewart. Dossi ciechi, compressioni, poche vie di fuga: impararla richiede mesi. I layout endurance la uniscono al circuito del Gran Premio, come nella 24 Ore.",
+    "de": "Mehr als 20 km durch den Eifelwald, 1927 eröffnet und von Jackie Stewart Grüne Hölle getauft. Blinde Kuppen, Kompressionen, kaum Auslaufzonen: Sie zu lernen dauert Monate. Die Endurance-Layouts verbinden sie mit der Grand-Prix-Strecke, wie beim 24-Stunden-Rennen.",
+    "es": "Más de 20 km por el bosque del Eifel, inaugurados en 1927 y apodados el Infierno Verde por Jackie Stewart. Rasantes ciegos, compresiones, pocas escapatorias: aprenderlo lleva meses. Los layouts de resistencia lo unen al circuito de Gran Premio, como en las 24 Horas.",
+    "pt": "Mais de 20 km pela floresta do Eifel, inaugurados em 1927 e apelidados de Inferno Verde por Jackie Stewart. Lombadas cegas, compressões, poucas áreas de escape: aprendê-lo leva meses. Os layouts de endurance o ligam ao circuito de Grande Prêmio, como nas 24 Horas."
+  },
+  "ks_nurburgring": {
+    "game": "Nuerburgring",
+    "en": "The modern Grand Prix track, opened in 1984 beside the Nordschleife. Wide, with generous run-off, it mixes the tight corners of its first sector with fast sweeps before the final chicane. The sprint layouts cut the lap short.",
+    "fr": "Le circuit moderne de Grand Prix, ouvert en 1984 à côté de la Nordschleife. Large, avec de vrais dégagements, il mêle les virages serrés du premier secteur à des courbes rapides avant la chicane finale. Les layouts sprint raccourcissent le tour.",
+    "it": "Il circuito moderno da Gran Premio, inaugurato nel 1984 accanto alla Nordschleife. Largo, con ampie vie di fuga, alterna le curve strette del primo settore a curvoni veloci prima della variante finale. I layout sprint accorciano il giro.",
+    "de": "Die moderne Grand-Prix-Strecke, 1984 neben der Nordschleife eröffnet. Breit und mit großen Auslaufzonen, verbindet sie die engen Kurven des ersten Sektors mit schnellen Bögen vor der letzten Schikane. Die Sprint-Layouts verkürzen die Runde.",
+    "es": "El circuito moderno de Gran Premio, inaugurado en 1984 junto al Nordschleife. Ancho, con amplias escapatorias, combina las curvas cerradas del primer sector con curvas rápidas antes de la chicane final. Los layouts sprint acortan la vuelta.",
+    "pt": "O circuito moderno de Grande Prêmio, inaugurado em 1984 ao lado do Nordschleife. Largo, com amplas áreas de escape, combina as curvas fechadas do primeiro setor com curvas rápidas antes da chicane final. Os layouts sprint encurtam a volta."
+  },
+  "ks_red_bull_ring": {
+    "game": "Red Bull Ring Grand Prix Cricuit",
+    "en": "At Spielberg, in the Styrian mountains, on the site of the old Österreichring. Few corners, big climbs and drops, long bursts of full throttle that end in heavy braking: short laps and close races.",
+    "fr": "À Spielberg, dans les montagnes de Styrie, sur le site de l'ancien Österreichring. Peu de virages, de forts dénivelés, de longues accélérations qui finissent par de gros freinages : des tours courts et des courses serrées.",
+    "it": "A Spielberg, tra le montagne della Stiria, sul sito del vecchio Österreichring. Poche curve, forti dislivelli, lunghe accelerazioni che finiscono in grandi staccate: giri brevi e gare serrate.",
+    "de": "In Spielberg, in den Bergen der Steiermark, auf dem Gelände des alten Österreichrings. Wenige Kurven, große Höhenunterschiede, lange Vollgaspassagen mit harten Bremszonen am Ende: kurze Runden und enge Rennen.",
+    "es": "En Spielberg, en las montañas de Estiria, en el lugar del antiguo Österreichring. Pocas curvas, grandes desniveles, largas aceleraciones que acaban en fuertes frenadas: vueltas cortas y carreras apretadas.",
+    "pt": "Em Spielberg, nas montanhas da Estíria, no local do antigo Österreichring. Poucas curvas, grandes desníveis, longas acelerações que terminam em freadas fortes: voltas curtas e corridas disputadas."
+  },
+  "ks_silverstone": {
+    "game": "Circuit of Silverstone",
+    "en": "A former RAF airfield, where the first Formula 1 World Championship race was held in 1950. Maggotts, Becketts and Chapel are taken at very high speed, one change of direction after another. The International and National layouts are shorter.",
+    "fr": "Un ancien aérodrome de la RAF, où s'est courue en 1950 la première course du championnat du monde de Formule 1. Maggotts, Becketts et Chapel s'enchaînent à très haute vitesse, d'un appui à l'autre. Les layouts International et National sont plus courts.",
+    "it": "Un ex aerodromo della RAF, dove nel 1950 si corse la prima gara del campionato del mondo di Formula 1. Maggotts, Becketts e Chapel si susseguono ad altissima velocità, un cambio di direzione dopo l'altro. I layout International e National sono più corti.",
+    "de": "Ein ehemaliger Flugplatz der RAF, auf dem 1950 das erste Rennen der Formel-1-Weltmeisterschaft stattfand. Maggotts, Becketts und Chapel folgen bei sehr hohem Tempo aufeinander, ein Richtungswechsel nach dem anderen. Die Layouts International und National sind kürzer.",
+    "es": "Un antiguo aeródromo de la RAF, donde en 1950 se disputó la primera carrera del campeonato del mundo de Fórmula 1. Maggotts, Becketts y Chapel se enlazan a muy alta velocidad, un cambio de dirección tras otro. Los layouts International y National son más cortos.",
+    "pt": "Um antigo aeródromo da RAF, onde em 1950 foi disputada a primeira corrida do campeonato mundial de Fórmula 1. Maggotts, Becketts e Chapel se sucedem em altíssima velocidade, uma mudança de direção após a outra. Os layouts International e National são mais curtos."
+  },
+  "ks_silverstone1967": {
+    "game": "Historic Circuit of Silverstone",
+    "en": "Silverstone as it was in 1967, when Jim Clark won the British Grand Prix there in a Lotus 49. The track still follows the edge of the old airfield: flat, very fast, few corners and no chicane.",
+    "fr": "Silverstone tel qu'il était en 1967, quand Jim Clark y gagna le Grand Prix de Grande-Bretagne sur Lotus 49. La piste suit encore le tour de l'ancien aérodrome : plate, très rapide, peu de virages et aucune chicane.",
+    "it": "Silverstone com'era nel 1967, quando Jim Clark vi vinse il Gran Premio di Gran Bretagna su Lotus 49. La pista segue ancora il perimetro del vecchio aerodromo: piatta, velocissima, poche curve e nessuna variante.",
+    "de": "Silverstone, wie es 1967 war, als Jim Clark hier im Lotus 49 den Großen Preis von Großbritannien gewann. Die Strecke folgt noch dem Rand des alten Flugplatzes: flach, sehr schnell, wenige Kurven und keine Schikane.",
+    "es": "Silverstone como era en 1967, cuando Jim Clark ganó allí el Gran Premio de Gran Bretaña con un Lotus 49. La pista aún sigue el contorno del antiguo aeródromo: llana, muy rápida, pocas curvas y ninguna chicane.",
+    "pt": "Silverstone como era em 1967, quando Jim Clark venceu ali o Grande Prêmio da Grã-Bretanha com um Lotus 49. A pista ainda segue o contorno do antigo aeródromo: plana, muito rápida, poucas curvas e nenhuma chicane."
+  },
+  "ks_vallelunga": {
+    "game": "Autodromo Piero Taruffi",
+    "en": "North of Rome, named after Piero Taruffi, the Roman driver and engineer. Fast corners on the way out, a slower and more technical return: a complete track, much used for testing. The Classic and Club layouts are shorter.",
+    "fr": "Au nord de Rome, il porte le nom de Piero Taruffi, pilote et ingénieur romain. Des courbes rapides à l'aller, un retour plus lent et plus technique : une piste complète, très utilisée pour les essais. Les layouts Classic et Club sont plus courts.",
+    "it": "A nord di Roma, porta il nome di Piero Taruffi, pilota e ingegnere romano. Curve veloci all'andata, un ritorno più lento e tecnico: una pista completa, molto usata per le prove. I layout Classic e Club sono più corti.",
+    "de": "Nördlich von Rom gelegen und nach Piero Taruffi benannt, dem römischen Rennfahrer und Ingenieur. Schnelle Kurven auf dem Hinweg, ein langsamerer, technischerer Rückweg: eine vielseitige Strecke, die oft für Tests genutzt wird. Die Layouts Classic und Club sind kürzer.",
+    "es": "Al norte de Roma, lleva el nombre de Piero Taruffi, piloto e ingeniero romano. Curvas rápidas a la ida, una vuelta más lenta y técnica: una pista completa, muy utilizada para pruebas. Los layouts Classic y Club son más cortos.",
+    "pt": "Ao norte de Roma, leva o nome de Piero Taruffi, piloto e engenheiro romano. Curvas rápidas na ida, um retorno mais lento e técnico: uma pista completa, muito usada para testes. Os layouts Classic e Club são mais curtos."
+  },
+  "ks_zandvoort": {
+    "game": "Zandvoort Circuit Park",
+    "en": "In the dunes of the North Sea, opened in 1948 and long the home of the Dutch Grand Prix. The Tarzan hairpin invites overtaking, then the track rises and falls over the dunes, with sand blown onto it by the wind. This is Zandvoort before the banked corners of 2020.",
+    "fr": "Dans les dunes de la mer du Nord, ouvert en 1948 et longtemps théâtre du Grand Prix des Pays-Bas. L'épingle de Tarzan invite à dépasser, puis la piste monte et descend avec les dunes, sous le sable que pousse le vent. C'est le Zandvoort d'avant les virages relevés de 2020.",
+    "it": "Tra le dune del Mare del Nord, inaugurato nel 1948 e a lungo teatro del Gran Premio d'Olanda. Il tornante Tarzan invita al sorpasso, poi la pista sale e scende con le dune, con la sabbia portata dal vento. È Zandvoort prima delle curve sopraelevate del 2020.",
+    "de": "In den Dünen an der Nordsee, 1948 eröffnet und lange Schauplatz des Großen Preises der Niederlande. Die Tarzan-Kehre lädt zum Überholen ein, dann geht es mit den Dünen auf und ab, oft mit Sand, den der Wind auf die Strecke weht. Das ist Zandvoort vor den Steilkurven von 2020.",
+    "es": "En las dunas del mar del Norte, inaugurado en 1948 y durante mucho tiempo sede del Gran Premio de los Países Bajos. La horquilla de Tarzan invita a adelantar, y luego la pista sube y baja con las dunas, con la arena que trae el viento. Es el Zandvoort anterior a las curvas peraltadas de 2020.",
+    "pt": "Nas dunas do mar do Norte, inaugurado em 1948 e por muito tempo palco do Grande Prêmio dos Países Baixos. O grampo de Tarzan convida à ultrapassagem, depois a pista sobe e desce com as dunas, com a areia trazida pelo vento. É o Zandvoort de antes das curvas inclinadas de 2020."
+  }
+}

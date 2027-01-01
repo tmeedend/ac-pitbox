@@ -142,6 +142,9 @@ export interface ModCard {
   /** The mod's own description by language, `null` for the one it already is
    * in (§5bis.3). Absent when there is none, or under a text of the user's. */
   translations?: Record<string, string | null>;
+  /** `translations` are Pit Box's own texts of a Kunos track, which the game
+   * only gives a place name (§5bis.3). Absent when false. */
+  described_by_pitbox?: boolean;
   /** Badge/logo de la marque (ui/badge.png, voitures), à la place des initiales. */
   badge: string | null;
   /** Note libre (REFONTE§9), `null` quand il n'y en a pas. Portée par la carte

@@ -67,6 +67,11 @@ pub fn track_year(id: &str) -> Option<i64> {
     TABLE.tracks.get(id).and_then(|t| t.year)
 }
 
+#[cfg(test)]
+pub fn track_ids() -> impl Iterator<Item = &'static str> {
+    TABLE.tracks.keys().map(String::as_str)
+}
+
 /// Date de sortie du pack ayant introduit ce contenu, si référencé.
 pub fn release_date(kind: ModKind, id: &str) -> Option<String> {
     match kind {

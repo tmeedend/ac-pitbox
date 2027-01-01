@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use super::proposals::Refusal;
 use super::{closest, short, Context, ToolError, MAX_PAGE};
-use crate::library::native_description;
+use crate::library::{native_description, pitbox_description};
 use crate::overlay::{self, DescriptionTranslation, ModRow};
 
 /// The languages the interface is written in, the only ones a description is
@@ -137,6 +137,10 @@ fn left_to_translate(
         return Err("UserDescription");
     }
     let description = text_of(ctx, m).ok_or("NoDescription")?;
+    // Shown in every language already, in Pit Box's own words.
+    if pitbox_description(m, Some(&description)).is_some() {
+        return Err("DescribedByPitBox");
+    }
     match overlay::standing_translations(rows, Some(&description)).get(lang) {
         None => Ok(description),
         Some(None) => Err("AlreadyInLanguage"),

@@ -432,3 +432,25 @@ fn the_languages_are_the_locales() {
     ours.sort();
     assert_eq!(ours, files);
 }
+
+/// Rule (§5bis.3): a Kunos track Pit Box describes in every language is not
+/// left to translate - its game line is a place name nobody would see.
+#[test]
+fn a_kunos_track_described_by_pit_box_is_not_listed() {
+    run(None, |ctx, ac| {
+        let ui = ac.join("content").join("tracks").join("monza").join("ui");
+        std::fs::create_dir_all(&ui).unwrap();
+        let file = json!({ "name": "Monza", "description": "Autodromo di Monza" });
+        std::fs::write(ui.join("ui_track.json"), file.to_string()).unwrap();
+        overlay::upsert_stock_mod(ctx.conn, "monza", "Track", None, Some("Monza"), "2026-01-01", false).unwrap();
+
+        assert!(!left(ctx, "de").contains(&"monza".to_string()), "not in the list");
+        let input = ListInput {
+            lang: "de".into(),
+            limit: 0,
+            ids: Some(vec!["monza".into()]),
+        };
+        let batch = list_descriptions_to_translate(ctx, &input).unwrap();
+        assert_eq!(batch.not_listed[0].code, "DescribedByPitBox", "and the reason is said");
+    });
+}

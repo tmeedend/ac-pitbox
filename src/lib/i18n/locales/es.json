@@ -816,6 +816,8 @@
     "translated": "Traducción",
     "showOriginal": "Ver el original",
     "showTranslation": "Ver la traducción",
+    "pitboxText": "Texto de Pit Box",
+    "showPitboxText": "Ver el texto de Pit Box",
     "editDescriptionLabel": "Editar la descripción",
     "editDescriptionPlaceholder": "Describe este mod…",
     "editStoredInApp": "Guardado en Pit Box, no en los archivos del mod: se conserva cuando el mod se actualiza.",

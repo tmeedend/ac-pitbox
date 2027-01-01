@@ -17,6 +17,8 @@
      * there is no translation. */
     translated: boolean | null;
     /** From the translation to the original, and back. */
+    /** The translation is Pit Box's own text, in front of the game's line. */
+    ours: boolean;
     onswap: () => void;
     /** The description is the user's, not the mod's. */
     overridden: boolean;
@@ -28,7 +30,7 @@
     lines: number;
     onsave: (value: string | null) => void;
   }
-  let { text, translated, onswap, overridden, beside, whole, lines, onsave }: Props = $props();
+  let { text, translated, ours, onswap, overridden, beside, whole, lines, onsave }: Props = $props();
 
   const plain = $derived(text ? descriptionText(text) : "");
   let open = $state(false);
@@ -73,9 +75,9 @@
 {#snippet origin()}
   {#if translated !== null}
     <span class="origin">
-      {#if translated}{t("detail.translated")} ·{/if}
+      {#if translated}{t(ours ? "detail.pitboxText" : "detail.translated")} ·{/if}
       <button type="button" onclick={onswap}>
-        {translated ? t("detail.showOriginal") : t("detail.showTranslation")}
+        {t(translated ? "detail.showOriginal" : ours ? "detail.showPitboxText" : "detail.showTranslation")}
       </button>
     </span>
   {/if}

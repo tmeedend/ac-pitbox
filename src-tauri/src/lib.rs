@@ -51,6 +51,7 @@ mod inspect;
 mod inventory;
 mod kunos;
 mod kunos_dates;
+mod kunos_descriptions;
 mod launch;
 mod layers;
 mod libpath;
