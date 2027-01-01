@@ -2,7 +2,7 @@
   // The story's copies (SPEC-story-mode, Create Your Own): one taken the
   // first time the story is opened on a day, one before every restore. A
   // restore puts the whole story back as it was then; Ctrl+Z undoes it.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { backupDate } from "$lib/story/history";
@@ -33,9 +33,8 @@
   }
 
   async function restore(copy: Backup) {
-    const ok = await confirm(t("story.backups.restoreConfirm", { when: when(copy.id) }), {
+    const ok = await askConfirm(t("story.backups.restoreConfirm", { when: when(copy.id) }), {
       title: t("story.backups.restore"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = true;

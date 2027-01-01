@@ -72,8 +72,8 @@
   {:else if launched === waiting.event && !collecting}
     <p class="note">{t("story.play.noResult")}</p>
     <span class="buttons">
-      <button class="btn btn-primary" disabled={busy} onclick={onlaunch}>{t("story.play.launchAgain")}</button>
       <button class="btn" disabled={busy} onclick={ongiveup}>{t("story.play.giveUp")}</button>
+      <button class="btn btn-primary" disabled={busy} onclick={onlaunch}>{t("story.play.launchAgain")}</button>
     </span>
   {:else if launched !== waiting.event}
     {@const short = waiting.fee !== null && money !== null && money < waiting.fee}

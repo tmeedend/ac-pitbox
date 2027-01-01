@@ -40,6 +40,9 @@
 
   function commit() {
     const next = draft.trim();
+    // Saved as it was: nothing was decided. Stored, the mod's own text became
+    // the user's and hid every translation of it (seen on Spa).
+    if (next === (value ?? "").trim()) return cancel();
     // Vider le champ vaut « reviens au fichier du mod » : c'est le geste
     // naturel pour annuler une surcharge, et il évite d'avoir à distinguer
     // « vide » de « pas de surcharge », qui n'ont aucune différence utile.

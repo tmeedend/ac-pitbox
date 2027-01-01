@@ -9,7 +9,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { fmtSize } from "$lib/format";
   import { errorText } from "$lib/errors";
-  import { message } from "@tauri-apps/plugin-dialog";
+  import { notify } from "$lib/shell/dialog.svelte";
   import { deleteShowcasedCompletely } from "$lib/library/showcase.svelte";
 
   /** "Delete completely" after a showcase lot: the answer to the likeliest
@@ -18,7 +18,7 @@
     dismissBulkResult();
     deleteShowcasedCompletely(ids).catch((e) => {
       console.error("delete completely", e);
-      void message(errorText(e), { title: t("common.error"), kind: "error" });
+      void notify(errorText(e), { title: t("common.error") });
     });
   }
 

@@ -230,10 +230,10 @@
   {#if confirmName}
     <div class="confirm-overwrite">
       <span>{t("common.overwriteConfirm", { name: confirmName })}</span>
+      <button class="btn" type="button" onclick={cancelNaming}>{t("common.cancel")}</button>
       <button class="btn btn-primary" type="button" onclick={() => commit(confirmName ?? "")}>
         {t("common.overwriteConfirmBtn")}
       </button>
-      <button class="btn" type="button" onclick={cancelNaming}>{t("common.cancel")}</button>
     </div>
   {/if}
 

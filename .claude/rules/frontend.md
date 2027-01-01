@@ -100,6 +100,20 @@ de `export let`, pas de stores `writable` pour l'état local, pas de `$:`.
   fermeture en repli. Même règle pour le bouton B de la manette et les
   boutons latéraux de la souris.
 
+## Fenêtres, questions et messages
+
+- **Jamais de boîte du système** : ni `confirm`/`ask`/`message` de
+  `@tauri-apps/plugin-dialog`, ni `alert`/`confirm`/`prompt` du navigateur
+  (`check-conventions`, `no-native-dialog`). Elles ignorent le thème, le zoom
+  et la manette. Une question ou un message passe par **`askConfirm`,
+  `askChoice` ou `notify` de `$lib/shell/dialog.svelte`** ; une fenêtre qui a
+  un contenu à elle, par **`ui/Modal.svelte`**, jamais par un fond et un cadre
+  refaits à la main. Seuls les sélecteurs de fichiers (`open`, `save`) restent
+  ceux de Windows.
+- **Ce qui renonce est à gauche, ce qui valide est à droite**, en dernier et
+  en `btn-primary` : fenêtre, notification ou question posée sur place
+  (`button-order` n'attrape que le cas évident).
+
 ## Le design system fait foi, pas la maquette
 
 Sauf indication contraire, une maquette (`docs/maquettes/`, un fichier reçu,

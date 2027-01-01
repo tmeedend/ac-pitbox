@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, Team } from "./championship";
-import { fieldGroups, fieldRow, fieldShape, patchEntry, putCar, savedTeams, teamsListed, teamsOfDiscipline } from "./field";
+import { fieldGroups, fieldRow, fieldShape, lotOf, patchEntry, putCar, putCars, savedTeams, teamsListed, teamsOfDiscipline } from "./field";
 
 const entry = (id: string, team_id: string | null, guest = false): Entry => ({
   id,
@@ -153,5 +153,59 @@ describe("an entry as a row of the shared opponents table (CHAMP§7)", () => {
     expect([e.skin, e.hand_edited]).toEqual(["red", []]);
     putCar(e, "other");
     expect([e.car_id, e.skin, e.hand_edited]).toEqual(["other", null, ["car"]]);
+  });
+});
+
+describe("one car for several entries (CHAMP§7)", () => {
+  const all = new Set(["a", "b", "c", "d"]);
+  const skins = (entries: Entry[]) => entries.map((e) => `${e.car_id}:${e.skin}`);
+
+  it("changes only the entries picked, each in a livery nobody wears", () => {
+    const field = [entry("a", null), entry("b", null), entry("c", null), { ...entry("d", null), car_id: "gt3", skin: "red" }];
+    putCars(field, new Set(["a", "c"]), "gt3", ["red", "blue", "green"]);
+    expect(skins(field)).toEqual(["gt3:blue", "car:null", "gt3:green", "gt3:red"]);
+  });
+
+  it("leaves an entry already in that car as it is", () => {
+    const field = [{ ...entry("a", null), car_id: "gt3", skin: "red" }, entry("b", null)];
+    putCars(field, all, "gt3", ["blue", "red"]);
+    expect(skins(field)).toEqual(["gt3:red", "gt3:blue"]);
+    expect(field[0].hand_edited, "nothing typed on it").toEqual([]);
+  });
+
+  it("starts the liveries over when they run out, without the player's", () => {
+    const field = [entry("a", null), entry("b", null), { ...entry("c", null), is_player: true }, entry("d", null)];
+    putCars(field, all, "gt3", ["red", "blue"]);
+    expect(skins(field), "the player is served first").toEqual(["gt3:blue", "gt3:blue", "gt3:red", "gt3:blue"]);
+  });
+
+  it("leaves the livery to the game when the car has none to give", () => {
+    const field = [entry("a", null), entry("b", null)];
+    putCars(field, all, "gt3", []);
+    expect(skins(field)).toEqual(["gt3:null", "gt3:null"]);
+  });
+});
+
+describe("what several cars allow together (CHAMP§7)", () => {
+  const ids = (entries: Entry[] | undefined) => entries?.map((e) => e.id);
+  const you = { ...entry("you", "beamer"), is_player: true };
+
+  it("never takes out the player's car, nor one with a result", () => {
+    const lot = lotOf([you, entry("a", null), entry("b", null)], new Set(["b"]));
+    expect(ids(lot.removable)).toEqual(["a"]);
+  });
+
+  it("invites those that are not guests yet, and classifies them once all are", () => {
+    const mixed = lotOf([you, entry("a", null), entry("b", null, true)], new Set());
+    expect([mixed.guests?.guest, ids(mixed.guests?.entries)], "the player is never invited").toEqual([true, ["a"]]);
+    const all = lotOf([you, entry("b", null, true)], new Set());
+    expect([all.guests?.guest, ids(all.guests?.entries)]).toEqual([false, ["b"]]);
+    expect(lotOf([you], new Set()).guests, "the player alone").toBeNull();
+  });
+
+  it("tells a shared team from no team, and from several", () => {
+    expect(lotOf([entry("a", "rossa"), entry("b", "rossa")], new Set()).team).toBe("rossa");
+    expect(lotOf([entry("a", null), entry("b", null)], new Set()).team).toBeNull();
+    expect(lotOf([entry("a", null), entry("b", "rossa")], new Set()).team).toBeUndefined();
   });
 });

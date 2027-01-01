@@ -44,11 +44,11 @@
   >
     <div class="body">{t("gridThumbs.offerBody")}</div>
     <div class="acts">
+      <button class="btn" type="button" disabled={busy} onclick={() => answer(false)}>{t("gridThumbs.offerNo")}</button>
+      <button class="btn" type="button" onclick={openSettings}>{t("gridThumbs.offerSettings")}</button>
       <button class="btn btn-primary" type="button" disabled={busy} onclick={() => answer(true)}
         >{t("gridThumbs.offerYes")}</button
       >
-      <button class="btn" type="button" disabled={busy} onclick={() => answer(false)}>{t("gridThumbs.offerNo")}</button>
-      <button class="btn" type="button" onclick={openSettings}>{t("gridThumbs.offerSettings")}</button>
     </div>
     {#if error}<div class="errbox">{error}</div>{/if}
   </Toast>

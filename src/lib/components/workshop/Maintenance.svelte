@@ -16,7 +16,8 @@
   import { deleteLayer } from "$lib/library/library";
   import { deleteMods } from "$lib/library/showcase.svelte";
   import { indexStockContent } from "$lib/inventory/submods";
-  import { confirm, open as openDialog, save } from "@tauri-apps/plugin-dialog";
+  import { open as openDialog, save } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { exportFolderSurvey, exportSurvey } from "$lib/workshop/rules";
   import { runSurvey, surveyState } from "$lib/workshop/surveyState.svelte";
   import { exportState } from "$lib/workshop/transferState.svelte";
@@ -98,9 +99,8 @@
     // La case seule ne suffit pas : elle se coche d'un clic, et ce qu'elle
     // efface ne se récupère pas. On dit donc ce qui va disparaître, avant.
     if (resetStockEdits) {
-      const ok = await confirm(t("maintenance.stockResetPrompt"), {
+      const ok = await askConfirm(t("maintenance.stockResetPrompt"), {
         title: t("maintenance.stockResetTitle"),
-        kind: "warning",
       });
       if (!ok) return;
     }
@@ -136,9 +136,8 @@
   /** Renonce à une couche qui attend un hôte (§4.3bis). Rien à recomposer —
    * l'hôte n'est pas là — mais `deleteLayer` s'en charge tout seul. */
   async function doDeleteWaitingLayer(w: WaitingLayer) {
-    const ok = await confirm(t("maintenance.waitingLayerDeleteConfirm", { name: w.name, host: w.parent_id }), {
+    const ok = await askConfirm(t("maintenance.waitingLayerDeleteConfirm", { name: w.name, host: w.parent_id }), {
       title: t("maintenance.waitingLayersTitle"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = `waiting-${w.id}`;

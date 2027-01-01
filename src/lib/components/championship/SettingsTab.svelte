@@ -4,7 +4,7 @@
   // music — and one line per setting. A round inherits the « every round » ones
   // until it sets its own, and the line says how many did.
   import { onMount } from "svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { currentReading } from "$lib/championship/realWeather";
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -124,7 +124,7 @@
       ...(blocked.length ? [t("championship.settings.spaceBlocked", { rounds: counted("rounds", blocked.length) })] : []),
       ...(realLost ? [t("championship.settings.spaceUndo")] : []),
     ];
-    const ok = await confirm(lines.join("\n\n"), { title: t("championship.season.space"), kind: "warning" });
+    const ok = await askConfirm(lines.join("\n\n"), { title: t("championship.season.space") });
     if (!ok) return;
     await edit((x) => spaceDates(x, first, cadence, $state.snapshot(run), calendar));
   }

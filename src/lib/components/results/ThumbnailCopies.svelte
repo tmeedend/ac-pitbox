@@ -3,7 +3,7 @@
   // (RESULTAT§5.2). Listed with their date and cars, and sent to the recycle
   // bin only once the user has confirmed — CM's data, so only what Pit Box
   // caused or the user confirmed goes.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listThumbnailCopies, trashThumbnailCopies, type ThumbnailCopy } from "$lib/results/results";
@@ -30,9 +30,8 @@
 
   async function trashAll() {
     if (!copies?.length) return;
-    const ok = await confirm(t("results.thumbCopiesConfirm", { count: copies.length }), {
+    const ok = await askConfirm(t("results.thumbCopiesConfirm", { count: copies.length }), {
       title: t("results.thumbCopiesTitle"),
-      kind: "warning",
     });
     if (!ok) return;
     busy = true;

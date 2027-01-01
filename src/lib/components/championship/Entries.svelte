@@ -14,6 +14,8 @@
   import { buildCardIndex, filterDefs, type FilterMap } from "$lib/library/filters";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
   import { onLibraryChange } from "$lib/library/libraryVersion.svelte";
+  import { idsBetween } from "$lib/library/selection";
+  import { listModSkins } from "$lib/launch/launch";
   import { CarSkins } from "$lib/launch/carSkins.svelte";
   import type { OpponentColumn } from "$lib/launch/opponent";
   import { BALLAST_MAX } from "$lib/launch/playerHandicap.svelte";
@@ -26,10 +28,10 @@
     type DriverCategory,
     type Entry,
   } from "$lib/championship/championship";
-  import { addEntry, putBack, setPlayer } from "$lib/championship/edit";
+  import { addEntry, putAllBack, setPlayer, takeOut, type TakenOut } from "$lib/championship/edit";
   import { categoryOf, isMulticlass, levelOutsideBand, setCategory } from "$lib/championship/classes";
   import { carClassName, categoryName } from "$lib/championship/labels";
-  import { FIELD_COLUMNS, fieldGroups, fieldRow, patchEntry, putCar, type FieldGroup } from "$lib/championship/field";
+  import { FIELD_COLUMNS, fieldGroups, fieldRow, lotOf, patchEntry, putCar, putCars, type FieldGroup } from "$lib/championship/field";
   import { edit } from "$lib/championship/open.svelte";
   import { ofEra, carFits, type Fit } from "$lib/championship/wizard";
   import { defaultPrefs, reconcilePrefs, toggleVisible, type ColumnsPrefs } from "$lib/tableColumns";
@@ -46,6 +48,7 @@
   import BalanceDialog from "./BalanceDialog.svelte";
   import CrewDialog from "./CrewDialog.svelte";
   import Frozen from "./Frozen.svelte";
+  import FieldSelection from "./FieldSelection.svelte";
   import FieldBanner from "./FieldBanner.svelte";
   import SavedTeams from "./SavedTeams.svelte";
 
@@ -79,7 +82,7 @@
     restrictor: "restrictor",
   };
   const hidden = $derived(new Set(Object.keys(SHARED).filter((k) => !shows(k)).map((k) => SHARED[k])));
-  const minWidth = $derived(480 + (crews ? 90 : 0) + (shows("class") ? 170 : 0) + (shows("nationality") ? 80 : 0) + (6 - hidden.size) * 90);
+  const minWidth = $derived(504 + (crews ? 90 : 0) + (shows("class") ? 170 : 0) + (shows("nationality") ? 80 : 0) + (6 - hidden.size) * 90);
   function toggleColumn(key: string) {
     prefs = toggleVisible(prefs, key);
     void saveTablePrefs("entries", prefs);
@@ -114,8 +117,8 @@
   /** The season's own: the library's others come in by « Saved teams… ». */
   const seasonTeams = $derived(groups.flatMap((g) => (g.kind === "team" ? [g.team] : [])));
   const carName = (id: string) => view.cars[id]?.name ?? cars.find((m) => m.id_interne === id)?.display_name ?? id;
-  /** The cars of a group, under its name: what a team runs. */
-  const carsOf = (g: FieldGroup) => [...new Set(g.entries.map((e) => carName(e.car_id)))].join(" · ");
+  /** What these entries run: a group's, under its name, or those ticked. */
+  const carsOf = (entries: Entry[]) => [...new Set(entries.map((e) => carName(e.car_id)))].join(" · ");
   const country = (raw: string) => gameCountry(raw)?.name ?? raw;
 
   const defs = withClassLabels(withCountryLabels(filterDefs("Car")));
@@ -129,10 +132,54 @@
   const shown = $derived(c.entries.find((e) => e.id === looked) ?? c.entries.find((e) => e.is_player) ?? c.entries[0]);
   const shownSkins = $derived(shown ? (skins.byCar[shown.car_id] ?? []) : []);
 
-  /** The last car taken out, until another is or the generator opens. Set and
+  // The cars ticked, to change several at once (CHAMP§7). Looking at a car
+  // leaves them ticked; one gone from the field is no longer among them.
+  let ticked = $state<Set<string>>(new Set());
+  const picked = $derived(groups.flatMap((g) => g.entries).filter((e) => ticked.has(e.id)));
+  const lot = $derived(lotOf(picked, ran));
+  /** Where a Shift+click range starts: the last car ticked. */
+  let anchor: string | null = null;
+  function pick(id: string, range: boolean) {
+    const ids = groups.flatMap((g) => g.entries.map((e) => e.id));
+    const between = range ? idsBetween(ids, anchor, id) : null;
+    const next = new Set(ticked);
+    if (between) for (const x of between) next.add(x);
+    else if (!next.delete(id)) next.add(id);
+    ticked = next;
+    anchor = id;
+  }
+  const tickedIn = (g: FieldGroup) => g.entries.filter((e) => ticked.has(e.id)).length;
+  /** A group's own tick: all of it, or none when it already is. */
+  function pickGroup(g: FieldGroup) {
+    const all = tickedIn(g) === g.entries.length;
+    const next = new Set(ticked);
+    for (const e of g.entries) {
+      if (all) next.delete(e.id);
+      else next.add(e.id);
+    }
+    ticked = next;
+  }
+
+  async function replacePicked(ids: ReadonlySet<string>, carId: string) {
+    let liveries: string[] = [];
+    try {
+      liveries = (await listModSkins(carId)).map((s) => s.id);
+    } catch (e) {
+      console.warn("liveries not read", carId, e);
+    }
+    void edit((x) => putCars(x.entries, ids, carId, liveries));
+  }
+
+  /** One change to several entries, saved once. */
+  function changeAll(entries: Entry[], f: (e: Entry) => void) {
+    const ids = new Set(entries.map((e) => e.id));
+    void edit((x) => x.entries.filter((e) => ids.has(e.id)).forEach(f));
+  }
+
+  /** The last cars taken out, until others are or the generator opens. Set and
    * cleared once saved: a removal that failed is not announced, an undo that
    * failed is still offered. */
-  let removed = $state.raw<{ entry: Entry; at: number; name: string } | null>(null);
+  let removed = $state.raw<{ cars: TakenOut[]; text: string } | null>(null);
   /** Saves, then `done`; a save that failed takes the change off the screen. */
   const saveThen = (done: () => void, back: (x: Championship) => void) => async (x: Championship) => {
     try {
@@ -143,30 +190,34 @@
     }
     done();
   };
-  const takeOut = (x: Championship, id: string) => {
-    x.entries = x.entries.filter((y) => y.id !== id);
-  };
-  function remove(e: Entry) {
-    const out = { entry: $state.snapshot(e), at: c.entries.indexOf(e), name: view.drivers[e.id] || carName(e.car_id) };
+  const idsOf = (cars: TakenOut[]) => new Set(cars.map((o) => o.entry.id));
+  function remove(entries: Entry[]) {
+    const [e] = entries;
+    const text =
+      entries.length > 1
+        ? t("championship.entries.removedMany", { count: entries.length })
+        : t("championship.entries.removed", { name: view.drivers[e.id] || carName(e.car_id) });
+    const ids = new Set(entries.map((x) => x.id));
+    let cars: TakenOut[] = [];
     void edit(
-      (x) => takeOut(x, out.entry.id),
+      (x) => (cars = structuredClone(takeOut(x, ids))),
       saveThen(
-        () => (removed = out),
-        (x) => putBack(x, out.entry, out.at),
+        () => (removed = { cars, text }),
+        (x) => putAllBack(x, cars),
       ),
     );
   }
   function undoRemove() {
     const out = removed;
     if (!out) return;
-    looked = out.entry.id;
+    looked = out.cars[0].entry.id;
     void edit(
-      (x) => putBack(x, out.entry, out.at),
+      (x) => putAllBack(x, out.cars),
       saveThen(
         () => {
           if (removed === out) removed = null;
         },
-        (x) => takeOut(x, out.entry.id),
+        (x) => void takeOut(x, idsOf(out.cars)),
       ),
     );
   }
@@ -189,7 +240,10 @@
   let query = $state("");
   let fit = $state<Fit | null>(null);
   let members = $state<Record<string, string> | null>(null);
-  async function pickCar() {
+  /** The entries the picker is open for: the car looked at, or those ticked. */
+  let replacing = $state.raw<Entry[]>([]);
+  async function pickCar(entries: Entry[]) {
+    replacing = entries;
     const { discipline, car_classes } = view.ruleset;
     try {
       if (car_classes.length) {
@@ -233,43 +287,73 @@
 <FieldBanner {groups} ruleset={view.ruleset} onaddteam={() => (dialog = "teams")} onaddcar={addCar} />
 
 <div class="cols">
-  <div class="groups">
-    <div style:min-width="{minWidth}px">
-      {#each groups as g (g.kind === "team" ? g.team.id : g.kind)}
-        <section>
-          <div class="gh">
-            {#if g.kind === "team"}
-              <span class="swatch" style:background={g.team.color}></span>
-              <b>{g.team.name}</b>
-            {:else}
-              <b>{t(g.kind === "alone" ? "championship.field.noTeam" : "championship.field.guestsTitle")}</b>
+  <div class="left">
+    <div class="groups">
+      <div style:min-width="{minWidth}px">
+        {#each groups as g (g.kind === "team" ? g.team.id : g.kind)}
+          <section>
+            <div class="gh">
+              {#if g.entries.length}
+                {@const n = tickedIn(g)}
+                <input
+                  class="all"
+                  type="checkbox"
+                  aria-label={g.kind === "team"
+                    ? g.team.name
+                    : t(g.kind === "alone" ? "championship.field.noTeam" : "championship.field.guestsTitle")}
+                  checked={n === g.entries.length}
+                  indeterminate={n > 0 && n < g.entries.length}
+                  onchange={() => pickGroup(g)}
+                />
+              {/if}
+              {#if g.kind === "team"}
+                <span class="swatch" style:background={g.team.color}></span>
+                <b>{g.team.name}</b>
+              {:else}
+                <b>{t(g.kind === "alone" ? "championship.field.noTeam" : "championship.field.guestsTitle")}</b>
+              {/if}
+              {#if g.entries.length}<span class="sub">{carsOf(g.entries)}</span>{/if}
+            </div>
+            {#if g.entries.length}
+              {#snippet extra(i: number | null)}
+                {@render own(i === null ? null : g.entries[i])}
+              {/snippet}
+              {@const at = (e: Entry | undefined) => (e && g.entries.includes(e) ? g.entries.indexOf(e) : null)}
+              <OpponentTable
+                opponents={g.entries.map((e) => fieldRow(e, country))}
+                carPool={cars}
+                skinsByCarId={skins.byCar}
+                {index}
+                nationalityList={gameCountries()}
+                {hidden}
+                {extra}
+                you={at(g.entries.find((e) => e.is_player))}
+                current={at(shown)}
+                onlook={(i) => (looked = g.entries[i].id)}
+                picked={new Set(g.entries.flatMap((e, i) => (ticked.has(e.id) ? [i] : [])))}
+                onpick={(i, range) => pick(g.entries[i].id, range)}
+                onsetlevel={(i, ai_level) => void change(g.entries[i].id, (x) => patchEntry(x, { ai_level }))}
+                onsetaggression={(i, aggression) => void change(g.entries[i].id, (x) => patchEntry(x, { aggression }))}
+                onsetcell={(i, patch) => void change(g.entries[i].id, (x) => patchEntry(x, patch))}
+              />
             {/if}
-            {#if g.entries.length}<span class="sub">{carsOf(g)}</span>{/if}
-          </div>
-          {#if g.entries.length}
-            {#snippet extra(i: number | null)}
-              {@render own(i === null ? null : g.entries[i])}
-            {/snippet}
-            {@const at = (e: Entry | undefined) => (e && g.entries.includes(e) ? g.entries.indexOf(e) : null)}
-            <OpponentTable
-              opponents={g.entries.map((e) => fieldRow(e, country))}
-              carPool={cars}
-              skinsByCarId={skins.byCar}
-              {index}
-              nationalityList={gameCountries()}
-              {hidden}
-              {extra}
-              you={at(g.entries.find((e) => e.is_player))}
-              current={at(shown)}
-              onlook={(i) => (looked = g.entries[i].id)}
-              onsetlevel={(i, ai_level) => void change(g.entries[i].id, (x) => patchEntry(x, { ai_level }))}
-              onsetaggression={(i, aggression) => void change(g.entries[i].id, (x) => patchEntry(x, { aggression }))}
-              onsetcell={(i, patch) => void change(g.entries[i].id, (x) => patchEntry(x, patch))}
-            />
-          {/if}
-        </section>
-      {/each}
+          </section>
+        {/each}
+      </div>
     </div>
+    {#if picked.length}
+      <FieldSelection
+        count={picked.length}
+        cars={carsOf(picked)}
+        {lot}
+        teams={seasonTeams}
+        onteam={(id) => changeAll(picked, (e) => (e.team_id = id))}
+        onguests={(g) => changeAll(g.entries, (e) => (e.guest = g.guest))}
+        onremove={() => remove(lot.removable)}
+        onclear={() => (ticked = new Set())}
+        onreplace={() => void pickCar(picked)}
+      />
+    {/if}
   </div>
 
   {#if shown}
@@ -316,7 +400,7 @@
               {#each seasonTeams as tm (tm.id)}<option value={tm.id}>{tm.name}</option>{/each}
             </select>
           </label>
-          <button class="btn" type="button" onclick={() => void pickCar()}>{t("launch.carSheet.replace")}</button>
+          <button class="btn" type="button" onclick={() => void pickCar([e])}>{t("launch.carSheet.replace")}</button>
           <Frozen fill reason={yours(e)}>
             <button class="btn" type="button" disabled={e.is_player} onclick={() => void edit((x) => setPlayer(x, e.id))}
               >{t("launch.carSheet.drive")}</button
@@ -336,14 +420,14 @@
           </Frozen>
           <div class="out">
             <Frozen fill reason={yours(e) ?? (ran.has(e.id) ? t("championship.frozen.entry") : null)}>
-              <button class="btn" type="button" disabled={e.is_player || ran.has(e.id)} onclick={() => remove(e)}
+              <button class="btn" type="button" disabled={e.is_player || ran.has(e.id)} onclick={() => remove([e])}
                 >{t("championship.entries.remove")}</button
               >
             </Frozen>
             <!-- Its room is kept: nothing moves when it comes. -->
             <div class="undo" role="status">
               {#if removed}
-                <span title={removed.name}>{t("championship.entries.removed", { name: removed.name })}</span>
+                <span title={removed.text}>{removed.text}</span>
                 <button class="link" type="button" onclick={undoRemove}>{t("championship.entries.undoRemove")}</button>
               {/if}
             </div>
@@ -439,8 +523,9 @@
   <BalanceDialog {view} onclose={() => (dialog = null)} />
 {:else if dialog === "generator"}
   <GeneratorDialog {view} {cars} onclose={() => (dialog = null)} />
-{:else if dialog === "car" && shown}
-  {@const e = shown}
+{:else if dialog === "car" && replacing.length}
+  {@const e = replacing[0]}
+  {@const several = replacing.length > 1}
   <OpponentPicker
     pool={cars}
     mode="replace"
@@ -448,8 +533,9 @@
     bind:pinned
     bind:query
     perfRefId={playerCar}
-    slotNumber={c.entries.indexOf(e) + 1}
-    currentCarId={e.car_id}
+    slotNumber={c.entries.findIndex((x) => x.id === e.id) + 1}
+    slotCount={replacing.length}
+    currentCarId={replacing.every((x) => x.car_id === e.car_id) ? e.car_id : null}
     prefilter={goes ? { label: t("championship.wizard.fitsSeason"), test: goes } : undefined}
     era={view.ruleset.season != null
       ? { label: t("championship.wizard.otherEras"), test: (m) => ofEra(m.year, view.ruleset.season) }
@@ -457,7 +543,8 @@
     onadd={() => {}}
     onreplace={(carId) => {
       dialog = null;
-      void change(e.id, (x) => putCar(x, carId));
+      if (several) void replacePicked(new Set(replacing.map((x) => x.id)), carId);
+      else void change(e.id, (x) => putCar(x, carId));
     }}
     onclose={() => (dialog = null)}
   />
@@ -500,6 +587,9 @@
       box-sizing: border-box;
     }
   }
+  .left {
+    min-width: 0;
+  }
   .groups {
     min-width: 0;
     overflow-x: auto;
@@ -538,6 +628,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* In line with the rows' own. */
+  .all {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 0;
   }
   .swatch {
     flex: none;

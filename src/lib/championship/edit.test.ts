@@ -16,7 +16,9 @@ import {
   newSeed,
   originLabelKey,
   ownWeekend,
+  putAllBack,
   putBack,
+  takeOut,
   removeSession,
   sessionDayChoices,
   sessionDays,
@@ -695,6 +697,14 @@ describe("a car taken out by mistake (CHAMP§7)", () => {
     const [out] = x.entries.splice(1, 1);
     putBack(x, out, 1);
     putBack(x, out, 1);
+    expect(x.entries).toEqual(c().entries);
+  });
+
+  it("comes back with those taken out at the same time, each at its rank", () => {
+    const x = c();
+    const out = takeOut(x, new Set(["a", "b"]));
+    expect(x.entries.map((e) => e.id)).toEqual(["c"]);
+    putAllBack(x, out);
     expect(x.entries).toEqual(c().entries);
   });
 

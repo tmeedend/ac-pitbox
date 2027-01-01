@@ -437,7 +437,7 @@ Code couleur : rouge = catégorie, vert = règle, gris = manuel, bleu = brut du 
 - **La fiche d'un circuit montre son année** dans la ligne d'identité, quand elle est connue.
 
 - **Sans description, la fiche propose d'en ajouter une** (REFONTE§7.2). Vider le champ vaut « reviens au fichier du mod ».
-- **La description d'un mod peut être traduite**, par le connecteur IA (MCP§9, lot 7) ou par l'archive du mod (PITBOX§2.2), une fois par langue, sans toucher au texte du mod. La fiche montre, dans l'ordre : le texte de l'utilisateur, quelle que soit la langue ; la traduction dans la langue de l'app ; la traduction anglaise ; le texte du mod. Un texte du mod déjà dans la langue de l'app s'affiche tel quel. Une traduction est signalée comme telle sous le texte, avec un bouton pour voir l'original (la traduction revient en ouvrant un autre mod), et le crayon crée toujours un texte de l'utilisateur, à partir de celui qui est affiché.
+- **La description d'un mod peut être traduite**, par le connecteur IA (MCP§9, lot 7) ou par l'archive du mod (PITBOX§2.2), une fois par langue, sans toucher au texte du mod. La fiche montre, dans l'ordre : le texte de l'utilisateur, quelle que soit la langue ; la traduction dans la langue de l'app ; la traduction anglaise ; le texte du mod. Un texte du mod déjà dans la langue de l'app s'affiche tel quel. Une traduction est signalée comme telle sous le texte, avec un bouton pour voir l'original (la traduction revient en ouvrant un autre mod), et le crayon crée un texte de l'utilisateur, à partir de celui qui est affiché. **Valider sans rien changer n'enregistre rien**, et un texte de l'utilisateur identique à celui du mod est retiré au démarrage : il ne corrigeait rien et cachait les traductions.
 - **Une traduction peut être dans une langue que Pit Box ne parle pas.** Une liste sous la description propose alors cette langue, à côté de celle de l'app. Le choix vaut pour tous les mods et se garde ; un mod qui n'a pas cette langue s'affiche comme d'habitude.
 - **Les circuits Kunos ont une description écrite par Pit Box**, livrée dans les six langues : le jeu n'en donne qu'un nom de lieu. Elle se montre comme une traduction, mais annoncée « Texte de Pit Box », la ligne du jeu restant derrière « Voir l'original ». Une traduction vers une autre langue se fait depuis le texte anglais de Pit Box ; une traduction demandée exprès dans une des six passe devant le sien. Le texte de l'utilisateur passe devant, et un `ui_track.json` qui dit autre chose que celui du jeu (une couche, une retouche dans CM) s'affiche à sa place.
 - **Une traduction ne vaut que pour le texte dont elle est faite** : si une mise à jour du mod change sa description, elle ne s'affiche plus et le mod est de nouveau à traduire. Elle survit à une suppression suivie d'une réimportation, et part avec l'export de la bibliothèque ; à l'import, une traduction déjà là reste.
@@ -476,6 +476,10 @@ Les caractéristiques mécaniques ne sont **pas** des tags : un tag filtre et gr
 **La fiche pleine page (`DetailPage.svelte`) est la seule fiche.** Trois onglets (§6.3bis) : **La voiture / Le circuit**, **Médias et documents** — avec son décompte entre parenthèses dès qu'il est connu, récupéré en fond sans retarder l'affichage —, et **Installation**, sans décompte : c'est une section, pas une collection. Le cœur, l'état et la corbeille sont à droite des onglets ; les autres gestes (activer/désactiver, exporter, réinstaller, ouvrir le dossier) sont en tête d'Installation, avec ce qu'ils font (REFONTE§7.1).
 
 **Un seul curseur** (`ui/Slider.svelte`) et **un seul composant d'onglets** (`ui/Tabs.svelte`) pour toute l'app : le remplissage d'un curseur se calcule dans le composant, à partir de ses bornes ; un composant d'onglets s'inscrit tout seul auprès de la manette (§7.4bis). Variante `flush` pour la fiche.
+
+**Une seule fenêtre pour les questions et les messages** (`shell/DialogHost.svelte`), aux couleurs de l'app ; seuls les sélecteurs de fichiers restent ceux de Windows. Elle se pose par-dessus toute autre fenêtre, les questions simultanées se suivent une à une, et rien derrière elle ne répond au clavier, à la souris ni à la manette. **Entrée valide, Échap ou B renonce**, sans refermer la fenêtre du dessous. Quitter un onglet de Réglages aux changements non confirmés laisse trois réponses : rester, abandonner les changements, les enregistrer.
+
+**Partout, ce qui renonce (Annuler, Ignorer, Plus tard) est à gauche, ce qui valide est à droite.**
 
 ### 6.1 Onglet Médias et documents (fiche voiture/circuit)
 
@@ -575,9 +579,15 @@ Page pleine posée sur la liste, comme les autres fiches.
 
 **La carte « Circuit » dit aussi combien de voitures le tracé peut faire partir**
 — « Stands », le `pitboxes` du `ui_track.json` du tracé choisi, « — » s'il ne le
-dit pas — **et où est le circuit** : le lieu (« Biguglia, France ») et « Voir sur
-la carte », qui ouvre OpenStreetMap dans le navigateur du système. Les
-coordonnées ne s'affichent pas : elles ne parlent à personne.
+dit pas — **et où est le circuit** : le lieu (« Biguglia, France ») et, à côté,
+**une petite carte** qui dit où il est sur Terre : le pays et ses voisins, le
+point au centre, jamais le tracé. Un clic ouvre OpenStreetMap sur le circuit
+même, dans le navigateur du système. Les coordonnées ne s'affichent pas : elles ne parlent à personne.
+
+**La petite carte vient d'OpenStreetMap**, avec sa mention. Ouvrir la fiche la
+demande ; elle est gardée un mois sur le disque, et une plus vieille sert encore
+hors ligne. Réglages › Général l'éteint, et plus rien n'est demandé. Sans carte,
+le lien « Voir sur la carte » prend sa place.
 
 **Les sources, de la plus sûre à la moins sûre** : la position que l'utilisateur
 a donnée, la table de CSP, sa copie dans Content Manager, les `geotags` du mod.

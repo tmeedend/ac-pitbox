@@ -6,7 +6,7 @@
   // name, icon, template, the types it shows, when it appears and its skin.
   // Its pictures and sounds are imported into `media/frames/<id>/`. Its id
   // is not renamed here: the start and the Beats name it.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { moveItem } from "$lib/story/flow";
   import { newApp, setTemplate, skinsFor, typesFor } from "$lib/story/frameEdit";
@@ -101,14 +101,14 @@
 
   async function removeApp(i: number) {
     const app = frame.apps[i];
-    const ok = await confirm(t("story.world.deleteConfirm", { id: app.id }), { title: t("story.world.delete"), kind: "warning" });
+    const ok = await askConfirm(t("story.world.deleteConfirm", { id: app.id }), { title: t("story.world.delete") });
     if (!ok) return;
     frame.apps = frame.apps.filter((_, k) => k !== i);
     save();
   }
 
   async function removeFrame() {
-    const ok = await confirm(t("story.world.deleteConfirm", { id: frame.id }), { title: t("story.world.delete"), kind: "warning" });
+    const ok = await askConfirm(t("story.world.deleteConfirm", { id: frame.id }), { title: t("story.world.delete") });
     if (!ok) return;
     frames.frames = frames.frames.filter((_, k) => k !== index);
     studio.frame = null;

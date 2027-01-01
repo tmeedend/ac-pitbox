@@ -14,7 +14,7 @@ passer** (`CLAUDE.md`) vaut d'abord ici.
 
 ## `scripts/check-conventions.mjs`
 
-Lancé par `npm run check`. **Onze conventions vérifiées** : `scrollIntoView`,
+Lancé par `npm run check`. **Treize conventions vérifiées** : `scrollIntoView`,
 écriture dans `localStorage`, mesure de fenêtre écrite dans un style sans
 `zoomFactor()`, composant `.svelte` importé nulle part, `#[tauri::command]`
 absente d'`invoke_handler`, clé i18n devenue inatteignable, **clé i18n
@@ -22,8 +22,10 @@ utilisée mais absente d'`en.json`** (`library.filterModel` s'est affichée des
 semaines en libellé de filtre), **renvoi de spec dans une chaîne visible**
 (« non activable (§12bis.1) » s'affichait tel quel, vers une section
 disparue), **secret sur le point d'être versionné**, **fichier de `docs/`
-absent de l'index**, et **import du chantier Story hors de ses coutures**
-(`story-isolation`). Une exception légitime se déclare sur la ligne ou juste
+absent de l'index**, **import du chantier Story hors de ses coutures**
+(`story-isolation`), **fenêtre du système** (`no-native-dialog`) et **bouton
+qui valide placé avant « Annuler »** (`button-order`, le seul cas où les deux
+se suivent dans le fichier). Une exception légitime se déclare sur la ligne ou juste
 au-dessus : `// conventions: allow <règle>` — rare, visible en revue, et dite
 dans le compte rendu.
 

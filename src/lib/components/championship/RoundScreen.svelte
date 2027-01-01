@@ -5,7 +5,7 @@
   // gave, once one has run; then, side by side and in a few lines, what the
   // round is and the weather and conditions of the day picked — or of the
   // sessions to come.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { onMount, untrack } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { nav } from "$lib/shell/nav.svelte";
@@ -148,9 +148,8 @@
 
   async function remove() {
     if (!round) return;
-    const ok = await confirm(t("championship.round.deleteConfirm"), {
+    const ok = await askConfirm(t("championship.round.deleteConfirm"), {
       title: t("championship.round.delete"),
-      kind: "warning",
     });
     if (!ok) return;
     await edit((x) => (x.rounds = x.rounds.filter((r) => r.id !== roundId)));

@@ -7,7 +7,7 @@
   // A round opens on top (`nav.openPack`, CHAMP§14.3).
   import { disciplineCar } from "$lib/championship/disciplineCars";
   import { untrack } from "svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import { pickChampionshipImage } from "$lib/championship/picture";
   import ExportDialog from "$lib/components/share/ExportDialog.svelte";
@@ -174,9 +174,8 @@
 
   async function remove() {
     if (!c) return;
-    const ok = await confirm(t("championship.season.deleteConfirm", { name: c.name }), {
+    const ok = await askConfirm(t("championship.season.deleteConfirm", { name: c.name }), {
       title: t("championship.season.delete"),
-      kind: "warning",
     });
     if (!ok) return;
     try {

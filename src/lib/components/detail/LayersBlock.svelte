@@ -15,7 +15,7 @@
     type LayerHostKind,
   } from "$lib/library/library";
   import { layerDisplayName, layerSource } from "$lib/detail/layerName";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { errorText } from "$lib/errors";
   import { t } from "$lib/i18n/index.svelte";
   import { openExternal } from "$lib/links";
@@ -94,9 +94,8 @@
   }
 
   async function remove(layer: LayerRow) {
-    const ok = await confirm(t("detail.layerDeleteConfirm", { name: layerSource(layer) }), {
+    const ok = await askConfirm(t("detail.layerDeleteConfirm", { name: layerSource(layer) }), {
       title: t("detail.layerDeleteTitle"),
-      kind: "warning",
     });
     if (ok) await run(() => deleteLayer(layer.id));
   }

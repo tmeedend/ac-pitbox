@@ -10,7 +10,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import {
     clearDescriptionTranslations,
     countDescriptionTranslations,
@@ -53,7 +53,7 @@
   }
 
   async function onClearTranslations() {
-    const ok = await confirm(t("mcp.translationsConfirm"), { title: t("mcp.translations"), kind: "warning" });
+    const ok = await askConfirm(t("mcp.translationsConfirm"), { title: t("mcp.translations") });
     if (!ok) return;
     message = null;
     try {

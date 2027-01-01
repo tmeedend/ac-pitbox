@@ -8,7 +8,8 @@
   // the link to its manifest; a story installed from a link shows its
   // updates. How an install runs is `installState`.
   import { onMount } from "svelte";
-  import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import { open } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { errorText } from "$lib/errors";
   import { fmtSize } from "$lib/format";
   import { t } from "$lib/i18n/index.svelte";
@@ -79,7 +80,7 @@
   }
 
   async function start(p: Playable, fresh: boolean) {
-    if (fresh && p.game && !(await confirm(t("story.play.replaceConfirm"), { kind: "warning" }))) return;
+    if (fresh && p.game && !(await askConfirm(t("story.play.replaceConfirm"), { title: t("story.play.newGame") }))) return;
     problem = await openGame(p.source, fresh);
   }
 
@@ -108,7 +109,7 @@
   async function uninstall(p: Playable) {
     if (p.source.kind !== "installed") return;
     const title = p.title ?? p.source.id;
-    if (!(await confirm(t("story.play.uninstallConfirm", { title }), { kind: "warning" }))) return;
+    if (!(await askConfirm(t("story.play.uninstallConfirm", { title }), { title: t("story.play.uninstall") }))) return;
     problem = null;
     try {
       await uninstallStory(p.source.id);

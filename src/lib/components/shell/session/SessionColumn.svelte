@@ -23,7 +23,7 @@
   import { withoutBrand } from "$lib/library/displayName";
   import { peekUiPref } from "$lib/uiPrefs.svelte";
   import { StorageKey } from "$lib/storage";
-  import { message } from "@tauri-apps/plugin-dialog";
+  import { notify } from "$lib/shell/dialog.svelte";
   import { errorText } from "$lib/errors";
   import { untrack } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -349,7 +349,7 @@
       opponentDetails = fresh;
       bumpLibraryVersion();
     } catch (e) {
-      await message(errorText(e), { title: t("session.activateFailedTitle"), kind: "error" });
+      await notify(errorText(e), { title: t("session.activateFailedTitle") });
     } finally {
       activating = false;
     }

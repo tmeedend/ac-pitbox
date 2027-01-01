@@ -4,7 +4,7 @@
   // when it is left; conditions and effects are typed as the same short
   // sentences as in the files, one per line, and the engine says on saving
   // whether it reads them.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import {
     allNodeIds,
@@ -102,9 +102,8 @@
   }
 
   async function remove() {
-    const ok = await confirm(t("story.studio.deleteConfirm", { id: node.id }), {
+    const ok = await askConfirm(t("story.studio.deleteConfirm", { id: node.id }), {
       title: t("story.studio.deleteNode"),
-      kind: "warning",
     });
     if (!ok) return;
     chapter.nodes = chapter.nodes.filter((_, i) => i !== index);

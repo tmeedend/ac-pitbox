@@ -6,7 +6,7 @@
   // name, a counter's starting value) comes in as `children`, and what opens
   // under the line (a character's portraits) as `below`.
   import type { Snippet } from "svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { fileCount, nameProblem, usagesOf } from "$lib/story/world";
   import type { NameKind } from "$lib/story/studio";
@@ -41,9 +41,9 @@
     if (why) return (problem = t(why));
     problem = null;
     if (usages.length > 0) {
-      const ok = await confirm(
+      const ok = await askConfirm(
         t("story.world.renameConfirm", { from: id, to, count: usages.length, files: fileCount(usages) }),
-        { title: t("story.world.rename"), kind: "warning" },
+        { title: t("story.world.rename") },
       );
       if (!ok) {
         field.value = id;
@@ -59,7 +59,7 @@
       usages.length > 0
         ? t("story.world.deleteCitedConfirm", { id, count: usages.length })
         : t("story.world.deleteConfirm", { id });
-    if (await confirm(message, { title: t("story.world.delete"), kind: "warning" })) onremove();
+    if (await askConfirm(message, { title: t("story.world.delete") })) onremove();
   }
 </script>
 

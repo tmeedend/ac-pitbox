@@ -17,7 +17,8 @@ import { exportToReport, runBulkOp } from "./bulkState.svelte";
 import { deleteMods, isPlayable } from "./showcase.svelte";
 import { recoverMods } from "./recovery.svelte";
 import { canStartUpdate } from "./modUpdates.svelte";
-import { confirm, open, message } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
+import { askConfirm, notify } from "$lib/shell/dialog.svelte";
 import { nav, requestSection, queueOpponentsAction } from "$lib/shell/nav.svelte";
 import { t } from "$lib/i18n/index.svelte";
 
@@ -50,7 +51,7 @@ export interface ModContextItem {
 }
 
 async function reportError(e: unknown) {
-  await message(errorText(e), { title: t("common.error"), kind: "error" });
+  await notify(errorText(e), { title: t("common.error") });
 }
 
 /** Libellé d'une action : au singulier tel quel, au pluriel avec son décompte.
@@ -116,7 +117,7 @@ export function buildModContextItems(
       label: t("showcase.recoverN", { count: showcased.length }),
       onclick: async () => {
         if (!canStartUpdate()) {
-          await message(t("showcase.recoverBusy"), { title: t("showcase.recover"), kind: "info" });
+          await notify(t("showcase.recoverBusy"), { title: t("showcase.recover") });
           return;
         }
         void recoverMods(showcased);
@@ -198,7 +199,7 @@ export function buildModContextItems(
         if (exportIds.length === 1) return openContentExport("MOD", exportIds[0]);
         try {
           // Same word asked of the sharer as in the dialog (PITBOX§5.9).
-          if (!(await confirm(t("share.rightsConfirm"), { title: t("share.contentTitle") }))) return;
+          if (!(await askConfirm(t("share.rightsConfirm"), { title: t("share.contentTitle") }))) return;
           const dir = await open({ directory: true, multiple: false, title: t("detail.exportDirTitle") });
           if (!dir || typeof dir !== "string") return;
           await runBulkOp("export", exportIds.length, async () =>

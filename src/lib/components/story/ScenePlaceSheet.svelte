@@ -5,7 +5,7 @@
   // engine tries them - the first that holds shows, the last is the default.
   // Files are picked among those already in `media/`: the editor never
   // copies one there (as for portraits).
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { moveItem } from "$lib/story/flow";
   import {
@@ -86,9 +86,8 @@
 
   async function removeVariant(at: number) {
     const v = place.variants[at];
-    const ok = await confirm(t("story.world.deleteConfirm", { id: v.id }), {
+    const ok = await askConfirm(t("story.world.deleteConfirm", { id: v.id }), {
       title: t("story.world.delete"),
-      kind: "warning",
     });
     if (!ok) return;
     place.variants = place.variants.filter((_, k) => k !== at);

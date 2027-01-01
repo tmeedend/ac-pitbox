@@ -61,6 +61,41 @@ export function mapUrl(latitude: number, longitude: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=13/${lat}/${lon}`;
 }
 
+/** The side of a map tile, in pixels. */
+export const TILE = 256;
+/** Where on Earth, not the track itself: the country among its neighbours.
+ * One step further, the tiles lose the borders. */
+export const MAP_ZOOM = 4;
+
+/** A tile as a file on this disk; `null` when there is no map to show. */
+export function mapTile(zoom: number, x: number, y: number): Promise<string | null> {
+  return invoke<string | null>("track_map_tile", { zoom, x, y });
+}
+
+/** The tiles a map of `width` × `height` centred on a point needs, each with
+ * its place from that point (Web Mercator, as every OpenStreetMap tile). */
+export function mapTiles(
+  latitude: number,
+  longitude: number,
+  zoom: number,
+  width: number,
+  height: number,
+): { x: number; y: number; left: number; top: number }[] {
+  const count = 2 ** zoom;
+  const px = ((longitude + 180) / 360) * count * TILE;
+  const py = ((1 - Math.asinh(Math.tan((latitude * Math.PI) / 180)) / Math.PI) / 2) * count * TILE;
+  const first = (at: number, size: number) => Math.floor((at - size / 2) / TILE);
+  const last = (at: number, size: number) => Math.ceil((at + size / 2) / TILE) - 1;
+  const tiles = [];
+  for (let y = Math.max(0, first(py, height)); y <= Math.min(count - 1, last(py, height)); y++) {
+    for (let x = first(px, width); x <= last(px, width); x++) {
+      // Past the 180th meridian, the map goes on from the other side.
+      tiles.push({ x: (x + count) % count, y, left: Math.round(x * TILE - px), top: Math.round(y * TILE - py) });
+    }
+  }
+  return tiles;
+}
+
 /** One coordinate in degrees, minutes and seconds (`42°37'36.4"N`), as Google
  * Maps shows a point, or `null`. */
 function dms(text: string): number | null {

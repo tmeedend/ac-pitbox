@@ -26,7 +26,7 @@
   import { nav, setSectionGuard } from "$lib/shell/nav.svelte";
   import { preview3dDirty, revertPreview3dPrefs, savePreview3dPrefs } from "$lib/preview3d/preview3dPrefs.svelte";
   import { gridThumbsDirty, revertGridThumbPrefs, saveGridThumbPrefs } from "$lib/gridthumbs/gridThumbPrefs.svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askChoice } from "$lib/shell/dialog.svelte";
   import { resolveProfile, type ProfileSource } from "$lib/shell/gamepadNav";
   import {
     controllers,
@@ -189,12 +189,16 @@
   async function settleTab(tab: SettingsTab): Promise<boolean> {
     const pending = pendingOn(tab);
     if (!pending) return true;
-    const keep = await confirm(t("settings.unsavedPrompt"), {
+    const choice = await askChoice(t("settings.unsavedPrompt"), {
       title: t("settings.unsavedTitle"),
-      okLabel: pending.label,
-      cancelLabel: t("settings.discard"),
+      cancelLabel: t("settings.stayHere"),
+      choices: [
+        { value: "discard", label: t("settings.discard") },
+        { value: "save", label: pending.label },
+      ],
     });
-    if (keep) return pending.save();
+    if (!choice) return false;
+    if (choice === "save") return pending.save();
     pending.discard();
     return true;
   }
@@ -468,6 +472,18 @@
             {/if}
           </div>
         {/if}
+      </section>
+
+      <section class="lang-section">
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={config.prefs.track_map_online}
+            onchange={(e) => setPref("track_map_online", e.currentTarget.checked)}
+          />
+          <span>{t("detail.position.mapSetting")}</span>
+        </label>
+        <p class="hint">{t("detail.position.mapSettingHint")}</p>
       </section>
 
       <!-- Applied at once, like the gamepad switch below: the watch reads it

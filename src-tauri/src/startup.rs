@@ -208,6 +208,13 @@ fn catch_up_index(app: &App, conn: &Connection, cfg: &AppConfig) {
         Err(e) => log::warn!("fill_missing_track_years at startup: {e}"),
         _ => {}
     }
+    match timing::step("setup.idle_descriptions", || {
+        crate::library::drop_idle_descriptions(conn, cfg)
+    }) {
+        Ok(n) if n > 0 => log::info!("gave back {n} description(s) identical to the mod's own"),
+        Err(e) => log::warn!("drop_idle_descriptions at startup: {e}"),
+        _ => {}
+    }
 
     // Reprise (§8.4) : les ajouts au jeu qui visaient l'intérieur du
     // dossier d'une app deviennent des couches de cette app. Rangés

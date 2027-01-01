@@ -11,7 +11,7 @@
   // §4.4 — l'original est sauvegardé, il revient à la désactivation — est donc
   // écrite là, une fois, au lieu d'être répétée en bandeau sur chaque écran.
   import { onMount } from "svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { fmtSize } from "$lib/format";
@@ -111,9 +111,8 @@
   }
 
   async function remove() {
-    const ok = await confirm(t("detail.layerDeleteConfirm", { name }), {
+    const ok = await askConfirm(t("detail.layerDeleteConfirm", { name }), {
       title: t("detail.layerDeleteTitle"),
-      kind: "warning",
     });
     if (!ok) return;
     await run(async () => {

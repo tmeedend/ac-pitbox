@@ -109,6 +109,7 @@ mod thumb_presets;
 mod thumbnails;
 mod timing;
 mod track_level;
+mod track_map;
 mod track_position;
 mod trackstates;
 mod transfer;
@@ -331,6 +332,7 @@ pub fn run() {
             commands::weather::weather_track_place,
             commands::weather::track_position,
             commands::weather::set_track_position,
+            commands::weather::track_map_tile,
             commands::weather::search_places,
             commands::weather::list_weather_plans,
             commands::weather::save_weather_plan,

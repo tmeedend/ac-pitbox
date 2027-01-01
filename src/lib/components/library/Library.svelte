@@ -29,6 +29,7 @@
     type ModCard,
     type ModKind,
   } from "$lib/library/library";
+  import { idsBetween } from "$lib/library/selection";
   import {
     columnsFor,
     loadColumnsPrefs,
@@ -580,19 +581,8 @@
     }
     if (e.shiftKey) {
       e.preventDefault();
-      const ids = sorted.map((x) => x.id_interne);
-      const to = ids.indexOf(c.id_interne);
-      if (to === -1) return;
-      const anchor = selectedId ?? sessionId;
-      const from = anchor ? ids.indexOf(anchor) : -1;
-      const next = new Set(selectedIds);
-      if (from === -1) {
-        next.add(c.id_interne);
-      } else {
-        const [lo, hi] = from <= to ? [from, to] : [to, from];
-        for (let i = lo; i <= hi; i++) next.add(ids[i]);
-      }
-      selectedIds = next;
+      const range = idsBetween(sorted.map((x) => x.id_interne), selectedId ?? sessionId, c.id_interne);
+      selectedIds = new Set([...selectedIds, ...(range ?? [c.id_interne])]);
       selectedId = c.id_interne;
       return;
     }

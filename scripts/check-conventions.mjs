@@ -392,6 +392,38 @@ for (const locale of ["fr", "en", "it", "de", "es", "pt"]) {
   );
 }
 
+// --- 12. system dialogs ------------------------------------------------------
+// The boxes of `plugin-dialog` and of the browser ignore the theme, the zoom and
+// the gamepad. `askConfirm`/`askChoice`/`notify` of `$lib/shell/dialog.svelte`
+// replace them; only the file pickers (`open`, `save`) stay the system's.
+for (const f of front.filter((f) => !f.endsWith(".test.ts"))) {
+  const src = read(f);
+  const lines = src.split("\n");
+  const re =
+    /import\s*\{[^}]*\b(?:confirm|ask|message)\b[^}]*\}\s*from\s*["']@tauri-apps\/plugin-dialog["']|\bwindow\.(?:alert|confirm|prompt)\s*\(|(?<![.\w$]|function )(?:alert|confirm|prompt)\((?!\s*\))/g;
+  for (const m of src.matchAll(re)) {
+    const i = src.slice(0, m.index).split("\n").length - 1;
+    if (!allowed(lines, i, "no-native-dialog"))
+      report("no-native-dialog", f, i + 1, "fenêtre du système — `askConfirm`, `askChoice` ou `notify` de `$lib/shell/dialog.svelte`");
+  }
+}
+
+// --- 13. order of the buttons ------------------------------------------------
+// The way out on the left, what goes ahead on the right (SPEC §6). Only the
+// case that cannot be mistaken: a primary button directly followed by one whose
+// label is a way out.
+for (const f of front.filter((f) => f.endsWith(".svelte"))) {
+  const src = read(f);
+  const lines = src.split("\n");
+  const re =
+    /<button\b(?:(?!<\/button)[\s\S])*?\bbtn-primary\b(?:(?!<\/button)[\s\S])*<\/button\s*>\s*<button\b(?:(?!<\/button)[\s\S])*?\bt\("[\w.]*\.(?:cancel|discard|dismiss|ignore|close)"/g;
+  for (const m of src.matchAll(re)) {
+    const i = src.slice(0, m.index).split("\n").length - 1;
+    if (!allowed(lines, i, "button-order"))
+      report("button-order", f, i + 1, "« Annuler » se place à gauche, avant le bouton qui valide");
+  }
+}
+
 // --- Rapport ----------------------------------------------------------------
 
 if (!violations.length) {

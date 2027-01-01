@@ -4,7 +4,7 @@
   // game; a start back without its result, run again or its fallback; or the
   // round all run. Which one shows is `roundRun.barOf`'s, from the launch
   // journal — it survives a navigation.
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import {
@@ -102,7 +102,7 @@
   }
 
   async function draw(title: string, message: string, run: () => Promise<void>) {
-    if (!(await confirm(message, { title, kind: "warning" }))) return;
+    if (!(await askConfirm(message, { title }))) return;
     busy = true;
     error = null;
     try {

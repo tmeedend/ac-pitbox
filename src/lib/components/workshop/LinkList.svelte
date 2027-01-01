@@ -137,6 +137,7 @@
           {#if link}<span class="for">{t("linkList.arrivedFor", { name: linkName(link) })}</span>{/if}
         {/if}
         <span class="grow"></span>
+        <button class="btn" type="button" onclick={() => dismissArrived(a.path)}>{t("linkList.dismiss")}</button>
         <button
           class="btn btn-primary"
           type="button"
@@ -145,7 +146,6 @@
         >
           {t("linkList.import")}
         </button>
-        <button class="btn" type="button" onclick={() => dismissArrived(a.path)}>{t("linkList.dismiss")}</button>
       </div>
     {/each}
   {/if}

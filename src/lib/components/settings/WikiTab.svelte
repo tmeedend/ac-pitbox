@@ -11,7 +11,8 @@
   // repartent dans le dépôt et profitent à tout le monde à la version
   // suivante. C'est le seul endroit de l'app d'où la connaissance de
   // l'utilisateur ressort.
-  import { confirm, save } from "@tauri-apps/plugin-dialog";
+  import { save } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import Field from "$lib/components/ui/Field.svelte";
   import { t, availableLocales, localeNames } from "$lib/i18n/index.svelte";
   import { countWikiManualLinks, exportWikiLinks, purgeWikiCache, setWikiLang } from "$lib/wiki/wiki";
@@ -47,7 +48,7 @@
   }
 
   async function onPurge() {
-    const ok = await confirm(t("wiki.purgeConfirm"), { title: t("wiki.purge"), kind: "warning" });
+    const ok = await askConfirm(t("wiki.purgeConfirm"), { title: t("wiki.purge") });
     if (!ok) return;
     busy = true;
     await purgeWikiCache();

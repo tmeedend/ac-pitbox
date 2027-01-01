@@ -38,6 +38,8 @@ export interface Prefs {
    * lit Content Manager. Même raison d'être un interrupteur que
    * `wiki_online` : une requête vers un serveur tiers. */
   mod_updates_online: boolean;
+  /** The small map on a track's sheet (§6.5), from OpenStreetMap. */
+  track_map_online: boolean;
   /** How often the startup backup is taken (§10); a new version's first
    * start takes one whatever this says. */
   backup_frequency: "startup" | "daily" | "weekly";
@@ -97,6 +99,7 @@ export function emptyConfig(): AppConfig {
       keep_source_archive: false,
       wiki_online: true,
       mod_updates_online: true,
+      track_map_online: true,
       deploy_mode: "hardlink",
       backup_frequency: "weekly",
       mcp_connector: false,

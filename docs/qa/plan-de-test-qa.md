@@ -452,6 +452,8 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 - [ ] Réduire peu à peu la hauteur de la fenêtre : les photos du circuit et de la voiture rétrécissent sans être rognées, puis passent en fond de leur bloc ; rien ne clignote. Déplier Performance : même chose.
 - [ ] Circuits, en tableau : la colonne Année est là, et se trie. Les circuits Kunos ont la leur (Monza 2014, Silverstone 1967), en tableau comme en grille confortable ; Drift, Drag, Highlands et Black Cat County n’en ont pas.
 - [ ] Fiche de Monza : une vraie description, annoncée « Texte de Pit Box » ; « Voir l’original » montre « Autodromo di Monza », et le bouton ramène le texte. Changer la langue de l’app change le texte. En écrire une à soi la remplace ; la vider la fait revenir.
+- [ ] Fiche de Spa : la description de Pit Box est là. Ouvrir le crayon et enregistrer sans rien changer : rien ne change.
+- [ ] Fiche de Spa : une petite carte à côté de la position, où l’on reconnaît la Belgique et ses voisins ; un clic ouvre OpenStreetMap sur le circuit. Réseau coupé, elle revient pour un circuit déjà vu ; pour un circuit d’un autre continent, « Voir sur la carte » la remplace. Réglages › Général l’éteint.
 - [ ] Demander à l’IA de traduire un mod en néerlandais : sous sa description, une liste propose « Nederlands ». Le choisir : le texte change, et le choix reste après un redémarrage. Un mod sans néerlandais n’a pas la liste et s’affiche comme avant.
 - [ ] Exporter ce mod en `.zip`, puis l’importer sur un autre Pit Box : ses traductions sont là. Une traduction déjà présente là-bas n’a pas changé.
 
@@ -496,6 +498,17 @@ Quatre essais à la fenêtre « Pit Box Referee - test », décrits pas à pas d
 
 - [ ] Page d’une manche, champ Circuit : taper « spa » puis « monza » en entier : le circuit reste proposé à la dernière lettre, et « Monza 1966 » avec Monza.
 - [ ] Nouveau championnat, étape du plateau : l’année suit le nom de la voiture du joueur ; rien si elle est inconnue.
+
+- [ ] Onglet Plateau : cocher deux voitures d’une écurie, puis Maj-clic sur une ligne d’une autre : toutes celles d’entre elles se cochent. « Remplacer… » les change toutes, chacune dans une livrée différente ; pilotes et écuries n’ont pas bougé. La case d’une écurie la coche entière. Cliquer une ligne la montre à droite sans rien décocher.
+- [ ] Même onglet, trois voitures cochées dont la vôtre : changer leur écurie les déplace ensemble ; « Invité » laisse la vôtre classée ; « Retirer (2) » laisse la vôtre, et « Annuler » à droite remet les deux à leur place.
+
+### A6 — Questions et messages (4 min)
+
+- [ ] Supprimer une couche, une app, une manche ; purger le cache de Wikipédia (Annuler à chaque fois) : la question est aux couleurs de Pit Box, Annuler à gauche, Confirmer à droite. Aucune fenêtre grise de Windows, hors choix d’un fichier ou d’un dossier.
+- [ ] Une question posée depuis une autre fenêtre (championnat, Hiérarchie, écraser les valeurs) : Échap ne ferme que la question. Entrée confirme.
+- [ ] Réglages, modifier un chemin puis changer d’onglet : trois réponses ; « Rester ici » laisse sur l’onglet, le changement intact.
+- [ ] À la manette : la question prend le curseur, B y renonce, LB/RB ne changent pas l’écran derrière.
+- [ ] Notification de mise à jour, liens arrivés, propositions de l’IA : Ignorer est à gauche, l’action à droite.
 
 ## Signaler un problème
 

@@ -28,6 +28,7 @@
 import { tick } from "svelte";
 import { nav, closeCarPage, inSessionZone, openSessionGallery } from "./nav.svelte";
 import { deviceRecords, gamepadEnabled } from "./gamepadDevices.svelte";
+import { currentDialog } from "./dialog.svelte";
 import { cycleTab, navigateMod } from "./screenActions";
 import { goBackOr } from "./navHistory";
 import {
@@ -859,11 +860,15 @@ export function startGamepadNav(): () => void {
         // Onglets d'abord, zones à défaut : `cycleTab` répond `false` quand
         // aucun écran à onglets n'est monté (bibliothèque), et c'est là que
         // passer d'une zone à l'autre est le seul chemin praticable.
-        if (cur.tabPrev && !last.tabPrev && !cycleTab(-1)) cycleRegion(-1);
-        if (cur.tabNext && !last.tabNext && !cycleTab(1)) cycleRegion(1);
-        if (cur.modPrev && !last.modPrev) navigateMod(-1);
-        if (cur.modNext && !last.modNext) navigateMod(1);
-        if (cur.start && !last.start) void focusLaunchButton();
+        // A question on screen keeps them all: they would change the screen
+        // it is about.
+        if (!currentDialog()) {
+          if (cur.tabPrev && !last.tabPrev && !cycleTab(-1)) cycleRegion(-1);
+          if (cur.tabNext && !last.tabNext && !cycleTab(1)) cycleRegion(1);
+          if (cur.modPrev && !last.modPrev) navigateMod(-1);
+          if (cur.modNext && !last.modNext) navigateMod(1);
+          if (cur.start && !last.start) void focusLaunchButton();
+        }
         if (cur.menu && !last.menu) {
           const el = document.activeElement as HTMLElement | null;
           // Jamais depuis l'intérieur d'un panneau flottant : ses lignes n'ont

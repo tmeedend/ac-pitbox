@@ -115,6 +115,21 @@ pub fn set_track_position(
     crate::track_position::save(&conn, &track_id, position.as_ref())
 }
 
+/// A tile of the small map beside a track's position (§6.5), as a file on this
+/// disk; `None` without one, or with the map switched off. Off the window
+/// thread: it asks a web service.
+#[tauri::command]
+pub async fn track_map_tile(app: AppHandle, zoom: u32, x: u32, y: u32) -> Result<Option<PathBuf>, String> {
+    off_window(app, move |app| {
+        if !crate::config::load(app).prefs.track_map_online {
+            return Ok(None);
+        }
+        let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+        Ok(crate::track_map::tile(&cache.join("track-map"), zoom, x, y))
+    })
+    .await
+}
+
 /// The places matching a name, to place a track by its town (§6.5). Off the
 /// window thread: it asks a web service.
 #[tauri::command]

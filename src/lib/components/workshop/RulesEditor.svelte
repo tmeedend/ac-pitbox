@@ -342,10 +342,10 @@
         </label>
       {/if}
       {/if}
+      <button class="btn" type="button" onclick={() => (editing = null)}>{t("common.cancel")}</button>
       <button class="btn btn-primary" type="submit" disabled={!fromForm(s, editing.form) || busy}>
         {t("rules.save")}
       </button>
-      <button class="btn" type="button" onclick={() => (editing = null)}>{t("common.cancel")}</button>
     </form>
   {/if}
 {/snippet}

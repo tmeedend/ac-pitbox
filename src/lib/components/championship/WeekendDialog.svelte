@@ -6,7 +6,7 @@
   //
   // Only one gesture splits a day: giving a chained session its own time,
   // which says what it costs at that moment (CHAMP§2).
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, LaunchView, Round, RoundView, SessionKind } from "$lib/championship/championship";
   import {
@@ -98,7 +98,7 @@
   }
 
   const splitAccepted = (l: LaunchView, at: number) =>
-    confirm(costHint(l, at), { title: t("championship.agenda.ownTime"), kind: "info" });
+    askConfirm(costHint(l, at), { title: t("championship.agenda.ownTime") });
 
   /** Session `rank` started by hand, between its neighbours (CHAMP§6.3). */
   const place = (rank: number, day: number, hour: number) =>

@@ -181,10 +181,10 @@
       <h3>{t("import.cmFoundTitle")}</h3>
       <p class="hint">{t("import.cmFoundHint", { count: cmScan?.grids.length ?? 0 })}</p>
       <div class="cm-actions">
+        <button class="btn" type="button" onclick={() => void declineCmOffer()}>{t("import.cmNotNow")}</button>
         <button class="btn btn-primary" type="button" disabled={cmBusy} onclick={importCmGrids}>
           {cmBusy ? t("import.importing") : t("import.cmImport")}
         </button>
-        <button class="btn" type="button" onclick={() => void declineCmOffer()}>{t("import.cmNotNow")}</button>
       </div>
     </section>
   {/if}

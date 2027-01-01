@@ -157,6 +157,52 @@ export function putCar(e: Entry, carId: string): void {
   markHand(e, "car");
 }
 
+/** One car for several entries (CHAMP§7). Each gets a livery of its own while
+ * there are some left, then they come round again — never the player's, as in
+ * a field drawn (CHAMP§7.1). An entry already in that car keeps its own. */
+export function putCars(entries: readonly Entry[], ids: ReadonlySet<string>, carId: string, liveries: readonly string[]): void {
+  const changed = entries.filter((e) => ids.has(e.id) && e.car_id !== carId).sort((a, b) => +b.is_player - +a.is_player);
+  const worn = new Set(entries.filter((e) => e.car_id === carId).map((e) => e.skin));
+  const players = entries.find((e) => e.is_player && e.car_id === carId)?.skin ?? null;
+  const fresh = liveries.filter((s) => !worn.has(s));
+  let again: string[] = [];
+  let kept = players;
+  for (const e of changed) {
+    putCar(e, carId);
+    if (!fresh.length && !again.length) again = liveries.filter((s) => s !== kept);
+    e.skin = fresh.shift() ?? again.shift() ?? null;
+    if (e.is_player) kept = e.skin;
+  }
+}
+
+/** What the cars ticked allow together (CHAMP§7), under the rules of one: the
+ * player's is neither taken out nor made a guest, and an entry with a result
+ * stays. */
+export interface Lot {
+  /** Those that can be taken out. */
+  removable: Entry[];
+  /** What the guest button does, and to which: all guests already, they are
+   * classified; `null`, nothing to change. */
+  guests: { guest: boolean; entries: Entry[] } | null;
+  /** The team they share, `null` for none; `undefined` when they differ. */
+  team: string | null | undefined;
+}
+
+export function lotOf(picked: readonly Entry[], ran: ReadonlySet<string>): Lot {
+  const invited = picked.filter((e) => !e.is_player && !e.guest);
+  const guests = picked.filter((e) => e.guest);
+  const teams = new Set(picked.map((e) => e.team_id));
+  return {
+    removable: picked.filter((e) => !e.is_player && !ran.has(e.id)),
+    guests: invited.length
+      ? { guest: true, entries: invited }
+      : guests.length
+        ? { guest: false, entries: guests }
+        : null,
+    team: teams.size === 1 ? [...teams][0] : undefined,
+  };
+}
+
 /** The field's columns (CHAMP§7): the car and its livery, the driver and the
  * AI level by default; the rest in the columns menu, the
  * hierarchy and the balancing setting them for the whole field (CHAMP§4.2). */

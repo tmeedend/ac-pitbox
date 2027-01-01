@@ -4,7 +4,7 @@
   // left, the step in the middle, the season taking shape on the right.
   // Nothing is created before « Create » or « Save as draft ».
   import { onDestroy, onMount, untrack } from "svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { askConfirm } from "$lib/shell/dialog.svelte";
   import { setSectionGuard } from "$lib/shell/nav.svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { i18n, t } from "$lib/i18n/index.svelte";
@@ -197,9 +197,8 @@
   // asked first once a step is passed (CHAMP§14.1bis).
   setSectionGuard(async () => {
     if (reached > 0) {
-      const ok = await confirm(t("championship.wizard.leaveConfirm"), {
+      const ok = await askConfirm(t("championship.wizard.leaveConfirm"), {
         title: t("championship.list.new"),
-        kind: "warning",
       });
       if (!ok) return false;
     }
