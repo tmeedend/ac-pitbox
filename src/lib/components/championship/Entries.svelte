@@ -48,6 +48,7 @@
   import BalanceDialog from "./BalanceDialog.svelte";
   import CrewDialog from "./CrewDialog.svelte";
   import Frozen from "./Frozen.svelte";
+  import FieldSelection from "./FieldSelection.svelte";
   import FieldBanner from "./FieldBanner.svelte";
   import SavedTeams from "./SavedTeams.svelte";
 
@@ -330,15 +331,12 @@
       </div>
     </div>
     {#if picked.length}
-      <div class="lot">
-        <b>{t("championship.entries.picked", { count: picked.length })}</b>
-        <span class="sub">{carsOf(picked)}</span>
-        <span class="grow"></span>
-        <button class="btn" type="button" onclick={() => (ticked = new Set())}>{t("championship.entries.unpick")}</button>
-        <button class="btn btn-primary" type="button" onclick={() => void pickCar(picked)}
-          >{t("championship.entries.replacePicked")}</button
-        >
-      </div>
+      <FieldSelection
+        count={picked.length}
+        cars={carsOf(picked)}
+        onclear={() => (ticked = new Set())}
+        onreplace={() => void pickCar(picked)}
+      />
     {/if}
   </div>
 
@@ -575,25 +573,6 @@
   }
   .left {
     min-width: 0;
-  }
-  /* What is done to the cars ticked, in sight however long the field: under
-     the lines, so that nothing moves when it comes. */
-  .lot {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-    color: var(--txt);
-  }
-  .lot b,
-  .lot .btn {
-    flex: none;
-    white-space: nowrap;
   }
   .groups {
     min-width: 0;
